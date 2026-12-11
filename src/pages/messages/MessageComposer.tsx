@@ -7,7 +7,9 @@ import type { MessagesPageProps } from "./message-page-types";
 import { policyLabels, policyDescriptions } from "./message-labels";
 import styles from "./MessagesPage.module.css";
 const targetLabels: Record<MessageTargetType, string> = { STUDENT: "선택 학생", CUSTOM: "선택 학생·보호자", CLASS: "수업 전체", ABSENT_STUDENTS: "결석 학생", ALL: "캠퍼스 전체" };
-const nextKey = () => `web-${Date.now()}-${crypto.randomUUID()}`;
+// randomUUID needs a secure context and a recent browser; an idempotency key only has to be unique per attempt.
+const randomPart = () => typeof globalThis.crypto?.randomUUID === "function" ? globalThis.crypto.randomUUID() : `${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
+const nextKey = () => `web-${Date.now()}-${randomPart()}`;
 export function MessageComposer({ templates, students, classes, sessions, query = "", isPending, onSend, initialTemplateId, onSent }: Pick<MessagesPageProps, "templates" | "students" | "classes" | "sessions" | "query" | "isPending" | "onSend"> & { initialTemplateId: string; onSent: () => void }) {
   const feedback = useActionFeedback();
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -17,7 +19,8 @@ export function MessageComposer({ templates, students, classes, sessions, query 
   const [templateId, setTemplateId] = useState(initialTemplateId); const [content, setContent] = useState(""); const [scheduledAt, setScheduledAt] = useState("");
   const [variables, setVariables] = useState<Record<string, string>>({});
   const [studentIds, setStudentIds] = useState<string[]>([]); const [classId, setClassId] = useState(""); const [sessionId, setSessionId] = useState("");
-  const idempotencyRef = useRef(nextKey());
+  const idempotencyRef = useRef("");
+  if (!idempotencyRef.current) idempotencyRef.current = nextKey();
   const normalizedQuery = query.trim().toLowerCase();
   const instructors = useMemo(() => [...new Set(students.flatMap((student) => student.instructorNames))].sort((a, b) => a.localeCompare(b, "ko")), [students]);
   const visibleStudents = students.filter((student) => (selectedInstructor === "all" || student.instructorNames.includes(selectedInstructor)) && (!normalizedQuery || `${student.label} ${student.meta ?? ""} ${student.instructorNames.join(" ")}`.toLowerCase().includes(normalizedQuery)));

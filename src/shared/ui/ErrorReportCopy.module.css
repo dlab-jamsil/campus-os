@@ -1,0 +1,5 @@
+.copy { display: contents; }
+.status { flex-basis: 100%; min-width: 0; max-width: 100%; margin: 0; overflow-wrap: anywhere; color: var(--ink); font-size: var(--text-body-sm); line-height: var(--leading-body); }
+.report { display: grid; flex-basis: 100%; gap: var(--space-2); min-width: 0; max-width: 100%; }
+.report label { color: var(--ink); font-size: var(--text-body-sm); font-weight: 600; }
+.report textarea { box-sizing: border-box; width: 100%; min-width: 0; min-height: calc(var(--control-height) * 3); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel); color: var(--ink); font: inherit; font-size: var(--text-body-sm); line-height: var(--leading-body); resize: vertical; }

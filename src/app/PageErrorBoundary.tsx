@@ -1,6 +1,7 @@
 import { Component, createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { useUnsavedChanges } from "../shared/ui/useUnsavedChanges";
+import { ErrorReportCopy } from "../shared/ui/ErrorReportCopy";
 import styles from "./PageErrorBoundary.module.css";
 
 const retryKey = "campus:page-load-retry";
@@ -50,6 +51,7 @@ function PageErrorNotice({ error, fromBoundary = false }: { error: unknown; from
     <p>{loadingFailed ? repeated ? "새로고침한 뒤에도 화면을 불러오지 못했어요. 인터넷 연결을 확인하고, 문제가 계속되면 관리자에게 알려 주세요." : "새 버전이 배포되었거나 연결이 잠시 끊겼을 수 있어요. 새로고침해 화면을 다시 불러와 주세요." : "새로고침한 뒤에도 문제가 계속되면 관리자에게 알려 주세요."}</p>
     <div className={styles.actions}>
       <button className="primary-button" onClick={reload} type="button">새로고침</button>
+      <ErrorReportCopy error={error} />
     </div>
   </section>;
 }

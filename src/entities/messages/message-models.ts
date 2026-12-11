@@ -1,7 +1,10 @@
-export type MessageDeliveryStatus = "PENDING" | "SENDING" | "SENT" | "FAILED" | "UNKNOWN";
-export type MessageCampaignStatus = "DRAFT" | "SCHEDULED" | "SENDING" | "COMPLETED" | "PARTIALLY_FAILED" | "FAILED";
+/** Server values this screen does not know yet. They are shown as "알 수 없음" without actions. */
+export type UnrecognizedValue = "UNRECOGNIZED";
+export type MessageDeliveryStatus = "PENDING" | "SENDING" | "SENT" | "FAILED" | "UNKNOWN" | UnrecognizedValue;
+export type MessageCampaignStatus = "DRAFT" | "SCHEDULED" | "SENDING" | "COMPLETED" | "PARTIALLY_FAILED" | "FAILED" | UnrecognizedValue;
 export type MessageTargetType = "STUDENT" | "CUSTOM" | "CLASS" | "ABSENT_STUDENTS" | "ALL";
 export type MessageTemplateChannel = "TEXT" | "ALIMTALK" | "FRIENDTALK" | "RCS_TEMPLATE";
+export type MessageTemplateChannelValue = MessageTemplateChannel | UnrecognizedValue;
 export type MessageTemplateProviderStatus = "UNLINKED" | "PENDING" | "APPROVED" | "REJECTED" | "SUSPENDED" | "UNKNOWN";
 
 export type MessageChannelPolicy = "ALIMTALK_FIRST" | "ALIMTALK_ONLY" | "SMS_ONLY";
@@ -12,10 +15,11 @@ export type MessageDelivery = {
   fallbackDeliveryId?: string | null;
   providerResendAllowed?: boolean;
   id: string;
-  studentId: string;
-  studentName: string;
-  guardianRelationId: string;
-  guardianId: string;
+  /** Null when the student was deleted. Semester-feedback and legacy deliveries also have no relation or name snapshot. */
+  studentId: string | null;
+  studentName: string | null;
+  guardianRelationId: string | null;
+  guardianId: string | null;
   guardianName: string | null;
   guardianRelationship: string | null;
   maskedPhone: string;
@@ -35,7 +39,7 @@ export type MessageCampaign = {
   id: string;
   idempotencyKey: string;
   title: string;
-  targetType: MessageTargetType;
+  targetType: MessageTargetType | UnrecognizedValue;
   templateName: string | null;
   content: string;
   status: MessageCampaignStatus;
@@ -48,11 +52,12 @@ export type MessageCampaign = {
   recipients: MessageDelivery[];
 };
 
-export type MessageCampaignPage = { items: MessageCampaign[]; page: number; size: number; totalElements: number; totalPages: number };
+/** `unreadable` counts campaigns whose required fields could not be read; the rest still render. */
+export type MessageCampaignPage = { items: MessageCampaign[]; unreadable: number; page: number; size: number; totalElements: number; totalPages: number };
 export type MessageTemplateProviderBinding = {
   id: string;
-  provider: "PPURIO";
-  channel: MessageTemplateChannel;
+  provider: "PPURIO" | UnrecognizedValue;
+  channel: MessageTemplateChannelValue;
   providerTemplateId: string | null;
   status: MessageTemplateProviderStatus;
   revision?: number;
@@ -77,7 +82,7 @@ export type MessageTemplate = {
   code: string;
   name: string;
   content: string;
-  channel: MessageTemplateChannel;
+  channel: MessageTemplateChannelValue;
   providerBinding: MessageTemplateProviderBinding | null;
   active: boolean;
   version: number;

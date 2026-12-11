@@ -28,8 +28,11 @@ export const guardianDisplayName = ({ name, relationship }: GuardianDisplayInput
   guardianRealName(name) ?? guardianRelationshipDisplay(relationship) ?? GUARDIAN_FALLBACK_LABEL;
 
 // "김서연 보호자", "김서연 어머니", 실제 이름이 있으면 "김서연 보호자 박지영"처럼 학생과의 관계가 읽히게 붙인다.
-export const studentGuardianLabel = (studentName: string, guardian: GuardianDisplayInput) => {
+// 학생 이름이 없는 기록(삭제된 학생, 이름 스냅샷이 없던 발송)은 학생 자리를 대체 문구로 채운다.
+export const STUDENT_FALLBACK_LABEL = "학생 정보 없음";
+export const studentGuardianLabel = (studentName: string | null | undefined, guardian: GuardianDisplayInput) => {
   const role = guardianRelationshipDisplay(guardian.relationship) ?? GUARDIAN_FALLBACK_LABEL;
   const name = guardianRealName(guardian.name);
-  return name ? `${studentName} ${role} ${name}` : `${studentName} ${role}`;
+  const student = studentName?.trim() || STUDENT_FALLBACK_LABEL;
+  return name ? `${student} ${role} ${name}` : `${student} ${role}`;
 };

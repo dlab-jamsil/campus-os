@@ -5,7 +5,7 @@ import { Modal } from "../../shared/ui/Modal";
 import { useActionFeedback } from "../../shared/ui/useActionFeedback";
 import { LoadingSkeleton } from "../../shared/ui/LoadingSkeleton";
 import type { MessagesPageProps } from "./message-page-types";
-import { deliveryLabels } from "./message-labels";
+import { deliveryLabels, labelOf } from "./message-labels";
 import styles from "./MessageHistory.module.css";
 
 type DeliveryGroup = { campaign: MessageCampaign; original: MessageDelivery; final: MessageDelivery };
@@ -22,8 +22,8 @@ export function MessageHistory(props: MessagesPageProps) {
   const renderRow = (group: DeliveryGroup) => {
     const { campaign, original, final } = group;
     return <article className={styles.row} key={`${campaign.id}-${original.id}`} data-status={final.status}>
-      <div className={styles.rowHeading}><div><strong>{studentGuardianLabel(final.studentName, { name: final.guardianName, relationship: final.guardianRelationship })}</strong><span>{final.maskedPhone} · {campaign.title}</span></div><strong>{deliveryLabels[final.status]}</strong></div>
-      {original.id !== final.id && <p className={styles.chain}>알림톡 {deliveryLabels[original.status]} → 대체 문자 {deliveryLabels[final.status]}</p>}
+      <div className={styles.rowHeading}><div><strong>{studentGuardianLabel(final.studentName, { name: final.guardianName, relationship: final.guardianRelationship })}</strong><span>{final.maskedPhone} · {campaign.title}</span></div><strong>{labelOf(deliveryLabels, final.status)}</strong></div>
+      {original.id !== final.id && <p className={styles.chain}>알림톡 {labelOf(deliveryLabels, original.status)} → 대체 문자 {labelOf(deliveryLabels, final.status)}</p>}
       <p>{final.failureReason ?? (final.status === "UNKNOWN" ? "응답이 없어 결과를 확인하지 못했어요." : final.content)}</p>
       {final.providerReferenceKey && <small>조회 키 <code>{final.providerReferenceKey}</code></small>}
       {final.providerResendAllowed && <small>문자 대체가 허용된 알림톡 요청입니다. 실제 전달 채널은 확인할 수 없습니다.</small>}
@@ -36,6 +36,7 @@ export function MessageHistory(props: MessagesPageProps) {
     <div className={styles.toolbar}><h3>발송 기록</h3><button className="ghost-button" disabled={isLoading || detailLoading} onClick={() => { onRetry(); props.onRefreshSummary(); }} type="button">발송 상태 새로고침</button></div>
     <div className={styles.filters}><label>발송 선택<select value={selectedId ?? ""} onChange={event => onSelect(event.target.value || null)}><option value="">전체 발송 기록</option>{hydrated.map(item => <option key={item.id} value={item.id}>{item.title} · {new Date(item.createdAt).toLocaleDateString("ko-KR")}</option>)}</select></label><label>기록 학생<select value={studentId} onChange={event => setStudentId(event.target.value)}><option value="">전체 학생</option>{props.students.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label></div>
     {visible.filter(item => item.unusualRecipientCount).map(item => <p key={item.id} role="status">{item.title}: 수신자 {item.recipientCount}명으로 평소보다 많거나 100명 이상인 발송입니다.{Boolean(item.recipientCountSampleSize) && item.recipientCountAverage != null && <> 이전 30일 단체 발송 {item.recipientCountSampleSize}건 평균 {item.recipientCountAverage.toLocaleString("ko-KR", { maximumFractionDigits: 1 })}명 기준입니다.</>}</p>)}
+    {props.unreadableCampaigns > 0 && <p role="status">발송 기록 {props.unreadableCampaigns}건은 내용을 확인하지 못해 표시하지 않았어요. 계속 보이면 관리자에게 알려 주세요.</p>}
     {detailLoading && <LoadingSkeleton label="문자 기록을 불러오는 중" rows={3} variant="table" />}
     <dl className={styles.counts} aria-label="현재 표시된 발송 결과"><div><dt>확인 필요</dt><dd>{groups.filter(item => item.final.status === "UNKNOWN").length}</dd></div><div><dt>실패</dt><dd>{groups.filter(item => item.final.status === "FAILED").length}</dd></div><div><dt>접수됨</dt><dd>{groups.filter(item => item.final.status === "SENT").length}</dd></div></dl>
     <p className={styles.help}>현재 조회된 수신자 결과입니다. 접수됨은 발송 업체의 접수 상태이며 실제 도착을 보장하지 않습니다.</p>

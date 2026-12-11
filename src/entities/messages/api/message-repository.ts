@@ -8,7 +8,7 @@ export const getMessageCampaigns = async (requester: MessageRequester, page = 0,
 export const getAllMessageCampaigns = async (requester: MessageRequester, signal?: AbortSignal) => {
   const first = await getMessageCampaigns(requester, 0, signal); const remaining = [];
   for (let page = 1; page < first.totalPages; page += 1) remaining.push(await getMessageCampaigns(requester, page, signal));
-  const pages = [first, ...remaining]; return { ...first, items: pages.flatMap((item) => item.items), size: pages.reduce((sum, item) => sum + item.items.length, 0) };
+  const pages = [first, ...remaining]; return { ...first, items: pages.flatMap((item) => item.items), unreadable: pages.reduce((sum, item) => sum + item.unreadable, 0), size: pages.reduce((sum, item) => sum + item.items.length, 0) };
 };
 export const getMessageCampaign = async (requester: MessageRequester, campaignId: string, signal?: AbortSignal) => parseMessageCampaign((await requester.request(`/v1/messages/${numeric(campaignId, "캠페인")}`, { signal })).data);
 export const sendMessageCampaign = async (requester: MessageRequester, input: SendMessageCampaignInput) => parseMessageCampaign((await requester.request("/v1/messages/bulk", { method: "POST", body: {
