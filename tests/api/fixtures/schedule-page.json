@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "sessionId": 46009,
+      "classId": 46007,
+      "className": "토요 파이썬",
+      "courseId": 46001,
+      "courseName": "Python C1",
+      "instructorId": 46002,
+      "instructorName": "Young",
+      "date": "2026-08-08",
+      "startsAt": "10:00:00",
+      "endsAt": "12:00:00",
+      "room": "LAB 1",
+      "sessionType": "REGULAR",
+      "status": "SCHEDULED",
+      "roster": [
+        { "studentId": 46004, "studentName": "샘플학생01", "grade": "초5" }
+      ]
+    }
+  ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 1,
+  "totalPages": 1
+}

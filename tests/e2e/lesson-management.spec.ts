@@ -1,0 +1,54 @@
+import { expect, installAuthMock, loginAs, test } from "./support/core-flow-fixture";
+
+for (const width of [1280, 768, 390]) test(`${width}px 교안 목차에서 설정·공개 상태·챕터·가져오기를 관리한다`, async ({ page }) => {
+  await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
+  await page.unroute("**/api/v1/**"); const mock = await installAuthMock(page, { includeSecondLessonChapter: true });
+  await page.goto("/lessons"); await loginAs(page, "관리자");
+  await page.getByRole("button", { name: /파이썬 기초 학습 순서/ }).click();
+  await expect(page).toHaveURL(/collection=601$/);
+  const manager = page.getByRole("region", { name: "교안 관리", exact: true });
+  await expect(manager).toBeVisible();
+  await expect(page.getByRole("button", { name: "챕터 편집", exact: true })).toHaveCount(0);
+  await manager.getByRole("button", { name: "교안 설정", exact: true }).click();
+  await manager.getByLabel("교안 제목", { exact: true }).fill("파이썬 프로젝트와 함께 배우는 기초 학습");
+  await manager.getByRole("button", { name: "설정 저장", exact: true }).click();
+  await expect(manager.getByRole("heading", { name: "파이썬 프로젝트와 함께 배우는 기초 학습" })).toBeVisible();
+  expect(mock.getLessonCollectionMutations().at(-1)?.title).toBe("파이썬 프로젝트와 함께 배우는 기초 학습");
+  await manager.getByRole("button", { name: "목차", exact: true }).click();
+  await manager.getByRole("checkbox", { name: /객체지향.*선택/ }).check();
+  await page.getByRole("button", { name: "공개에 포함", exact: true }).click();
+  await expect.poll(() => mock.getLessonMutations().length).toBeGreaterThan(0);
+  await expect(page.getByRole("checkbox", { name: /객체지향.*선택/ })).not.toBeChecked();
+  expect(mock.getLessonMutations().at(-1)?.audience).toBe("STUDENT");
+  await manager.getByRole("button", { name: /교안 설정/ }).click();
+  await expect(page.getByText("챕터의 작성 상태를 변경했습니다.", { exact: true })).toBeHidden();
+  await manager.getByRole("button", { name: "목차", exact: true }).click();
+  await page.screenshot({ path: `.impeccable/review/management-${width}.png`, fullPage: true });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  await manager.getByRole("button", { name: /챕터 열기$/ }).first().click();
+  await expect(page.getByRole("button", { name: "챕터 편집", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Markdown 가져오기", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "강의 목차로 돌아가기" }).click();
+  await manager.getByRole("button", { name: "Markdown 가져오기", exact: true }).click();
+  await expect(page.getByLabel("Markdown 파일 선택", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "교안으로 돌아가기", exact: true }).click();
+  await expect(manager).toBeVisible();
+  await page.reload(); await expect(manager).toBeVisible();
+});
+
+test("설정 저장 실패와 관리 화면 이탈에서 입력 초안을 보존한다", async ({ page }) => {
+  let attempts = 0;
+  await page.route("**/api/v1/lesson-collections/601", route => route.request().method() === "PUT" && attempts++ === 0 ? route.fulfill({ status: 500, json: { message: "저장 실패" } }) : route.fallback());
+  await page.goto("/lessons?collection=601&view=manage"); await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "교안 설정", exact: true }).click();
+  await page.getByLabel("교안 제목", { exact: true }).fill("저장하지 않은 교안 제목");
+  await page.getByRole("button", { name: "설정 저장", exact: true }).click();
+  await expect(page.getByRole("region", { name: "교안 관리", exact: true }).getByRole("alert")).toBeVisible();
+  await expect(page.getByLabel("교안 제목", { exact: true })).toHaveValue("저장하지 않은 교안 제목");
+  await expect(page.getByRole("button", { name: "교안 설정 · 저장하지 않음" })).toBeVisible();
+  await page.getByRole("button", { name: "학습 현황", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "변경 내용을 버릴까요?" })).toBeVisible();
+  await page.getByRole("button", { name: "계속 편집", exact: true }).click();
+  await page.getByRole("button", { name: "설정 저장", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "저장하지 않은 교안 제목" })).toBeVisible();
+});

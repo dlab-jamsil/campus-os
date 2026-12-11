@@ -1,0 +1,23 @@
+.badge {
+  display: inline-flex;
+  min-height: 22px;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--status-bg, var(--status-neutral-bg));
+  color: var(--status-ink, var(--status-neutral-ink));
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+/* 상태는 문구로 전달하며 장식 원을 덧붙이지 않는다. */
+.badge[data-tone="action"] { --status-bg: var(--status-action-bg); --status-ink: var(--status-action-ink); }
+.badge[data-tone="warn"] { --status-bg: var(--status-warn-bg); --status-ink: var(--status-warn-ink); }
+.badge[data-tone="progress"] { --status-bg: var(--status-progress-bg); --status-ink: var(--status-progress-ink); }
+.badge[data-tone="done"] { --status-bg: var(--status-done-bg); --status-ink: var(--status-done-ink); }
+
+@media (max-width: 760px) {
+  .badge { justify-self: start; }
+}

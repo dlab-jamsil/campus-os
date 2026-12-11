@@ -1,0 +1,14 @@
+#!/bin/sh
+# privacy-guard pre-commit 훅. 설치: npm run hooks:install
+# 스테이징된 파일의 개인정보 패턴·금칙어·이미지 경로와 gitleaks(설치돼 있으면)를 검사한다.
+# 금칙어 해시는 PRIVACY_DENYLIST, PRIVACY_DENYLIST_FILE 또는 저장소 루트의 .privacy-denylist에서 읽는다.
+set -eu
+root="$(git rev-parse --show-toplevel)"
+
+node "$root/scripts/privacy-guard.mjs" --staged
+
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --staged --redact --verbose --no-banner "$root"
+else
+  echo "pre-commit: gitleaks가 없어 비밀값 검사를 건너뜁니다(CI privacy-guard에서 검사). 설치: brew install gitleaks" >&2
+fi

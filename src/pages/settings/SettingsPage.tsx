@@ -1,0 +1,79 @@
+import type { PageId } from "../../entities/models";
+import type { CampusSettingAudit, CampusSettings } from "../../entities/campus-settings/models";
+import type { UpdateCampusSettingsInput } from "../../entities/campus-settings/api/campus-settings-repository";
+import { CampusSettingsForm } from "../../features/settings/CampusSettingsForm";
+import { isApiError } from "../../shared/api/api-error";
+import styles from "./SettingsPage.module.css";
+import { LoadingSkeleton } from "../../shared/ui/LoadingSkeleton";
+
+const changedFieldLabels: Record<string, string> = {
+  TEMPORARY_PASSWORD_PREFIX: "임시 비밀번호 접두어", TEMPORARY_PASSWORD_DIGIT_COUNT: "임시 비밀번호 숫자 자리수",
+  CAMPUS_NAME: "캠퍼스명", TIMEZONE: "시간대", DEFAULT_SEMESTER_WEEKS: "기본 학기 주수",
+  SMS_SENDER_NUMBER: "문자 발신번호", ABSENCE_NOTIFICATION_POLICY: "결석 안내 정책",
+  MAKEUP_NOTIFICATION_POLICY: "보강 안내 정책", FEEDBACK_NOTIFICATION_POLICY: "피드백 안내 정책",
+};
+
+const getErrorMessage = (error: Error | null, context: "load" | "save") => {
+  if (!error) return null;
+  if (isApiError(error)) {
+    if (error.status === 400) return "입력한 운영값을 확인해 주세요.";
+    if (error.status === 403) return "캠퍼스 설정은 관리자만 확인하고 변경할 수 있습니다.";
+    if (error.status === 404) return "현재 캠퍼스에 사용할 운영 설정이 없습니다.";
+    if (error.status === 409) return "다른 관리자가 먼저 변경했습니다. 최신 설정을 확인한 뒤 다시 저장해 주세요.";
+  }
+  return context === "load" ? "캠퍼스 설정을 불러오지 못했습니다." : "캠퍼스 설정을 저장하지 못했습니다.";
+};
+
+const formatChangedAt = (value: string) => new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+
+function AuditList({ audits }: { audits: CampusSettingAudit[] }) {
+  return <section aria-labelledby="settings-audits-heading" className={styles.auditPanel}>
+    <div className={styles.panelHeading}><h2 id="settings-audits-heading">최근 변경 이력</h2><span>최신 {audits.length}건</span></div>
+    {audits.length === 0 ? <p className={styles.empty}>아직 변경 이력이 없습니다.</p> : <ol className={styles.auditList}>
+      {audits.map((audit) => <li key={audit.id}>
+        <div><strong>{audit.actorName}</strong><time dateTime={audit.changedAt}>{formatChangedAt(audit.changedAt)}</time></div>
+        <p>{audit.changedFields.map((field) => changedFieldLabels[field] ?? "기타 운영값").join(", ")}</p>
+        <span>revision {audit.fromVersion} → {audit.toVersion}</span>
+      </li>)}
+    </ol>}
+  </section>;
+}
+
+export function SettingsPage({ commands, onNavigate, query }: {
+  commands: { update: { execute: (input: UpdateCampusSettingsInput) => Promise<unknown>; isPending: boolean; error: Error | null } };
+  onNavigate: (page: PageId) => void;
+  query: {
+    data: { settings: CampusSettings | null; audits: CampusSettingAudit[] };
+    isLoading: boolean; error: Error | null; reloadWarning: Error | null;
+    conflictUnresolved: boolean; retry: () => void;
+  };
+}) {
+  const { settings, audits } = query.data;
+  if (query.isLoading && !settings) return <LoadingSkeleton label="캠퍼스 운영 설정을 불러오는 중" rows={5} />;
+  if (query.error && !settings) return <div className={styles.state} role="alert">
+    <strong>{getErrorMessage(query.error, "load")}</strong>
+    <p>{isApiError(query.error) && query.error.status === 404 ? "관리자에게 캠퍼스 설정 생성을 요청해 주세요." : "잠시 후 다시 시도해 주세요."}</p>
+    <button className="ghost-button" onClick={query.retry} type="button">다시 불러오기</button>
+  </div>;
+  if (!settings) return <div className={styles.state}><strong>표시할 캠퍼스 설정이 없습니다.</strong><button className="ghost-button" onClick={query.retry} type="button">다시 불러오기</button></div>;
+
+  return <div className={styles.page}>
+    {(query.reloadWarning || query.conflictUnresolved) && <div className={styles.warning} role="status">
+      <span>{query.conflictUnresolved
+        ? "다른 관리자의 최신 설정을 불러오지 못했습니다. 다시 불러오기 전에는 저장할 수 없습니다."
+        : "설정 화면은 유지했지만 최신 설정 또는 변경 이력을 모두 확인하지 못했습니다."}</span>
+      <button className="ghost-button" onClick={query.retry} type="button">최신 설정 다시 불러오기</button>
+    </div>}
+    <div className={styles.layout}>
+      <CampusSettingsForm error={getErrorMessage(commands.update.error, "save")} isLocked={query.conflictUnresolved} isPending={commands.update.isPending} onSave={commands.update.execute} settings={settings} />
+      <aside className={styles.side}>
+        <AuditList audits={audits} />
+        <section className={styles.notePanel}><h2>결제 안내</h2><p>결제 내역과 상세 결제 관리는 기존 외부 문서에서 계속 관리합니다.</p></section>
+        <section className={styles.accessPanel}>
+          <div><h2>강사별 권한</h2><p>출결, 학생 기록, 피드백과 시간표 권한을 강사마다 설정합니다.</p></div>
+          <button className="ghost-button" onClick={() => onNavigate("instructors")} type="button">강사 권한 관리</button>
+        </section>
+      </aside>
+    </div>
+  </div>;
+}

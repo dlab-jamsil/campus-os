@@ -1,0 +1,4 @@
+/* Shared current row: v14 .tbl tr.sel, without an edge stripe. */
+.selected-row[aria-current]:not([aria-current="false"]) {
+  background: var(--brand-soft);
+}

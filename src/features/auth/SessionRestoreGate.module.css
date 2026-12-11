@@ -1,0 +1,22 @@
+.gate {
+  align-items: center;
+  background: var(--canvas);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  justify-content: center;
+  min-height: 100vh;
+}
+
+.gate .logo {
+  height: 34px;
+  min-width: 34px;
+  object-fit: contain;
+  width: auto;
+}
+
+.gate strong {
+  font-size: 14px;
+  font-weight: 600;
+}

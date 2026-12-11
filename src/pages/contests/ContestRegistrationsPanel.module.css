@@ -1,0 +1,20 @@
+.count { color: var(--muted); font-size: var(--text-body-sm); }
+.panel { display: grid; gap: var(--space-3); min-width: 0; }
+.panel header h3 { margin: 0; }
+.panel ul { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--radius-panel); }
+.panel li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) auto auto; align-items: center; gap: var(--space-3); min-height: 52px; padding: var(--space-2) var(--space-4); border-top: 1px solid var(--line); }
+.panel li:first-child { border-top: 0; }
+.panel li > div { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; }
+.panel li strong { overflow-wrap: anywhere; }
+.panel li > div span, .result { color: var(--muted); font-size: var(--text-body-sm); }
+.panel li[data-status="CANCELLED"] strong { color: var(--muted); font-weight: 600; }
+.note { margin: 0; color: var(--muted); font-size: var(--text-body-sm); }
+.error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); color: var(--error); }
+@media (max-width: 560px) {
+  .panel li { grid-template-columns: minmax(0, 1fr) auto; }
+  .panel li > button { grid-column: 2; justify-self: end; }
+  .result { grid-column: 1; grid-row: 2; }
+  .panel li > :global(.status-badge) { grid-column: 2; grid-row: 1 / span 2; }
+}
+
+.panel header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }

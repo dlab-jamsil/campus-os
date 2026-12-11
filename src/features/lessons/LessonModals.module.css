@@ -1,0 +1,21 @@
+.uploadProgress {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fffaf7;
+}
+
+.uploadProgress div { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+.uploadProgress strong { color: var(--brand-strong); }
+.uploadProgress progress { width: 100%; height: 8px; accent-color: var(--brand); }
+
+.uploadError {
+  padding: 10px 12px;
+  border-left: 3px solid var(--error);
+  background: var(--error-soft);
+  color: var(--error);
+  font-size: 13px;
+  line-height: 1.45;
+}

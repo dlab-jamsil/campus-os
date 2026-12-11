@@ -1,0 +1,8 @@
+.detail { display: grid; align-content: start; gap: 16px; min-width: 0; }
+.workflow { display: grid; gap: 12px; }
+.workflow h3, .workflow p { margin: 0; }
+.workflow > button { justify-self: start; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.skip { display: grid; gap: 8px; }
+.skip textarea { width: 100%; resize: vertical; }
+.body { white-space: pre-wrap; overflow-wrap: anywhere; }

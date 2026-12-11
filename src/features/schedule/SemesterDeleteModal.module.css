@@ -1,0 +1,11 @@
+.content { display: grid; gap: 16px; }
+.content > strong { overflow-wrap: anywhere; }
+.content p { margin: 0; font-size: 14px; line-height: 1.65; }
+.counts { display: grid; gap: 12px; margin: 0; padding: 16px 0; border-block: 1px solid var(--line); }
+.counts > div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.counts dt { color: var(--muted); }
+.counts dd { margin: 0; text-align: right; font-weight: 600; }
+.content label { display: grid; gap: 8px; font-size: 14px; }
+.content input { width: 100%; }
+.content [role="alert"] { display: grid; gap: 10px; color: var(--error); }
+.actions { display: flex; justify-content: end; gap: 8px; }

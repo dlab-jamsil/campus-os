@@ -1,0 +1,1 @@
+.guide{display:grid;gap:12px;min-width:0}.guide p,.guide pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.guide pre{max-height:45vh;overflow:auto;font-family:var(--font-code);padding:12px;background:var(--soft)}.guide label{display:grid;gap:5px}.guide textarea{width:100%}

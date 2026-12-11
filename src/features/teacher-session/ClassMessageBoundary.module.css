@@ -1,0 +1,15 @@
+.boundary { display: grid; gap: var(--space-3); padding-block: var(--space-4); border-top: 1px solid var(--line); min-width: 0; }
+.boundary h3 { margin: 0; font-size: var(--text-heading); }
+.boundary p { margin: 0; color: var(--muted); font-size: var(--text-body-sm); overflow-wrap: anywhere; }
+.boundary ul { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.boundary button { justify-self: start; min-height: var(--control-touch-height); white-space: normal; }
+.recipients { display: grid; gap: var(--space-2); margin: 0; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-control); min-width: 0; }
+.recipients label { display: flex; align-items: center; gap: var(--space-2); min-height: var(--control-touch-height); overflow-wrap: anywhere; }
+.recipients input { flex: none; width: 20px; height: 20px; }
+.message { display: grid; gap: var(--space-2); }
+.message textarea { resize: vertical; width: 100%; min-width: 0; font: inherit; }
+.content { white-space: pre-wrap; padding: var(--space-3); background: var(--soft); border-radius: var(--radius-control); }
+.delivery { display: grid; gap: var(--space-2); padding-block: var(--space-3); border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.delivery span { color: var(--muted); font-size: var(--text-body-sm); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+@media (max-width: 560px) { .actions > button, .boundary > button { width: 100%; } }

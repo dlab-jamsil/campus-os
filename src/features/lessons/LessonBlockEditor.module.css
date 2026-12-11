@@ -1,0 +1,63 @@
+.wrapper { display: grid; gap: 14px; }
+.heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; }
+.heading > div { display: grid; gap: 3px; }
+.heading span { color: var(--muted); font-size: 12px; }
+.heading select { min-height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: #fff; font-weight: 800; }
+.empty { display: grid; justify-items: center; gap: 10px; padding: 28px; border: 1px dashed var(--line); border-radius: 8px; }
+.empty p { margin: 0; color: var(--muted); }
+.list { display: grid; gap: 0; }
+.block { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: #fffdfb; }
+.block > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.block > header > strong { color: #6d4034; font-size: 12px; }
+.block > header > div { display: flex; gap: 4px; }
+.block label { display: grid; align-content: start; gap: 6px; min-width: 0; }
+.block label > span { color: #6d4034; font-size: 12px; font-weight: 800; }
+.block small { color: var(--muted); font-weight: 600; }
+.block input,
+.block select,
+.block textarea { width: 100%; min-height: 40px; padding: 9px 10px; border: 1px solid #d9cec7; border-radius: 7px; background: #fff; }
+.block textarea { resize: vertical; font-family: inherit; line-height: 1.6; }
+.block input:focus,
+.block select:focus,
+.block textarea:focus { border-color: var(--brand); outline: 0; box-shadow: 0 0 0 3px rgba(240, 68, 27, .1); }
+.inlineFields { display: grid; align-items: start; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; }
+.grow { min-width: 0; }
+.stack,
+.codeFields { display: grid; gap: 10px; }
+.codeFields { grid-template-columns: 150px minmax(0, 1fr); align-items: start; }
+.codeFields .code, .block .code { font-family: var(--font-code); font-size: 14px; }
+@media (max-width: 640px) {
+  .heading { align-items: stretch; flex-direction: column; }
+  .inlineFields,
+  .codeFields { grid-template-columns: 1fr; }
+}
+
+.typePicker { min-width: 0; max-width: 170px; }
+.block .typePicker select { min-height: 40px; padding: 6px 8px; font-weight: 700; }
+.insert { position: relative; display: grid; justify-items: center; min-height: 44px; padding-block: 2px; }
+.insert::before { content: ""; position: absolute; top: 22px; left: 0; right: 0; border-top: 1px solid transparent; pointer-events: none; }
+.insert:hover::before, .insert:focus-within::before, .insert[data-open="true"]::before { border-color: var(--line-strong); }
+.insertTrigger { position: relative; display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 12px; color: var(--muted); background: var(--canvas); border: 1px solid transparent; border-radius: var(--radius-control); cursor: pointer; font: inherit; font-size: 12px; }
+.insertTrigger span { display: none; }
+.insert:hover .insertTrigger, .insert:focus-within .insertTrigger, .insert[data-open="true"] .insertTrigger { color: var(--brand-strong); border-color: var(--line-strong); }
+.insert:hover .insertTrigger span, .insert:focus-within .insertTrigger span, .insert[data-open="true"] .insertTrigger span { display: inline; }
+.insertOptions { position: relative; width: 100%; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--surface); }
+.insertOptions button { min-height: 40px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--soft); color: var(--ink); font: inherit; cursor: pointer; }
+.insertOptions button:hover { border-color: var(--control-border); }
+.insertOptions .closeInsert { margin-left: auto; background: transparent; }
+@media (hover: hover) and (pointer: fine) {
+  .insertTrigger { opacity: 0; }
+  .insert:hover .insertTrigger, .insert:focus-within .insertTrigger, .block:hover + .insert .insertTrigger, .insert[data-open="true"] .insertTrigger { opacity: 1; }
+}
+@media (hover: none), (pointer: coarse) {
+  .insertTrigger span { display: inline; }
+}
+@media (prefers-reduced-motion: no-preference) { .insertTrigger { transition: opacity 150ms ease; } }
+
+.block input[type="checkbox"] { width: 18px; min-height: 18px; height: 18px; padding: 0; accent-color: var(--brand-strong); }
+.block .requiredQuestion { min-height: 40px; display: flex; align-items: center; gap: 8px; }
+.practiceHeader { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.practiceHeader p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.practiceActions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.heading { position: sticky; top: var(--lesson-body-tools-top, 0px); z-index: 3; padding-block: 8px; background: var(--surface); }

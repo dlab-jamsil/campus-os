@@ -1,0 +1,40 @@
+.dialog { width: min(920px, calc(100vw - 32px)); }
+.controls { display: grid; justify-items: start; gap: 16px; margin-bottom: 24px; }
+.controls p { margin: 0; line-height: 1.6; }
+.controls label { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+.controls input { width: 18px; height: 18px; }
+.document { padding: 32px; background: #fff; color: #25221e; font: 16px/1.8 var(--font-lesson); }
+.document h1 { font-size: 30px; line-height: 1.4; margin: 0 0 16px; }
+.document header { padding-bottom: 24px; border-bottom: 2px solid #25221e; }
+.unit { padding-top: 32px; }
+.unit > h2 { margin: 0 0 24px; font-size: 24px; }
+.question { margin-top: 28px; padding-top: 20px; border-top: 2px solid #a7c4b2; }
+.question h3 { margin-bottom: 14px; }
+.question p { white-space: pre-wrap; }
+.question li { margin-bottom: 12px; }
+.answerSpace { min-height: 90px; border-bottom: 1px solid #b5b5b5; }
+.answer { margin-top: 20px; padding: 14px; border: 1px solid #a7c4b2; background: #f4faf7; }
+.answer p { margin: 4px 0; }
+.answer pre, .code { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.7 var(--font-code); }
+.code { background: #f1f1f1; padding: 16px; }
+@media (max-width: 640px) { .document { padding: 16px 0; } }
+@media print {
+  @page { size: A4; margin: 16mm; }
+  :global(html), :global(body) { height: auto !important; overflow: visible !important; background: white !important; padding: 0 !important; }
+  :global(body) > * { display: none !important; }
+  :global(body > .schedule-modal-backdrop):has(.dialog) { display: block !important; position: static !important; padding: 0 !important; background: none !important; overflow: visible !important; }
+  .dialog { display: block !important; width: auto !important; max-width: none !important; max-height: none !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; box-shadow: none !important; overflow: visible !important; }
+  .dialog > :global(.schedule-modal-header), .controls { display: none !important; }
+  .dialog > :global(.schedule-modal-content) { padding: 0 !important; overflow: visible !important; max-height: none !important; }
+  .document { padding: 0; font-size: 11pt; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .document h1 { font-size: 22pt; }
+  .document h2 { font-size: 17pt; }
+  .document h3 { font-size: 14pt; }
+  .document h1, .document h2, .document h3, .document strong { break-after: avoid; }
+  .unit + .unit { break-before: page; }
+  .question, .document figure, .document tr, .answer, .document pre { break-inside: avoid; }
+  .document img { max-height: 200mm; }
+  .document table { width: 100%; }
+  .document video { display: none; }
+  .document figure:has(video)::after { content: "영상은 온라인 교안에서 볼 수 있습니다."; }
+}

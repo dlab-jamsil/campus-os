@@ -1,0 +1,9 @@
+.page { display: grid; gap: 32px; }
+.page h2 { font-size: 20px; margin: 0 0 8px; }
+.meta { font-size: 14px; line-height: 1.7; color: var(--muted); }
+.list { padding: 0; list-style: none; display: grid; gap: 12px; }
+.event { padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; display: grid; gap: 8px; }
+.event h3 { margin: 0; font-size: 18px; }
+.event p { margin: 0; line-height: 1.7; }
+.heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
+.empty { padding: 24px 16px; line-height: 1.7; }

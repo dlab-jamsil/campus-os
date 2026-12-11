@@ -1,0 +1,13 @@
+.form { display: grid; gap: 10px; min-width: 0; padding: 0; border: 0; border-radius: var(--radius-control); background: var(--panel); color: var(--ink); font-size: 14px; }
+.form strong { font-size: 14px; }
+.form fieldset, .form label { display: grid; min-width: 0; gap: 4px; }
+.form fieldset { border: 0; padding: 0; margin: 0; gap: 16px; }
+.form label span { font-size: 12px; color: var(--muted); }
+.form input, .form select { width: 100%; min-width: 0; min-height: 40px; border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--panel); color: var(--ink); padding: 4px 7px; font: inherit; }
+.actions, .more { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.actions { justify-content: end; }
+.more { justify-content: space-between; border-top: 1px solid var(--line); padding-top: 4px; }
+.more button { border: 0; background: transparent; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font-size: 12px; min-height: 32px; }
+@media (max-width: 760px) { .form button, .form input, .form select { min-height: 44px; } }
+
+.scope { margin: 4px 0; color: var(--muted); font-size: 14px; line-height: 1.6; }

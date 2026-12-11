@@ -1,0 +1,110 @@
+.home { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.agendaPanel { padding: 0; overflow: hidden; }
+.agendaHeading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.agendaTitle { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }
+.agendaTitle h2 { margin: 0; font-size: 18px; }
+.agendaTitle span { color: var(--muted); font-size: 13px; font-weight: 600; }
+.dateControls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.dateControls select { min-width: 150px; min-height: var(--control-height); padding: 0 30px 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-control); background-color: var(--surface); color: var(--ink); font-size: 13px; font-weight: 700; }
+.todayButton { min-height: var(--control-height); padding: 0 12px; border: 1px solid transparent; border-radius: var(--radius-control); background: var(--brand-soft); color: var(--brand-strong); font-size: 12px; font-weight: 800; }
+.todayButton:hover { border-color: var(--brand); }
+.noClass { display: flex; flex-wrap: wrap; min-height: 88px; align-items: center; justify-content: center; gap: 8px 10px; padding: 16px 18px; color: var(--muted); text-align: center; }
+.classList { display: grid; gap: 10px; margin: 0; padding: 14px 18px 16px; list-style: none; }
+.classCard { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: start; gap: 12px 16px; padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); }
+.classCard[data-stage="running"] { border-color: var(--brand); }
+.classActions { display: flex; flex-wrap: wrap; gap: var(--space-2); grid-column: 1 / -1; }
+.missingArea { min-width: 0; }
+.handoffsArea { min-width: 0; }
+.classTime { display: grid; gap: 2px; color: var(--muted); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.classTime strong { color: var(--ink); font-size: 18px; line-height: 1.1; }
+.classBody { display: grid; gap: 8px; min-width: 0; }
+.classTitle { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.classTitle b { overflow-wrap: anywhere; font-size: 15px; }
+.classTitle em { color: var(--muted); font-size: var(--text-body-sm); font-style: normal; font-weight: 400; }
+.roster { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.roster li { padding: 0 8px 0 0; color: var(--ink); font-size: var(--text-body-sm); font-weight: 600; }
+.roster li span { margin-left: 1px; color: var(--muted); font-weight: 600; }
+.rosterEmpty { color: var(--muted); font-size: 12px; }
+.journalButton { display: inline-flex; min-height: var(--control-height); align-items: center; justify-content: center; gap: 6px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--surface); color: var(--brand-strong); font-size: 13px; font-weight: 800; white-space: nowrap; }
+.journalButton:hover:not(:disabled) { border-color: var(--brand); background: var(--brand-soft); }
+.journalButton:disabled { color: var(--muted); cursor: not-allowed; }
+.sharedArea { display: grid; min-width: 0; }
+.rail { display: grid; gap: 16px; align-content: start; min-width: 0; }
+.mentionList { display: grid; max-height: 452px; overflow-y: auto; scrollbar-gutter: stable; }
+.mentionList :global(.empty-state) { min-height: 120px; }
+.mentionList article { display: grid; gap: 7px; padding: 14px 16px; border-bottom: 1px solid var(--line); background: #fff; }
+.mentionList article:last-child { border-bottom: 0; }
+.mentionList article > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mentionList span,
+.mentionList p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.tasksPanel { container-type: inline-size; padding: 0; overflow: hidden; }
+.taskTabs { display: grid; grid-template-columns: 1fr 1.35fr; border-bottom: 1px solid var(--line); }
+.taskTabs button { min-width: 0; padding: 14px 10px; border: 0; border-bottom: 2px solid transparent; background: #f8f8f8; color: var(--muted); font-size: 13px; font-weight: 800; white-space: nowrap; }
+.taskTabs button.active { border-bottom-color: var(--brand); background: #fff; color: var(--ink); }
+.taskTabs button span { display: inline-grid; min-width: 20px; height: 20px; margin-left: 4px; place-items: center; border-radius: 10px; background: #ece8e5; font-size: 11px; }
+.taskTabs button.active span { background: #fff0e9; color: var(--brand-strong); }
+.feedbackView { display: grid; }
+.feedbackControls { display: grid; grid-template-columns: minmax(190px, .8fr) minmax(260px, 1.2fr); align-items: end; gap: 14px; padding: 16px; border-bottom: 1px solid var(--line); background: var(--soft); }
+.feedbackSemester { width: 100%; }
+.feedbackPhase { display: grid; min-width: 0; gap: 5px; }
+.feedbackPhase > span { color: var(--muted); font-size: 12px; font-weight: 700; }
+.feedbackRate { display: grid; gap: 10px; padding: 16px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.feedbackRate > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.feedbackRate strong { color: var(--brand-strong); font-size: 26px; line-height: 1; }
+.feedbackRate span { color: var(--muted); font-size: 12px; font-weight: 600; }
+.feedbackRate .feedbackProgress { display: block; height: 6px; overflow: hidden; border-radius: var(--radius-control); background: #eadbd2; }
+.feedbackProgress > span { display: block; height: 100%; border-radius: inherit; background: var(--brand); }
+.feedbackList { display: grid; max-height: 360px; overflow-y: auto; scrollbar-gutter: stable; }
+.feedbackRow { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 58px; padding: 10px 16px; border: 0; border-bottom: 1px solid var(--line); background: var(--surface); color: var(--ink); text-align: left; }
+.feedbackRow:last-child { border-bottom: 0; }
+.feedbackRow:hover:not(:disabled) { background: var(--brand-soft); }
+.feedbackRow:disabled { color: var(--muted); cursor: not-allowed; }
+.feedbackIdentity { display: grid; min-width: 0; gap: 3px; }
+.feedbackIdentity strong,
+.feedbackIdentity > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feedbackIdentity strong { font-size: 13px; font-weight: 700; }
+.feedbackIdentity > span { color: var(--muted); font-size: 12px; }
+.feedbackState { display: grid; min-height: 152px; place-content: center; justify-items: center; gap: 10px; padding: 20px; color: var(--muted); text-align: center; }
+.feedbackState strong { color: var(--ink); }
+
+@container (max-width: 520px) {
+  .feedbackControls { grid-template-columns: 1fr; align-items: start; }
+}
+
+@media (min-width: 1121px) {
+  .home { grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr); grid-template-rows: auto auto 1fr; }
+  .handoffsArea { grid-column: 1 / -1; grid-row: 1; }
+  .sharedArea { grid-column: 1; grid-row: 4; align-self: start; }
+  .agendaPanel { grid-column: 1; grid-row: 2; }
+  .missingArea { grid-column: 1; grid-row: 3; }
+  .rail { grid-column: 2; grid-row: 2 / span 3; }
+}
+
+@media (max-width: 760px) {
+  .feedbackControls { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 560px) {
+  .classCard { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .classTime { display: flex; align-items: baseline; gap: 4px; }
+  .classTime strong { font-size: 16px; }
+  .journalButton { width: 100%; }
+}
+
+@media (max-width: 720px) {
+  .agendaHeading { padding-inline: 14px; }
+  .dateControls { flex: 1 1 100%; justify-content: stretch; }
+  .dateControls select { flex: 1 1 160px; }
+  .classList { padding-inline: 14px; }
+  .taskTabs button { padding-inline: 8px; font-size: 12px; }
+  .feedbackControls,
+  .feedbackRate { padding: 14px; }
+  .feedbackRow { min-height: 62px; padding-inline: 14px; }
+}
+
+
+.primaryAction, .primaryAction:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+
+@media (max-width: 900px) { .dateControls select, .todayButton, .classActions button { min-height: var(--control-touch-height); } }
+.roster a { display: inline-flex; align-items: center; min-height: 40px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 540px) { .roster a { min-height: 44px; } }

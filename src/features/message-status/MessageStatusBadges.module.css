@@ -1,0 +1,4 @@
+.badges { display: inline-flex; flex-wrap: wrap; gap: 6px; font-size: 12px; line-height: 1.4; font-weight: 500; }
+.badges > span { padding: 3px 7px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); background: var(--panel); }
+.badges[data-compact="true"] { margin-left: auto; flex: 0 0 auto; flex-direction: column; gap: 2px; font-size: 10px; white-space: nowrap; }
+.badges[data-compact="true"] > span { padding: 2px 4px; }

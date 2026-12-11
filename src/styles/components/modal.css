@@ -1,0 +1,112 @@
+/* Shared modal frame and action footer. */
+.schedule-modal-backdrop {
+  --modal-viewport-gap: 24px;
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  display: grid;
+  place-items: center;
+  padding: var(--modal-viewport-gap);
+  overflow: hidden;
+  background: rgba(31, 25, 20, 0.34);
+}
+
+.schedule-modal {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(680px, 100%);
+  min-width: 0;
+  max-width: 100%;
+  max-height: min(760px, calc(100dvh - (var(--modal-viewport-gap) * 2)));
+  margin-top: 0;
+  padding: 22px;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  border: 1px solid #e7ded8;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 24px 70px rgba(31, 25, 20, 0.28);
+}
+
+.schedule-modal-header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  background: #fff;
+}
+
+.schedule-modal-header div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.schedule-modal-header span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.schedule-modal-header strong {
+  overflow-wrap: anywhere;
+  font-size: 20px;
+}
+
+.schedule-modal-content {
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.schedule-modal-content > * { min-width: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .schedule-modal-backdrop { animation: modal-backdrop-in var(--motion-enter) var(--ease-settle); }
+  .schedule-modal { animation: modal-enter var(--motion-enter) var(--ease-settle); }
+}
+@keyframes modal-backdrop-in { from { background-color: transparent; } }
+@keyframes modal-enter { from { transform: translateY(8px); opacity: .94; } to { transform: translateY(0); opacity: 1; } }
+.schedule-modal-content input,
+.schedule-modal-content select,
+.schedule-modal-content textarea { max-width: 100%; }
+
+.lesson-create-modal.schedule-modal {
+  width: min(680px, 100%);
+  padding: 0;
+}
+
+.lesson-create-modal .schedule-modal-header {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.drawer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.drawer-actions {
+  margin-top: 22px;
+}
+
+@media (max-width: 560px) {
+  .schedule-modal-backdrop {
+    --modal-viewport-gap: 10px;
+  }
+
+  .schedule-modal {
+    width: 100%;
+    max-height: calc(100dvh - 20px);
+    padding: 16px;
+  }
+
+  .schedule-modal-header strong {
+    font-size: 18px;
+  }
+}

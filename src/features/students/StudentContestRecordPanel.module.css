@@ -1,0 +1,27 @@
+.panel { display: grid; gap: var(--space-3); }
+.heading { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: var(--space-3); }
+.heading h3 { margin: 0; }
+.heading span { color: var(--muted); font-size: var(--text-body-sm); }
+.heading :global(.primary-button) { display: inline-flex; align-items: center; gap: var(--space-1); }
+
+.records { display: grid; margin: 0; padding: 0; list-style: none; }
+.record { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--line); }
+.record:first-child { border-top: 0; }
+.record strong { display: block; overflow-wrap: anywhere; }
+.record span { color: var(--muted); font-size: var(--text-body-sm); overflow-wrap: anywhere; }
+.record p { margin: var(--space-1) 0 0; color: var(--muted); font-size: var(--text-body-sm); }
+.icon { display: grid; width: 36px; height: 36px; place-items: center; border-radius: var(--radius-panel); background: var(--soft); color: var(--muted); }
+.record[data-result="AWARDED"] .icon { background: var(--amber); color: var(--amber-ink); }
+
+.modal { width: min(640px, calc(100vw - 32px)); }
+.formGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.formGrid label { display: grid; gap: var(--space-2); min-width: 0; }
+.formGrid label > span { color: var(--muted); font-size: var(--text-caption); font-weight: 600; }
+.formGrid input, .formGrid select, .formGrid textarea { width: 100%; }
+.wide { grid-column: 1 / -1; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-4); }
+.actions > span { flex: 1; }
+
+@media (max-width: 600px) {
+  .formGrid { grid-template-columns: minmax(0, 1fr); }
+}

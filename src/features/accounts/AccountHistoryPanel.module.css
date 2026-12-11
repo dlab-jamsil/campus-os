@@ -1,0 +1,7 @@
+.panel { padding-block: 16px; }
+.heading, .list li > div { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
+.heading h2, .list p { margin: 0; }
+.heading button { min-height: 44px; }
+.list { list-style: none; margin: 20px 0; padding: 0; }
+.list li { display: grid; gap: 8px; padding-block: 16px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.list time, .list span { color: var(--muted); font-size: 13px; }

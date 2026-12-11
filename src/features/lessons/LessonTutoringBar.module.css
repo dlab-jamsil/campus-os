@@ -1,0 +1,15 @@
+.bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding: 10px 12px; border-bottom: 1px solid #414753; background: #21252b; color: #f5f6f7; }
+.studentSelect { display: grid; min-width: 0; gap: 4px; }
+.studentSelect span { color: #cbd0d6; font-size: 12px; }
+.studentSelect select { width: 100%; min-height: 40px; padding: 0 28px 0 9px; border: 1px solid #625950; border-radius: 6px; background: #2d2824; color: #fff; font-size: 14px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.actions button { color: #f5f6f7; background: #282c34; border: 1px solid #7c8491; min-height: 40px; padding: 0 10px; font-size: 12px; }
+.notice { grid-column: 1 / -1; margin: 0; color: #cbd0d6; font-size: 12px; line-height: 1.5; }
+.status, .error { margin: 0; padding: 8px 12px; color: #cbd0d6; background: #21252b; font-size: 12px; line-height: 1.5; }
+.error { color: #ffb2a7; }
+@media (max-width: 720px) {
+  .bar { grid-template-columns: 1fr; }
+  .studentSelect select { min-height: 44px; font-size: 16px; }
+  .actions { justify-content: flex-start; }
+  .actions button { min-height: 44px; }
+}

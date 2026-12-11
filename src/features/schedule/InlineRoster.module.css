@@ -1,0 +1,28 @@
+.trigger, .editor { min-width: 0; color: var(--ink); font-size: 13px; }
+.trigger { display: flex; max-width: 100%; align-items: center; flex-wrap: wrap; gap: 4px; min-height: 32px; padding: 0; text-align: left; background: transparent; border: 0; border-radius: 4px; }
+.student { display: inline-block; max-width: 100%; padding: 3px 7px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--soft); color: var(--ink); font-size: 12px; font-weight: 550; line-height: 1.5; overflow-wrap: anywhere; }
+.trigger:hover .student, .trigger:focus-visible .student { border-color: var(--muted); }
+.editor strong { overflow-wrap: anywhere; }
+.trigger .add { display: inline-flex; align-items: center; gap: 2px; padding: 3px; color: var(--brand-strong); font-size: 12px; white-space: nowrap; }
+.trigger:hover .add, .trigger:focus-visible .add { text-decoration: underline; text-underline-offset: 3px; }
+.student small, .editor small { margin-inline-start: 3px; color: var(--muted); font-size: 11px; }
+.editor { width: 100%; max-width: 500px; padding: 8px; border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--panel); }
+.header, .scopes, .members { display: flex; align-items: center; gap: 4px; }
+.header { justify-content: space-between; margin-bottom: 4px; }
+.header button, .scopes button, .members button, .options button { font: inherit; color: var(--ink); background: transparent; border: 0; }
+.header button { display: grid; place-items: center; min-width: 32px; min-height: 32px; }
+.scopes { margin-bottom: 8px; }
+.scopes button, .members button { min-height: 32px; padding: 3px 7px; border: 1px solid var(--line); border-radius: 4px; }
+.scopes button[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand); color: var(--brand-strong); font-weight: 650; }
+.members { flex-wrap: wrap; }
+.members button { display: inline-flex; align-items: center; gap: 3px; margin-bottom: 6px; border-color: var(--line-strong); background: var(--soft); overflow-wrap: anywhere; max-width: 100%; }
+.editor input.input { display: block; width: 100%; min-width: 0; padding: 7px; min-height: 38px; background: var(--panel); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 4px; font: inherit; }
+.options { display: grid; max-height: 200px; overflow-y: auto; overscroll-behavior: contain; }
+.options button { display: grid; gap: 2px; padding: 8px 5px; text-align: left; border-bottom: 1px solid var(--line); }
+.options button:hover, .options button[aria-selected="true"] { background: var(--soft); box-shadow: inset 2px 0 var(--brand); }
+.options span, .message { color: var(--muted); font-size: 12px; }
+.message:not(:empty) { display: block; margin-top: 5px; }
+@media (pointer: coarse) { .trigger, .editor button, .editor input.input { min-height: 44px; } }
+
+.pagination { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 4px; font-size: 12px; }
+.pagination button { padding: 4px 6px; border: 0; background: transparent; color: var(--brand-strong); }

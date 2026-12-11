@@ -1,0 +1,24 @@
+.editor { display: grid; gap: 24px; min-width: 0; }
+.editor header, .editor footer, .actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.editor h3 { margin: 0; font-size: 18px; }
+.editor fieldset { min-width: 0; margin: 0; padding: 18px 0 0; border: 0; border-top: 1px solid var(--line); }
+.editor legend { padding: 0 8px 0 0; font-weight: 600; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.editor label { display: grid; gap: 6px; font-size: 13px; }
+.editor input, .editor select, .editor textarea { width: 100%; min-width: 0; border-radius: 6px; }
+.editor input, .editor select { min-height: 40px; }
+.wide { grid-column: 1 / -1; }
+.guardian { display: grid; gap: 14px; padding-bottom: 20px; }
+.radio { display: flex !important; align-items: center; min-height: 40px; }
+.radio input { width: 16px; min-height: 16px; }
+.editor p, .editor li, .editor dd { line-height: 1.65; overflow-wrap: anywhere; }
+.editor p { color: var(--muted); font-size: 13px; }
+.editor footer { padding-top: 16px; border-top: 1px solid var(--line); }
+.editor footer span { font-size: 13px; color: var(--muted); }
+.review { display: grid; gap: 12px; }
+.review dl { display: grid; gap: 12px; }
+.review dt { font-size: 12px; color: var(--muted); }
+.review dd { margin: 4px 0 0; }
+@container (max-width: 420px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 800px) { .editor input, .editor select, .editor button { min-height: 44px; } .radio input { min-height: 16px; } }
+@media (max-width: 450px) { .grid { grid-template-columns: minmax(0, 1fr); } }

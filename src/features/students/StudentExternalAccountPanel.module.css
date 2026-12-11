@@ -1,0 +1,44 @@
+.panel { display: grid; gap: 16px; }
+.heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.heading h3 { margin: 0 0 4px; }
+.heading span, .verified { color: var(--muted); font-size: 12px; }
+.search { display: flex; align-items: center; gap: 8px; max-width: 360px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--muted); }
+.search:focus-within { border-color: var(--brand); outline: 3px solid #f9d8c9; }
+.search input { width: 100%; border: 0; outline: 0; background: transparent; }
+.accountList { display: grid; }
+.account { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 15px 0; border-top: 1px solid var(--line); }
+.account:first-child { border-top: 0; }
+.inactive { opacity: .62; }
+.siteMark { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 10px; background: #fff0e8; color: #9a351c; font-size: 17px; font-weight: 800; }
+.accountBody { display: grid; justify-items: start; gap: 5px; min-width: 0; }
+.accountTitle { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.accountTitle strong { font-size: 15px; }
+.accountTitle > span { color: var(--muted); font-size: 12px; }
+.loginId { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 36px; margin: -7px 0; padding: 7px 2px; border: 0; background: transparent; color: var(--ink); cursor: pointer; text-align: left; }
+.loginId span { overflow: hidden; font-variant-numeric: tabular-nums; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.loginId svg { color: var(--brand); }
+.loginId em { color: var(--muted); font-size: 11px; font-style: normal; }
+.loginId:focus-visible { border-radius: 4px; outline: 3px solid #f9d8c9; outline-offset: 3px; }
+.accountBody p { margin: 1px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.accountActions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 7px; }
+.resetLink { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; color: #76513f; font-size: 12px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.secretPending { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; border: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; }
+.empty { display: grid; justify-items: center; gap: 6px; padding: 26px 18px; border: 1px dashed #ddcfc8; border-radius: 10px; color: var(--muted); text-align: center; }
+.empty svg { color: var(--brand); }
+.empty strong { color: var(--ink); font-size: 14px; }
+.empty span { font-size: 12px; }
+.modal { width: min(660px, 100%); }
+.modalDescription { margin: 0 0 16px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.formGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.formGrid label { display: grid; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.formGrid input, .formGrid select, .formGrid textarea { width: 100%; }
+.formGrid textarea { min-height: 84px; resize: vertical; }
+.formGrid input:focus, .formGrid select:focus, .formGrid textarea:focus { border-color: var(--brand); outline: 3px solid #f9d8c9; }
+.wide { grid-column: 1 / -1; }
+.editorActions { display: flex; align-items: center; gap: 8px; margin-top: 18px; }
+.editorActions span { flex: 1; }
+.deactivate { border: 0; background: transparent; color: var(--rose-ink); cursor: pointer; font-weight: 700; }
+.deactivate:focus-visible { border-radius: 4px; outline: 3px solid #f0c8bd; outline-offset: 3px; }
+.validation { margin-top: -7px; color: var(--rose-ink); font-size: 12px; }
+@media (max-width: 800px) { .account { grid-template-columns: 42px minmax(0, 1fr); } .accountActions { grid-column: 2; justify-content: flex-start; } }
+@media (max-width: 560px) { .heading { align-items: stretch; flex-direction: column; } .search { max-width: none; } .account { grid-template-columns: 36px minmax(0, 1fr); align-items: start; gap: 11px; } .siteMark { width: 36px; height: 36px; border-radius: 8px; } .accountActions { display: grid; grid-template-columns: 1fr auto; width: 100%; } .accountActions > a:first-child { justify-content: center; } .accountActions .resetLink { grid-column: 1 / -1; } .formGrid { grid-template-columns: 1fr; } .wide { grid-column: auto; } .editorActions { flex-wrap: wrap; } }

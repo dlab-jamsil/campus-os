@@ -1,0 +1,89 @@
+.modal:global(.schedule-modal) {
+  width: min(580px, 100%);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+}
+
+.modal :global(.schedule-modal-header) {
+  align-items: center;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+
+.context {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  background: #f8f7f5;
+}
+
+.context > div,
+.context label {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.context span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.context strong {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+}
+
+.context select,
+.body {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.body {
+  display: block;
+  min-height: 180px;
+  margin: 18px 20px 0;
+  width: calc(100% - 40px);
+  resize: vertical;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 20px 20px;
+}
+
+.notice, .warning { margin: 14px 20px 0; padding: 10px 12px; border-radius: 8px; font-size: 13px; line-height: 1.5; }
+.notice { background: var(--green); color: var(--green-ink); }
+.warning { background: var(--amber); color: var(--amber-ink); }
+.error { margin: 14px 20px 0; padding: 10px 12px; border: 1px solid #e7b9ad; border-radius: 8px; background: var(--rose); color: var(--rose-ink); font-size: 13px; line-height: 1.5; }
+.conflict { display: grid; gap: 7px; margin: 14px 20px 0; padding: 12px; border: 1px solid #e7b9ad; border-radius: 8px; background: var(--rose); }
+.conflict p { margin: 0; white-space: pre-wrap; }
+.conflict button { justify-self: start; min-height: 36px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+
+@media (max-width: 560px) {
+  .modal:global(.schedule-modal) {
+    width: 100%;
+    max-height: calc(100dvh - 20px);
+  }
+
+  .context {
+    grid-template-columns: 1fr;
+  }
+
+  .body {
+    min-height: 220px;
+  }
+
+  .actions > button {
+    flex: 1;
+  }
+}

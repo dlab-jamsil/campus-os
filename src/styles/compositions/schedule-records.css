@@ -1,0 +1,310 @@
+/* Shared schedule detail and per-class record composition. */
+@media (max-width: 760px) {
+  .class-student-memo-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .class-student-memo-list > button {
+    grid-template-columns: 34px minmax(80px, auto) minmax(0, 1fr);
+  }
+
+  .class-student-memo-list > button > em {
+    display: none;
+  }
+
+  .student-memo-placeholder,
+.student-memo-detail {
+    min-height: 360px;
+  }
+
+  .student-class-memo-history article {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+}
+
+.schedule-cell-editor {
+  display: grid;
+  width: min(920px, 100%);
+  gap: 12px;
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid #f0ded5;
+  border-radius: 8px;
+  background: #fff8f4;
+}
+
+.schedule-detail-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.schedule-detail-tabs button {
+  position: relative;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.schedule-detail-tabs button.active {
+  color: var(--ink);
+}
+
+.schedule-detail-tabs button.active::after {
+  position: absolute;
+  right: 8px;
+  bottom: -1px;
+  left: 8px;
+  height: 3px;
+  background: var(--brand);
+  content: "";
+}
+
+.schedule-detail-tabs button span {
+  display: inline-grid;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 5px;
+  place-items: center;
+  border-radius: 999px;
+  background: #fff0e9;
+  color: #9e371f;
+  font-size: 11px;
+}
+
+.class-student-memo-workspace {
+  display: grid;
+  grid-template-columns: minmax(340px, 0.9fr) minmax(380px, 1.1fr);
+  min-height: 430px;
+  gap: 14px;
+}
+
+.class-student-memo-list {
+  display: grid;
+  align-content: start;
+  max-height: 500px;
+  overflow-y: auto;
+  border: 1px solid #eadfd9;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.class-student-memo-list > button {
+  display: grid;
+  grid-template-columns: 34px 90px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 68px;
+  padding: 9px 10px;
+  border: 0;
+  border-bottom: 1px solid #eee6e1;
+  background: #ffffff;
+  color: var(--ink);
+  text-align: left;
+}
+
+.class-student-memo-list > button:last-child {
+  border-bottom: 0;
+}
+
+.class-student-memo-list > button:hover {
+  background: #fff8f4;
+}
+
+.student-memo-avatar {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 50%;
+  background: #f0e6df;
+  color: #6f392c;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.class-student-memo-list > button > div {
+  display: grid;
+  gap: 2px;
+}
+
+.class-student-memo-list > button > div span,
+.class-student-memo-list > button > em {
+  color: var(--muted);
+  font-size: 11px;
+  font-style: normal;
+}
+
+.class-student-memo-list > button > p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: #554a44;
+  font-size: 12px;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.class-student-memo-list > button > em {
+  display: none;
+  text-align: right;
+}
+
+.student-memo-detail {
+  display: grid;
+  grid-template-rows: auto minmax(120px, 1fr) auto;
+  min-height: 430px;
+  overflow: hidden;
+  border: 1px solid #eadfd9;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.student-memo-placeholder {
+  display: grid;
+  min-height: 430px;
+  place-content: center;
+  justify-items: center;
+  gap: 7px;
+  border: 1px dashed #d9cec7;
+  border-radius: 8px;
+  color: var(--muted);
+  background: #faf8f6;
+}
+
+.student-memo-placeholder strong {
+  color: var(--ink);
+}
+
+.student-memo-placeholder span {
+  font-size: 12px;
+}
+
+.student-memo-detail-header {
+  display: flex;
+  min-height: 58px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 14px;
+  border-bottom: 1px solid #eee6e1;
+}
+
+.student-memo-detail-header > div {
+  display: grid;
+  gap: 2px;
+}
+
+.student-memo-detail-header span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.student-memo-history {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  max-height: 230px;
+  padding: 12px;
+  overflow-y: auto;
+  background: #faf8f6;
+}
+
+.student-memo-history article {
+  display: grid;
+  gap: 6px;
+  padding: 10px 11px;
+  border: 1px solid #eee2db;
+  border-radius: 7px;
+  background: #ffffff;
+}
+
+.student-memo-history article > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.student-memo-history article p {
+  margin: 0;
+  color: #463c37;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.student-memo-compose {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid #eee6e1;
+}
+
+.student-memo-compose textarea {
+  width: 100%;
+  min-height: 86px;
+  padding: 10px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.student-memo-compose > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
+.student-memo-compose .primary-button:disabled {
+  background: #d8d2ce;
+  color: #817873;
+}
+
+.schedule-cell-editor.schedule-modal {
+  width: min(920px, calc(100vw - 48px));
+}
+
+.schedule-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.schedule-editor-grid label,
+.schedule-editor-memo {
+  display: grid;
+  gap: 6px;
+}
+
+.schedule-editor-grid span,
+.schedule-editor-memo span {
+  color: #7c3a2a;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.schedule-editor-grid input,
+.schedule-editor-grid select,
+.schedule-editor-memo textarea {
+  width: 100%;
+  outline: 0;
+}
+
+.schedule-editor-memo textarea {
+  padding: 10px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+@media (max-width: 1120px) {
+
+  .schedule-editor-grid {
+    grid-template-columns: 1fr;
+  }
+}

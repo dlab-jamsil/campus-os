@@ -1,0 +1,134 @@
+.progressState {
+  padding: 28px 0;
+  color: var(--muted);
+  text-align: center;
+}
+.progressError {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #efb8b2;
+  border-radius: 8px;
+  background: var(--error-soft);
+  color: #7f281f;
+}
+.lessonComplete {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #23643b;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.studyWorkspace {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  height: 100%;
+}
+.unit,
+.learningFlow {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  gap: 0;
+}
+.lessonPreview,
+.learningFlow,
+.learningFlow > .unit {
+  flex: 1;
+}
+.explanationPane {
+  padding: clamp(18px, 2.5vw, 38px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.explanationPane > * {
+  flex: none;
+}
+.workspaceUnitHeading {
+  display: grid;
+  border: none;
+  padding: 0;
+  gap: 6px;
+  margin: 0 0 22px;
+}
+.workspaceUnitHeading > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.workspaceUnitHeading h3 {
+  font-size: clamp(24px, 2vw, 32px);
+  line-height: 1.35;
+  margin: 0;
+}
+.workspaceUnitHeading p {
+  margin: 0;
+  color: var(--muted);
+}
+.statusBar {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.statusBar:empty {
+  display: none;
+}
+.paneSwitch {
+  display: none;
+}
+@media (max-width: 900px) {
+  .paneSwitch {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    padding-inline: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .paneSwitch button {
+    min-height: 44px;
+    padding: 4px 12px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 14px;
+  }
+  .paneSwitch button[aria-pressed="true"] {
+    border-color: var(--brand-strong);
+    color: var(--brand-strong);
+    font-weight: 700;
+  }
+  .activePage {
+    margin-left: auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--muted);
+  }
+}
+
+
+.lessonPreview {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+}

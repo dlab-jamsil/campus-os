@@ -1,0 +1,7 @@
+.controls { display: grid; gap: 16px; min-width: 0; }
+.controls label { display: grid; gap: 6px; }
+.controls select { width: 100%; min-height: 44px; padding-inline: 10px; border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font: inherit; }
+.controls p { margin: 0; }
+.upload { position: relative; align-items: center; justify-content: center; min-height: 44px; border: 1px dashed var(--control-border); border-radius: var(--radius-control); font-weight: 600; cursor: pointer; }
+.upload:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
+.upload input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: inherit; }

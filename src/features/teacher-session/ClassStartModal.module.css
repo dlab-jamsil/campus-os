@@ -1,0 +1,28 @@
+.modal { width: min(680px, calc(100vw - 32px)); }
+.content { display: grid; gap: var(--space-3); }
+.context { margin: 0; color: var(--muted); font-size: var(--text-body-sm); }
+.content > p { margin: 0; overflow-wrap: anywhere; }
+.roster { display: grid; margin: 0; padding: 0; list-style: none; }
+.roster li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-3); border-top: 1px solid var(--line); }
+.identity { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); min-width: 0; overflow-wrap: anywhere; }
+.identity span { color: var(--muted); font-size: var(--text-body-sm); }
+.statuses { display: flex; flex-shrink: 0; gap: var(--space-1); }
+.statuses button { min-height: var(--control-height); padding: 0 var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--panel); font-size: var(--text-body-sm); }
+.statuses button[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.statuses button:hover:not(:disabled) { outline: 1px solid var(--ink); }
+.excluded { display: grid; gap: var(--space-2); border-top: 1px solid var(--line); padding-top: var(--space-4); }
+.excluded h3 { margin: 0; font-size: var(--text-heading); }
+.excluded p { margin: 0; font-size: var(--text-body-sm); }
+.excluded span { color: var(--muted); }
+.footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); border-top: 1px solid var(--line); padding-top: var(--space-4); }
+.footer > span { margin-right: auto; color: var(--muted); font-size: var(--text-body-sm); }
+@media (max-width: 900px) { .content button { min-height: var(--control-touch-height); } }
+@media (max-width: 560px) {
+  .roster li { flex-wrap: wrap; }
+  .identity { flex-basis: 100%; }
+  .statuses { width: 100%; }
+  .statuses button { flex: 1; }
+  .footer > span { flex-basis: 100%; }
+}
+
+.primaryAction, .primaryAction:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: var(--panel); }

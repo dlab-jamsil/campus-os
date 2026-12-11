@@ -1,0 +1,11 @@
+.modal { width: min(720px, 100%); }
+.description { margin: 12px 0 16px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.error { margin: 0 0 14px; padding: 10px 12px; border: 1px solid #efb5ae; border-radius: var(--radius-control); background: var(--error-soft); color: #8a2418; font-size: 13px; }
+.formGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.wide { grid-column: 1 / -1; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; padding-bottom: var(--space-1); /* Keep the last buttons and focus ring inside the scroll area. */ }
+@media (max-width: 620px) {
+  .formGrid { grid-template-columns: minmax(0, 1fr); }
+  .wide { grid-column: auto; }
+  .actions button { flex: 1; }
+}

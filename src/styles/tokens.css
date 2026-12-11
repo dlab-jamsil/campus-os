@@ -1,0 +1,116 @@
+:root {
+  /* Campus Interface 1: shared non-color foundations. */
+  --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --text-caption: 0.75rem;
+  --text-body-sm: 0.875rem;
+  --text-body: 1rem;
+  --text-heading: 1rem;
+  --text-title-sm: 1.25rem;
+  --text-title: 1.5rem;
+  --leading-body: 1.6;
+  --leading-heading: 1.35;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --control-height: 40px;
+  --control-touch-height: 44px;
+  --radius-control: 6px;
+  --radius-panel: 8px;
+  --focus-width: 2px;
+  --focus-offset: 2px;
+  --motion-fast: 140ms;
+  --motion-enter: 180ms;
+  --ease-settle: cubic-bezier(.2, .8, .2, 1);
+
+  color: #14181f;
+  background: #f4f5f7;
+
+  --brand: #e84420;
+  --brand-strong: #a93419;
+  --brand-button: #d03a18;
+  --brand-soft: #fff4ef;
+  --brand-ink: #14181f;
+  --canvas: #f4f5f7;
+  --panel: #ffffff;
+  --ink: #14181f;
+  --muted: #5a6169;
+  --line: #e3e6ea;
+  --line-strong: #c9ced5;
+  --control-border: #868d97;
+  /* v12 curriculum tracks retain their colors regardless of student progress. */
+  --curriculum-common: #f8d3cd;
+  --curriculum-common-ink: #943e33;
+  --curriculum-ai: #dccff6;
+  --curriculum-ai-ink: #6040a6;
+  --curriculum-python: #cfd6f6;
+  --curriculum-python-ink: #34469d;
+  --curriculum-maker: #d3eacb;
+  --curriculum-maker-ink: #346b2e;
+  --curriculum-data: #d5e5f5;
+  --curriculum-data-ink: #275b88;
+  /* Approved block-code illustration assets; dark text preserves readable contrast. */
+  --curriculum-block-event: #d99e00;
+  --curriculum-block-motion: #4c97ff;
+  --curriculum-block-looks: #9966ff;
+  --curriculum-block-sound: #cf63cf;
+  --curriculum-block-control: #e89a10;
+  --curriculum-block-sense: #4fa8cc;
+  --curriculum-block-var: #ff8c1a;
+  --curriculum-block-list: #f2601a;
+  --surface: var(--panel);
+  --soft: #f4f5f7;
+
+  /* v12: 먹색 탐색, 의미 기반 상태. 커리큘럼의 트랙 색은 완료 상태와 독립적이다. */
+  --rail: #14181f;
+  --rail-raised: #232a34;
+  --rail-ink: #d0d5dc;
+  --rail-muted: #8a929c;
+  --rail-attention: #ff8f73;
+  --passed: #9aa0a8;
+  --passed-ink: #646b73;
+  --status-action-bg: #fdecea;
+  --status-action-ink: #b42318;
+  --status-warn-bg: #fff3d1;
+  --status-warn-ink: #7a5200;
+  --status-progress-bg: #e7f0fb;
+  --status-progress-ink: #1b5ca8;
+  --status-done-bg: #e6f5ec;
+  --status-done-ink: #156b40;
+  --status-neutral-bg: #f0f1f3;
+  --status-neutral-ink: #5f666f;
+
+  --blue: #e4f0ff;
+  --blue-ink: #1b5ca8;
+  --green: #e4f5eb;
+  --green-ink: #177046;
+  --amber: #fff4cf;
+  --amber-ink: #855d00;
+  --violet: #eee9ff;
+  --violet-ink: #5636a5;
+  --rose: #ffe7e4;
+  --rose-ink: #ad2f26;
+  --warning: var(--amber);
+  --error-soft: var(--rose);
+  --error: var(--rose-ink);
+
+  --code-action-ink: #f5f7fa;
+  --code-action-line: #8893a4;
+  --code-run-surface: #f5f7fa;
+  --code-run-ink: #21252b;
+  --code-focus-ring: #9ecbff;
+  --code-surface: #282c34;
+  --code-header-surface: #21252b;
+  --code-border: #414753;
+  --code-ink: #abb2bf;
+  --code-comment: #8f9bad;
+  --code-identifier: #e67881;
+  --code-selection: #3e4451;
+  --font-lesson: "Campus Lesson Sans", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  --font-code: "Campus Lesson Mono", "SFMono-Regular", "Cascadia Code", Consolas, monospace;
+  --focus-ring: #2878d8;
+  --on-strong: #ffffff;
+}

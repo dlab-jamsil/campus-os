@@ -1,0 +1,28 @@
+.panel { display: grid; gap: 14px; }
+.heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.heading h3 { margin: 0 0 4px; }
+.heading span, .masterHeading span { color: var(--muted); font-size: 12px; }
+.headingActions, .editorActions { display: flex; align-items: center; gap: 8px; }
+.records { display: grid; }
+.record { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.record:first-child { border-top: 0; }
+.record > div { display: grid; gap: 3px; }
+.record span, .record p { color: var(--muted); font-size: 12px; }
+.record p { margin: 2px 0 0; }
+.icon { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 7px; background: var(--soft); color: var(--brand); }
+.modal { width: min(620px, 100%); }
+.modalDescription { margin: 12px 0 16px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.masterManager { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: #fffdfb; }
+.formGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.formGrid label, .newMaster label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.formGrid input, .formGrid select, .formGrid textarea, .newMaster input, .masterRow input { width: 100%; }
+.wide { grid-column: 1 / -1; }
+.editorActions { margin-top: 18px; }
+.editorActions span { flex: 1; }
+.masterHeading { display: grid; gap: 3px; }
+.masterRows { display: grid; }
+.masterRow { display: grid; grid-template-columns: 90px minmax(160px, 1fr) 90px auto auto; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+.masterRow em { color: var(--muted); font-size: 12px; font-style: normal; }
+.newMaster { display: grid; grid-template-columns: minmax(100px, .45fr) minmax(180px, 1fr) auto; align-items: end; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+@media (max-width: 800px) { .heading { align-items: flex-start; flex-direction: column; } .masterRow { grid-template-columns: 90px 1fr; } .masterRow em, .masterRow button { grid-column: 2; justify-self: start; } }
+@media (max-width: 560px) { .headingActions, .formGrid, .newMaster { width: 100%; grid-template-columns: 1fr; } .headingActions { display: grid; } .wide { grid-column: auto; } .record { grid-template-columns: auto 1fr; } .record > button { grid-column: 2; justify-self: start; } .masterRow { grid-template-columns: 1fr; } .masterRow em, .masterRow button { grid-column: auto; } }

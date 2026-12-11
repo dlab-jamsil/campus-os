@@ -1,0 +1,20 @@
+@import "./fonts/pretendard.css";
+
+/* Scoped family aliases keep other LMS pages on their existing system fonts. */
+@font-face {
+  font-family: "Campus Lesson Mono";
+  font-feature-settings: "liga" 0, "calt" 0;
+  src: url("/fonts/d2coding/1.4.0/D2Coding-Regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Campus Lesson Mono";
+  font-feature-settings: "liga" 0, "calt" 0;
+  src: url("/fonts/d2coding/1.4.0/D2Coding-Bold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}

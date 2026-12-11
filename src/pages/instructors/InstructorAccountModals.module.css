@@ -1,0 +1,16 @@
+.modal:global(.schedule-modal) { width: min(560px, 100%); }
+.notice, .warning { margin: 0 0 18px; padding: 13px 14px; border-radius: 8px; color: #624a37; font-size: 13px; line-height: 1.55; }
+.notice { background: var(--surface-soft, #fff8f4); }
+.warning { background: var(--warning-soft, #fff1d6); }
+.form { display: grid; gap: 14px; }
+.form label { display: grid; gap: 7px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.form input { width: 100%; }
+.error { margin: 0; color: var(--danger, #b42318); font-size: 13px; }
+.danger { border-color: #d7a39d !important; color: var(--danger, #b42318) !important; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.secret { display: grid; gap: 12px; margin: 0; }
+.secret > div { display: grid; gap: 5px; }
+.secret dt { color: var(--muted); font-size: 12px; font-weight: 700; }
+.secret dd { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; }
+.secret code { min-width: 0; padding: 9px 11px; border-radius: 6px; background: #26211e; color: #fff; font-size: 15px; user-select: all; }
+@media (max-width: 560px) { .actions, .secret dd { align-items: stretch; flex-direction: column; } .actions button { width: 100%; } }

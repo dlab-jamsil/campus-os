@@ -1,0 +1,108 @@
+/* Document reset, typography defaults and focus behavior. */
+:root {
+  font-family: var(--font-ui);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--canvas);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/*
+ * Form control baseline (Campus Interface 1). Height, border, radius, surface and
+ * states live here; CSS Modules own only layout such as width, gaps and
+ * intentionally different densities. :where() keeps specificity at zero so a
+ * module rule always wins when it needs a different value.
+ */
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="hidden"], [type="submit"], [type="button"], [type="reset"], [type="image"]), select, textarea) {
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+:where(textarea) {
+  padding-block: var(--space-2);
+  line-height: 1.55;
+}
+
+:where(input, select, textarea):disabled {
+  background-color: var(--soft);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+
+h1 {
+  margin-bottom: 0;
+  font-size: var(--text-title);
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: var(--leading-heading);
+}
+
+h2 {
+  max-width: 720px;
+  margin-bottom: 0;
+  font-size: var(--text-title-sm);
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: var(--leading-heading);
+}
+
+h3 {
+  margin-bottom: 0;
+  font-size: var(--text-heading);
+  font-weight: 700;
+  line-height: var(--leading-heading);
+}
+
+@media (max-width: 760px) {
+
+  h1 {
+    font-size: var(--text-title);
+  }
+
+  h2 { font-size: var(--text-title-sm); }
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  input, select, textarea { transition: border-color var(--motion-fast) var(--ease-settle), background-color var(--motion-fast) var(--ease-settle); }
+}

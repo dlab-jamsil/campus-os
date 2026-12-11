@@ -1,0 +1,23 @@
+.field {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  align-content: start;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.control {
+  width: 100%;
+  min-width: 0;
+}
+
+.control:not(.textarea) {
+  height: var(--control-height);
+}
+
+.textarea {
+  min-height: 96px;
+  resize: vertical;
+}

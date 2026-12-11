@@ -1,0 +1,17 @@
+.editor { display: grid; gap: 20px; min-width: 0; }
+.editor h2, .editor h3, .editor p { margin: 0; }
+.editor header { display: grid; gap: 8px; }
+.meta, .editor small { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.notice { padding: 16px; border: 1px solid var(--line); border-radius: 8px; line-height: 1.7; }
+.fields { display: grid; gap: 24px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.fields section { display: grid; gap: 12px; }
+.legend { margin-bottom: 16px; font-weight: 600; }
+.actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.dates { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dates > *, .dates input { min-width: 0; width: 100%; }
+.check { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.check small { display: block; }
+.status { border: 1px solid var(--line); padding: 4px 10px; border-radius: 999px; font-size: 13px; }
+.preview { white-space: pre-wrap; overflow-wrap: anywhere; margin: 12px 0 !important; }
+.editor [data-invalid="true"] { color: var(--error); }
+@media (max-width: 600px) { .dates { grid-template-columns: 1fr; } .actions button { min-height: 44px; } }

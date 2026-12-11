@@ -1,0 +1,188 @@
+import { useEffect, useId, useRef, useState } from "react";
+import { Plus, X } from "lucide-react";
+import type { ClassRoster, EnrollmentCandidatePage } from "../../entities/schedule/api/student-assignment-repository";
+import type { ScheduleRosterStudent } from "../../entities/schedule/api/schedule-mapper";
+import { getKoreaDateTimeParts } from "../../shared/lib/korea-date";
+import type { StudentAssignmentCommands } from "./StudentAssignmentDrawer";
+import styles from "./InlineRoster.module.css";
+
+type Props = {
+  classId: string;
+  className: string;
+  sessionId?: string;
+  roster: ScheduleRosterStudent[];
+  commands: StudentAssignmentCommands;
+  onRegularChange?: (roster: ClassRoster) => void;
+};
+
+export function RosterNames({ roster }: { roster: ScheduleRosterStudent[] }) {
+  return <>{roster.map((student) => <span key={student.id} className={styles.student}>
+    {student.name}{student.temporary && <small>임시</small>}
+  </span>)}</>;
+}
+
+export function InlineRoster({ open, onOpen, onClose, ...props }: Props & {
+  open: boolean; onOpen: () => void; onClose: () => void;
+}) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const close = () => {
+    onClose();
+    requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
+  };
+  if (open) return <RosterEditor {...props} onClose={close} />;
+  return <button ref={trigger} type="button" className={styles.trigger} aria-label="학생 명단 편집"
+    title={props.className + " 학생 명단 편집"} onClick={onOpen}>
+    <RosterNames roster={props.roster} />
+    <span className={styles.add}><Plus size={14} aria-hidden="true" />학생 추가</span>
+  </button>;
+}
+
+function RosterEditor({ classId, className, sessionId, roster, commands, onRegularChange, onClose }: Props & { onClose: () => void }) {
+  const [scope, setScope] = useState<"session" | "regular">(sessionId ? "session" : "regular");
+  const targetSession = scope === "session" ? sessionId : undefined;
+  const [regular, setRegular] = useState<ClassRoster | null>(null);
+  const [query, setQuery] = useState("");
+  const name = query.trim();
+  const [revision, setRevision] = useState(0);
+  const [result, setResult] = useState<EnrollmentCandidatePage | null>(null);
+  const [resultKey, setResultKey] = useState("");
+  const [page, setPage] = useState(0);
+  const searchKey = JSON.stringify([targetSession, name, revision, page]);
+  const [index, setIndex] = useState(-1);
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  const [enterKey, setEnterKey] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const busy = useRef(false);
+  const attempt = useRef({ signature: "", key: "" });
+  const listId = useId();
+  const search = commands.searchEnrollmentCandidates.execute;
+  const load = commands.loadRoster.execute;
+  const ready = resultKey === searchKey ? result : null;
+
+  useEffect(() => { input.current?.focus(); }, []);
+  useEffect(() => {
+    if (targetSession) return;
+    let current = true;
+    setRegular(null);
+    load(classId).then((value) => { if (current) { setRegular(value); onRegularChange?.(value); } })
+      .catch(() => { if (current) setError("정규 명단을 불러오지 못했습니다."); });
+    return () => { current = false; };
+  }, [classId, load, onRegularChange, targetSession, revision]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      search({ classId, query: name, sessionId: targetSession, size: 12, page, signal: controller.signal })
+        .then((page) => {
+          if (!controller.signal.aborted) { setResult(page); setResultKey(searchKey); }
+        }).catch(() => {
+          if (!controller.signal.aborted) { setError("원생을 검색하지 못했습니다."); setEnterKey(""); }
+        });
+    }, 140);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [classId, name, page, search, searchKey, targetSession]);
+
+  const regularStudents = regular?.items.map((s) => ({ id: s.studentId, name: s.studentName, temporary: s.temporary }));
+  const members = targetSession ? roster : regularStudents ?? [];
+  const candidates = ready?.items ?? [];
+  const canCreate = Boolean(name && ready?.canCreateTemporary);
+  const optionCount = candidates.length + Number(canCreate);
+  const exact = candidates.filter((s) => s.name.trim().toLocaleLowerCase() === name.toLocaleLowerCase());
+  const ambiguous = exact.length > 1;
+  const suggested = canCreate ? candidates.length : exact.length === 1 ? candidates.indexOf(exact[0]) : -1;
+  const activeIndex = index >= 0 && index < optionCount ? index : suggested;
+
+  const write = async (kind: "add" | "remove" | "temporary", studentId?: string) => {
+    if (busy.current) return;
+    const effectiveDate = getKoreaDateTimeParts().date;
+    const source = regular?.items.find((s) => s.studentId === studentId);
+    const signature = JSON.stringify([kind, classId, targetSession, studentId, source?.enrollmentVersion, name, effectiveDate]);
+    if (signature !== attempt.current.signature) attempt.current = { signature, key: crypto.randomUUID() };
+    const idempotencyKey = attempt.current.key;
+    busy.current = true;
+    setPending(true);
+    setError("");
+    try {
+      if (kind === "temporary") {
+        await commands.addTemporary.execute({ classId, sessionId: targetSession, name, idempotencyKey });
+      } else if (studentId && targetSession) {
+        await commands.changeSessionStudent.execute({ classId, sessionId: targetSession, studentId, included: kind === "add" });
+      } else if (studentId && kind === "add") {
+        await commands.updateEnrollments.execute({ kind, classId, studentIds: [studentId], effectiveDate, idempotencyKey });
+      } else if (source) {
+        await commands.updateEnrollments.execute({ kind: "remove", classId,
+          sources: [{ enrollmentId: source.enrollmentId, enrollmentVersion: source.enrollmentVersion }], effectiveDate, idempotencyKey });
+      }
+      attempt.current = { signature: "", key: "" };
+      setPage(0);
+      setQuery("");
+      setIndex(-1);
+      setRevision((n) => n + 1);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "학생 명단을 저장하지 못했습니다.");
+    } finally {
+      busy.current = false;
+      setPending(false);
+      requestAnimationFrame(() => input.current?.focus({ preventScroll: true }));
+    }
+  };
+  const choose = (i: number) => {
+    if (i < 0 || !ready || busy.current) return;
+    if (i === candidates.length && canCreate) void write("temporary");
+    else if (candidates[i]) void write("add", candidates[i].studentId);
+  };
+  const chooseRef = useRef(choose);
+  chooseRef.current = choose;
+  useEffect(() => {
+    if (!ready || enterKey !== searchKey) return;
+    setEnterKey("");
+    chooseRef.current(activeIndex);
+  }, [activeIndex, enterKey, ready, searchKey]);
+
+  return <div className={styles.editor} role="group" aria-label={className + " 학생 편집"}
+    onKeyDown={(event) => { if (event.key === "Escape" && !event.nativeEvent.isComposing && !busy.current) { event.stopPropagation(); onClose(); } }}>
+    <div className={styles.header}><strong>{sessionId ? "학생 명단" : "정규 수강생"}</strong>
+      <button type="button" disabled={pending} aria-label="명단 편집 닫기" onClick={onClose}><X size={16} aria-hidden="true" /></button></div>
+    {sessionId && <div className={styles.scopes} role="group" aria-label="적용 범위">
+      {(["session", "regular"] as const).map((s) => <button key={s} type="button" disabled={pending}
+        aria-pressed={scope === s} onClick={() => { setScope(s); setPage(0); setError(""); setIndex(-1); setEnterKey(""); input.current?.focus(); }}>
+        {s === "session" ? "오늘만" : "정규 수강"}</button>)}</div>}
+    <div className={styles.members}>
+      {members.map((student) => <button key={student.id} type="button" disabled={pending}
+        aria-label={student.name + (targetSession ? " 오늘 명단에서 제외" : " 정규 수강에서 제외")}
+        onClick={() => void write("remove", student.id)}>{student.name}{student.temporary && <small>임시</small>}<X aria-hidden="true" size={12} /></button>)}
+    </div>
+    <input ref={input} type="text" autoComplete="off" maxLength={50} className={styles.input}
+      aria-label="학생 이름 입력" placeholder="학생 이름 입력" role="combobox" aria-autocomplete="list"
+      aria-controls={listId} aria-expanded={Boolean(ready && optionCount)} readOnly={pending}
+      aria-activedescendant={activeIndex >= 0 ? listId + "-" + activeIndex : undefined}
+      value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); setIndex(-1); setEnterKey(""); setError(""); }}
+      onKeyDown={(event) => {
+        if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 || busy.current) return;
+        if (event.key === "Enter") { event.preventDefault(); if (ready) choose(activeIndex); else if (name) setEnterKey(searchKey); }
+        if (optionCount && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+          event.preventDefault();
+          const next = event.key === "ArrowDown" ? (activeIndex + 1) % optionCount : (activeIndex <= 0 ? optionCount - 1 : activeIndex - 1);
+          setIndex(next); document.getElementById(listId + "-" + next)?.scrollIntoView({ block: "nearest" });
+        }
+      }} />
+    <div id={listId} role="listbox" aria-label="원생 검색 결과" className={styles.options}>
+      {candidates.map((s, i) => <button key={s.studentId} id={listId + "-" + i} type="button" role="option"
+        aria-selected={i === activeIndex} tabIndex={-1} disabled={pending} onClick={() => choose(i)}>
+        <strong>{s.name}{s.temporary && <small>임시</small>}</strong>
+        <span>{s.grade} · {s.activeEnrollments.map((e) => e.className).join(", ") || "배정된 반 없음"} · #{s.studentId}{s.timeConflict && " · 정규 시간 겹침"}</span>
+      </button>)}
+      {canCreate && <button id={listId + "-" + candidates.length} type="button" role="option" tabIndex={-1}
+        aria-selected={activeIndex === candidates.length} disabled={pending} onClick={() => choose(candidates.length)}>
+        <strong>‘{name}’ 임시 원생으로 추가</strong><span>{targetSession ? "오늘만" : "정규 수강"} · {activeIndex === candidates.length ? "Enter로 추가" : "선택하여 추가"}</span></button>}
+    </div>
+    {ready && ready.totalPages > 1 && <div className={styles.pagination}>
+      <button type="button" disabled={pending || page === 0} onClick={() => { setPage(page - 1); setIndex(-1); }}>이전</button>
+      <span>{page + 1} / {ready.totalPages}</span>
+      <button type="button" disabled={pending || page + 1 >= ready.totalPages} onClick={() => { setPage(page + 1); setIndex(-1); }}>다음</button>
+    </div>}
+    {!error && <span role="status" className={styles.message}>{pending ? "저장 중…" : !ready ? "검색 중…" : !optionCount ? "추가할 원생이 없습니다." : ambiguous && activeIndex < 0 ? "동명이인입니다. 학년과 반을 확인해 선택하세요." : ""}</span>}
+    {error && <div className={styles.message} role="alert">{error} <button type="button" onClick={() => { setError(""); setRevision((n) => n + 1); }}>다시 조회</button></div>}
+  </div>;
+}

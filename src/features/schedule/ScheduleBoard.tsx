@@ -1,0 +1,247 @@
+import { ScheduleSessionEditor } from "./ScheduleSessionEditor";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import type { ScheduleScope } from "../../entities/schedule/api/schedule-repository";
+import type { ScheduleSession } from "../../entities/schedule/api/schedule-mapper";
+import type { CourseAccent, CourseAccentTone } from "../../entities/schedule/schedule-course-accent";
+import { createScheduleBoardReadModel, isScheduleBoardRowNow, parseScheduleBoardSlot, scheduleSessionRoom, type ScheduleBoardGrouping } from "../../entities/schedule/schedule-board-model";
+import { getKoreaDateTimeParts } from "../../shared/lib/korea-date";
+import { ScheduleExceptionList } from "./ScheduleExceptionList";
+import nowStyles from "./ScheduleBoardNow.module.css";
+import { InlineRoster, RosterNames } from "./InlineRoster";
+import { ScheduleSessionDetail } from "./ScheduleSessionDetail";
+import { type BoardEditorCommands, type SlotPreset } from "./ScheduleInlineClass";
+import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
+import { GripVertical, Pencil, Plus } from "lucide-react";
+import type { StudentAssignmentCommands } from "./StudentAssignmentDrawer";
+import { useTimetableStudentMove } from "./useTimetableStudentMove";
+import moveStyles from "./TimetableStudentMove.module.css";
+import styles from "./ScheduleBoard.module.css";
+import { ScheduleBoardPanel } from "./ScheduleBoardPanel";
+import panelStyles from "./ScheduleBoardPanel.module.css";
+
+const classNames = (...names: Array<string | false | undefined>) => names.filter(Boolean).join(" ");
+const formatSessionDate = (date: string) => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
+const toneClass: Record<CourseAccentTone, string> = {
+  green: styles.toneGreen,
+  blue: styles.toneBlue,
+  violet: styles.toneViolet,
+  amber: styles.toneAmber,
+  rose: styles.toneRose,
+};
+const weekdayClass: Record<string, string> = {
+  월: styles.monday,
+  화: styles.tuesday,
+  수: styles.wednesday,
+  목: styles.thursday,
+  금: styles.friday,
+};
+
+export type ScheduleBoardView = "weekday" | "saturday" | "exceptions";
+
+export function ScheduleBoard({ highlightNow = false, assignmentMode = false, assignmentCommands, rosterRevision = 0, editor, courseAccents = {}, currentInstructor, grouping = "instructor", initialView, instructors = [], mode, onAssignClass, onGroupingChange, onViewChange, scope, sessions }: {
+  assignmentMode?: boolean;
+  rosterRevision?: number;
+  assignmentCommands?: StudentAssignmentCommands;
+  editor?: BoardEditorCommands;
+  courseAccents?: Record<string, CourseAccent>;
+  /** 조회 중인 학기가 오늘을 포함할 때만 현재 시각 줄을 강조한다. */
+  highlightNow?: boolean;
+  currentInstructor: { id: string; name: string } | null;
+  /** 강의실별 열(시안 기본) 또는 강사별 열. */
+  grouping?: ScheduleBoardGrouping;
+  onGroupingChange?: (grouping: ScheduleBoardGrouping) => void;
+  initialView?: ScheduleBoardView;
+  instructors?: Array<{ id: string; name: string }>;
+  mode: "admin" | "teacher";
+  onAssignClass?: (classId: string) => void;
+  onViewChange?: (view: ScheduleBoardView) => void;
+  scope: ScheduleScope;
+  sessions: ScheduleSession[];
+}) {
+  const model = useMemo(
+    () => createScheduleBoardReadModel(sessions, mode === "teacher" ? currentInstructor : null, instructors, grouping),
+    [currentInstructor, grouping, instructors, mode, sessions],
+  );
+  const [view, setView] = useState<ScheduleBoardView>(() => initialView ?? (new Date().getDay() === 6 ? "saturday" : "weekday"));
+  const [selectedSession, setSelectedSession] = useState<ScheduleSession | null>(null);
+  const [active, setActive] = useState<{ key: string; preset: SlotPreset; session?: ScheduleSession } | null>(null);
+  const [rosterCell, setRosterCell] = useState<string | null>(null);
+  const boardElement = useRef<HTMLDivElement>(null);
+  const [now, setNow] = useState(getKoreaDateTimeParts);
+  useEffect(() => {
+    if (!highlightNow) return;
+    setNow(getKoreaDateTimeParts());
+    const timer = window.setInterval(() => setNow(getKoreaDateTimeParts()), 30_000);
+    return () => window.clearInterval(timer);
+  }, [highlightNow]);
+  const { confirmDiscard } = useUnsavedChanges(false);
+  const editing = !assignmentMode && editor ? active : null;
+  const closeEditor = () => {
+    setActive(null);
+    if (editing) requestAnimationFrame(() => {
+      if (document.querySelector('[role="dialog"]')) return;
+      boardElement.current?.querySelector<HTMLButtonElement>(`[data-slot-key="${CSS.escape(editing.key)}"]`)?.focus({ preventScroll: true });
+    });
+  };
+  const viewWasSelected = useRef(initialView !== undefined);
+  const dragFrame = useRef<number | null>(null);
+  useEffect(() => () => { if (dragFrame.current !== null) cancelAnimationFrame(dragFrame.current); }, []);
+  const rosterVisible = mode !== "teacher" || scope === "mine";
+  const canManageRoster = (session: ScheduleSession) => rosterVisible && session.type === "regular"
+    && Boolean(onAssignClass) && (mode !== "teacher" || session.instructor?.id === currentInstructor?.id);
+  const studentMove = useTimetableStudentMove(Boolean(onAssignClass) && rosterVisible,
+    [...new Set(sessions.filter(canManageRoster).map((session) => session.classId))].sort(), rosterRevision, assignmentCommands);
+  useEffect(() => { studentMove.setSelected(null); setActive(null); setRosterCell(null); }, [assignmentMode]);
+
+  useEffect(() => {
+    if (!viewWasSelected.current && mode === "teacher" && !model.hasWeekdaySessions && model.hasSaturdaySessions) {
+      setView("saturday");
+    }
+  }, [mode, model.hasSaturdaySessions, model.hasWeekdaySessions]);
+
+  const selectView = (nextView: ScheduleBoardView) => {
+    if (nextView === view || editor?.pending) return;
+    confirmDiscard(() => {
+      setActive(null);
+      setRosterCell(null);
+      viewWasSelected.current = true;
+      setView(nextView);
+      onViewChange?.(nextView);
+    });
+  };
+  const selectGrouping = (next: ScheduleBoardGrouping) => {
+    if (next === grouping || editor?.pending) return;
+    confirmDiscard(() => { setActive(null); setRosterCell(null); onGroupingChange?.(next); });
+  };
+  const byRoom = grouping === "room";
+  const rows = view === "weekday" ? model.weekdayRows : model.saturdayRows;
+  const nowRowId = highlightNow ? rows.find((row) => isScheduleBoardRowNow(row, now))?.id : undefined;
+  const renderSessions = (items: ScheduleSession[] | undefined, row: typeof rows[number], column: typeof model.columns[number]) => {
+    const slot = parseScheduleBoardSlot(row.day, row.time);
+    const preset = slot && (byRoom
+      ? { ...slot, instructorId: null, room: column.room ?? "" }
+      : { ...slot, instructorId: column.id === "unassigned" ? null : column.id });
+    const editableCell = Boolean(editor && !assignmentMode && preset);
+    const activate = (key: string, session?: ScheduleSession) => {
+      if (preset && !editor?.pending) confirmDiscard(() => { setRosterCell(null); setActive({ key, preset, session }); });
+    };
+    if (!items?.length) {
+      const key = row.id + "-" + column.id;
+      if (editableCell && preset) return <button
+        aria-label={`${row.day}요일 ${preset.startTime} ${column.name}${byRoom ? "" : " 강사"} 수업 추가`}
+        className={styles.emptyCellButton} data-slot-key={key}
+        onClick={() => activate(key)} type="button"
+      ><Plus aria-hidden="true" size={15} /></button>;
+      return <div className={styles.emptyCell} aria-label="수업 없음">—</div>;
+    }
+    return <div className={styles.sessionStack}>{items.map((session) => {
+      const canEditClass = editableCell && session.type === "regular";
+      const displayRoom = scheduleSessionRoom(session);
+      const accent = courseAccents[session.courseId];
+      const editable = assignmentMode && canManageRoster(session);
+      const currentRoster = session.type === "regular" ? studentMove.rosters[session.classId] : undefined;
+      const roster = currentRoster ? currentRoster.items.map((student) => ({ id: student.studentId, name: student.studentName, grade: student.grade, temporary: student.temporary })) : editable ? [] : session.roster.filter((s) => session.type !== "regular" || !s.sessionOnly);
+      const target = editable && Boolean(studentMove.selected) && studentMove.selected?.classId !== session.classId;
+      const selectSession = () => {
+        if (editable && studentMove.selected) void studentMove.move(session.classId);
+        else if (editable && onAssignClass) onAssignClass(session.classId);
+        else if (canEditClass) activate(session.id, session);
+        else confirmDiscard(() => setSelectedSession(session));
+      };
+      return <div key={session.id} data-class-id={session.classId} role="group" aria-label={session.className + " 수업"}
+        className={classNames(
+          styles.sessionCard,
+          accent && styles.courseTone,
+          accent && toneClass[accent.tone],
+          session.instructor?.id === currentInstructor?.id && styles.ownClass,
+          session.type === "makeup" && session.status === "cancelled" && styles.cancelled,
+          session.type === "makeup" && styles.makeup,
+          target && moveStyles.dropTarget,
+        )}
+        onDragOver={(event) => { if (target && !studentMove.pending) { event.preventDefault(); event.dataTransfer.dropEffect = "move"; } }}
+        onDrop={(event) => { event.preventDefault(); if (target) void studentMove.move(session.classId); }}
+      ><button className={styles.sessionButton}
+        aria-expanded={canEditClass ? editing?.key === session.id : undefined}
+        data-course-tone={accent?.tone} data-slot-key={session.id}
+        disabled={studentMove.pending}
+        onClick={selectSession}
+        type="button"
+      >
+        {session.type === "makeup" && <span className={styles.sessionDate}>{formatSessionDate(session.date)} · 보강</span>}
+        <strong>{session.className}{canEditClass && <Pencil className={styles.editMark} size={12} aria-hidden="true" />}</strong>
+        <span className={styles.courseName} title={accent ? `${accent.trackLabel} 트랙 색상` : undefined}>{session.courseName}</span>
+        <small>{byRoom ? session.instructor?.name ?? "강사 미배정" : displayRoom || "강의실 미정"} · {session.type === "regular" ? "학기 정규 수업" : session.statusLabel}</small>
+        {rosterVisible && <em>{roster.length}명</em>}
+        {target && <span className={moveStyles.targetLabel}>이 반으로 이동</span>}
+      </button>
+        <div className={styles.sessionFooter}>
+        {!assignmentMode && canManageRoster(session) && assignmentCommands ? <InlineRoster classId={session.classId}
+          className={session.className} open={rosterCell === session.id}
+          onOpen={() => confirmDiscard(() => { setActive(null); setRosterCell(session.id); })}
+          onClose={() => setRosterCell(null)} roster={roster} commands={assignmentCommands} onRegularChange={studentMove.updateRoster} />
+          : rosterVisible && <div className={moveStyles.names} aria-label={`${session.className} 학생 명단`}>
+          {editable && !studentMove.rosters[session.classId] ? <span>{studentMove.error ? "명단 조회 실패" : "명단 불러오는 중…"}</span> : editable ? roster.map((student) => <button
+            key={student.id} type="button" draggable={!studentMove.pending} disabled={studentMove.pending}
+            aria-label={`${student.name} 이동 선택`} aria-pressed={studentMove.selected?.studentId === student.id && studentMove.selected.classId === session.classId}
+            onClick={() => studentMove.setSelected({ studentId: student.id, name: student.name, classId: session.classId })}
+            onDragStart={(event) => { event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", student.id);
+              // Let the browser capture the drag image before updating layout or selection.
+              dragFrame.current = requestAnimationFrame(() => studentMove.setSelected({ studentId: student.id, name: student.name, classId: session.classId })); }}
+            onDragEnd={() => { if (dragFrame.current !== null) cancelAnimationFrame(dragFrame.current); studentMove.setSelected(null); }}
+          ><GripVertical size={13} aria-hidden="true" />{student.name}</button>) : <RosterNames roster={roster} />}
+        </div>}
+        {canEditClass && <button className={styles.detailsLink} type="button" aria-label="수업 상세"
+          title={session.className + " 수업 상세"} onClick={() => setSelectedSession(session)}>상세</button>}
+        </div>
+      </div>;
+    })}</div>;
+  };
+
+  return <article className={`section-panel ${styles.panel}`}>
+    <div className={styles.toolbar}>
+      <div className={styles.viewTabs} aria-label="시간표 보기">
+        <button aria-pressed={view === "weekday"} className={view === "weekday" ? styles.active : ""} onClick={() => selectView("weekday")} type="button">평일</button>
+        <button aria-pressed={view === "saturday"} className={view === "saturday" ? styles.active : ""} onClick={() => selectView("saturday")} type="button">토요일</button>
+        <button aria-pressed={view === "exceptions"} className={view === "exceptions" ? styles.active : ""} disabled={assignmentMode} onClick={() => selectView("exceptions")} type="button">보강·휴강</button>
+      </div>
+      {onGroupingChange && view !== "exceptions" && <div className={styles.viewTabs} aria-label="시간표 열 기준">
+        <button aria-pressed={byRoom} className={byRoom ? styles.active : ""} disabled={assignmentMode} onClick={() => selectGrouping("room")} type="button">강의실별</button>
+        <button aria-pressed={!byRoom} className={!byRoom ? styles.active : ""} disabled={assignmentMode} onClick={() => selectGrouping("instructor")} type="button">강사별</button>
+      </div>}
+      <span className={styles.readOnlyNotice}>{view === "exceptions" ? "이번 주 보강·휴강 회차입니다. 항목을 누르면 회차 정보를 엽니다." : mode === "teacher" ? "조회 전용 · 수업 변경은 관리자에게 요청하세요." : assignmentMode ? "학생 이름을 다른 반으로 끌어 놓으세요. 반을 누르면 명단을 관리합니다." : editor ? "빈칸을 눌러 수업을 추가하고, 반을 눌러 정보를 확인하고 편집하세요." : "수업을 눌러 회차 정보를 확인하세요."}</span>
+    </div>
+    {assignmentMode && <div className={moveStyles.feedback}>
+      <span role="status">{studentMove.pending ? "학생을 이동하는 중…" : studentMove.selected ? `${studentMove.selected.name} → 이동할 반을 선택하세요. 오늘부터 적용됩니다.` : "이름 선택 → 대상 반 선택으로도 이동할 수 있습니다."}</span>
+      {studentMove.selected && <button className="ghost-button" disabled={studentMove.pending} onClick={() => studentMove.setSelected(null)} type="button">선택 취소</button>}
+      {studentMove.error && <><span role="alert">{studentMove.error}</span><button className="ghost-button" disabled={studentMove.pending} onClick={studentMove.reload} type="button">명단 새로고침</button></>}
+    </div>}
+    {view === "exceptions" ? <ScheduleExceptionList onSelect={(session) => confirmDiscard(() => setSelectedSession(session))} rosterVisible={rosterVisible} sessions={sessions} today={now.date} />
+    : <div className={panelStyles.layout} data-panel-open={Boolean(editing)}>
+    <div ref={boardElement} role="region" aria-label={`${view === "weekday" ? "평일" : "토요일"} ${byRoom ? "강의실별" : "강사별"} 시간표`} tabIndex={0}
+      onKeyDown={(event) => { if (event.key === "Escape" && !studentMove.pending) studentMove.setSelected(null); }}
+      className={classNames(styles.boardScroll, view === "saturday" && styles.saturdayBoard)}
+    >
+      <div className={styles.board} style={{ "--teacher-count": model.columns.length } as React.CSSProperties}>
+        {view === "weekday" && <div className={classNames(styles.head, styles.dayHead)}>요일</div>}
+        <div className={classNames(styles.head, styles.timeHead)}>시간</div>
+        {model.columns.map((column) => <div className={classNames(styles.head, column.isCurrent && styles.currentTeacher)} key={column.id}>{column.name}{column.isCurrent && <small>내 수업</small>}</div>)}
+        {rows.map((row, rowIndex) => {
+          const isNow = row.id === nowRowId;
+          return <React.Fragment key={row.id}>
+          {view === "weekday" && (rowIndex === 0 || rows[rowIndex - 1].day !== row.day) && <div
+            className={classNames(styles.dayCell, weekdayClass[row.day])}
+            style={{ gridRow: `span ${rows.filter((item) => item.day === row.day).length}` }}
+          >{row.day}</div>}
+          <div className={classNames(styles.timeCell, weekdayClass[row.day], isNow && nowStyles.nowTime)} data-now={isNow || undefined} aria-current={isNow ? "time" : undefined}>
+            {row.time}{isNow && <small className={nowStyles.nowLabel}>지금</small>}
+          </div>
+          {model.columns.map((column) => <div className={classNames(styles.cell, weekdayClass[row.day], isNow && nowStyles.nowCell)} data-now={isNow || undefined} key={`${row.id}-${column.id}`}>{renderSessions(row.sessionsByColumn[column.id], row, column)}</div>)}
+        </React.Fragment>;
+        })}
+      </div>
+    </div>
+    {editing && editor && <ScheduleBoardPanel key={editing.key} commands={editor} preset={editing.preset} sessions={sessions} session={editing.session} onClose={closeEditor} />}
+    </div>}
+    {selectedSession && <ScheduleSessionDetail pending={editor?.pending} canAssign={mode === "admin" && Boolean(onAssignClass)} onAssign={() => { const target = selectedSession; setSelectedSession(null); onAssignClass?.(target.classId); }} onClose={() => setSelectedSession(null)} rosterVisible={rosterVisible} session={sessions.find((item) => item.id === selectedSession.id) ?? selectedSession}>{editor && <ScheduleSessionEditor fixed commands={editor} sessions={sessions} session={sessions.find((item) => item.id === selectedSession.id) ?? selectedSession} />}</ScheduleSessionDetail>}
+  </article>;
+}

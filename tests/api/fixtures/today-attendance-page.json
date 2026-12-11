@@ -1,0 +1,59 @@
+{
+  "date": "2026-08-08",
+  "items": [
+    {
+      "attendanceId": 46010,
+      "enrollmentId": 46008,
+      "sessionId": 46009,
+      "studentId": 46004,
+      "studentName": "샘플학생01",
+      "grade": "초5",
+      "courseId": 46001,
+      "courseName": "Python C1",
+      "instructorId": 46002,
+      "instructorName": "Young",
+      "scheduledAt": "10:00:00",
+      "checkedAt": "2026-08-08T00:54:00Z",
+      "status": "PRESENT",
+      "guardianRelationship": "MOTHER",
+      "guardianName": "김보호",
+      "guardianPhone": "010-****-5678",
+      "smsStatus": "SENT",
+      "version": 1,
+      "inputSource": "KIOSK"
+    },
+    {
+      "attendanceId": null,
+      "enrollmentId": 46018,
+      "sessionId": 46019,
+      "studentId": 46014,
+      "studentName": "보호자 미등록 학생",
+      "grade": "초6",
+      "courseId": 46011,
+      "courseName": "Scratch 2",
+      "instructorId": null,
+      "instructorName": null,
+      "scheduledAt": "13:00:00",
+      "checkedAt": null,
+      "status": "NOT_ARRIVED",
+      "guardianRelationship": null,
+      "guardianName": null,
+      "guardianPhone": null,
+      "smsStatus": "NOT_SENT",
+      "version": 0,
+      "inputSource": null
+    }
+  ],
+  "summary": {
+    "totalCount": 2,
+    "checkedCount": 1,
+    "lateCount": 0,
+    "notArrivedCount": 1,
+    "absentCount": 0,
+    "smsAttentionCount": 0
+  },
+  "page": 0,
+  "size": 20,
+  "totalElements": 2,
+  "totalPages": 1
+}

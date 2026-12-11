@@ -1,0 +1,27 @@
+.page { display: grid; gap: 12px; min-width: 0; }
+.toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.semesterControls { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.semesterControls > button { flex-shrink: 0; min-height: var(--control-height); }
+.semesterSelect { flex: 1; min-width: 180px; max-width: 320px; }
+.semesterSelect select { width: 100%; min-height: var(--control-height); font-weight: 600; }
+.managementActions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.scopeTabs, .viewSwitch { display: flex; gap: 2px; padding: 3px; background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius-control); }
+.scopeTabs button, .viewSwitch button { min-height: 32px; padding: 0 10px; border: 0; border-radius: 3px; background: transparent; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.scopeTabs button[aria-pressed="true"], .viewSwitch button[aria-pressed="true"] { background: var(--panel); color: var(--ink); font-weight: 600; }
+.viewSwitch button:disabled { opacity: .5; cursor: not-allowed; }
+.context { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12px; }
+.queryError { display: flex; align-items: center; justify-content: space-between; min-height: 180px; padding: 24px; gap: 16px; color: var(--error); }
+.queryError div { display: grid; gap: 8px; }
+@media (max-width: 760px) {
+  .toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .semesterControls { grid-column: 1 / -1; }
+  .semesterSelect { min-width: 0; max-width: none; grid-column: 1 / -1; }
+  .scopeTabs { grid-column: 1 / -1; }
+  .scopeTabs button { flex: 1; }
+  .scopeTabs button, .viewSwitch button { min-height: 38px; padding: 0 8px; }
+  .viewSwitch { grid-column: 1 / -1; width: fit-content; }
+  .managementActions { grid-column: 1 / -1; width: 100%; flex-wrap: wrap; justify-content: end; }
+  .context { flex-wrap: wrap; }
+}
+
+@media (max-width: 760px), (pointer: coarse) { .semesterControls > button, .semesterSelect select { min-height: var(--control-touch-height); } }

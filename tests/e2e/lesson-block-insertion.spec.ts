@@ -1,0 +1,108 @@
+import { addLessonQuestion, openExerciseSettings, openPaper } from "./support/lesson-authoring";
+import { expect, installAuthMock, loginAs, test } from "./support/core-flow-fixture";
+
+type SavedUnit = { contentBlocks: { id: string; type: string; text?: string; code?: string; alt?: string }[]; gradingRules: unknown[] | null; answerRules: unknown[] | null };
+const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=", "base64");
+
+for (const width of [1280, 768, 390]) {
+  test(`${width}px 블록 사이에서 키보드로 추가하고 유형·순서를 저장한다`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
+    await page.unroute("**/api/v1/**"); const mock = await installAuthMock(page);
+    await page.goto("/lessons?collection=601&chapter=201&page=401"); await loginAs(page, "관리자");
+    await page.getByRole("button", { name: "챕터 편집", exact: true }).click();
+  await openPaper(page);
+  await page.getByRole("tab", { name: "일반 편집", exact: true }).click();
+    const editor = page.getByRole("region", { name: "교안 본문 편집" });
+    const trigger = editor.getByRole("button", { name: "2번 블록 뒤에 추가", exact: true });
+    await trigger.focus(); await trigger.press("Enter");
+    const menu = editor.getByRole("group", { name: "2번째 위치에 추가할 블록" });
+    await expect(menu.getByRole("button", { name: "이미지와 동영상", exact: true })).toBeFocused();
+    await page.keyboard.press("Escape"); await expect(trigger).toBeFocused();
+    await trigger.press("Enter");
+    await menu.getByRole("button", { name: "본문", exact: true }).click();
+    const added = editor.locator("article[data-block-id]").nth(2);
+    await expect(added.getByLabel("본문 내용", { exact: true })).toBeFocused();
+    await added.getByLabel("본문 내용", { exact: true }).fill("새 예제\nprint(2)");
+    await added.getByLabel("3번 블록 유형").selectOption("code");
+    await expect(added.getByLabel("예제 코드")).toHaveValue("새 예제\nprint(2)");
+    const id = await added.getAttribute("data-block-id");
+    await editor.getByRole("button", { name: "3번 블록 아래로 이동" }).click();
+    await expect(editor.locator("article[data-block-id]").nth(3)).toHaveAttribute("data-block-id", id!);
+    await editor.getByRole("button", { name: "맨 앞에 블록 추가" }).focus();
+    await page.keyboard.press("Enter");
+    await page.evaluate(() => { document.querySelectorAll("*").forEach(el => { if (el.scrollTop) el.scrollTop = 0; }); window.scrollTo(0, 0); });
+    await page.screenshot({ path: `.impeccable/review/block-editor-${width}.png`, fullPage: true });
+    await editor.evaluate(el => el.scrollIntoView({ block: "start" }));
+    await page.screenshot({ path: `.impeccable/review/block-controls-${width}.png` });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+    const first = editor.locator("article[data-block-id]").first();
+    const controls = first.locator("header button");
+    const pickerBox = await first.getByLabel("1번 블록 유형").boundingBox();
+    const controlBox = await controls.first().boundingBox();
+    expect(pickerBox && controlBox && pickerBox.x + pickerBox.width <= controlBox.x).toBeTruthy();
+    await page.getByRole("button", { name: "저장", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "챕터를 저장했습니다." })).toBeVisible();
+    const unit = (mock.getLessonMutations().at(-1)!.units as SavedUnit[])[0];
+    expect(unit.contentBlocks[3]).toMatchObject({ id, type: "code", code: "새 예제\nprint(2)" });
+    expect(unit.gradingRules).toHaveLength(1);
+    await page.reload(); await page.getByRole("button", { name: "챕터 편집", exact: true }).click();
+  await openPaper(page);
+  await page.getByRole("tab", { name: "일반 편집", exact: true }).click();
+    await expect(editor.locator("article[data-block-id]").nth(3).getByLabel("예제 코드")).toHaveValue("새 예제\nprint(2)");
+  });
+
+  test(`${width}px 이미지 추가는 저장 전 표시되고 유형 변경 취소는 원문을 보존한다`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
+    await page.unroute("**/api/v1/**"); const mock = await installAuthMock(page);
+    await page.route("**/api/v1/lesson-attachment-files/*/media", route => route.fulfill({ json: { url: null, contentType: "image/png" } }));
+    await page.route("**/api/v1/lesson-attachment-files/*/content", route => route.fulfill({ contentType: "image/png", body: png }));
+    await page.goto("/lessons?collection=601&chapter=201&page=401"); await loginAs(page, "관리자");
+    await page.getByRole("button", { name: "챕터 편집", exact: true }).click();
+  await openPaper(page);
+  await page.getByRole("tab", { name: "일반 편집", exact: true }).click();
+    const editor = page.getByRole("region", { name: "교안 본문 편집" });
+    await editor.getByLabel("2번 블록 유형").selectOption("media");
+    await page.getByRole("dialog", { name: "블록 유형을 변경할까요?" }).getByRole("button", { name: "유형 변경", exact: true }).click();
+    await page.getByRole("dialog", { name: "자료 추가" }).getByRole("button", { name: "취소", exact: true }).click();
+    await expect(editor.getByLabel("본문 내용", { exact: true })).toHaveValue("class는 객체를 만들기 위한 설계도입니다.");
+    const trigger = editor.getByRole("button", { name: "2번 블록 뒤에 추가", exact: true });
+    await trigger.hover(); await trigger.click();
+    await editor.getByRole("group", { name: "2번째 위치에 추가할 블록" }).getByRole("button", { name: "이미지와 동영상", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "자료 추가" });
+    await dialog.getByLabel("자료명").fill("객체 관계 그림");
+    await dialog.getByLabel("파일 선택").setInputFiles({ name: "diagram.png", mimeType: "image/png", buffer: png });
+    await dialog.getByRole("button", { name: "추가", exact: true }).click(); await expect(dialog).toHaveCount(0);
+    const picture = editor.getByRole("img", { name: "객체 관계 그림", exact: true });
+    await expect.poll(() => picture.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBeTruthy();
+    await page.getByRole("button", { name: "저장", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "챕터를 저장했습니다." })).toBeVisible();
+    expect((mock.getLessonMutations().at(-1)!.units as SavedUnit[])[0].contentBlocks[2]).toMatchObject({ type: "media", alt: "객체 관계 그림" });
+    await page.reload();
+    await expect.poll(() => page.getByRole("region", { name: "교안 설명" }).getByRole("img", { name: "객체 관계 그림", exact: true }).evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBeTruthy();
+  });
+}
+
+test("문제와 실습 삭제는 확인한 항목의 정답 연결만 해제한다", async ({ page }) => {
+  await page.unroute("**/api/v1/**"); const mock = await installAuthMock(page);
+  await page.goto("/lessons?collection=601&chapter=201&page=401"); await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "챕터 편집", exact: true }).click();
+  await openExerciseSettings(page);
+  await page.getByRole("button", { name: "문제 삭제", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("문항 답안·코드 제출이 있으면 삭제를 저장할 수 없습니다.");
+  await page.getByRole("dialog").getByRole("button", { name: "취소", exact: true }).click();
+  await expect(page.getByLabel("시작 코드", { exact: true })).toHaveText("class Student:\n    pass");
+  await page.getByRole("button", { name: "문제 삭제", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "문제 삭제", exact: true }).click();
+  await addLessonQuestion(page);
+  await page.getByLabel("문제 내용", { exact: true }).fill("출력 함수는?");
+  await page.getByRole("radio",{name:"1번을 정답으로"}).check();
+  await page.getByRole("button", { name: "문제 삭제", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "문제 삭제", exact: true }).click();
+  await page.getByRole("button", { name: "저장", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "챕터를 저장했습니다." })).toBeVisible();
+  const unit = (mock.getLessonMutations().at(-1)!.units as SavedUnit[])[0];
+  expect(unit.gradingRules).toBeNull(); expect(unit.answerRules).toBeNull();
+  expect(unit.contentBlocks.some(block => block.id === "code-1")).toBe(false);
+  expect(unit.contentBlocks.some(block => block.type === "question")).toBe(false);
+  expect(unit.contentBlocks.some(block => block.id === "code-2")).toBe(true);
+});

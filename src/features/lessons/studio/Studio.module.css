@@ -1,0 +1,231 @@
+.studio {
+  min-height: 100%;
+  padding: clamp(24px, 4.5vw, 64px) max(5%, calc((100% - 1080px) / 2));
+  background: var(--soft);
+  color: var(--ink);
+}
+.studio h1 {
+  margin: 0 0 22px;
+  font-size: clamp(30px, 4vw, 48px);
+  line-height: 1.18;
+  letter-spacing: -0.035em;
+}
+.studio h2 {
+  margin: 22px 0 12px;
+  font-size: 22px;
+}
+.studio h3 {
+  margin: 10px 0;
+}
+.studio p {
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.studio button,
+.studio select,
+.studio input,
+.studio textarea {
+  font: inherit;
+}
+.studio button {
+  min-height: 44px;
+  padding: 7px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.studio button:hover {
+  border-color: var(--brand-strong);
+}
+.studio button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.studio button[aria-pressed="true"],
+.studio .primary {
+  color: white;
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.studio :is(input:not([type="checkbox"]), select, textarea) {
+  min-height: 42px;
+  max-width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  background: white;
+}
+.studio textarea {
+  resize: vertical;
+}
+.studio label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-weight: 650;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.actions,
+.filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.filters {
+  margin: 15px 0 24px;
+}
+.catalogue {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 14px;
+  align-content: start;
+}
+.studio .cover {
+  display: grid;
+  grid-template-rows: auto minmax(55px, auto) auto;
+  align-content: space-between;
+  gap: 12px;
+  min-height: 166px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-top: 5px solid var(--brand-strong);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+}
+.cover:nth-child(3n + 2) {
+  border-color: var(--line);
+  border-top-color: #9f7355;
+  background: var(--surface);
+  color: var(--ink);
+}
+.cover:nth-child(3n) {
+  border-color: var(--line);
+  border-top-color: #527885;
+  background: var(--surface);
+  color: var(--ink);
+}
+.cover strong {
+  display: block;
+  font-size: 22px;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.cover small,
+.meta {
+  font-size: 13px;
+  color: var(--muted);
+}
+.list {
+  padding: 0;
+  margin: 15px 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.list button {
+  text-align: left;
+}
+.work {
+  display: grid;
+  gap: 16px;
+  max-width: 960px;
+}
+.form {
+  display: grid;
+  gap: 14px;
+}
+.form :is(textarea, input):not([type="checkbox"]) {
+  width: 100%;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.subnav {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  border-block: 1px solid var(--line);
+  padding: 8px 0;
+  margin-bottom: 14px;
+}
+.sketch {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.6;
+  touch-action: none;
+  border: 1px solid var(--control-border);
+  background: white;
+}
+.feature {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.code {
+  font: 14px/1.6 var(--font-code);
+  overflow: auto;
+  white-space: pre-wrap;
+}
+.output {
+  min-height: 60px;
+  padding: 12px;
+  background: #20262a;
+  color: #fafafa;
+  border-radius: 6px;
+  white-space: pre-wrap;
+}
+@media (max-width: 700px) {
+  .studio {
+    padding: 20px 15px 80px;
+  }
+  .columns {
+    grid-template-columns: 1fr;
+  }
+  .catalogue {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .studio .cover {
+    min-height: 116px;
+  }
+}
+.runtime {
+  display: block;
+  width: 100%;
+  min-height: 360px;
+  margin: 12px 0;
+  border: 1px solid var(--control-border);
+  border-radius: 6px;
+  background: var(--soft);
+}
+.paint {
+  width: 100%;
+  height: clamp(450px, 68vw, 760px);
+  border: 1px solid var(--control-border);
+  background: #fff;
+}
+.studio img {
+  max-width: 100%;
+  height: auto;
+}
+
+.studio .badgeCard{display:grid;justify-items:start;gap:5px;padding:16px;background:var(--soft);color:var(--muted)}.studio .badgeCard[data-earned="true"]{background:var(--green);color:var(--green-ink)}.badgeCard span{font-size:12px}

@@ -1,0 +1,33 @@
+.home { display: grid; gap: 18px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, .32fr); gap: 18px; align-items: start; }
+.main,
+.side { display: grid; gap: 16px; }
+.roadmap,
+.attendance,
+.summary { display: grid; gap: 18px; }
+.sectionHeader { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.sectionHeader h2,
+.sideHeading h2 { margin: 0; font-size: 18px; }
+.sectionHeader > span { color: var(--muted); font-size: 12px; }
+.empty { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.sideHeading { display: flex; align-items: center; gap: 9px; }
+.sideHeading > svg { color: var(--brand); }
+.attendance ul { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.attendance li { display: grid; gap: 7px; padding: 13px 0; border-top: 1px solid var(--line); }
+.attendance li:first-child { padding-top: 0; border-top: 0; }
+.attendance li div { display: flex; justify-content: space-between; gap: 8px; }
+.attendance li strong { font-size: 13px; }
+.attendance time { color: var(--muted); font-size: 11px; }
+.attendance li > span { width: fit-content; padding: 4px 7px; border-radius: 5px; background: #fff0e8; color: #8a3d28; font-size: 11px; font-weight: 800; }
+.attendance li p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.summary { background: #f2f8ff; }
+.summary > strong { font-size: 18px; }
+.summary > span { color: var(--muted); font-size: 12px; line-height: 1.5; }
+@media (max-width: 1120px) {
+  .layout { grid-template-columns: 1fr; }
+  .side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .side { grid-template-columns: 1fr; }
+  .sectionHeader { align-items: center; flex-wrap: wrap; gap: 8px; }
+}

@@ -1,0 +1,11 @@
+.text { overflow-wrap: anywhere; font-synthesis: style; }
+.text strong { font-weight: 700; }
+.text em { font-style: italic; }
+.text s { text-decoration: line-through; }
+.code { padding: 1px 4px; border-radius: 3px; background: var(--soft); color: var(--ink); font: .93em var(--font-code); }
+.red { color: var(--rose-ink); }
+.orange { color: var(--brand-strong); }
+.green { color: var(--green-ink); }
+.blue { color: var(--blue-ink); }
+.purple { color: var(--violet-ink); }
+.badge { padding: .12em .45em; border-radius: .4em; background: #ffedd6; color: #7c4500; font-weight: 650; }

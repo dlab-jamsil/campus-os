@@ -1,0 +1,101 @@
+import { attendanceInputSourceLabel } from "../../entities/attendance/input-source";
+import type { ClassMessageCommands } from "../../entities/messages/teacher-class-message-models";
+import { useEffect, useRef, useState } from "react";
+import type { AttendanceSelection, AttendanceSaveResult, SessionAttendance, SessionContext, TeacherSession } from "../../entities/class-log/models";
+import { Modal } from "../../shared/ui/Modal";
+import { LoadingSkeleton } from "../../shared/ui/LoadingSkeleton";
+import { StatusBadge } from "../../shared/ui/StatusBadge";
+import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
+import { useConfirmation } from "../../shared/ui/useConfirmation";
+import { useCommandFeedback } from "../../shared/lib/command-feedback";
+import { ClassMessageBoundary } from "./ClassMessageBoundary";
+import styles from "./ClassStartModal.module.css";
+
+type Props = {
+  session: TeacherSession;
+  messages: ClassMessageCommands;
+  scope: string;
+  onLoad: (context: SessionContext) => Promise<SessionAttendance>;
+  onSave: (input: { context: SessionContext; selections: AttendanceSelection[] }) => Promise<AttendanceSaveResult>;
+  onClose: () => void;
+};
+
+export function ClassStartModal({ session, messages, scope, onLoad, onSave, onClose }: Props) {
+  const [messageState, setMessageState] = useState({ dirty: false, pending: false });
+  const [attendance, setAttendance] = useState<SessionAttendance | null>(null);
+  const [draft, setDraft] = useState<Record<string, AttendanceSelection["status"]>>({});
+  const [loading, setLoading] = useState(true);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const alive = useRef(true); const busy = useRef(false);
+  const feedback = useCommandFeedback();
+  const confirm = useConfirmation();
+  const { confirmDiscard } = useUnsavedChanges(Object.keys(draft).length > 0 || pending || messageState.dirty || messageState.pending);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  const load = async () => {
+    setLoading(true); setError("");
+    try {
+      const result = await onLoad(session);
+      if (!alive.current) return;
+      setAttendance(result);
+      setDraft(current => Object.fromEntries(Object.entries(current).filter(([id]) => result.rows.some(row => row.enrollmentId === id && row.status === "미도착"))));
+    } catch (cause) { feedback?.handled(cause); if (alive.current) setError("출결을 불러오지 못했습니다. 다시 불러온 뒤 확인해 주세요."); }
+    finally { if (alive.current) setLoading(false); }
+  };
+  useEffect(() => { void load(); }, [session.id]);
+  const save = async () => {
+    if (busy.current || Object.keys(draft).length === 0) return;
+    const selections = Object.entries(draft).map(([enrollmentId, status]) => ({ enrollmentId, status }));
+    const absent = selections.filter(item => item.status === "결석").length;
+    if (absent && !await confirm({ title: `${absent}명을 결석으로 저장할까요?`, description: "결석으로 저장하면 보강 필요 건이 생깁니다. 출결 저장으로 문자가 발송되지는 않습니다.", confirmLabel: "출결 저장", destructive: false })) return;
+    busy.current = true; setPending(true); setError(""); setNotice("");
+    try {
+      const result = await onSave({ context: session, selections });
+      if (!alive.current) return;
+      setAttendance(result.attendance); setDraft({});
+      setNotice(result.changedElsewhere ? "편집 중 출결이 변경됐습니다. 최신 상태를 확인하고 미확인 학생만 다시 선택해 주세요." : `출결 ${result.savedCount}건을 저장했습니다. 문자 발송과는 별도입니다.`);
+    } catch (cause) {
+      feedback?.handled(cause);
+      if (alive.current) {
+        // Groups may have committed before a later group or the refresh failed.
+        await load();
+        setError("일부 출결이 저장됐을 수 있습니다. 최신 상태를 다시 불러온 뒤 남은 미확인만 저장해 주세요.");
+      }
+    } finally { busy.current = false; if (alive.current) setPending(false); }
+  };
+  const close = () => { if (!pending && !messageState.pending) confirmDiscard(onClose); };
+  const rows = attendance?.rows ?? [];
+  return <Modal className={styles.modal} title={`${session.course} 출결 확인`} onClose={close} dismissible={!pending && !messageState.pending}>
+    <div className={styles.content}>
+      <p className={styles.context}>{session.date} · {session.time} · {session.room}<br />이미 확인된 출결은 유지하고 미확인 학생만 선택해 주세요.</p>
+      {error && <p role="alert">{error}</p>}
+      {notice && <p role="status">{notice}</p>}
+      <button className="ghost-button" disabled={loading || pending} onClick={() => void load()} type="button">출결 다시 불러오기</button>
+      {loading ? <LoadingSkeleton label="수업 출결을 불러오는 중" rows={3} /> : attendance && <>
+        <ul aria-label="수업 출결" className={styles.roster}>
+          {rows.map(row => <li key={row.enrollmentId}>
+            <div className={styles.identity}><strong>{row.student}</strong><span>{row.grade}</span><span>{row.status === "미도착" ? "미확인" : row.checkedAt !== "-" ? `확인 ${row.checkedAt}` : "확인 시각 없음"}</span>{row.status !== "미도착" && <span>{attendanceInputSourceLabel(row.inputSource)}</span>}</div>
+            {row.status === "미도착" && row.enrollmentId ? <div className={styles.statuses} role="group" aria-label={`${row.student} 출결`}>
+              {(["출석", "지각", "결석"] as const).map(status => <button aria-pressed={draft[row.enrollmentId!] === status} disabled={pending} key={status} onClick={() => setDraft(current => {
+                const next = { ...current }; if (next[row.enrollmentId!] === status) delete next[row.enrollmentId!]; else next[row.enrollmentId!] = status; return next;
+              })} type="button">{status}</button>)}
+            </div> : <StatusBadge status={row.status} />}
+          </li>)}
+        </ul>
+        {rows.length === 0 && <p role="status">이 회차의 출결 대상이 없습니다.</p>}
+        {(attendance.excluded.length > 0 || attendance.exclusionError) && <section className={styles.excluded} aria-label="출결 대상 아님">
+          <h3>출결 대상 아님</h3>
+          {attendance.excluded.map(item => <p key={item.studentId}><strong>{item.name}</strong> <span>{item.reason}</span></p>)}
+          {attendance.exclusionError && <p role="status">휴원·대상 제외 사유를 모두 불러오지 못했습니다. 출결 명단은 서버에서 확인한 대상입니다.</p>}
+        </section>}
+      </>}
+      <ClassMessageBoundary key={`${scope}:${session.id}`} sessionId={session.id} scope={scope} rows={rows} commands={messages} onState={setMessageState} />
+      <div className={styles.footer}>
+        <span>출석 {rows.filter(row => row.status === "출석").length} · 지각 {rows.filter(row => row.status === "지각").length} · 미확인 {rows.filter(row => row.status === "미도착").length}</span>
+        <button className="ghost-button" disabled={pending || messageState.pending} onClick={close} type="button">나중에</button>
+        <button className={`primary-button ${styles.primaryAction}`} disabled={loading || pending || Object.keys(draft).length === 0} onClick={() => void save()} type="button">{pending ? "저장 중…" : "출결 저장"}</button>
+      </div>
+    </div>
+  </Modal>;
+}

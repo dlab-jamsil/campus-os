@@ -1,0 +1,72 @@
+.scope select {
+  min-height: 40px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  background-color: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  padding: 7px 10px;
+}
+.scope select:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+@supports (appearance: base-select) {
+  .scope select,
+  .scope select::picker(select) {
+    appearance: base-select;
+  }
+  .scope select {
+    align-items: center;
+    gap: 12px;
+  }
+  .scope select::picker-icon {
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .scope select:open {
+    border-color: var(--focus-ring);
+  }
+  .scope select::picker(select) {
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-panel);
+    background: var(--surface);
+    color: var(--ink);
+    min-width: anchor-size(width);
+    max-width: calc(100vw - 16px);
+    max-height: min(320px, 70dvh);
+    font-family: var(--font-lesson);
+    font-size: 13px;
+  }
+  .scope option {
+    min-height: 36px;
+    padding: 8px 10px;
+    border-radius: 4px;
+    gap: 12px;
+  }
+  .scope option:checked {
+    font-weight: 650;
+    color: var(--brand-strong);
+    background: var(--brand-soft);
+  }
+  .scope option::checkmark {
+    color: var(--brand-strong);
+    margin-inline-start: auto;
+    order: 1;
+  }
+  .scope option:hover,
+  .scope option:focus-visible {
+    outline: none;
+    background: var(--soft);
+    color: var(--ink);
+  }
+}
+@media (max-width: 640px) {
+  .scope select,
+  .scope option {
+    min-height: 44px;
+  }
+}

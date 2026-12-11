@@ -1,0 +1,33 @@
+.error,
+.loading {
+  display: flex;
+  min-height: 54px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid #e5c3b8;
+  background: #fff7f3;
+  color: var(--brand-strong);
+}
+
+.loading {
+  border-color: var(--line);
+  background: #fff;
+  color: var(--muted);
+}
+
+.empty {
+  display: grid;
+  min-height: 230px;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  padding: 32px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.empty strong { color: var(--ink); }
+
+.warning { display: flex; min-height: 54px; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 1px solid #e1c27d; background: #fffaf0; color: #6f4b0b; }

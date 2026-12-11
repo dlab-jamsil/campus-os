@@ -1,0 +1,88 @@
+.heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.heading div,
+.roster {
+  display: grid;
+  gap: 5px;
+}
+
+.heading span,
+.roster p,
+.roster li span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 14px 0;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+
+.details div {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  background: #fff;
+}
+
+.details dt {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.details dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.roster h3,
+.roster p {
+  margin: 0;
+}
+
+.roster h3 {
+  font-size: 14px;
+}
+
+.roster ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 3px 0 0;
+  padding: 1px;
+  list-style: none;
+  background: var(--line);
+}
+
+.roster li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: #fff;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+
+@media (max-width: 560px) {
+  .details,
+  .roster ul {
+    grid-template-columns: 1fr;
+  }
+}

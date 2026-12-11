@@ -1,0 +1,21 @@
+.panel { margin-bottom: 14px; }
+
+.body { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 0; }
+
+.rate { display: grid; align-content: center; gap: 8px; min-height: 88px; padding: 12px 16px; border: 0; border-right: 1px solid var(--line); border-radius: 0; background: #fff; }
+.rate strong { color: var(--brand); font-size: 26px; line-height: 1; }
+.rate span { color: var(--muted); font-size: 13px; font-weight: 500; }
+.rate div { height: 4px; overflow: hidden; border-radius: 2px; background: #eadbd2; }
+.rate i { display: block; height: 100%; border-radius: inherit; background: var(--brand); }
+
+.countGrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; }
+
+@media (max-width: 1120px) {
+  .countGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 700px) {
+  .body,
+  .countGrid { grid-template-columns: 1fr; }
+  .rate { border-right: 0; border-bottom: 1px solid var(--line); }
+}

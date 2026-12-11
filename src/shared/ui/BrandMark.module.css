@@ -1,0 +1,15 @@
+.mark {
+  display: block;
+  flex: 0 0 auto;
+  object-fit: cover;
+}
+
+.tile {
+  fill: var(--brand);
+}
+
+.letter {
+  fill: var(--on-strong);
+  font-family: inherit;
+  font-weight: 700;
+}

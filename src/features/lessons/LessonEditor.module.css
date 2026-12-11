@@ -1,0 +1,41 @@
+.editor { display:flex; flex-direction:column; height:100%; min-width:0; min-height:0; overflow:hidden; padding:0; gap:0; font-family:var(--font-lesson); }
+.saveBar,.saveActions { display:flex; align-items:center; flex-wrap:nowrap; gap:8px; min-width:0; }
+.saveStatus { display:flex; align-items:center; color:var(--muted); font-size:12px; }
+.saveContext:has(span:empty) { display:none; }
+.errorDetails { min-height:40px; border:0; background:transparent; color:var(--error); text-decoration:underline; }
+.authoringWorkspace,.authoringPane,.exercisePanel,.bodyScroll { min-width:0; min-height:0; }
+.authoringPane,.exercisePanel { display:flex; flex-direction:column; }
+.bodyScroll { flex:1; overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; background:var(--surface); --lesson-body-tools-top:0px; }
+.bodyScroll:focus-visible { outline:2px solid var(--focus-ring); outline-offset:-2px; }
+.authoringWorkspace [hidden] { display:none; }
+.authoringPane [data-block-id] { scroll-margin-top:64px; }
+.unitTitleCard { display:grid; grid-template-columns:minmax(64px,1fr) auto auto auto; align-items:center; gap:5px; padding:4px 10px; }
+.unitTitleCard label { min-width:0; }
+/* 제목 · 페이지 설정 요약 · 편집 방식 · 페이지 도구 한 줄, 펼친 페이지 설정은 다음 줄 전체 폭 */
+.unitTitleCard > label { grid-area:1 / 1; }
+.unitTitleCard > button[aria-controls] { grid-area:1 / 2; }
+.unitTitleCard > [role=tablist] { grid-area:1 / 3; }
+.unitTitleCard > .tools { grid-area:1 / 4; }
+.unitTitleCard > [role=group] { grid-column:1 / -1; grid-row:2; }
+.unitTitleCard input { width:100%; min-height:44px; padding:6px 10px; border:1px solid var(--line); border-radius:var(--radius-control); color:var(--ink); font:600 16px var(--font-lesson); }
+.editModeTabs { display:flex; padding:2px; border:1px solid var(--line); border-radius:var(--radius-control); background:var(--soft); }
+.editModeTabs button { min-height:40px; padding:4px 7px; border:0; border-radius:4px; background:transparent; color:var(--muted); font-weight:600; font-size:12px; white-space:nowrap; }
+.editModeTabs button[aria-selected=true] { background:var(--surface); color:var(--ink); }
+.tools >button { anchor-name:--page-tools; min-width:40px; min-height:40px; }
+.toolMenu { position:fixed; position-anchor:--page-tools; position-area:bottom span-left; inset:auto; margin:4px 0; min-width:160px; max-width:calc(100vw - 16px); padding:4px; border:1px solid var(--line-strong); border-radius:var(--radius-panel); background:var(--surface); color:var(--ink); box-shadow:0 4px 16px rgb(33 31 29 / 12%); }
+.toolMenu button { display:flex; align-items:center; gap:8px; width:100%; min-height:40px; padding-inline:10px; border:0; border-radius:4px; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.toolMenu button:hover { background:var(--soft); }
+.toolMenu button:disabled { opacity:.5; }
+.chapterSettings { display:grid; gap:16px; }
+.chapterSettings >button { justify-self:start; }
+.chapterFields { grid-template-columns:minmax(0,1fr); }
+.pageSelect { max-width:min(45vw,280px); }
+.empty { margin:auto; text-align:center; }
+.feedback { display:contents; }
+.feedback >div { bottom:max(56px,env(safe-area-inset-bottom)); }
+@media(max-width:700px) {
+  .saveBar,.saveActions { gap:4px; }
+  .saveStatus { max-width:58px; overflow:hidden; }
+  .saveStatus span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .saveActions >button,.tools >button,.toolMenu button,.editModeTabs button { min-height:44px; }
+}

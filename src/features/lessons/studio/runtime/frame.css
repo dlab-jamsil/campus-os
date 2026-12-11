@@ -1,0 +1,104 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  padding: 10px;
+  margin: 0;
+  color: #223128;
+  background: #f6f8f4;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+}
+output {
+  font-size: 12px;
+  color: #455d4b;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+#qt,
+.qwin-body,
+.qwidget {
+  position: relative;
+}
+.qwin {
+  max-width: 100%;
+  border: 1px solid #87998c;
+  background: white;
+  margin: 8px 0;
+}
+.qwin-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #d8e6da;
+  padding: 4px 8px;
+}
+.qwin-body,
+.qwidget {
+  padding: 5px;
+}
+.qbox-v,
+.qvbox {
+  display: flex;
+  flex-direction: column;
+}
+.qbox-h,
+.qhbox {
+  display: flex;
+}
+.qgrid {
+  display: grid;
+}
+.qmain-central,
+.qgroup {
+  min-height: 20px;
+}
+.qmodal-back {
+  position: absolute;
+  inset: 0;
+  background: #0003;
+  display: grid;
+  place-items: center;
+}
+.qmodal {
+  background: white;
+  border: 1px solid #555;
+  padding: 10px;
+}
+.qprog {
+  position: relative;
+  background: #ddd;
+}
+.qprog-bar {
+  background: #87bd9a;
+  height: 8px;
+}
+#turtle canvas {
+  max-width: 100%;
+}
+.qlay.qv {
+  display: flex;
+  flex-direction: column;
+}
+.qlay.qh {
+  display: flex;
+}
+.qform {
+  display: grid;
+  grid-template-columns: auto 1fr;
+}
+.qstretch {
+  flex: 1;
+}
+.qdisabled {
+  opacity: 0.6;
+}

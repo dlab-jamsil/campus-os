@@ -1,0 +1,24 @@
+.region { display: grid; gap: 8px; min-width: 0; }
+.guide { display: flex; min-height: 28px; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+.guide kbd { padding: 2px 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 3px; background: #fff; color: var(--ink); font: inherit; }
+.guide [role="alert"] { color: var(--rose-ink); }
+.error { display: inline-flex; align-items: center; gap: 8px; }
+.error button { min-height: 30px; padding: 0 8px; border: 1px solid #e7b9ad; border-radius: 4px; background: #fff; color: var(--rose-ink); cursor: pointer; }
+.shell { max-height: min(610px, calc(100vh - 250px)); overflow: auto; border: 1px solid var(--line); border-radius: 4px; background: #fff; outline: none; }
+.shell:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.table { width: max-content; min-width: 100%; border-spacing: 0; border-collapse: separate; font-size: 12px; user-select: text; }
+.table th, .table td { min-width: 110px; max-width: 240px; height: 36px; padding: 7px 9px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #fff; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: text; }
+.table thead th { position: sticky; top: 0; z-index: 3; height: 38px; background: #2a2724; color: #fff; font-size: 11px; font-weight: 650; }
+.table th:nth-child(1), .table td:nth-child(1) { min-width: 76px; width: 76px; }
+.table th:nth-child(2) { position: sticky; left: 76px; z-index: 2; min-width: 100px; background: #faf9f7; }
+.table thead th:nth-child(2) { z-index: 4; background: #2a2724; }
+.table th:first-child, .table td:first-child { position: sticky; left: 0; z-index: 2; background: #faf9f7; }
+.table thead th:first-child { z-index: 4; background: #2a2724; }
+.table tbody tr:hover td, .table tbody tr:hover th { background: #fff8f4; }
+.table td:last-child { min-width: 54px; width: 54px; text-align: center; }
+.table td button { width: 40px; min-height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: #fff; cursor: pointer; }
+.table td button:hover, .table td button:focus-visible { border-color: var(--brand); background: var(--brand-soft); }
+@media (max-width: 620px) {
+  .guide { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .shell { max-height: calc(100vh - 320px); }
+}

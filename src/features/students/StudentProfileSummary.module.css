@@ -1,0 +1,13 @@
+.sidebar { display: grid; align-content: start; gap: 16px; min-width: 0; }
+.panel { padding: 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.panel h3 { margin: 0 0 20px; font-size: 16px; }
+.panel dl { margin: 0; display: grid; gap: 18px; }
+.panel dl > div { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 10px; }
+.panel dt, .panel small { color: var(--muted); font-size: 12px; }
+.panel dd { margin: 0; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.panel p { margin: 0 0 8px; }
+.panel p:last-child { margin-bottom: 0; }
+.panel small { display: block; }
+.parentLink { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 16px; }
+.parentLink h4 { margin: 0 0 12px; font-size: 13px; }
+.parentLink p { font-size: 13px; color: var(--muted); }

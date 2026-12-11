@@ -1,0 +1,14 @@
+.section { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.section p, .confirmation p { margin: 0; font-size: 14px; line-height: 1.65; color: var(--muted); overflow-wrap: anywhere; }
+.deleteLink { min-height: 44px; padding: 8px 0; border: 0; background: transparent; color: var(--error); text-decoration: underline; text-underline-offset: 4px; }
+.confirmation p { font-size: 16px; word-break: keep-all; }
+.confirmation .identity span { font-size: 14px; }
+.confirmation { display: grid; gap: 16px; min-width: 0; }
+.identity { display: grid; gap: 4px; }
+.identity strong { color: var(--ink); font-size: 16px; }
+.confirmation .error { color: var(--error); }
+.actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.actions button { min-height: 44px; }
+.deleteButton { padding: 10px 16px; border: 1px solid var(--error); border-radius: 8px; background: var(--error); color: var(--surface); font-weight: 700; }
+.deleteButton:hover:not(:disabled) { filter: brightness(.9); }
+.deleteButton:disabled, .deleteLink:disabled { opacity: .55; cursor: not-allowed; }

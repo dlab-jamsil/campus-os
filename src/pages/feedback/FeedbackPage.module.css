@@ -1,0 +1,26 @@
+.page { display: grid; gap: 20px; min-width: 0; }
+.toolbar { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; }
+.toolbar > label { min-width: 200px; }
+.phases { display: flex; border-bottom: 1px solid var(--line); }
+.phases button { min-height: 44px; padding: 10px 16px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); }
+.phases button[aria-pressed="true"] { color: var(--ink); border-color: currentColor; font-weight: 600; }
+.layout { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.list { min-width: 0; padding: 16px; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0; }
+.filters button { padding: 8px; min-height: 40px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); font-size: 12px; }
+.filters button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.rows { display: grid; }
+.rows button { display: flex; align-items: start; justify-content: space-between; text-align: left; gap: 10px; padding: 14px 8px; min-height: 60px; border: 0; border-top: 1px solid var(--line); background: transparent; }
+.rows button[aria-pressed="true"] { background: var(--soft); }
+.rows span { display: grid; gap: 6px; min-width: 0; }
+.rows small { color: var(--muted); line-height: 1.5; }
+.rows em { flex-shrink: 0; font-style: normal; font-size: 12px; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .rows { max-height: 250px; overflow-y: auto; } }
+@media (max-width: 600px) { .toolbar { align-items: stretch; } .phases { width: 100%; } .phases button { flex: 1; padding-inline: 8px; } .filters button { min-height: 44px; } }
+
+.profileLink { color: var(--ink); text-decoration: underline; min-height: 40px; display: inline-flex; align-items: center; }
+
+.workspace { min-width: 0; display: grid; gap: 16px; align-content: start; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--line); }
+.tabs button { min-height: 44px; padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--ink); font: inherit; }
+.tabs button[aria-pressed="true"] { border-bottom-color: var(--brand); font-weight: 700; }

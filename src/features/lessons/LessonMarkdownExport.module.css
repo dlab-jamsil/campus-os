@@ -1,0 +1,19 @@
+.workspace { max-width: 960px; margin: 0 auto; padding: 24px; min-width: 0; }
+.back { margin-bottom: 20px; }
+.workspace h2 { font-size: 24px; margin: 0 0 8px; }
+.workspace header p { color: var(--muted); margin: 0; overflow-wrap: anywhere; }
+.content { display: grid; gap: 20px; margin-top: 28px; max-width: 720px; min-width: 0; }
+.scope { display: grid; gap: 8px; font-weight: 600; }
+.scope select { width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid var(--control-border); border-radius: var(--radius-control); font: inherit; color: var(--ink); background: var(--surface); }
+.description { border-block: 1px solid var(--line); padding-block: 20px; }
+.description p, .note, .workspace li, .status { font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+.description p { margin: 8px 0; }
+.description span, .note { color: var(--muted); }
+.note { margin: 0; }
+.workspace summary { min-height: 44px; padding-block: 10px; cursor: pointer; font-weight: 600; font-size: 14px; }
+.workspace ul { padding-left: 20px; margin-bottom: 0; }
+.workspace li + li { margin-top: 8px; }
+.actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.error { color: var(--error); line-height: 1.7; margin: 0; overflow-wrap: anywhere; }
+.status { min-height: 24px; margin: 0; color: var(--muted); }
+@media (max-width: 700px) { .workspace { padding: 16px; } .workspace h2 { font-size: 21px; } }

@@ -1,0 +1,6 @@
+.page { min-width: 0; }
+.page h2 { margin: 0 0 8px; font-size: 20px; }
+.page > p { font-size: 14px; line-height: 1.7; color: var(--muted); margin: 0 0 20px; }
+.surface { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+.notice { padding: 20px; border: 1px solid var(--line); border-radius: 8px; line-height: 1.7; }
+@media (max-width: 600px) { .surface { padding: 12px 8px; margin-inline: -8px; } }

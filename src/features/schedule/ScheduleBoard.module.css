@@ -1,0 +1,325 @@
+.panel {
+  min-width: 0;
+  padding: 16px;
+  overflow: hidden;
+}
+
+.toolbar {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.viewTabs {
+  display: inline-flex;
+  min-height: 36px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+}
+
+.viewTabs button {
+  min-width: 76px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.viewTabs button.active {
+  border-color: #4a403a;
+  background: #332d29;
+  color: #fff;
+}
+
+.readOnlyNotice {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.boardScroll {
+  --day-width: 58px;
+  --time-width: 94px;
+  --time-offset: calc(var(--day-width) + 1px);
+  --label-columns: var(--day-width) var(--time-width);
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-padding-inline-start: calc(var(--time-offset) + var(--time-width) + 1px);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.saturdayBoard {
+  --label-columns: var(--time-width);
+  --time-offset: 0px;
+}
+
+.board {
+  display: grid;
+  width: max-content;
+  grid-template-columns: var(--label-columns) repeat(var(--teacher-count, 1), 15rem);
+  gap: 1px;
+  background: #d8d5d1;
+}
+
+.head,
+.dayCell,
+.timeCell,
+.cell {
+  min-width: 0;
+  padding: 8px;
+  background: #fff;
+}
+
+.head {
+  min-height: 36px;
+  overflow-wrap: anywhere;
+  background: #272421;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.head small {
+  display: block;
+  margin-top: 2px;
+  color: #ffd7bf;
+  font-size: 12px;
+}
+
+.head.currentTeacher {
+  background: #4a2f22;
+}
+
+.dayHead,
+.dayCell {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+}
+
+.timeHead,
+.timeCell {
+  position: sticky;
+  left: var(--time-offset);
+  z-index: 3;
+}
+
+.head.dayHead,
+.head.timeHead {
+  z-index: 5;
+}
+
+.dayCell {
+  display: grid;
+  place-items: center;
+  background: var(--weekday-label, #efedea);
+  color: #4f4a46;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.timeCell {
+  display: grid;
+  place-items: center;
+  padding-inline: 4px;
+  background: var(--weekday-time, #f7f6f4);
+  color: #4f4a46;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cell {
+  position: relative;
+  min-height: 56px;
+  padding: 5px;
+  text-align: left;
+  background: var(--weekday-cell, #fff);
+}
+
+.monday { --weekday-label: #f0eeeb; --weekday-time: #f8f7f5; --weekday-cell: #fff; }
+.tuesday { --weekday-label: #edf0ed; --weekday-time: #f6f8f6; --weekday-cell: #fcfdfc; }
+.wednesday { --weekday-label: #edefef; --weekday-time: #f6f7f8; --weekday-cell: #fcfdfe; }
+.thursday { --weekday-label: #efedf1; --weekday-time: #f8f6f9; --weekday-cell: #fefcff; }
+.friday { --weekday-label: #f2eeeb; --weekday-time: #faf7f5; --weekday-cell: #fffdfb; }
+
+.sessionStack {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sessionCard {
+  min-width: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--panel);
+}
+
+.sessionCard.courseTone {
+  border-top: 3px solid var(--course-accent);
+}
+
+.sessionButton {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-height: 68px;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.toneGreen { --course-accent: var(--green-ink); }
+.toneBlue { --course-accent: var(--blue-ink); }
+.toneViolet { --course-accent: var(--violet-ink); }
+.toneAmber { --course-accent: var(--amber-ink); }
+.toneRose { --course-accent: var(--rose-ink); }
+
+.sessionButton:hover,
+.sessionButton:focus-visible {
+  background: var(--soft);
+}
+
+.sessionCard.ownClass {
+  background: #fff8f2;
+}
+
+.sessionButton strong,
+.sessionButton span,
+.sessionButton small,
+.sessionButton em {
+  display: block;
+}
+
+.sessionButton strong {
+  padding-right: 20px;
+  margin: 2px 0;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.sessionButton span,
+.sessionButton small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.sessionButton .courseName {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+
+.sessionButton .sessionDate {
+  color: #5e5149;
+  font-weight: 650;
+}
+
+.sessionButton em {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  font-style: normal;
+}
+
+.sessionCard.makeup {
+  background: #fffaf0;
+}
+
+.sessionCard.cancelled {
+  background: #fff4f2;
+  color: var(--rose-ink);
+}
+
+.emptyCell {
+  display: grid;
+  min-height: 46px;
+  place-items: center;
+  color: #c4bfba;
+}
+
+.emptyCellButton {
+  display: grid;
+  width: 100%;
+  min-height: 46px;
+  padding: 6px;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.emptyCellButton:hover,
+.emptyCellButton:focus-visible {
+  border-color: var(--brand);
+  background: #fff8f2;
+  color: #9b3219;
+}
+
+.viewEmpty {
+  display: grid;
+  min-height: 180px;
+  place-items: center;
+  border: 1px solid var(--line);
+  background: #faf9f7;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .toolbar {
+    width: 100%;
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .readOnlyNotice {
+    margin-left: 0;
+  }
+}
+
+.editMark { margin-inline-start: 6px; color: var(--muted); vertical-align: middle; }
+.emptyCellButton svg { display: block; margin: auto; }
+
+/* 마우스 환경에서는 빈 칸의 추가 표시를 해당 칸에 머물 때만 보여 수업 칸이 먼저 읽히게 한다. */
+@media (hover: hover) and (pointer: fine) {
+  .emptyCellButton svg { opacity: 0; }
+  .cell:hover .emptyCellButton svg,
+  .emptyCellButton:focus-visible svg { opacity: 1; }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .emptyCellButton svg { transition: opacity var(--motion-fast) var(--ease-settle); }
+}
+
+.sessionFooter { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 5px 7px; border-top: 1px solid var(--line); }
+.sessionFooter:empty, .sessionFooter:has(> :only-child:empty) { display: none; }
+.detailsLink { margin-inline-start: auto; padding: 4px; border: 0; background: transparent; color: var(--muted); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
+.detailsLink:hover { color: var(--ink); }
+@media (max-width: 760px) { .detailsLink { min-height: 44px; } }
+
+.sessionButton[aria-expanded="true"] { background: var(--soft); outline: 1px solid var(--line-strong); outline-offset: -1px; }

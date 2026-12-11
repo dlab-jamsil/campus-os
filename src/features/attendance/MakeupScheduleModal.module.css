@@ -1,0 +1,36 @@
+.modal:global(.schedule-modal) { display: grid; width: min(720px, 100%); gap: 18px; padding: 24px; overflow-x: hidden; border-radius: 8px; }
+.modal p { margin: 0; line-height: 1.6; }
+.modal button, .modal select, .modal input:not([type="checkbox"]) { min-height: 40px; }
+.modal button { border-radius: 6px; }
+.modal textarea { min-height: 80px; resize: vertical; }
+.modal select, .modal textarea, .modal input:not([type="checkbox"]) { width: 100%; min-width: 0; }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.tabs button { flex: 1; }
+.summary, .section { display: grid; gap: 12px; }
+.summary { justify-items: start; }
+.note, .history small { color: var(--muted); font-size: 12px; }
+.field, .formGrid label { display: grid; gap: 6px; min-width: 0; }
+.formGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.noticeOption { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.candidates { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.candidates li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.candidates li > div { display: grid; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.candidates li > button { flex: 0 0 auto; }
+.candidates li[data-excluded="true"] { background: var(--canvas); }
+.candidates li span { font-size: 13px; }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.history { display: grid; gap: 12px; padding-left: 20px; }
+.history li > * { display: block; overflow-wrap: anywhere; }
+.error { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; }
+.modal summary { min-height: 40px; cursor: pointer; padding-block: 10px; }
+@media (max-width: 760px) {
+  .modal:global(.schedule-modal) { padding: 16px; gap: 16px; }
+  .formGrid { grid-template-columns: 1fr; }
+  .modal button, .modal select, .modal input:not([type="checkbox"]) { min-height: 44px; }
+}
+
+.modal :global(.schedule-modal-content) { display: grid; gap: 16px; align-content: start; }
+.modal :global(.schedule-modal-header) span { font-weight: 600; }
+.tabs button, .candidates button, .error button, .modal details button { padding: 8px 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-size: 14px; }
+.tabs button[aria-pressed="true"] { background: var(--ink); color: white; }
+.candidates button:disabled { color: var(--muted); opacity: .65; }

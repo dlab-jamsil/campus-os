@@ -1,0 +1,85 @@
+.page { display: grid; gap: 14px; }
+.viewTabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.viewTabs > button { position: relative; min-height: 44px; padding: 0 16px; border: 0; background: transparent; color: var(--muted); font-weight: 600; }
+.viewTabs > button.active { color: var(--ink); }
+.viewTabs > button.active::after { position: absolute; right: 10px; bottom: -1px; left: 10px; height: 3px; background: var(--brand); content: ""; }
+.viewTabs > button span { display: inline-grid; min-width: 20px; height: 20px; margin-left: 5px; place-items: center; border-radius: 999px; background: #fff0e9; color: #a93a1f; font-size: 11px; }
+
+.commandBar,
+.dateControl,
+.toolbar { display: flex; align-items: center; gap: 8px; }
+.commandBar { justify-content: space-between; }
+.dateControl button,
+.dateControl input,
+.toolbar select { min-height: var(--control-height); border: 1px solid var(--line); border-radius: var(--radius-control); background: #fff; color: var(--ink); }
+.dateControl button { padding: 0 14px; font-weight: 600; }
+.dateControl button.active { border-color: #24201d; background: #24201d; color: #fff; }
+.commandBar > :global(.primary-button) { display: inline-flex; align-items: center; gap: 6px; }
+
+.summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #fff; }
+.summary > div { display: grid; gap: 4px; padding: 10px 16px; border-left: 1px solid var(--line); }
+.summary > div:first-child { border-left: 0; }
+.summary span { color: var(--muted); font-size: 12px; font-weight: 600; }
+.summary strong { font-size: 16px; }
+.smsPolicy { margin: -4px 0 0; color: var(--muted); font-size: 12px; }
+.queryState { display: grid; min-height: 260px; place-content: center; justify-items: center; gap: 7px; padding: 24px; color: var(--muted); text-align: center; }
+.queryState strong { color: var(--ink); }
+.queryState button { min-height: 36px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 7px; background: #fff; color: var(--ink); font-weight: 600; }
+
+.makeupSummary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #fff; }
+.makeupSummary > div { display: flex; min-height: 58px; align-items: center; justify-content: space-between; gap: 12px; padding: 0 18px; border-left: 1px solid var(--line); }
+.makeupSummary > div:first-child { border-left: 0; }
+.makeupSummary span { color: var(--muted); font-size: 12px; font-weight: 600; }
+.makeupSummary strong { font-size: 16px; }
+
+.tablePanel,
+.makeupTablePanel { padding: 0; overflow: hidden; }
+.toolbar { min-height: 64px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.toolbar label { display: flex; align-items: center; gap: 7px; }
+.toolbar label > span,
+.toolbar > span { color: var(--muted); font-size: 12px; font-weight: 600; }
+.toolbar > span { margin-left: auto; }
+
+.filterTabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.filterTabs button { min-height: 34px; padding: 0 11px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--muted); font-size: 12px; font-weight: 600; }
+.filterTabs button.active { border-color: #24201d; background: #24201d; color: #fff; }
+
+.makeupTableShell { max-height: calc(100vh - 340px); min-height: 360px; overflow: auto; }
+.makeupTable { min-width: 1160px; }
+.makeupTableHead,
+.makeupTableRow { display: grid; grid-template-columns: 120px minmax(165px, 1.2fr) 145px minmax(165px, 1fr) 80px 94px 104px 190px; align-items: center; min-height: 52px; }
+.makeupTableHead { position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--line); background: #f8f4f1; }
+.makeupTableHead > span,
+.makeupTableRow > span,
+.makeupTableRow > div,
+.makeupTableRow > :global(.status-badge) { min-width: 0; padding: 0 11px; }
+.makeupTableHead > span { color: #685b54; font-size: 12px; font-weight: 600; }
+.makeupTableRow { border-bottom: 1px solid #eee6e1; background: #fff; }
+.makeupTableRow:hover { background: #fffaf7; }
+.makeupTableRow > div:not(.rowActions) { display: grid; gap: 2px; }
+.makeupTableRow > span,
+.makeupTableRow > div span,
+.makeupTableRow > div small { overflow: hidden; color: #514640; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.makeupTableRow > div small { color: var(--muted); }
+.rowActions { display: flex; gap: 5px; }
+.rowActions button { min-height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--ink); font-size: 11px; font-weight: 600; }
+.rowActions button:first-child { border-color: #e3b6a8; background: #fff4ef; color: #8c321c; }
+
+@media (max-width: 1120px) {
+  .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .summary > div:nth-child(3) { border-top: 1px solid var(--line); border-left: 0; }
+  .summary > div:nth-child(4) { border-top: 1px solid var(--line); }
+}
+
+@media (max-width: 760px) {
+  .commandBar { align-items: stretch; flex-direction: column; }
+  .toolbar { flex-wrap: wrap; align-items: center; min-height: 0; padding: 12px; }
+  .dateControl { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .commandBar > :global(.primary-button) { justify-content: center; }
+  .toolbar label { display: grid; gap: 6px; flex: 1; min-width: 100px; }
+  .toolbar select { width: 100%; min-height: 44px; }
+  .toolbar > span { margin-left: 0; }
+  .makeupSummary { grid-template-columns: 1fr; }
+  .makeupSummary > div { border-top: 1px solid var(--line); border-left: 0; }
+  .makeupSummary > div:first-child { border-top: 0; }
+}

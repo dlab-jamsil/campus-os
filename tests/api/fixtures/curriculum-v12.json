@@ -1,0 +1,858 @@
+{
+  "revision": 0,
+  "publishedRevision": null,
+  "content": {
+    "courses": [
+      {
+        "id": "intro",
+        "title": "공통 입문",
+        "subtitle": null,
+        "lines": [
+          "블록코딩",
+          "엔트리·스크래치·코디니",
+          "변수·조건·반복",
+          "리스트·함수",
+          "나의 생각을 코드로 만들기"
+        ],
+        "summary": "블록코딩을 기본 → 중급 → 심화 3단계로 배우는 첫 과정입니다. 진단 후 모든 학생이 여기서 시작합니다.",
+        "details": null,
+        "tools": [
+          {
+            "key": "all",
+            "name": "스크래치 · 엔트리 · 코디니",
+            "image": "chars/3in_all.png"
+          }
+        ],
+        "stages": [
+          {
+            "name": "기본과정",
+            "illus": "basic",
+            "topics": [
+              "순차적 사고",
+              "조건문",
+              "반복문",
+              "변수",
+              "코딩 기본원리"
+            ],
+            "goals": [
+              [
+                "순차와 논리 구조",
+                "명령이 위에서 아래로 차례대로 실행되는 구조에 익숙해지고, 문제를 단계별로 나누어 해결하는 능력을 키웁니다."
+              ],
+              [
+                "조건문·반복문·변수 활용",
+                "배수, 약수 구하기 같은 문제를 조건문·반복문·변수로 해결합니다."
+              ],
+              [
+                "생각을 결과물로 표현",
+                "화면 속 오브젝트를 좌표와 연산으로 움직이고 변형시켜, 나만의 스토리와 게임을 만듭니다."
+              ]
+            ],
+            "image": null,
+            "note": null
+          },
+          {
+            "name": "중급과정",
+            "illus": "mid",
+            "topics": [
+              "변수의 확장 활용",
+              "리스트",
+              "중첩반복문",
+              "다중조건문",
+              "패턴·구조화 이해",
+              "조금 복잡한 구조의 게임",
+              "개인 주제 스토리화"
+            ],
+            "goals": [
+              [
+                "문제 해결력 심화",
+                "여러 변수를 동시에 고려해 상황을 예측하고, 원하는 결과를 만들어 내는 힘을 기릅니다."
+              ],
+              [
+                "논리적 사고 확장",
+                "“만약 이런 상황이면, 그렇지 않으면 저렇게”와 같은 다층적 사고를 훈련합니다."
+              ],
+              [
+                "창의적 표현력 강화",
+                "레벨 디자인과 화면 전환을 스스로 기획하며 자기만의 게임 세계를 표현합니다."
+              ],
+              [
+                "수학·과학 개념과 연결",
+                "중력, 속도, 반복 구조 등 교과에서 배우는 개념을 직접 프로그램으로 구현하며 실질적으로 이해합니다."
+              ]
+            ],
+            "image": null,
+            "note": null
+          },
+          {
+            "name": "심화과정",
+            "illus": "adv",
+            "topics": [
+              "패턴 생성",
+              "중첩반복문",
+              "함수",
+              "리스트",
+              "이진 탐색",
+              "정렬 알고리즘",
+              "경로탐색",
+              "리스트로 복잡도 다루기"
+            ],
+            "goals": [
+              [
+                "체계적 문제 해결 능력",
+                "함수를 사용해 복잡한 문제를 나누고, 필요한 부분만 조립해 해결합니다."
+              ],
+              [
+                "데이터 처리와 응용력",
+                "리스트와 중첩 반복문 등 복잡한 알고리즘으로 많은 데이터를 정리하고 필요한 정보를 뽑아냅니다. (평균값, 정렬, 탐색)"
+              ],
+              [
+                "수학적 사고 확장",
+                "피보나치 수열, 공약수, 다각형 공식 등을 실제 코드로 구현합니다."
+              ],
+              [
+                "논리적 사고의 깊이",
+                "“여러 가지 규칙과 데이터를 동시에 고려해 문제를 해결”하는 사고 습관을 기릅니다."
+              ],
+              [
+                "창의적 응용력",
+                "게임 속 확률, 랭킹 시스템 등을 직접 구현하며 자기만의 규칙을 설계합니다."
+              ]
+            ],
+            "note": "3학년 이하는 심화과정을 생략하고 HW 또는 AI 개념 과정으로 이동합니다.",
+            "image": null
+          }
+        ],
+        "shared": null,
+        "curriculum": null,
+        "topics": null,
+        "pointsTitle": null,
+        "pointsStart": null,
+        "points": null,
+        "note": null,
+        "levelUp": [
+          "COS / AICE(Future) 자격증"
+        ],
+        "classLabel": "Scratch · AI Codiny",
+        "competitions": [
+          "asto",
+          "studentAI"
+        ]
+      },
+      {
+        "id": "ais1",
+        "title": "AI Studio 1",
+        "subtitle": null,
+        "lines": [
+          "코딩 없이 AI와 대화하며",
+          "미니 프로젝트 기획·진행",
+          "생성형 AI로 다양한 미디어 적용"
+        ],
+        "summary": "코딩 없이 AI와 질문하고 대화하며 아이디어를 작품으로 만드는 과정입니다.",
+        "details": [
+          "AI에게 좋은 질문을 던지고 대화로 결과를 다듬는 방법",
+          "미니 프로젝트 주제를 정하고 간단한 기획서 쓰기",
+          "생성형 AI로 글·이미지·음악·영상을 만들어 프로젝트에 적용",
+          "완성한 결과물을 발표하고 피드백 받기"
+        ],
+        "tools": null,
+        "stages": null,
+        "shared": null,
+        "curriculum": null,
+        "topics": null,
+        "pointsTitle": null,
+        "pointsStart": null,
+        "points": null,
+        "note": null,
+        "levelUp": [],
+        "classLabel": "AI Studio",
+        "competitions": [
+          "asto",
+          "studentAI"
+        ]
+      },
+      {
+        "id": "ais2",
+        "title": "AI Studio 2",
+        "subtitle": null,
+        "lines": [
+          "AI가 만든 코드를 깃허브에 퍼블리싱",
+          "데이터 저장 위치 이해",
+          "포트폴리오 관리"
+        ],
+        "summary": "AI가 만든 결과물을 인터넷에 공개하고 포트폴리오로 쌓아 가는 과정입니다.",
+        "details": [
+          "AI가 만든 웹 코드를 깃허브에 올려 GitHub Pages로 공개하기",
+          "데이터가 어디에 저장되는지(내 기기·서버·클라우드) 이해하기",
+          "작품을 포트폴리오로 정리하고 꾸준히 관리하기"
+        ],
+        "tools": null,
+        "stages": null,
+        "shared": null,
+        "curriculum": null,
+        "topics": null,
+        "pointsTitle": null,
+        "pointsStart": null,
+        "points": null,
+        "note": null,
+        "levelUp": [
+          "AICE(Junior) 자격증 (중학생)"
+        ],
+        "classLabel": "AI Studio",
+        "competitions": [
+          "studentAI",
+          "startup",
+          "allAI"
+        ]
+      },
+      {
+        "id": "pas1",
+        "title": "Python AI Studio 1",
+        "subtitle": "기본기 & 원리 체화",
+        "lines": [
+          "미션형 프로젝트 블록",
+          "조건·반복·리스트·딕셔너리·함수",
+          "터틀 그래픽"
+        ],
+        "summary": "프로젝트 블록으로 기본기를 다지는 단계입니다. 문법을 외우지 않고 필요할 때 꺼내 쓰는 실전 감각을 기릅니다.",
+        "details": null,
+        "tools": null,
+        "stages": null,
+        "shared": "pyCommon",
+        "curriculum": "미션형 프로젝트 블록으로 파이썬 기초 문법 완성",
+        "topics": [
+          "변수",
+          "조건문",
+          "반복문",
+          "리스트",
+          "딕셔너리",
+          "함수",
+          "터틀(Turtle)"
+        ],
+        "pointsTitle": null,
+        "pointsStart": null,
+        "points": [
+          [
+            "암기에서 벗어난 ‘목적 중심 코딩’",
+            "문법을 외운 뒤 예제를 푸는 대신, “나만의 아이템 도감을 만들려면 리스트와 딕셔너리가 필요하구나!”처럼 목표를 해결하며 문법을 익힙니다."
+          ],
+          [
+            "작은 기획의 첫걸음",
+            "처음부터 백지에 기획하라고 하지 않습니다. 제공된 블록을 따라 만들며 원리를 익히고, “터틀이 그리는 모양을 바꿔 볼까?”, “여기에 새 규칙을 넣어 볼까?”처럼 작은 아이디어부터 마인드맵과 AI로 넓혀 갑니다."
+          ]
+        ],
+        "note": "1~2단계는 합쳐서 6~9개월 과정입니다. (학생마다 진도에 차이가 있습니다)",
+        "levelUp": [
+          "학원 자체 테스트"
+        ],
+        "classLabel": "Python AI Studio (시간대 중 선택)",
+        "competitions": [
+          "asto",
+          "studentAI"
+        ]
+      },
+      {
+        "id": "pas2",
+        "title": "Python AI Studio 2",
+        "subtitle": "중급 문법 & 웹·앱 구현",
+        "lines": [
+          "클래스·파일 입출력",
+          "Streamlit 웹 · PyQt 앱",
+          "직접 기획한 프로그램 완성"
+        ],
+        "summary": "중급 문법을 익히고, 검은 화면을 넘어 클릭해서 실행하는 진짜 웹·앱을 완성하는 단계입니다.",
+        "details": null,
+        "tools": null,
+        "stages": null,
+        "shared": "pyCommon",
+        "curriculum": "중급 개념 + Streamlit·PyQt로 내 프로그램 만들기",
+        "topics": [
+          "클래스(Class)",
+          "파일 입출력",
+          "Streamlit (웹)",
+          "PyQt (데스크톱 앱)"
+        ],
+        "pointsTitle": null,
+        "pointsStart": null,
+        "points": [
+          [
+            "검은 화면을 넘어 ‘진짜 웹·앱’으로",
+            "글자만 출력되는 기초 실습에서 벗어나, 버튼과 화면이 있는 실제 웹(Streamlit)과 데스크톱 앱(PyQt)을 완성합니다."
+          ],
+          [
+            "체계적인 데이터 관리",
+            "파일 입출력과 클래스로 한 번 쓰고 끝나는 코드가 아니라, 데이터를 저장하고 관리하는 완성도 높은 프로그램 구조를 익힙니다."
+          ]
+        ],
+        "note": "1~2단계는 합쳐서 6~9개월 과정입니다. (학생마다 진도에 차이가 있습니다)",
+        "levelUp": [
+          "PCCE LV.2 / COS Pro 2·3급",
+          "(과정과 별도로 준비)"
+        ],
+        "classLabel": "Python AI Studio (시간대 중 선택)",
+        "competitions": [
+          "studentAI",
+          "codefair",
+          "lgcamp"
+        ]
+      },
+      {
+        "id": "pas3",
+        "title": "Python AI Studio 3",
+        "subtitle": "확장 & 퍼블리싱",
+        "lines": [
+          "서버 이해·API 연동",
+          "GitHub 계정 생성·배포",
+          "누구나 접속하는 포트폴리오"
+        ],
+        "summary": "내 컴퓨터를 넘어 누구나 접속할 수 있는 포트폴리오를 완성하는 단계입니다. 실전 개발자 경험을 합니다.",
+        "details": null,
+        "tools": null,
+        "stages": null,
+        "shared": "pyCommon",
+        "curriculum": "서버·API를 익히고 GitHub로 내 웹·앱 배포",
+        "topics": [
+          "서버 동작 원리",
+          "외부 API 연동",
+          "GitHub 계정 생성",
+          "웹·앱 배포"
+        ],
+        "pointsTitle": null,
+        "pointsStart": null,
+        "points": [
+          [
+            "내 컴퓨터를 넘어 세상으로",
+            "내 PC 안에서만 돌아가는 코드의 한계를 넘어, 실제 인터넷 서비스가 어떻게 데이터를 주고받고(API) 작동하는지(서버) 시야를 넓힙니다."
+          ],
+          [
+            "살아 있는 개발 포트폴리오",
+            "전 세계 개발자들이 쓰는 깃허브에 내 코드를 기록하고 웹에 공개해, 누구나 링크로 접속해 볼 수 있는 나만의 결과물을 갖게 됩니다."
+          ]
+        ],
+        "note": null,
+        "levelUp": [
+          "실사용자 있는 서비스",
+          "+ 자기 코드 설명"
+        ],
+        "classLabel": "Python AI Studio (시간대 중 선택)",
+        "competitions": [
+          "codefair",
+          "startup",
+          "studentAI",
+          "allAI",
+          "lgcamp"
+        ]
+      },
+      {
+        "id": "m4",
+        "title": "M4 하드웨어·AI 로봇",
+        "subtitle": null,
+        "lines": [
+          "센서·모터 제어 (아두이노 또는 파이썬 보드)",
+          "이미지·음성 인식으로 로봇 동작",
+          "로봇 키트는 별도 구매"
+        ],
+        "summary": "센서와 모터를 AI와 연결해 스스로 움직이는 로봇을 만드는 과정입니다.",
+        "details": [
+          "아두이노 또는 파이썬 보드로 센서 값 읽고 모터 제어하기",
+          "이미지·음성 인식 결과에 따라 로봇이 동작하게 만들기",
+          "AI Studio 학생은 레고 스파이크·블록코딩 로봇으로 가볍게 참여",
+          "로봇 키트는 별도 구매"
+        ],
+        "tools": null,
+        "stages": null,
+        "shared": null,
+        "curriculum": null,
+        "topics": null,
+        "pointsTitle": null,
+        "pointsStart": null,
+        "points": null,
+        "note": null,
+        "levelUp": [],
+        "classLabel": "Makecode Microbit",
+        "competitions": [
+          "codefair",
+          "studentAI"
+        ]
+      },
+      {
+        "id": "m5",
+        "title": "M5 대회·창업 프로젝트",
+        "subtitle": null,
+        "lines": [
+          "팀 프로젝트로 대회 출전",
+          "실사용자 늘리기 · 피치"
+        ],
+        "summary": "팀을 이루어 대회에 나가고 실제 사용자를 늘려 가는 프로젝트 과정입니다.",
+        "details": [
+          "팀 프로젝트 주제 선정과 역할 나누기",
+          "한국코드페어·청소년 창업경진대회 등 대회 일정에 맞춰 작품 준비",
+          "실사용자를 모으고 피드백으로 개선하기",
+          "심사용 피치 발표와 작품 설명 연습"
+        ],
+        "tools": null,
+        "stages": null,
+        "shared": null,
+        "curriculum": null,
+        "topics": null,
+        "pointsTitle": null,
+        "pointsStart": null,
+        "points": null,
+        "note": null,
+        "levelUp": [
+          "대회 출전 + 작품 설명"
+        ],
+        "classLabel": "Open Lab",
+        "competitions": [
+          "codefair",
+          "startup"
+        ]
+      },
+      {
+        "id": "koai1",
+        "title": "Python Data KOAI 1",
+        "subtitle": "데이터 분석 · 기계학습",
+        "lines": [
+          "NumPy·pandas 데이터 분석",
+          "전처리·평가 지표",
+          "회귀·분류·군집화",
+          "scikit-learn 실습"
+        ],
+        "summary": "KOAI 2027 출제 범위 중 프로그래밍·데이터 분석과 기계학습을 다지는 과정입니다. (Data 1·2 합쳐 약 6개월)",
+        "details": null,
+        "tools": null,
+        "stages": null,
+        "shared": null,
+        "curriculum": "데이터를 다루고 평가하는 법부터 scikit-learn 기계학습까지",
+        "topics": [
+          "NumPy·pandas",
+          "Matplotlib·Seaborn",
+          "데이터 전처리",
+          "평가 지표",
+          "선형회귀",
+          "분류 모델",
+          "군집화·PCA",
+          "교차검증·앙상블"
+        ],
+        "pointsTitle": "월별 수업 내용",
+        "pointsStart": null,
+        "points": [
+          [
+            "Python 데이터 분석",
+            "NumPy 배열 연산과 pandas로 CSV 데이터를 고르고 집계하며, 결측치를 점검하고 Matplotlib·Seaborn으로 분포를 시각화합니다."
+          ],
+          [
+            "전처리와 평가 설계",
+            "훈련·검증·테스트 분할과 데이터 누수를 이해하고, 표준화·인코딩 등 전처리와 정확도·정밀도·재현율·F1·ROC로 모델을 평가합니다."
+          ],
+          [
+            "기계학습 모델",
+            "선형회귀와 정규화, 로지스틱 회귀·kNN·결정 트리·SVM·앙상블, KMeans·PCA 군집화를 실습하고 교차검증으로 모델을 고릅니다."
+          ]
+        ],
+        "note": "Data 1·2는 합쳐서 약 6개월 과정입니다. KOAI 2027 공식 출제 범위를 기준으로 합니다.",
+        "levelUp": [
+          "AICE(Junior) 자격증"
+        ],
+        "classLabel": "한국 인공지능올림피아드",
+        "competitions": [
+          "koai",
+          "lgcamp"
+        ]
+      },
+      {
+        "id": "koai2",
+        "title": "Python Data KOAI 2",
+        "subtitle": "딥러닝 · 종합 실습",
+        "lines": [
+          "신경망·PyTorch",
+          "CNN·이미지 분류",
+          "Transformer·자연어",
+          "오디오·멀티모달",
+          "필기·코딩 모의평가"
+        ],
+        "summary": "신경망부터 이미지·언어·오디오 모델까지 딥러닝을 실습하고, 모의평가로 KOAI 실전을 준비하는 과정입니다.",
+        "details": null,
+        "tools": null,
+        "stages": null,
+        "shared": null,
+        "curriculum": "PyTorch로 신경망을 만들고 이미지·언어·오디오 모델 다루기",
+        "topics": [
+          "퍼셉트론·MLP",
+          "역전파·최적화",
+          "PyTorch",
+          "CNN·객체 탐지",
+          "Transformer",
+          "BERT·LoRA",
+          "오디오·CLIP",
+          "모의평가"
+        ],
+        "pointsTitle": "월별 수업 내용",
+        "pointsStart": 4,
+        "points": [
+          [
+            "신경망과 최적화",
+            "퍼셉트론·MLP의 순전파·역전파, 경사하강법·Adam, Dropout·BatchNorm 같은 학습 기법을 PyTorch로 실습하고 검증 곡선으로 비교합니다."
+          ],
+          [
+            "이미지·언어·오디오 모델",
+            "CNN과 이미지 증강, 객체 탐지·분할(YOLO·U-Net), 어텐션·Transformer와 BERT, 오디오 파형과 CLIP 이미지–텍스트 검색을 다룹니다."
+          ],
+          [
+            "종합 실습과 모의평가",
+            "새 데이터로 분할·전처리·학습·검증을 처음부터 끝까지 해 보고, 필기·코딩 모의평가와 오답 분석으로 실전을 준비합니다."
+          ]
+        ],
+        "note": "Data 1·2는 합쳐서 약 6개월 과정입니다. KOAI 2027 공식 출제 범위를 기준으로 합니다.",
+        "levelUp": [
+          "모델 결과를 말로 설명"
+        ],
+        "classLabel": "한국 인공지능올림피아드 심화",
+        "competitions": [
+          "koai",
+          "lgcamp"
+        ]
+      },
+      {
+        "id": "dataproj",
+        "title": "Python Data 프로젝트",
+        "subtitle": null,
+        "lines": [
+          "생기부 프로젝트",
+          "데이터 실습 과제",
+          "고등부 KOAI 준비"
+        ],
+        "summary": "관심 주제를 데이터로 탐구해 생기부 프로젝트와 고등부 KOAI를 준비하는 과정입니다.",
+        "details": [
+          "관심 진로와 연결된 데이터 탐구 주제 정하기",
+          "데이터 수집·분석 실습 과제 수행",
+          "고등부 KOAI 대비 (AI 포트폴리오·코딩테스트)",
+          "탐구 보고서 작성과 발표"
+        ],
+        "tools": null,
+        "stages": null,
+        "shared": null,
+        "curriculum": null,
+        "topics": null,
+        "pointsTitle": null,
+        "pointsStart": null,
+        "points": null,
+        "note": null,
+        "levelUp": [
+          "탐구 보고서 제작"
+        ],
+        "classLabel": "Python 교과 융합",
+        "competitions": [
+          "koai",
+          "studentAI",
+          "allAI",
+          "lgcamp"
+        ]
+      }
+    ],
+    "lanes": {
+      "common": {
+        "name": "공통 과정",
+        "desc": "누구나 여기서 시작"
+      },
+      "aistudio": {
+        "name": "AI Studio",
+        "desc": "코딩 없이 AI 활용"
+      },
+      "python": {
+        "name": "Python AI Studio",
+        "desc": "파이썬과 AI 활용"
+      },
+      "maker": {
+        "name": "메이커 트랙",
+        "desc": "하드웨어 연동"
+      },
+      "data": {
+        "name": "AI·데이터 트랙",
+        "desc": "KOAI 대비"
+      }
+    },
+    "shared": {
+      "pyCommon": {
+        "title": "전 단계 공통 · 마인드맵 & AI 기획",
+        "lead": "거창한 기획이 아닌 ‘생각하는 습관’입니다. 1단계에서 터틀로 반복 패턴을 그리거나 간단한 미션을 만들 때부터, 3단계에서 나만의 웹 서비스를 배포할 때까지 모든 과정에 적용됩니다.",
+        "points": [
+          [
+            "AI를 ‘기획 파트너’로",
+            "관심사와 아이디어를 마인드맵으로 가볍게 펼쳐 보고, AI와 대화하며 필요한 기능을 정리합니다."
+          ],
+          [
+            "생각을 구조화하는 습관",
+            "이 과정을 반복하며 문제 해결력과 프롬프트 사고력을 자연스럽게 기르고, 작은 코드부터 큰 앱까지 내 생각을 구조화합니다."
+          ]
+        ]
+      }
+    },
+    "competitions": {
+      "asto": {
+        "name": "AI·SW사고력올림피아드 (ASTO)",
+        "when": "2027년 6월 예정 (미정)",
+        "note": "초3~4 · 초5~6 · 중1~3 부문, SW 사고력 문제 풀이"
+      },
+      "studentAI": {
+        "name": "전국학생 AI경진대회",
+        "when": "2027년 하반기 예정 (미정)",
+        "note": "Pre-AI, AI 코딩, 교과 연계 AI·SW 탐구 부문"
+      },
+      "codefair": {
+        "name": "한국코드페어 SW공모전·해커톤",
+        "when": "2027년 하반기 예정 (미정)",
+        "note": "SW공모전 초·중·고등부, 해커톤 중·고등부"
+      },
+      "startup": {
+        "name": "대한민국 청소년 창업경진대회",
+        "when": "2027년 5~7월 참가 모집 예정 (미정)",
+        "note": "AI 등 기술을 활용한 창업 아이템, 동아리 단위 참가"
+      },
+      "koai": {
+        "name": "한국인공지능올림피아드 (KOAI)",
+        "when": "매년 1월 · 2027년 1월 30일",
+        "note": "중등부 · 고등부, 고등부 최종 선발자는 IOAI 국가대표"
+      },
+      "lgcamp": {
+        "name": "LG AI 청소년 캠프",
+        "when": "2027년 여름방학 예정 (미정)",
+        "note": "중·고등학생 대상 AI 교육·프로젝트 캠프 (LG AI연구원)"
+      },
+      "allAI": {
+        "name": "전국민 AI경진대회",
+        "when": "2027년 예정 (미정)",
+        "note": "학생·일반 누구나 참가하는 AI 활용 아이디어·서비스 경진"
+      }
+    },
+    "footnote": "※ AICE 자격증: 2022 개정 교육과정 초·중학교 정보 교과의 AI 관련 성취기준과 연계된 자격증",
+    "contactNote": "자세한 시간 안내와 상담은 학원으로 문의해 주세요."
+  },
+  "layout": {
+    "nodes": [
+      {
+        "id": "intro",
+        "lane": "common",
+        "col": 0,
+        "row": 1,
+        "mpos": [
+          0,
+          1
+        ]
+      },
+      {
+        "id": "ais1",
+        "lane": "aistudio",
+        "col": 1,
+        "row": 0,
+        "mpos": [
+          1,
+          3
+        ]
+      },
+      {
+        "id": "ais2",
+        "lane": "aistudio",
+        "col": 2,
+        "row": 0,
+        "mpos": [
+          1,
+          4
+        ]
+      },
+      {
+        "id": "pas1",
+        "lane": "python",
+        "col": 1,
+        "row": 1,
+        "mpos": [
+          2,
+          3
+        ]
+      },
+      {
+        "id": "pas2",
+        "lane": "python",
+        "col": 2,
+        "row": 1,
+        "mpos": [
+          2,
+          4
+        ]
+      },
+      {
+        "id": "pas3",
+        "lane": "python",
+        "col": 3,
+        "row": 1,
+        "mpos": [
+          2,
+          5
+        ]
+      },
+      {
+        "id": "m4",
+        "lane": "maker",
+        "col": 4,
+        "row": 0,
+        "mpos": [
+          1,
+          7
+        ]
+      },
+      {
+        "id": "m5",
+        "lane": "maker",
+        "col": 5,
+        "row": 0,
+        "mpos": [
+          1,
+          8
+        ]
+      },
+      {
+        "id": "koai1",
+        "lane": "data",
+        "col": 3,
+        "row": 2,
+        "mpos": [
+          2,
+          7
+        ]
+      },
+      {
+        "id": "koai2",
+        "lane": "data",
+        "col": 4,
+        "row": 2,
+        "mpos": [
+          2,
+          8
+        ]
+      },
+      {
+        "id": "dataproj",
+        "lane": "data",
+        "col": 5,
+        "row": 2,
+        "mpos": [
+          2,
+          9
+        ]
+      }
+    ],
+    "arrows": [
+      {
+        "from": "intro",
+        "to": "ais1",
+        "fromSide": "top",
+        "toSide": "left",
+        "dashed": false,
+        "label": null
+      },
+      {
+        "from": "intro",
+        "to": "pas1",
+        "fromSide": "right",
+        "toSide": "left",
+        "dashed": false,
+        "label": null
+      },
+      {
+        "from": "ais1",
+        "to": "ais2",
+        "fromSide": "right",
+        "toSide": "left",
+        "dashed": false,
+        "label": null
+      },
+      {
+        "from": "ais2",
+        "to": "m4",
+        "fromSide": "right",
+        "toSide": "left",
+        "dashed": true,
+        "label": "블록·레고 로봇으로 가볍게"
+      },
+      {
+        "from": "pas1",
+        "to": "pas2",
+        "fromSide": "right",
+        "toSide": "left",
+        "dashed": false,
+        "label": null
+      },
+      {
+        "from": "pas2",
+        "to": "pas3",
+        "fromSide": "right",
+        "toSide": "left",
+        "dashed": false,
+        "label": null
+      },
+      {
+        "from": "pas3",
+        "to": "m4",
+        "fromSide": "top",
+        "toSide": "bottom",
+        "dashed": false,
+        "label": null
+      },
+      {
+        "from": "m4",
+        "to": "m5",
+        "fromSide": "right",
+        "toSide": "left",
+        "dashed": false,
+        "label": null
+      },
+      {
+        "from": "pas3",
+        "to": "koai1",
+        "fromSide": "bottom",
+        "toSide": "top",
+        "dashed": false,
+        "label": null
+      },
+      {
+        "from": "koai1",
+        "to": "koai2",
+        "fromSide": "right",
+        "toSide": "left",
+        "dashed": false,
+        "label": null
+      },
+      {
+        "from": "koai2",
+        "to": "dataproj",
+        "fromSide": "right",
+        "toSide": "left",
+        "dashed": false,
+        "label": null
+      }
+    ],
+    "mobileLanes": [
+      {
+        "lane": "aistudio",
+        "col": 1,
+        "row": 2
+      },
+      {
+        "lane": "python",
+        "col": 2,
+        "row": 2
+      },
+      {
+        "lane": "maker",
+        "col": 1,
+        "row": 6
+      },
+      {
+        "lane": "data",
+        "col": 2,
+        "row": 6
+      }
+    ]
+  },
+  "bindings": []
+}

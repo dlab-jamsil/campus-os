@@ -1,0 +1,95 @@
+import type { ApiClient, ApiRequestOptions, ApiResponse } from "../../../shared/api/api-client";
+import { ApiError, isApiError } from "../../../shared/api/api-error";
+import { WireContractError } from "../../../shared/api/wire-contract";
+import type { ParentCredentials } from "../models";
+import { parseParentChallenge, parseParentSession } from "./parent-parser";
+import { storeParentLink } from "../link-storage";
+
+export type ParentSessionState = { phase: "entry" | "active" | "expired" | "ended"; generation: number; expiresAt: string | null; hasLink: boolean };
+const invalidSession = () => new ApiError({ kind: "unauthorized", status: 401, message: "확인 시간이 지났어요. 다시 확인해 주세요." });
+const aborted = () => new ApiError({ kind: "aborted", message: "확인이 취소되었습니다." });
+
+/** Memory only. Never decorates the operating-account client or invokes its refresh flow. */
+export function createParentSessionService(transport: ApiClient, entryToken: string | null) {
+  let linkToken = entryToken, sessionToken: string | null = null;
+  let state: ParentSessionState = { phase: "entry", generation: 0, expiresAt: null, hasLink: !!linkToken };
+  let controller = new AbortController(), timer: ReturnType<typeof setTimeout> | undefined, verifying = false;
+  const listeners = new Set<() => void>();
+  const publish = (phase: ParentSessionState["phase"], expiresAt: string | null = null) => {
+    state = { phase, expiresAt, generation: state.generation + 1, hasLink: !!linkToken };
+    listeners.forEach(listener => listener());
+  };
+  const reset = (phase: "entry" | "expired" | "ended", clearLink = false) => {
+    clearTimeout(timer); controller.abort(); controller = new AbortController(); verifying = false;
+    sessionToken = null;
+    if (clearLink) { linkToken = null; storeParentLink(null); }
+    publish(phase);
+  };
+  const secureRequest = <T>(path: string, options: ApiRequestOptions = {}, token?: string | null) => {
+    const headers = new Headers(options.headers);
+    headers.delete("Authorization"); headers.delete("Cookie"); headers.delete("X-Parent-Session");
+    if (token) headers.set("X-Parent-Session", token);
+    return transport.request<T>(path, { ...options, headers, credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer", redirect: "error" });
+  };
+  const service = {
+    getSnapshot: () => state,
+    async guidanceScope(): Promise<string | null> {
+      if (!linkToken || state.phase !== "active") return null;
+      try {
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(linkToken));
+        return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+      } catch { return null; }
+    },
+    subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    expire: () => reset("expired"),
+    clear: () => reset("ended", true),
+    async verify(credentials: ParentCredentials) {
+      if (!linkToken || verifying) throw aborted();
+      reset("entry"); verifying = true;
+      const generation = state.generation, signal = controller.signal, token = linkToken;
+      try {
+        const challenge = parseParentChallenge((await secureRequest("/v1/parent/challenges", { method: "POST", body: { linkToken: token }, signal })).data);
+        if (signal.aborted || generation !== state.generation) throw aborted();
+        if (!challenge.challengeToken || Date.parse(challenge.expiresAt) <= Date.now()) throw new WireContractError("challenge", "unexpired challenge");
+        const session = parseParentSession((await secureRequest("/v1/parent/verify", { method: "POST", body: { linkToken: token, challengeToken: challenge.challengeToken, ...credentials }, signal })).data);
+        if (signal.aborted || generation !== state.generation) throw aborted();
+        if (!session.sessionToken || Date.parse(session.expiresAt) <= Date.now()) throw invalidSession();
+        storeParentLink(token);
+        sessionToken = session.sessionToken; publish("active", session.expiresAt);
+        timer = setTimeout(() => reset("expired"), Math.min(Date.parse(session.expiresAt) - Date.now(), 2_147_483_647));
+      } catch (cause) {
+        // Entry 401 also covers invalid links. Keep inputs/retry in memory, but do
+        // not restore a potentially expired, revoked or locked link on reload.
+        if (generation === state.generation && isApiError(cause) && cause.status === 401) storeParentLink(null);
+        throw cause;
+      } finally { if (generation === state.generation || state.phase === "active") verifying = false; }
+    },
+    async request<T>(path: string, options: ApiRequestOptions = {}): Promise<ApiResponse<T>> {
+      const method = options.method ?? "GET";
+      const read = method === "GET" && (/^\/v1\/parent\/(summary|curriculum|reports|report-plans|schedule|attendance|makeups|works)(?:\?|$)/.test(path) || /^\/v1\/parent\/makeups\/[1-9]\d*\/candidates$/.test(path));
+      const select = method === "POST" && /^\/v1\/parent\/makeups\/[1-9]\d*\/selection$/.test(path);
+      if (!read && !select) throw new Error("Unsupported parent read");
+      if (!sessionToken || state.phase !== "active" || Date.parse(state.expiresAt!) <= Date.now()) { if (state.phase === "active") reset("expired"); throw invalidSession(); }
+      const generation = state.generation;
+      const signal = options.signal ? AbortSignal.any([options.signal, controller.signal]) : controller.signal;
+      try {
+        const result = await secureRequest<T>(path, { ...options, signal }, sessionToken);
+        if (signal.aborted || generation !== state.generation) throw aborted();
+        if (Date.parse(state.expiresAt!) <= Date.now()) { reset("expired"); throw invalidSession(); }
+        return result;
+      } catch (cause) {
+        if (generation === state.generation && isApiError(cause) && cause.status === 401) reset("expired");
+        throw cause;
+      }
+    },
+    async logout() {
+      const token = sessionToken; reset("ended", true);
+      if (token) {
+        try { await secureRequest("/v1/parent/logout", { method: "POST" }, token); }
+        catch (cause) { if (!isApiError(cause) || cause.status !== 401) throw cause; }
+      }
+    },
+  };
+  return service;
+}
+export type ParentSessionService = ReturnType<typeof createParentSessionService>;

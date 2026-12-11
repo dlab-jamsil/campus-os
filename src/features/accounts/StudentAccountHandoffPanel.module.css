@@ -1,0 +1,7 @@
+.panel { display: grid; gap: 10px; padding-block: 18px; border-block: 1px solid var(--line); }
+.heading, .actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.heading { justify-content: space-between; }
+.heading h3, .panel p { margin: 0; }
+.heading span { font-size: 13px; color: var(--muted); }
+.panel p { line-height: 1.6; overflow-wrap: anywhere; }
+.actions > * { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }

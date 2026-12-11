@@ -1,0 +1,82 @@
+import { useContext, useEffect, useRef, useState } from "react";
+import type { LessonCodeRunInput, LessonCodeRunResult, LessonCodeRuntimeQuery, LessonCodeSubmissionInput, LessonCodeSubmissionResult, LessonContentBlock, LessonUnit, LessonTutoringAccess } from "../../entities/models";
+import { ClassroomPanes } from "./ClassroomPanes";
+import { CircleCheck } from "lucide-react";
+import { Modal } from "../../shared/ui/Modal";
+import { ExecutableCodeBlock } from "./ExecutableCodeBlock";
+import { LessonInlineText } from "./LessonInlineText";
+import { LessonContentBlocks } from "./LessonContentBlocks";
+import { LessonExerciseTabs, isLessonExercise } from "./LessonExerciseTabs";
+import { LessonQuestion } from "./LessonQuestion";
+import { LessonLearningContext } from "./lesson-learning-context";
+import styles from "./LessonPreviews.module.css";
+import exerciseStyles from "./LessonExercises.module.css";
+import { brandAssetUrl } from "../../shared/config/brand";
+import { OptionalImage } from "../../shared/ui/OptionalImage";
+
+const celebrationImage = brandAssetUrl("images/lessons/celebration.png");
+
+export function LessonStudyWorkspace({ children, allowResubmit, unit, blocks, courseId, lessonId, onRunCode, onSubmitCode, onSubmitted, pageLabel, pageTitle, runtimeQuery, correctSubmissionBlockIds, submissionBlockIds, readyQuestionBlockIds, tutoring, unitId }: {
+  children: React.ReactNode;
+  unit: LessonUnit;
+  allowResubmit?: boolean;
+  blocks: LessonContentBlock[];
+  courseId?: string;
+  lessonId: string;
+  onRunCode?: (input: LessonCodeRunInput) => Promise<LessonCodeRunResult>;
+  onSubmitCode?: (input: LessonCodeSubmissionInput) => Promise<LessonCodeSubmissionResult>;
+  onSubmitted?: (result: LessonCodeSubmissionResult, blockId: string) => void;
+  pageLabel: string;
+  pageTitle: string;
+  runtimeQuery?: LessonCodeRuntimeQuery;
+  submissionBlockIds?: string[];
+  correctSubmissionBlockIds?: string[];
+  readyQuestionBlockIds?: string[];
+  tutoring?: LessonTutoringAccess;
+  unitId?: string;
+}) {
+  const { answers, isStudent } = useContext(LessonLearningContext);
+  const exercises = blocks.filter(isLessonExercise);
+  const body = blocks.filter(block => !isLessonExercise(block));
+  const first = body[0];
+  const heading = first?.type === "heading" && (unit.settings || first.text.trim() === pageTitle.trim()) ? first : undefined;
+  const readingBlocks = heading ? body.slice(1) : body;
+  const [selectedId, setSelectedId] = useState(exercises[0]?.id ?? "");
+  const [mobilePane, setMobilePane] = useState<"reading" | "activity">("reading");
+
+  const passedSubmission = useRef(false);
+  const [celebrating, setCelebrating] = useState(false);
+
+  const assessed = exercises.filter(block => (block.type === "question" ? readyQuestionBlockIds?.includes(block.id) ?? true : submissionBlockIds?.includes(block.id)));
+  const solved = assessed.filter(block => block.type === "question" ? answers?.some(answer => answer.blockId === block.id && (answer.status === "CORRECT" || answer.status === "APPROVED")) : correctSubmissionBlockIds?.includes(block.id)).map(block => block.id);
+  const allCorrect = assessed.length > 0 && solved.length === assessed.length;
+  const previousAllCorrect = useRef(allCorrect);
+  useEffect(() => {
+    if (isStudent && allCorrect && !previousAllCorrect.current && passedSubmission.current) setCelebrating(true);
+    passedSubmission.current = false;
+    previousAllCorrect.current = allCorrect;
+  }, [allCorrect, isStudent]);
+  const gradedProblems = assessed.some(block => block.type === "code" || block.kind !== "essay");
+  const successLabel = gradedProblems ? "실습 통과" : "활동 완료";
+  return <div className={styles.studyWorkspace}>
+    {exercises.length > 0 && <div className={styles.paneSwitch} role="group" aria-label="학습 영역">
+      <button type="button" aria-pressed={mobilePane === "reading"} onClick={() => setMobilePane("reading")}>교안</button>
+      <button type="button" aria-pressed={mobilePane === "activity"} onClick={() => setMobilePane("activity")}>실습</button>
+      {mobilePane === "activity" && <span className={styles.activePage} title={pageTitle}>{pageTitle}</span>}
+    </div>}
+    <ClassroomPanes split={exercises.length > 0} activityOnly={exercises.length > 0 && mobilePane === "activity"}>
+    <section data-paper tabIndex={0} aria-label="교안 설명" className={styles.explanationPane}>
+      <header className={styles.workspaceUnitHeading}><span>{pageLabel}</span><h3 style={heading?.align ? {textAlign:heading.align} : undefined}><LessonInlineText text={heading?.text || pageTitle || "제목 없는 페이지"}/></h3>{unit.settings?.subtitle && <p>{unit.settings.subtitle}</p>}{unit.settings && ["code","quiz"].includes(unit.settings.lessonType) && <small>{unit.settings.graded ? "성적 반영" : "성적 제외"}</small>}</header>
+      <LessonContentBlocks blocks={readingBlocks} lessonId={lessonId} unitId={unitId} />
+      {children}
+    </section>
+    {exercises.length > 0 && <aside data-activity tabIndex={0} aria-label="문제 풀이" className={`${exerciseStyles.pane} ${exerciseStyles.studyPane}`}>
+        <div className={exerciseStyles.heading} data-single={exercises.length === 1}><h3>{exercises.find(b=>b.id===selectedId)?.type === "code" ? "코드 실습" : "문제 풀이"}</h3>{isStudent && assessed.length > 0 && <span className={exerciseStyles.progressBadge} data-passed={allCorrect} aria-live="polite">{allCorrect && <CircleCheck size={17} aria-hidden="true"/>}{allCorrect ? successLabel + " · " : ""}{solved.length} / {assessed.length}{gradedProblems ? " 정답" : " 완료"}</span>}</div>
+        <LessonExerciseTabs blocks={exercises} selectedId={selectedId} onSelect={setSelectedId} solved={solved}>{block => block.type === "question" ? <LessonQuestion onGraded={passed => { passedSubmission.current = passed; }} previewRule={isStudent ? undefined : unit.answerRules?.find(rule => rule.blockId === block.id)} allowResubmit={allowResubmit} block={block} lessonId={lessonId} unitId={unitId} ready={readyQuestionBlockIds?.includes(block.id)} /> : <ExecutableCodeBlock fillAvailableSpace blockId={block.id} courseId={courseId} initialCode={block.code} language={block.language} lessonId={lessonId} onRun={onRunCode} onSubmit={block.language === "python" && submissionBlockIds?.includes(block.id) ? onSubmitCode : undefined} onSubmitted={result => { passedSubmission.current = result.correct; onSubmitted?.(result, block.id); }} runtimeQuery={runtimeQuery} tutoring={tutoring} unitId={unitId} />}</LessonExerciseTabs>
+      </aside>}
+    </ClassroomPanes>
+    {celebrating && <Modal title={gradedProblems ? "이 페이지의 실습을 통과했어요!" : "이 페이지의 활동을 완료했어요!"} onClose={() => setCelebrating(false)}>
+      <div className={exerciseStyles.celebration}><OptionalImage src={celebrationImage} width={1536} height={1024} /><strong>{pageTitle}</strong><p>{assessed.length}개 {gradedProblems ? "문제를 모두 해결했어요." : "활동을 마쳤어요."}</p><button className="primary-button" onClick={() => setCelebrating(false)} type="button">계속 공부하기</button></div>
+    </Modal>}
+  </div>;
+}

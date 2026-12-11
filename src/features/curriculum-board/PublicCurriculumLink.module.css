@@ -1,0 +1,9 @@
+.share { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--panel); }
+.share strong { font-size: var(--text-body-sm); }
+.share p { margin: 4px 0 0; color: var(--muted); font-size: var(--text-body-sm); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.actions a { display: inline-flex; align-items: center; text-decoration: none; }
+.url { display: grid; gap: 6px; flex: 1 1 100%; min-width: 0; font-size: var(--text-caption); color: var(--muted); }
+.url input { width: 100%; min-width: 0; }
+.message { flex-basis: 100%; }
+@media (max-width: 600px) { .actions { margin-left: 0; } .actions a, .actions button { min-height: var(--control-touch-height); } }

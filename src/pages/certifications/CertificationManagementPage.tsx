@@ -1,0 +1,84 @@
+import { CertificationCoursesEditor, type CertificationCoursesProps } from "./CertificationCoursesEditor";
+import { PermanentDeleteButton } from "../../entities/deletion/ui/PermanentDeleteButton";
+import { useActionFeedback } from "../../shared/ui/useActionFeedback";
+import { useState } from "react";
+import { ExternalLink, Pencil, Plus } from "lucide-react";
+import type { CertificationMaster } from "../../entities/student/api/student-certification-mapper";
+import type { CertificationMasterInput } from "../../entities/student/api/student-certification-repository";
+import type { CertificationLearningData } from "../../entities/student/api/certification-learning-data";
+import type { KeyedResources } from "../../shared/lib/keyed-resources";
+import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
+import { Modal } from "../../shared/ui/Modal";
+import { StatusBadge } from "../../shared/ui/StatusBadge";
+import styles from "./CertificationPages.module.css";
+
+type Draft = CertificationMasterInput & { id: string | null; active: boolean; version: number };
+const emptyDraft = (): Draft => ({ id: null, name: "", issuer: null, description: null, informationUrl: null, active: true, version: 0 });
+
+export function CertificationManagementPage({ masters, learning, error, saveError, isLoading, isPending, onRetry, onCreate, onUpdate, canManage, ...courseProps }: CertificationCoursesProps & {
+  canManage: boolean;
+  masters: CertificationMaster[];
+  /** BE #407 연결 과정·준비 학생 수. 관리자와 직원만 편집합니다. */
+  learning?: KeyedResources<CertificationLearningData>;
+  error: Error | null;
+  saveError: Error | null;
+  isLoading: boolean;
+  isPending: boolean;
+  onRetry: () => void;
+  onCreate: (input: CertificationMasterInput) => Promise<void>;
+  onUpdate: (input: CertificationMasterInput & { id: string; active: boolean; version: number }) => Promise<void>;
+}) {
+  const [courseMaster, setCourseMaster] = useState<CertificationMaster | null>(null);
+  const [courseSnapshot, setCourseSnapshot] = useState<CertificationLearningData | null>(null);
+  const feedback = useActionFeedback();
+  const [activeOnly, setActiveOnly] = useState(false);
+  const visibleMasters = masters.filter((master) => !activeOnly || master.active);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const save = async () => {
+    if (!draft?.name.trim()) return;
+    const input = { name: draft.name.trim(), issuer: draft.issuer?.trim() || null, description: draft.description?.trim() || null, informationUrl: draft.informationUrl?.trim() || null };
+    if (draft.id) await onUpdate({ ...input, id: draft.id, active: draft.active, version: draft.version });
+    else await onCreate(input);
+    setDraft(null);
+  };
+  const changeActive = (master: CertificationMaster) => onUpdate({ id: master.id, name: master.name, issuer: master.issuer, description: master.description, informationUrl: master.informationUrl, active: !master.active, version: master.version });
+
+  return <section className={styles.page}>
+    <div className={styles.intro}><p>학생에게 공개할 자격증 소개와 운영 상태를 관리합니다.</p>{canManage && <button className="primary-button button-brand" onClick={() => setDraft(emptyDraft())} type="button"><Plus aria-hidden="true" size={16} /> 자격증 추가</button>}</div>
+    <AsyncStateNotice error={error} isLoading={isLoading} isPending={false} onRetry={onRetry} />
+    {feedback.notice}
+    {!!learning?.failed.length && <p role="alert">일부 학습 데이터를 불러오지 못했습니다. <button className="ghost-button" onClick={learning.retry} type="button">학습 데이터 다시 불러오기</button></p>}
+    <div aria-label="자격증 상태" className={styles.filters} role="group"><button aria-pressed={!activeOnly} onClick={() => setActiveOnly(false)} type="button">전체 {masters.length}</button><button aria-pressed={activeOnly} onClick={() => setActiveOnly(true)} type="button">사용 중 {masters.filter((master) => master.active).length}</button></div>
+    {!error && !isLoading && visibleMasters.length === 0 && <div className="empty-state">{activeOnly ? "사용 중인 자격증이 없습니다." : "등록된 자격증이 없습니다."}</div>}
+    {visibleMasters.length > 0 && <div aria-label="자격증 관리 목록" className={styles.managementTable} role="table">
+      <div className={styles.tableHeader} role="row">
+        <span role="columnheader">자격증</span><span role="columnheader">연결 과정</span><span role="columnheader">준비 학생</span><span role="columnheader">소개</span><span role="columnheader">상태</span><span role="columnheader">공식 안내</span><span role="columnheader">관리</span>
+      </div>
+      <div className={styles.tableBody} role="rowgroup">{visibleMasters.map((master) => <div className={styles.managementRow} key={master.id} role="row">
+        <div className={styles.nameCell} role="cell"><span className={styles.mobileLabel}>자격증</span><strong>{master.name}</strong><span>{master.issuer || "발급 기관 미등록"}</span></div>
+        <LearningCells learning={learning} id={master.id} />
+        <div className={`${styles.cell} ${styles.descriptionCell}`} role="cell"><span className={styles.mobileLabel}>소개</span><p>{master.description || "소개가 없습니다."}</p></div>
+        <div className={styles.cell} role="cell"><span className={styles.mobileLabel}>상태</span><StatusBadge status={master.active ? "사용 중" : "사용 안 함"} /></div>
+        <div className={`${styles.cell} ${styles.linkCell}`} role="cell"><span className={styles.mobileLabel}>공식 안내</span>{master.informationUrl ? <a href={master.informationUrl} rel="noreferrer" target="_blank">열기 <ExternalLink aria-hidden="true" size={13} /></a> : <span className={styles.muted}>미등록</span>}</div>
+        <div className={`${styles.cell} ${styles.rowActions}`} role="cell"><span className={styles.mobileLabel}>관리</span>{canManage ? <div><button className="ghost-button" disabled={!learning?.data[master.id] || learning.isLoading} onClick={() => { setCourseSnapshot(learning!.data[master.id]); setCourseMaster(master); }} type="button">과정 연결</button><button className={`ghost-button ${styles.editButton}`} onClick={() => setDraft({ id: master.id, name: master.name, issuer: master.issuer, description: master.description, informationUrl: master.informationUrl, active: master.active, version: master.version })} type="button"><Pencil aria-hidden="true" size={14} /> 수정</button><button className="ghost-button" disabled={isPending} onClick={() => void feedback.run(() => changeActive(master))} type="button">{master.active ? "사용 안 함" : "다시 사용"}</button><PermanentDeleteButton input={{ target: "certification", id: master.id }} name={master.name} impact="자격증 종류를 삭제합니다. 취득 기록이 있으면 삭제할 수 없습니다." /></div> : <span className={styles.muted}>조회 전용</span>}</div>
+      </div>)}</div>
+    </div>}
+    {courseMaster && courseSnapshot && <CertificationCoursesEditor key={courseMaster.id} {...courseProps} name={courseMaster.name} initial={learning?.data[courseMaster.id] ?? courseSnapshot} onClose={() => setCourseMaster(null)} />}
+    {draft && <Modal ariaLabel={draft.id ? "자격증 수정" : "자격증 추가"} className={styles.modal} dismissible={!isPending} onClose={() => setDraft(null)} title={draft.id ? "자격증 수정" : "자격증 추가"}><p className={styles.modalDescription}>저장한 내용은 학생 자격증 안내에 표시됩니다.</p><div className={styles.form}>
+      <label><span>자격증 이름</span><input autoComplete="off" name="certificationName" value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></label>
+      <label><span>발급 기관</span><input autoComplete="organization" name="issuer" value={draft.issuer ?? ""} onChange={(event) => setDraft({ ...draft, issuer: event.target.value || null })} /></label>
+      <label className={styles.wide}><span>소개</span><textarea name="description" rows={5} value={draft.description ?? ""} onChange={(event) => setDraft({ ...draft, description: event.target.value || null })} /></label>
+      <label className={styles.wide}><span>공식 안내 주소</span><input autoComplete="url" name="informationUrl" placeholder="https://example.com/…" type="url" value={draft.informationUrl ?? ""} onChange={(event) => setDraft({ ...draft, informationUrl: event.target.value || null })} /></label>
+    </div><div aria-live="polite" className={styles.modalStatus}>{saveError && <span role="alert">요청을 처리하지 못했습니다. {saveError.message}</span>}{!saveError && isPending && <span>변경 사항을 저장하는 중</span>}</div><div className={styles.modalActions}><button className="ghost-button" disabled={isPending} onClick={() => setDraft(null)} type="button">취소</button><button className="primary-button" disabled={!draft.name.trim() || isPending} onClick={() => void save().catch(() => undefined)} type="button">{isPending ? "저장 중…" : "저장"}</button></div></Modal>}
+  </section>;
+}
+
+function LearningCells({ learning, id }: { learning?: KeyedResources<CertificationLearningData>; id: string }) {
+  const data = learning?.data[id];
+  const unavailable = !learning || learning.failed.includes(id) ? "확인 불가" : !data ? (learning.isLoading ? "확인 중" : "—") : null;
+  const courses = data?.courses ?? [];
+  return <>
+    <div className={styles.cell} role="cell"><span className={styles.mobileLabel}>연결 과정</span>{unavailable ? <span className={styles.muted}>{unavailable}</span> : courses.length ? <span className={styles.courseNames}>{courses.map((course) => course.name).join(", ")}</span> : <span className={styles.muted}>연결 없음</span>}</div>
+    <div className={`${styles.cell} ${styles.countCell}`} role="cell"><span className={styles.mobileLabel}>준비 학생</span>{unavailable ? <span className={styles.muted}>{unavailable}</span> : <span>{data!.preparingStudentCount}명<small className={styles.scope}>{data!.scope === "ASSIGNED_STUDENTS" ? "담당 학생 기준" : "캠퍼스 전체 기준"}</small></span>}</div>
+  </>;
+}

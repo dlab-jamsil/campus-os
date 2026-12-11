@@ -1,0 +1,150 @@
+.curriculum-modal {
+  width: min(620px, calc(100vw - 32px));
+}
+
+.curriculum-modal:global(.schedule-modal) {
+  width: min(680px, 100%);
+  padding: 0;
+}
+
+.curriculum-modal :global(.schedule-modal-header) {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.curriculum-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding: 20px;
+}
+
+.curriculum-form-grid .full { grid-column: 1 / -1; }
+.curriculum-modal :global(.feedback-actions) { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 20px 20px; }
+
+.curriculum-form-grid > label {
+  display: grid;
+  gap: 7px;
+}
+
+.curriculum-form-grid > label > span,
+.roadmap-tone-field legend,
+.roadmap-connection-field legend {
+  color: #6d4034;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.curriculum-form-grid > label > small,
+.courseLinkHelp {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.courseLinkHelp {
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #faf8f6;
+}
+
+.saveError {
+  margin: 0 20px;
+  padding: 10px 12px;
+  border: 1px solid #e5b8aa;
+  border-radius: 7px;
+  background: #fff5f2;
+  color: #9f2f19;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.curriculum-form-grid input,
+.curriculum-form-grid select,
+.curriculum-form-grid textarea {
+  width: 100%;
+  outline: 0;
+}
+
+.curriculum-form-grid textarea {
+  padding-block: 10px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.curriculum-form-grid input:focus,
+.curriculum-form-grid select:focus,
+.curriculum-form-grid textarea:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(240, 68, 27, .1);
+}
+
+.roadmap-tone-field,
+.roadmap-connection-field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.roadmap-tone-field > div {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.roadmap-tone-option {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.roadmap-tone-option input { position: absolute; opacity: 0; pointer-events: none; }
+.roadmap-tone-option.green.active { border-color: var(--green-ink); background: var(--green); color: var(--green-ink); }
+.roadmap-tone-option.blue.active { border-color: var(--blue-ink); background: var(--blue); color: var(--blue-ink); }
+.roadmap-tone-option.violet.active { border-color: var(--violet-ink); background: var(--violet); color: var(--violet-ink); }
+.roadmap-tone-option.amber.active { border-color: var(--amber-ink); background: var(--amber); color: var(--amber-ink); }
+.roadmap-tone-option.rose.active { border-color: var(--rose-ink); background: var(--rose); color: var(--rose-ink); }
+
+.roadmap-connection-field { margin-top: 4px; }
+.roadmap-connection-field > p { margin: 5px 0 10px; color: var(--muted); font-size: 12px; }
+.roadmap-connection-field > div { display: grid; gap: 7px; max-height: 220px; overflow-y: auto; }
+
+.roadmap-connection-field label {
+  display: grid;
+  grid-template-columns: 18px 12px 100px minmax(0, 1fr);
+  min-height: 42px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+}
+
+.roadmap-connection-field label.active { border-color: #9a8e87; background: #faf8f6; }
+.roadmap-connection-field label em { overflow: hidden; color: var(--muted); font-size: 11px; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
+.track-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green-ink); }
+.track-dot.blue { background: var(--blue-ink); }
+.track-dot.violet { background: var(--violet-ink); }
+.track-dot.amber { background: var(--amber-ink); }
+.track-dot.rose { background: var(--rose-ink); }
+
+@media (max-width: 640px) {
+  .curriculum-form-grid { grid-template-columns: 1fr; }
+  .curriculum-form-grid .full { grid-column: auto; }
+  .roadmap-tone-field > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .roadmap-connection-field label { grid-template-columns: 18px 12px minmax(0, 1fr); }
+  .roadmap-connection-field label em { display: none; }
+}

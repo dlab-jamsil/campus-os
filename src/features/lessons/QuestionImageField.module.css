@@ -1,0 +1,4 @@
+.image { display: grid; gap: 12px; min-width: 0; }
+.imageActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.imageActions select { flex: 1 1 160px; min-width: 0; max-width: 100%; }
+.imageActions button { display: inline-flex; gap: 6px; align-items: center; }

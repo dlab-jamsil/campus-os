@@ -1,0 +1,16 @@
+.panel { min-width: 0; padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); }
+.heading { display: flex; align-items: start; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.heading h2 { margin: 0; font-size: 18px; }
+.heading p { color: var(--muted); margin: 8px 0 0; font-size: 13px; }
+.heading button { flex-shrink: 0; }
+.context { display: flex; flex-wrap: wrap; gap: 16px 32px; margin-bottom: 24px; }
+.context div { display: grid; gap: 6px; font-size: 14px; }
+.context span { color: var(--muted); font-size: 12px; }
+.readBody { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 220px; line-height: 1.8; }
+.body { display: block; box-sizing: border-box; width: 100%; min-height: 260px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-control); resize: vertical; color: var(--ink); background: var(--surface); line-height: 1.8; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.notice, .warning, .error, .conflict { line-height: 1.6; padding: 12px; background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius-control); }
+.conflict p { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .panel { padding: 16px; } .heading { flex-wrap: wrap; } .actions button { min-height: 44px; } }
+
+.profileLink { color: var(--ink); text-decoration: underline; min-height: 40px; display: inline-flex; align-items: center; }

@@ -1,0 +1,156 @@
+import { StudentAssessmentSummary, type StudentAssessmentQuery } from "../../features/students/StudentAssessmentSummary";
+import { AttendanceCounts, OperationFailure, StudentOperationSummary } from "../../features/students/StudentOperationSummary";
+import type { OperationQuery, OperationSummaries } from "../../entities/student/api/student-operation-repository";
+import { StudentFullProfile } from "../../features/students/StudentFullProfile";
+import { studentEnrollmentHistory } from "../../entities/student/student-enrollment-history";
+import { StudentEnrollmentHistory } from "../../features/students/StudentEnrollmentHistory";
+import { StudentParentLinkSummary, type StudentParentLinkQuery } from "../../features/students/StudentParentLinkSummary";
+import { StudentProfileRecords, type StudentProfileRecordsQuery } from "../../features/students/StudentProfileRecords";
+import { StudentPortfolioTab, type StudentPortfolioState } from "./StudentPortfolioTab";
+import { Link, useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { StudentAccountHandoffPanel, type StudentAccountHandoff } from "../../features/accounts/StudentAccountHandoffPanel";
+import { List, Plus, Table2 } from "lucide-react";
+import type { StudentStatusDto } from "../../entities/student/api/student-directory-dto";
+import type { FeedbackContact, FeedbackContactChannel, FeedbackDelivery, FeedbackDeliveryHistory, FeedbackDeliveryState, FeedbackPhase, FeedbackSemester, FeedbackTarget, TermFeedback } from "../../entities/feedback/api/feedback-mapper";
+import type { StudentDetail, StudentDirectoryItem, StudentOperation } from "../../entities/student/api/student-directory-mapper";
+import type { GuardianRelationInput, StudentOnboardingInput, StudentProfileInput } from "../../entities/student/api/student-directory-repository";
+import type { ScheduleSession } from "../../entities/schedule/api/schedule-mapper";
+import type { CourseDefinition, LearningProgram, RoadmapGroup } from "../../entities/models";
+import type { LearningProgress } from "../../entities/course/api/course-roadmap-mapper";
+import { StudentLifecyclePanel, type StudentLifecycleControl } from "../../features/students/StudentLifecyclePanel";
+import { StudentDirectoryDetail } from "../../features/students/StudentDirectoryDetail";
+import { StudentOperationHistory } from "../../features/students/StudentOperationHistory";
+import { StudentRegistrationModal } from "../../features/students/StudentRegistrationModal";
+import { StudentLearningProgressPanel } from "../../features/students/StudentLearningProgressPanel";
+import { StudentSpreadsheetView } from "../../features/students/StudentSpreadsheetView";
+import { StudentFeedbackSection } from "../../features/feedback/StudentFeedbackSection";
+import { StudentContestRecordPanel } from "../../features/students/StudentContestRecordPanel";
+import type { StudentContestRecord, StudentContestRecordInput } from "../../entities/student/api/student-contest-record-repository";
+import { StudentCertificationPanel } from "../../features/students/StudentCertificationPanel";
+import { StudentExternalAccountPanel } from "../../features/students/StudentExternalAccountPanel";
+import type { StudentExternalAccount } from "../../entities/student/api/student-external-account-mapper";
+import type { StudentExternalAccountInput } from "../../entities/student/api/student-external-account-repository";
+import type { CertificationMaster, StudentCertification } from "../../entities/student/api/student-certification-mapper";
+import type { StudentCertificationInput } from "../../entities/student/api/student-certification-repository";
+import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
+import { StatusBadge } from "../../shared/ui/StatusBadge";
+import { Pagination } from "../../shared/ui/Pagination";
+import styles from "./StudentDirectoryPage.module.css";
+
+type Props = {
+  assessment: StudentAssessmentQuery; stageNames: Record<string, string>;
+  operationSummary: { list: OperationQuery<OperationSummaries>; detail: OperationQuery<OperationSummaries>; semesterId: string };
+  instructors: { id: string; displayName: string }[];
+  canOpenCurriculumBoard?: boolean;
+  lifecycle: StudentLifecycleControl;
+  profileParentLink: StudentParentLinkQuery; profileAttendance: StudentProfileRecordsQuery; profileMakeups: StudentProfileRecordsQuery; profileNotes: StudentProfileRecordsQuery;
+  portfolio: StudentPortfolioState; canUsePortfolio: boolean;
+  accountHandoff: StudentAccountHandoff;
+  canManage: boolean;
+  canWriteFeedback: boolean;
+  canManageCertifications: boolean;
+  certifications: {
+    query: { data: { records: StudentCertification[]; masters: CertificationMaster[] }; isLoading: boolean; error: Error | null; retry: () => void };
+    commands: {
+      createRecord: { execute: (input: StudentCertificationInput) => Promise<void>; isPending: boolean; error: Error | null };
+      updateRecord: { execute: (input: { recordId: string; version: number; input: Omit<StudentCertificationInput, "certificationId"> }) => Promise<void>; isPending: boolean; error: Error | null };
+      deleteRecord: { execute: (input: { recordId: string; version: number }) => Promise<void>; isPending: boolean; error: Error | null };
+    };
+  };
+  contestRecords?: {
+    query: { data: { records: StudentContestRecord[]; contests: { id: string; name: string; organizer: string }[] }; isLoading: boolean; error: Error | null; retry: () => void };
+    commands: {
+      create: { execute: (input: StudentContestRecordInput) => Promise<void>; isPending: boolean };
+      update: { execute: (input: { recordId: string; version: number; input: StudentContestRecordInput }) => Promise<void>; isPending: boolean };
+      remove: { execute: (input: { recordId: string; version: number }) => Promise<void>; isPending: boolean };
+    };
+  };
+  externalAccounts: {
+    query: { data: { items: StudentExternalAccount[] }; isLoading: boolean; error: Error | null; retry: () => void };
+    commands: {
+      create: { execute: (input: StudentExternalAccountInput) => Promise<void>; isPending: boolean; error: Error | null };
+      update: { execute: (input: { accountId: string; version: number; input: StudentExternalAccountInput & { active: boolean } }) => Promise<void>; isPending: boolean; error: Error | null };
+      deactivate: { execute: (input: { accountId: string; version: number }) => Promise<void>; isPending: boolean; error: Error | null };
+    };
+  };
+  curriculum: {
+    query: { data: { courses: CourseDefinition[]; programs: LearningProgram[]; roadmapGroups: RoadmapGroup[]; selectedCourseId: string | null }; setSelectedCourseId: (courseId: string) => void };
+    progress: { canUpdate: boolean; query: { data: LearningProgress | null; isLoading: boolean; error: Error | null; retry: () => void }; command: { execute: (stageId: string) => Promise<void>; isPending: boolean; error: Error | null } };
+  };
+  feedback: { query: { data: { deliveries: Record<string, FeedbackDeliveryState>; entries: TermFeedback[]; semesters: FeedbackSemester[]; targets: FeedbackTarget[] }; isLoading: boolean; error: Error | null; retry: () => void }; commands: { saveDraft: { execute: (input: { target: FeedbackTarget; phase: FeedbackPhase; body: string; version: number | null }) => Promise<TermFeedback>; isPending: boolean }; send: { execute: (input: TermFeedback | { entry: TermFeedback; guardianRelationId?: string }) => Promise<{ feedback: TermFeedback; delivery: FeedbackDelivery }>; isPending: boolean }; recordContact: { execute: (input: { target: FeedbackTarget; phase: FeedbackPhase; channel: FeedbackContactChannel; guardianRelationId?: string; contactedAt: string; note: string; idempotencyKey: string }) => Promise<FeedbackContact>; isPending: boolean } } };
+  registrationSessions: ScheduleSession[];
+  query: {
+    data: { items: StudentDirectoryItem[]; page: number; totalElements: number; totalPages: number; detail: StudentDetail | null; selectedId: string | null; filters: { keyword: string; grade: string; status?: StudentStatusDto } };
+    isLoading: boolean; detailLoading: boolean; error: Error | null; retry: () => void; select: (id: string | null) => void;
+    setKeyword: (value: string) => void; setGrade: (value: string) => void; setStatus: (value?: StudentStatusDto) => void; setPage: (value: number) => void;
+    spreadsheet: { data: { items: StudentDirectoryItem[]; details: Record<string, StudentDetail> }; isLoading: boolean; error: Error | null; load: (filters: { keyword: string; grade: string; status?: StudentStatusDto }) => Promise<void> };
+    operations: { data: { items: StudentOperation[]; totalElements: number }; isLoading: boolean; error: Error | null; retry: () => void }; messageHistory: FeedbackDeliveryHistory[]; contactHistory: FeedbackContact[];
+  };
+  commands: {
+    addClass: { execute: (input: { studentId: string; classId: string; effectiveDate: string; idempotencyKey: string }) => Promise<void>; isPending: boolean };
+    create: { execute: (input: StudentOnboardingInput) => Promise<string>; isPending: boolean; error: Error | null };
+    updateProfile: { execute: (input: StudentProfileInput) => Promise<void>; isPending: boolean };
+    replaceGuardians: { execute: (input: { studentId: string; guardians: GuardianRelationInput[] }) => Promise<void>; isPending: boolean };
+  };
+};
+
+export function StudentDirectoryPage({ assessment, stageNames, operationSummary, instructors, canOpenCurriculumBoard, lifecycle: lifecycleControl, profileParentLink, profileAttendance, profileMakeups, profileNotes, portfolio, canUsePortfolio, accountHandoff, query, commands, canManage, canWriteFeedback, canManageCertifications, certifications, contestRecords, curriculum, externalAccounts, feedback, registrationSessions }: Props) {
+  const lifecycle = { ...lifecycleControl, semesterSummary: <StudentOperationSummary weeksOnly query={operationSummary.detail} /> };
+  const { items, totalElements, totalPages, page, detail, selectedId, filters } = query.data;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const isProfile = searchParams.get("view") === "profile";
+  const Detail = isProfile ? StudentFullProfile : StudentDirectoryDetail;
+  const requestedStudentId = searchParams.get("student");
+  // URL changes drive selection; registration already selects its newly created student.
+  useEffect(() => { if (selectedId !== requestedStudentId) query.select(requestedStudentId); }, [requestedStudentId, query.select]);
+  const selectStudent = (id: string | null) => { const next = new URLSearchParams(searchParams); next.delete("view"); next.delete("tab"); if (id) next.set("student", id); else next.delete("student"); setSearchParams(next); };
+  const registrationSelection = useRef(false);
+  useEffect(() => { if (registrationSelection.current && selectedId) { registrationSelection.current = false; const next = new URLSearchParams(searchParams); next.set("student", selectedId); setSearchParams(next, { replace: true }); } }, [selectedId, searchParams, setSearchParams]);
+  const [registeredId, setRegisteredId] = useState<string | null>(null);
+  const [registrationOpen, setRegistrationOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<"list" | "spreadsheet">("list");
+  const registrationClasses = useMemo(() => [...new Map([...registrationSessions].sort((a, b) => a.date.localeCompare(b.date)).map((session) => [session.classId, { lastSessionDate: session.date, id: session.classId, name: session.className, courseId: session.courseId, courseName: session.courseName }])).values()], [registrationSessions]);
+  const registrationStages = useMemo(() => curriculum.query.data.roadmapGroups.flatMap((group) => group.items.map((stage) => ({ id: stage.id, courseId: stage.courseId, label: `${group.label} · ${stage.courseName}` }))), [curriculum.query.data.roadmapGroups]);
+  useEffect(() => {
+    if (viewMode !== "spreadsheet") return;
+    const timeoutId = window.setTimeout(() => void query.spreadsheet.load(filters), 200);
+    return () => window.clearTimeout(timeoutId);
+  }, [filters.grade, filters.keyword, filters.status, query.spreadsheet.load, viewMode]);
+  const selectedPanel = selectedId ? <Detail summaryPanel={<StudentOperationSummary query={operationSummary.detail} />} editControl={{ stages: registrationStages, currentStageId: curriculum.progress.query.data?.currentStage?.id ?? "", canUpdateStage: curriculum.progress.canUpdate, stageLoading: curriculum.progress.query.isLoading, stageError: curriculum.progress.query.error, classes: registrationClasses, onUpdateStage: async (id) => { await curriculum.progress.command.execute(id); query.retry(); }, onAddClass: commands.addClass.execute, onReload: () => { query.retry(); curriculum.progress.query.retry(); lifecycle.query.retry(); } }} lifecycleActions={isProfile ? <StudentLifecyclePanel actionsOnly control={lifecycle} name={detail?.name ?? "학생"} classes={registrationClasses} /> : undefined} historyPanel={<StudentEnrollmentHistory entries={studentEnrollmentHistory(lifecycle.query.data)} isLoading={lifecycle.query.isLoading} error={lifecycle.query.error} onRetry={lifecycle.query.retry} />} prominentAccount={registeredId === selectedId} canManageStatus={lifecycle.canManage} lifecyclePanel={<StudentLifecyclePanel hideActions={isProfile} control={lifecycle} name={detail?.name ?? "학생"} classes={registrationClasses} />} key={selectedId} parentLinkPanel={<StudentParentLinkSummary query={profileParentLink} />} attendancePanel={<><StudentOperationSummary query={operationSummary.detail} /><StudentProfileRecords title="출결 기록" query={profileAttendance} /><StudentProfileRecords title="보강 기록" query={profileMakeups} /></>} notesPanel={<StudentProfileRecords title="수업노트" query={profileNotes} />} portfolioPanel={canUsePortfolio && detail ? <StudentPortfolioTab key={detail.id} studentId={detail.id} studentName={detail.name} courses={detail.enrollments.map(item => ({ id: item.courseId, name: item.courseName }))} portfolio={portfolio} /> : <p>작품은 관리자와 담당 강사가 확인할 수 있습니다.</p>} accountPanel={<StudentAccountHandoffPanel student={{ id: selectedId, name: detail?.name ?? "학생" }} handoff={accountHandoff} newlyRegistered={registeredId === selectedId} />} canManage={canManage} contestPanel={contestRecords && <StudentContestRecordPanel canManage={canManageCertifications} contests={contestRecords.query.data.contests} error={contestRecords.query.error} isLoading={contestRecords.query.isLoading} isPending={Object.values(contestRecords.commands).some((command) => command.isPending)} onCreate={contestRecords.commands.create.execute} onDelete={contestRecords.commands.remove.execute} onRetry={contestRecords.query.retry} onUpdate={contestRecords.commands.update.execute} records={contestRecords.query.data.records} />} certificationPanel={<StudentCertificationPanel canManage={canManageCertifications} error={certifications.query.error} isLoading={certifications.query.isLoading} isPending={Object.values(certifications.commands).some((command) => command.isPending)} masters={certifications.query.data.masters} onCreate={certifications.commands.createRecord.execute} onDelete={certifications.commands.deleteRecord.execute} onRetry={certifications.query.retry} onUpdate={certifications.commands.updateRecord.execute} records={certifications.query.data.records} />} error={query.error} externalAccountPanel={<StudentExternalAccountPanel accounts={externalAccounts.query.data.items} canManage={canManage} error={externalAccounts.query.error} isLoading={externalAccounts.query.isLoading} isPending={Object.values(externalAccounts.commands).some((command) => command.isPending)} onCreate={externalAccounts.commands.create.execute} onDeactivate={externalAccounts.commands.deactivate.execute} onRetry={externalAccounts.query.retry} onUpdate={externalAccounts.commands.update.execute} />} feedbackPanel={<StudentFeedbackSection canWrite={canWriteFeedback} contactHistory={query.contactHistory} deliveries={feedback.query.data.deliveries} entries={feedback.query.data.entries} error={feedback.query.error} guardians={detail?.guardians ?? []} isLoading={feedback.query.isLoading} isRecordingContact={feedback.commands.recordContact.isPending} isSaving={feedback.commands.saveDraft.isPending} isSending={feedback.commands.send.isPending} messageHistory={query.messageHistory} onRecordContact={feedback.commands.recordContact.execute} onRetry={feedback.query.retry} onSave={feedback.commands.saveDraft.execute} onSend={feedback.commands.send.execute} semesters={feedback.query.data.semesters} studentId={selectedId} targets={feedback.query.data.targets} />} guardiansPending={commands.replaceGuardians.isPending} isLoading={query.detailLoading} onBack={() => selectStudent(isProfile ? selectedId : null)} onRetry={query.retry} onSaveGuardians={commands.replaceGuardians.execute} onSaveProfile={async (input) => { await commands.updateProfile.execute(input); lifecycle.query.retry(); }} operationPanel={<StudentOperationHistory error={query.operations.error} isLoading={query.operations.isLoading} onRetry={query.operations.retry} operations={query.operations.data.items} totalElements={query.operations.data.totalElements} />} profilePending={commands.updateProfile.isPending} progressPanel={detail ? <><StudentAssessmentSummary query={assessment} stageNames={stageNames} />{canOpenCurriculumBoard && <Link className="ghost-button" to={`/curriculum?student=${encodeURIComponent(selectedId)}`}>커리큘럼 위치·이력 보기</Link>}<StudentLearningProgressPanel availablePrograms={curriculum.query.data.programs} canUpdate={curriculum.progress.canUpdate} commandError={curriculum.progress.command.error} displayName={`${detail.name} 학생`} error={curriculum.progress.query.error} isLoading={curriculum.progress.query.isLoading} isPending={curriculum.progress.command.isPending} onRetry={curriculum.progress.query.retry} onUpdate={curriculum.progress.command.execute} progress={curriculum.progress.query.data} /></> : null} student={detail} /> : null;
+  if (isProfile && selectedId) return selectedPanel;
+
+  return <section className={styles.page} data-selected={Boolean(selectedId)}>
+    <AsyncStateNotice error={query.error} isLoading={query.isLoading} isPending={false} />
+    {query.error && <button className="ghost-button" onClick={query.retry} type="button">다시 불러오기</button>}
+    <article className={`section-panel ${styles.panel}`}>
+      <div className={styles.toolbar}>
+        <label><span>검색</span><input aria-label="학생 검색" onChange={(event) => query.setKeyword(event.target.value)} placeholder="학생명, 보호자, 과정 검색" value={filters.keyword} /></label>
+        <div className={styles.filters}><label><span>학년</span><select aria-label="학년 필터" onChange={(event) => query.setGrade(event.target.value)} value={filters.grade}><option value="">전체 학년</option>{["초1", "초2", "초3", "초4", "초5", "초6", "중1", "중2", "중3", "고1", "고2", "고3"].map((grade) => <option key={grade}>{grade}</option>)}</select></label>
+        <label><span>상태</span><select aria-label="학생 상태 필터" onChange={(event) => query.setStatus((event.target.value || undefined) as StudentStatusDto | undefined)} value={filters.status ?? ""}><option value="">전체 상태</option><option value="TEMPORARY">임시 원생</option><option value="ACTIVE">재원</option><option value="WAITING">대기</option><option value="PAUSED">휴원</option><option value="WITHDRAWN">퇴원</option></select></label></div>
+        <span>{totalElements}명</span>{canManage && <button className="primary-button" onClick={() => setRegistrationOpen(true)} type="button"><Plus size={16} /> 학생 등록</button>}
+      </div>
+      </article><div className={styles.workspace}><article className={`section-panel ${styles.panel}`}><div className={styles.viewSwitch} aria-label="학생 목록 보기 방식">
+        <button aria-pressed={viewMode === "list"} onClick={() => setViewMode("list")} type="button"><List aria-hidden="true" size={16} /> 목록</button>
+        <button aria-pressed={viewMode === "spreadsheet"} onClick={() => setViewMode("spreadsheet")} type="button"><Table2 aria-hidden="true" size={16} /> 전체 정보</button>
+      </div>
+      {operationSummary.list.data?.scope === "ASSIGNED" && <p>담당 학생 기준</p>}
+      {operationSummary.list.error && <OperationFailure error={operationSummary.list.error} onRetry={operationSummary.list.retry} />}
+      {!query.isLoading && items.length === 0 ? <div className="empty-state">권한 범위와 조건에 맞는 학생이 없습니다.</div> : viewMode === "spreadsheet" ? <StudentSpreadsheetView details={query.spreadsheet.data.details} error={query.spreadsheet.error} isLoading={query.spreadsheet.isLoading} onRetry={() => query.spreadsheet.load(filters)} onSelect={selectStudent} rows={query.spreadsheet.data.items} /> : <div className={styles.table} role="table" aria-label="학생 목록">
+        <div className={styles.head} role="row"><span>학생</span><span>보호자</span><span>수강 과정</span><span>단계</span><span>상태</span><span>최근 4주 출결</span><span>미작성 피드백</span></div>
+        {items.map((student) => { const summary = operationSummary.list.data?.items.find(item => item.studentId === student.id); const summaryState = operationSummary.list.error ? "요약 오류" : operationSummary.list.isLoading ? "요약 불러오는 중" : operationSummary.list.data ? "해당 학기 수강 없음" : "현재 학기 미설정"; return <button className={styles.row} aria-selected={selectedId === student.id} key={student.id} onClick={() => selectStudent(student.id)} role="row" type="button">
+          <strong>{student.name}<small>{student.grade}</small></strong>
+          <span>{student.primaryGuardian ? `${student.primaryGuardian.displayName} · ${student.primaryGuardian.phone}` : "보호자 미연결"}</span>
+          <span>{student.enrollments.map((item) => item.courseName).join(", ") || "수강 없음"}<small className={styles.instructors}>{summary ? summary.instructorIds.map(id => instructors.find(item => item.id === id)?.displayName ?? items.flatMap(item => item.enrollments).find(item => item.instructor?.id === id)?.instructor?.name ?? "강사 이름 확인 필요").join(", ") || "담당 강사 미배정" : summaryState}</small></span>
+          <span>{student.progresses.map((item) => item.stage?.name ?? "진단 전").join(", ") || "단계 미등록"}</span>
+          <StatusBadge status={student.statusLabel} />
+          <span className={styles.summaryCell}>{summary ? <><small>{summary.attendanceSummary.from} ~ {summary.attendanceSummary.to}</small><AttendanceCounts value={summary.attendanceSummary} /></> : summaryState}</span>
+          <span className={styles.summaryCell}>{summary ? `미작성 ${summary.unwrittenFeedbackCount}건` : summaryState}</span>
+        </button>; })}
+      </div>}
+      {viewMode === "list" && <Pagination className={styles.pagination} label="학생 목록 페이지" onPageChange={query.setPage} page={page} totalPages={totalPages} />}
+    </article>
+    {selectedPanel && <aside className={styles.detail} aria-label="학생 읽기 패널">{selectedPanel}</aside>}</div>
+    {registrationOpen && <StudentRegistrationModal sessions={registrationSessions} seatHolds={lifecycle.canManage ? lifecycle.seatHolds : undefined} classes={registrationClasses} error={commands.create.error} isPending={commands.create.isPending} onClose={() => setRegistrationOpen(false)} onSubmit={async (input) => { registrationSelection.current = true; try { const id = await commands.create.execute(input); setRegisteredId(id); setRegistrationOpen(false); } catch (error) { registrationSelection.current = false; throw error; } }} stages={registrationStages} />}
+  </section>;
+}

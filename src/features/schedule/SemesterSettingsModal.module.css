@@ -1,0 +1,17 @@
+.content { display: grid; gap: 24px; }
+.content form, .fields { display: grid; gap: 12px; }
+.fields { border: 0; padding: 0; margin: 0; min-width: 0; }
+.row { display: flex; gap: 12px; }
+.content label { display: grid; flex: 1; gap: 8px; min-width: 0; font-size: 13px; }
+.content input, .content textarea { width: 100%; }
+.content :is(button, input, textarea) { scroll-margin-block: 8px; }
+.help, .current p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.current { display: flex; align-items: center; gap: 16px; padding-top: 20px; border-top: 1px solid var(--line); }
+.current > div { flex: 1; }
+.current p { margin-top: 6px; }
+.current button { flex-shrink: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.save { display: flex; justify-content: end; }
+.deleteButton { color: var(--error); }
+.deleteButton:disabled { color: var(--muted); opacity: .6; cursor: not-allowed; }
+@media (max-width: 560px) { .current, .row { align-items: stretch; flex-direction: column; } }

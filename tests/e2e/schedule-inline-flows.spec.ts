@@ -1,0 +1,165 @@
+import { expect, installAuthMock, loginAs, test } from "./support/core-flow-fixture";
+
+test.beforeEach(async ({ page }) => {
+  // Already Saturday in Seoul, still Friday in UTC.
+  await page.clock.setFixedTime(new Date("2026-08-21T17:00:00Z"));
+});
+
+for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
+  test(`${viewport.width}px에서 오늘 시간과 강의실을 바꿔도 학기 칸과 다음 회차를 유지한다`, async ({ page }, info) => {
+    await page.setViewportSize(viewport);
+    await page.unroute("**/api/v1/**");
+    const mock = await installAuthMock(page);
+    await page.goto("/schedule");
+    await loginAs(page, "관리자");
+    await page.getByRole("button", { name: "오늘 수업", exact: true }).click();
+    await page.getByRole("button", { name: "토요 파이썬 강의실 수정" }).click();
+    const form = page.getByRole("form", { name: "토요 파이썬 오늘 회차 편집" });
+    await expect(form.getByLabel("강의실")).toBeFocused();
+    await form.getByLabel("시작").fill("11:00");
+    await form.getByLabel("종료").fill("10:00");
+    await expect(form.getByRole("button", { name: "오늘만 저장" })).toBeDisabled();
+    await form.getByLabel("종료").fill("12:30");
+    await form.getByLabel("강의실").fill("LAB 2");
+    const startBox = (await form.getByLabel("시작").boundingBox())!;
+    const endBox = (await form.getByLabel("종료").boundingBox())!;
+    expect(startBox.x + startBox.width).toBeLessThanOrEqual(endBox.x);
+    await page.screenshot({ path: info.outputPath("today-editor.png") });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+    await form.getByLabel("강의실").press("Enter");
+    await expect(page.getByRole("button", { name: "토요 파이썬 강의실 수정" })).toHaveText("LAB 2");
+    expect(mock.getScheduleMutations()).toEqual([{ path: "/api/v1/academic/classes/46007/sessions/46009", body: {
+      date: "2026-08-22", startsAt: "11:00", endsAt: "12:30", roomOverride: "LAB 2", version: 0, classVersion: 3,
+    } }]);
+    await page.getByRole("button", { name: "요일 시간표", exact: true }).click();
+    await page.getByRole("button", { name: "토요일", exact: true }).click();
+    // 강사별 열에서는 카드에 학기 반 강의실을 표시한다(강의실별 열은 열 머리글이 강의실이다).
+    await page.getByRole("button", { name: "강사별", exact: true }).click();
+    const card = page.getByRole("button", { name: /토요 파이썬/ });
+    await expect(card).toHaveCount(1);
+    await expect(card).toContainText("LAB 1");
+    await card.click();
+    await page.getByRole("button", { name: "학기 수업 편집", exact: true }).click();
+    const term = page.getByRole("form", { name: "학기 수업 편집" });
+    await expect(term.getByLabel("반 이름")).toBeFocused();
+    await term.getByLabel("반 이름").fill("임시 이름");
+    await term.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath("semester-editor.png") });
+    const field = await term.getByLabel("반 이름").boundingBox();
+    expect(field!.x).toBeGreaterThanOrEqual(0);
+    expect(field!.x + field!.width).toBeLessThanOrEqual(viewport.width);
+    await term.getByLabel("반 이름").press("Escape");
+    await page.getByRole("button", { name: "변경 내용 버리기" }).click();
+    await page.getByRole("complementary", { name: "학기 수업 패널" }).getByRole("button", { name: "닫기" }).click();
+    await expect(card).toBeFocused();
+    await page.getByRole("button", { name: "월간 달력" }).click();
+    await expect(page.getByRole("button", { name: "11:00 토요 파이썬 정규 수업 예정" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "10:00 토요 파이썬 정규 수업 휴강" })).toBeVisible();
+  });
+}
+
+test("오늘 회차 저장 충돌과 화면 전환 취소는 입력을 보존한다", async ({ page }) => {
+  await page.goto("/schedule");
+  await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "오늘 수업" }).click();
+  await page.getByRole("button", { name: "토요 파이썬 강의실 수정" }).click();
+  const form = page.getByRole("form", { name: /오늘 회차 편집/ });
+  await form.getByLabel("강의실").fill("별관");
+  await page.route("**/academic/classes/46007/sessions/46009", (route) => route.fulfill({ status: 409, json: {} }));
+  await form.getByRole("button", { name: "오늘만 저장" }).click();
+  await expect(form.getByRole("alert")).toBeVisible();
+  await expect(form.getByLabel("강의실")).toHaveValue("별관");
+  await page.getByRole("button", { name: "요일 시간표" }).click();
+  await page.getByRole("button", { name: "계속 편집" }).click();
+  // A value assertion can pass behind the closing modal, which still owns Escape.
+  await expect(page.getByRole("dialog", { name: "변경 내용을 버릴까요?" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "요일 시간표" })).toBeFocused();
+  await expect(form.getByLabel("강의실")).toHaveValue("별관");
+  await form.getByLabel("강의실").press("Escape");
+  await expect(page.getByRole("button", { name: "토요 파이썬 강의실 수정" })).toHaveText("LAB 1");
+});
+
+test("강사의 오늘 시간표는 현재 담당 범위로 조회한다", async ({ page }) => {
+  await page.goto("/schedule");
+  await loginAs(page, "Young 강사");
+  await page.getByRole("button", { name: "오늘 수업" }).click();
+  const today = page.getByRole("article", { name: "오늘 회차 시간표" });
+  await expect(today.getByText("토요 파이썬")).toBeVisible();
+  await expect(today.getByText("스크래치 프로젝트")).toHaveCount(0);
+  await expect(today.getByRole("button")).toHaveCount(0);
+});
+
+test("같은 요일과 시간의 두 수업은 각자 학생 이름표를 담고 선택한 수업에서만 명단을 연다", async ({ page }) => {
+  await page.unroute("**/api/v1/**");
+  await installAuthMock(page, { sameInstructorForSaturdayClasses: true });
+  await page.goto("/schedule");
+  await loginAs(page, "관리자");
+  for (const view of ["요일 시간표", "오늘 수업"]) {
+    await page.getByRole("button", { name: view, exact: true }).click();
+    if (view === "요일 시간표") await page.getByRole("button", { name: "토요일", exact: true }).click();
+    const python = page.getByRole("group", { name: "토요 파이썬 수업", exact: true });
+    const scratch = page.getByRole("group", { name: "스크래치 프로젝트 수업", exact: true });
+    await expect(python.getByText("샘플학생01", { exact: true })).toBeVisible();
+    await expect(python.getByText("정서윤", { exact: true })).toHaveCount(0);
+    await expect(scratch.getByText("샘플학생01", { exact: true })).toHaveCount(0);
+    const name = scratch.getByText("정서윤", { exact: true });
+    await expect(name).toHaveCSS("border-left-style", "solid");
+    await expect(scratch).toHaveCSS("border-bottom-style", "solid");
+    if (view === "요일 시간표") {
+      expect((await python.boundingBox())!.x).toBe((await scratch.boundingBox())!.x);
+    }
+    await name.click();
+    await expect(scratch.getByRole("combobox")).toBeFocused();
+    await expect(python.getByRole("combobox")).toHaveCount(0);
+    await scratch.getByRole("combobox").press("Escape");
+    await expect(scratch.getByRole("button", { name: "학생 명단 편집" })).toBeFocused();
+  }
+});
+
+test("학생 칸에서 한글 조합, 동명이인 선택, 미등록 이름의 Enter 입력과 적용 범위를 구분한다", async ({ page }) => {
+  const writes: Array<{ path: string; body: Record<string, unknown> }> = [];
+  await page.route("**/academic/classes/46007/enrollment-candidates?**", async (route) => {
+    const query = new URL(route.request().url()).searchParams.get("query");
+    const content = query === "김민준" ? [1, 2].map((n) => ({
+      studentId: 30 + n, name: query, grade: "초" + n, timeConflict: false, activeEnrollments: [],
+    })) : [];
+    await route.fulfill({ json: { content, page: 0, size: 12, totalElements: content.length, totalPages: +Boolean(content.length), canCreateTemporary: Boolean(query && !content.length) } });
+  });
+  await page.route(/\/academic\/classes\/46007\/(temporary-students|sessions\/46009\/students\/\d+)$/, async (route) => {
+    writes.push({ path: new URL(route.request().url()).pathname, body: route.request().postDataJSON() });
+    await route.fulfill({ status: 204 });
+  });
+  await page.goto("/schedule");
+  await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "오늘 수업" }).click();
+  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByText("샘플학생01", { exact: true }).click();
+  const editor = page.getByRole("group", { name: "토요 파이썬 학생 편집" });
+  const input = editor.getByRole("combobox");
+  await expect(input).toBeFocused();
+  await expect(editor.getByRole("button", { name: "오늘만" })).toHaveAttribute("aria-pressed", "true");
+  await input.fill("김민준");
+  await expect(editor.getByRole("option")).toHaveCount(2);
+  await input.press("Enter");
+  expect(writes).toHaveLength(0);
+  await input.press("ArrowDown");
+  await input.press("ArrowDown");
+  await input.press("Enter");
+  await expect.poll(() => writes.length).toBe(1);
+  expect(writes[0]).toEqual({ path: "/api/v1/academic/classes/46007/sessions/46009/students/32", body: { included: true } });
+  await expect(input).toHaveValue("");
+  await input.fill("새원생");
+  const option = editor.getByRole("option", { name: /새원생.*임시 원생으로 추가/ });
+  await expect(option).toBeVisible();
+  await input.dispatchEvent("keydown", { key: "Enter", isComposing: true, keyCode: 229 });
+  expect(writes).toHaveLength(1);
+  await input.press("Enter");
+  await expect.poll(() => writes.length).toBe(2);
+  expect(writes[1].body).toMatchObject({ name: "새원생", sessionId: 46009 });
+  await editor.getByRole("button", { name: "정규 수강", exact: true }).click();
+  await input.fill("새정규");
+  await input.press("Enter");
+  await expect.poll(() => writes.length).toBe(3);
+  expect(writes[2].body).toMatchObject({ name: "새정규", sessionId: null });
+  await input.press("Escape");
+  await expect(editor).toHaveCount(0);
+});

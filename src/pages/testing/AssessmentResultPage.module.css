@@ -1,0 +1,30 @@
+.shell { min-height: 100vh; padding: 24px clamp(16px, 4vw, 56px) 56px; background: #faf8f6; }
+.result { display: grid; width: min(900px, 100%); margin: 0 auto; gap: 20px; }
+.hero { display: grid; justify-items: center; gap: 12px; padding: 34px 24px; border: 1px solid var(--line); border-radius: 10px; background: #fffdfb; text-align: center; }
+.hero > span { color: var(--brand); font-size: 13px; font-weight: 900; }
+.hero h1 { margin: 0; font-size: clamp(24px, 4vw, 34px); }
+.hero h2 { margin: -4px 0 0; color: var(--muted); font-size: 16px; }
+.hero p { max-width: 620px; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
+.score { display: flex; align-items: baseline; gap: 12px; }
+.score strong { color: var(--ink); font-size: clamp(44px, 8vw, 68px); line-height: 1; }
+.score small { color: var(--muted); font-size: 20px; }
+.score em { padding: 6px 9px; border-radius: 6px; background: #fff0e8; color: #8a3d25; font-size: 14px; font-style: normal; font-weight: 900; }
+.summary { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.summary span { display: inline-flex; min-height: 32px; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); font-size: 13px; font-weight: 800; }
+.answers { display: grid; gap: 12px; }
+.answer { display: grid; gap: 13px; padding: 20px; border: 1px solid var(--line); border-left-width: 5px; border-radius: 8px; background: #fffdfb; }
+.answer.correct { border-left-color: var(--green-ink); }
+.answer.wrong { border-left-color: var(--rose-ink); }
+.answer.review { border-left-color: var(--amber-ink); }
+.answerHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.answerHeading span { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 900; }
+.correct .answerHeading span { color: var(--green-ink); }
+.wrong .answerHeading span { color: var(--rose-ink); }
+.review .answerHeading span { color: var(--amber-ink); }
+.answer h2 { margin: 0; font-size: 17px; line-height: 1.55; }
+.response { display: grid; gap: 7px; padding: 13px; border-radius: 7px; background: #f7f2ef; }
+.response > span { color: var(--muted); font-size: 12px; font-weight: 800; }
+.response > strong { line-height: 1.55; }
+.response pre { overflow-x: auto; margin: 0; color: #f7f2ef; background: #25211f; padding: 14px; border-radius: 6px; }
+.done { width: fit-content; justify-self: center; }
+@media (max-width: 560px) { .hero { padding-inline: 16px; } .answer { padding: 16px; } .done { width: 100%; } }

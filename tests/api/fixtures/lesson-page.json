@@ -1,0 +1,95 @@
+{
+  "content": [
+    {
+      "id": 201,
+      "courseId": 71,
+      "title": "Python 변수와 자료형",
+      "description": "변수에 값을 저장하고 자료형을 확인합니다.",
+      "type": "DOCUMENT",
+      "externalUrl": null,
+      "audience": "STUDENT",
+      "version": 3,
+      "stageIds": [91],
+      "classIds": [301],
+      "tags": ["Python", "기초"],
+      "units": [
+        {
+          "id": 401,
+          "sequence": 1,
+          "title": "변수와 자료형",
+          "content": null,
+          "contentSchemaVersion": 1,
+          "contentBlocks": [
+            { "id": "intro", "type": "heading", "level": 2, "text": "변수" },
+            { "id": "p-1", "type": "paragraph", "text": "변수는 값을 저장합니다." },
+            { "id": "goals", "type": "list", "style": "unordered", "items": ["선언", "사용"] },
+            { "id": "example", "type": "code", "language": "python", "code": "print('hello')" },
+            { "id": "result", "type": "output", "text": "<class 'int'>" },
+            { "id": "task", "type": "practice", "title": "실습", "body": "직접 출력해 보세요." },
+            { "id": "hint", "type": "callout", "tone": "tip", "title": "힌트", "body": "print를 사용합니다." }
+          ],
+          "attachments": [
+            { "id": 501, "type": "LINK", "name": "실습실", "url": "https://example.com/lab", "sequence": 1, "visibility": "STUDENT", "originalFileName": null, "contentType": null, "sizeBytes": null, "uploadId": null },
+            { "id": 502, "type": "FILE", "name": "교사용 답안", "url": "/api/v1/lesson-attachment-files/702/content", "sequence": 2, "visibility": "INSTRUCTOR", "originalFileName": "answer.pdf", "contentType": "application/pdf", "sizeBytes": 1024, "uploadId": 702 }
+          ]
+        },
+        {
+          "id": 402,
+          "sequence": 2,
+          "title": "문자열과 입력",
+          "content": null,
+          "contentSchemaVersion": 1,
+          "contentBlocks": [
+            { "id": "input-heading", "type": "heading", "level": 2, "text": "입력값 받기" },
+            { "id": "input-body", "type": "paragraph", "text": "input으로 받은 값은 문자열입니다." },
+            { "id": "input-code", "type": "code", "language": "python", "code": "name = input('이름: ')" }
+          ],
+          "attachments": []
+        },
+        {
+          "id": 403,
+          "sequence": 3,
+          "title": "숫자 변환",
+          "content": null,
+          "contentSchemaVersion": 1,
+          "contentBlocks": [
+            { "id": "convert-heading", "type": "heading", "level": 2, "text": "정수로 바꾸기" },
+            { "id": "convert-code", "type": "code", "language": "python", "code": "age = int(input('나이: '))" },
+            { "id": "convert-output", "type": "output", "text": "나이: 12" }
+          ],
+          "attachments": []
+        },
+        {
+          "id": 404,
+          "sequence": 4,
+          "title": "미니 프로젝트",
+          "content": null,
+          "contentSchemaVersion": 1,
+          "contentBlocks": [
+            { "id": "project-heading", "type": "heading", "level": 2, "text": "자기소개 카드" },
+            { "id": "project-task", "type": "practice", "title": "실습", "body": "이름과 나이를 입력받아 자기소개를 출력하세요." }
+          ],
+          "attachments": []
+        }
+      ]
+    },
+    {
+      "id": 202,
+      "courseId": 71,
+      "title": "Python 실습실",
+      "description": "브라우저 실습 환경",
+      "type": "EXTERNAL",
+      "externalUrl": "https://python.example.com",
+      "audience": "STUDENT",
+      "version": 1,
+      "stageIds": [],
+      "classIds": [],
+      "tags": ["외부 교안"],
+      "units": []
+    }
+  ],
+  "page": 0,
+  "size": 100,
+  "totalElements": 2,
+  "totalPages": 1
+}

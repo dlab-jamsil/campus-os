@@ -1,0 +1,34 @@
+import { useContext, useId, useRef, useState } from "react";
+import type { PermanentDeletionInput } from "../api/permanent-deletion-repository";
+import { DeletionContext } from "../model/deletion-context";
+import { Modal } from "../../../shared/ui/Modal";
+import { useActionFeedback } from "../../../shared/ui/useActionFeedback";
+import styles from "./PermanentDeleteButton.module.css";
+
+type Props = { input: PermanentDeletionInput; name: string; impact: string; onDeleted?: () => void };
+export function PermanentDeleteButton({ input, name, impact, onDeleted }: Props) {
+  const context = useContext(DeletionContext);
+  const [open, setOpen] = useState(false);
+  const feedback = useActionFeedback();
+  const descriptionId = useId();
+  const cancel = useRef<HTMLButtonElement>(null);
+  if (!context?.canDelete) return null;
+  const remove = async () => {
+    if (await feedback.run(() => context.remove(input))) { setOpen(false); onDeleted?.(); }
+  };
+  return <>
+    <button className={styles.danger} disabled={context.isPending} onClick={() => { feedback.clear(); setOpen(true); }} type="button" aria-label={`${name} 완전 삭제`}>완전 삭제</button>
+    {open && <Modal title="완전 삭제" onClose={() => setOpen(false)} dismissible={!context.isPending} describedBy={descriptionId} initialFocusRef={cancel}>
+      <div className={styles.content} id={descriptionId}>
+        <p><strong>{name}</strong> 항목을 완전 삭제합니다.</p>
+        <p>{impact}</p>
+        <p className={styles.warning}>완전 삭제하면 되돌릴 수 없습니다.</p>
+        {feedback.notice}
+        <div className={styles.actions}>
+          <button className="ghost-button" ref={cancel} disabled={context.isPending} onClick={() => setOpen(false)} type="button">취소</button>
+          <button className={styles.danger} disabled={context.isPending} onClick={() => void remove()} type="button">{context.isPending ? "삭제 중…" : "완전 삭제"}</button>
+        </div>
+      </div>
+    </Modal>}
+  </>;
+}

@@ -1,0 +1,99 @@
+.line {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.line header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.line header strong { font-size: var(--text-body); }
+.line header span { color: var(--muted); font-size: var(--text-body-sm); }
+
+.track {
+  min-width: 0;
+  overflow-x: auto;
+  padding-block: 4px;
+  font-size: var(--text-caption);
+}
+
+.note { margin: 0; color: var(--muted); font-size: var(--text-body-sm); }
+
+.line ol {
+  --stations: 11;
+  --progress: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--stations), minmax(0, 1fr));
+  min-width: calc(var(--stations) * 4.5em);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 노선 띠: 지나온 구간은 회색, 남은 구간은 학기 노선 색. */
+.line ol::before,
+.line ol::after {
+  position: absolute;
+  top: 7px;
+  height: 3px;
+  border-radius: 3px;
+  content: "";
+}
+
+.line ol::before {
+  right: calc(50% / var(--stations));
+  left: calc(50% / var(--stations));
+  background: var(--ink);
+}
+
+.line ol::after {
+  left: calc(50% / var(--stations));
+  width: calc(100% * var(--progress));
+  background: var(--passed);
+  transition: width var(--motion-enter) var(--ease-settle);
+}
+
+.line li {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.line li i {
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  margin-bottom: 4px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.line li b { color: var(--ink); font-weight: 600; }
+.line li[data-state="passed"] i { border-color: var(--passed); }
+.line li[data-state="passed"] b { color: var(--muted); font-weight: 500; }
+
+.line li[aria-current] i {
+  width: 24px;
+  height: 24px;
+  margin-top: -3px;
+  margin-bottom: 1px;
+  border-color: var(--brand);
+}
+
+.line li[aria-current] b { color: var(--brand-strong); font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  .line ol::after { transition: none; }
+}

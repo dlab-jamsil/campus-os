@@ -1,0 +1,83 @@
+import { expect, installAuthMock, loginAs, test } from "./support/core-flow-fixture";
+
+test("학생 등록 뒤 실패한 개별 발급만 재시도하고 로그인 안내를 전달한다", async ({ page, context }) => {
+  await page.unroute("**/api/v1/**");
+  const mock = await installAuthMock(page);
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  let issued = false;
+  let issueCalls = 0;
+  let registered = false;
+  await page.route("**/api/v1/students", async (route) => {
+    if (route.request().method() === "POST") { registered = true; await route.fallback(); }
+    else if (registered) await route.fulfill({ status: 503, json: {} });
+    else await route.fallback();
+  });
+  await page.route("**/api/v1/accounts/students/by-student/99", (route) => route.fulfill({ json: {
+    accountId: 399, studentId: 99, studentName: "신규학생", grade: "초5", loginId: "student-99",
+    status: issued ? "ACTIVE" : "ISSUANCE_PENDING", lastLoginAt: null, instructorName: "Young", version: issued ? 1 : 0,
+  } }));
+  await page.route("**/api/v1/accounts/students/399/issue", async (route) => {
+    issueCalls += 1;
+    expect(route.request().postDataJSON()).toEqual({ version: 0 });
+    if (issueCalls === 1) return route.fulfill({ status: 503, json: {} });
+    issued = true;
+    return route.fulfill({ json: { accountId: 399, studentId: 99, loginId: "student-99", temporaryPassword: "Issued12345", status: "ACTIVE", version: 1 } });
+  });
+  await page.goto("/students");
+  await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "학생 등록", exact: true }).click();
+  const registration = page.getByRole("dialog", { name: "학생 등록" });
+  await registration.getByLabel("학생명").fill("신규학생");
+  await registration.getByLabel("학년", { exact: true }).selectOption("초5");
+  await registration.getByLabel("최초 반", { exact: true }).selectOption("46007");
+  await registration.getByLabel("대표 보호자 이름").fill("신규보호자");
+  await registration.getByLabel("대표 보호자 연락처").fill("010-0000-3333");
+  await registration.getByRole("button", { name: "등록", exact: true }).click();
+  const handoff = page.getByRole("region", { name: "학생 로그인 계정" });
+  await expect(handoff.getByRole("heading", { name: "등록 완료 · 계정 전달" })).toBeVisible();
+  await handoff.getByRole("button", { name: "계정 발급", exact: true }).click();
+  await expect(handoff.getByRole("alert")).toContainText("계정 발급 결과를 확인하지 못했습니다");
+  await handoff.getByRole("button", { name: "계정 상태 다시 확인" }).click();
+  await handoff.getByRole("button", { name: "계정 발급", exact: true }).click();
+  const secret = page.getByRole("dialog", { name: "1개 계정을 발급했습니다" });
+  await expect(secret.getByLabel("student-99 임시 비밀번호")).toHaveText("Issued12345");
+  for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await expect(secret.getByRole("button", { name: "student-99 로그인 안내 복사" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: `test-results/student-handoff-${viewport.width}.png` });
+  }
+  await secret.getByRole("button", { name: "student-99 로그인 안내 복사" }).click();
+  await expect(secret.getByRole("status")).toContainText("로그인 안내를 복사했습니다");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("첫 로그인에서 비밀번호를 변경한 뒤");
+  await secret.getByRole("button", { name: "확인 후 닫기" }).click();
+  await page.reload();
+  await expect(handoff).toContainText("사용 중");
+  await expect(handoff.getByRole("button", { name: "계정 발급", exact: true })).toHaveCount(0);
+  await expect(page.getByText("Issued12345", { exact: true })).toHaveCount(0);
+  expect(issueCalls).toBe(2);
+  expect(mock.getStudentMutations().filter((item) => item.path === "/api/v1/students")).toHaveLength(1);
+});
+
+test("계정 변경 이력은 요청할 때만 읽고 수행자와 변경 내역을 표시한다", async ({ page }) => {
+  let historyCalls = 0;
+  await page.route("**/api/v1/managed-accounts/history?*", async (route) => {
+    historyCalls += 1;
+    return route.fulfill({ json: { items: [{ id: 991, accountId: 401, changedById: 1, changedByName: "캠퍼스 관리자", action: "LOGIN_ID_CHANGED", previousLoginId: "before-student", loginId: "after-student", createdAt: "2026-09-19T01:00:00Z" }], page: 0, size: 20, totalElements: 1, totalPages: 1 } });
+  });
+  await page.goto("/accounts");
+  await loginAs(page, "관리자");
+  expect(historyCalls).toBe(0);
+  await page.getByRole("button", { name: "변경 이력 보기" }).click();
+  const history = page.getByRole("region", { name: "계정 변경 이력" });
+  await expect(history).toContainText("before-student → after-student");
+  await expect(history).toContainText("처리자 캠퍼스 관리자");
+  expect(historyCalls).toBe(1);
+  for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: `test-results/account-history-${viewport.width}.png` });
+  }
+  await page.getByRole("button", { name: "계정 목록으로 돌아가기" }).click();
+  await expect(history).toHaveCount(0);
+});

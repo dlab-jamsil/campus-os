@@ -1,0 +1,158 @@
+.flow {
+  display: grid;
+  width: min(100%, 520px);
+  gap: 18px;
+}
+
+.heading {
+  display: grid;
+  gap: 6px;
+  text-align: center;
+}
+
+.heading p,
+.heading h1 { margin: 0; }
+.heading p { color: var(--muted); font-size: 15px; }
+.heading h1 { font-size: 28px; }
+
+.phoneInput {
+  width: 100%;
+  height: 72px;
+  padding: 0 18px;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  background: #fff;
+  color: var(--ink);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-align: center;
+}
+
+.phoneInput::placeholder { color: #aaa39e; font-size: 18px; font-weight: 500; letter-spacing: 0; }
+.phoneInput:focus { border-color: var(--brand); }
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.keypad button {
+  display: grid;
+  min-height: 64px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: #fff;
+  color: var(--ink);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.keypad button:hover:not(:disabled),
+.keypad button:active:not(:disabled) { border-color: var(--brand); background: var(--brand-soft); }
+.keypad button:first-child:disabled,
+.keypad button:disabled { cursor: default; opacity: .45; }
+.keypad button:nth-last-child(3) { font-size: 13px; font-weight: 600; }
+
+.lookupButton,
+.nextButton {
+  display: flex;
+  min-height: 58px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--brand);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.lookupButton:disabled { cursor: default; opacity: .45; }
+
+.candidates { display: grid; gap: 10px; }
+.guardians { display: grid; gap: 10px; }
+.guardians button {
+  display: flex;
+  min-height: 72px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: #fff;
+  color: var(--ink);
+  text-align: left;
+}
+.guardians button:hover:not(:disabled) { border-color: var(--brand); background: var(--brand-soft); }
+.guardians strong { font-size: 20px; }
+.guardians small { color: var(--muted); font-size: 14px; }
+.candidates button {
+  display: flex;
+  min-height: 82px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: #fff;
+  color: var(--ink);
+  text-align: left;
+}
+.candidates button:hover:not(:disabled) { border-color: var(--brand); background: var(--brand-soft); }
+.candidates span { display: grid; gap: 5px; }
+.candidates strong { font-size: 20px; }
+.candidates small { color: var(--muted); font-size: 14px; }
+.candidates time { font-size: 18px; font-weight: 700; }
+
+.error,
+.empty {
+  margin: 0;
+  padding: 13px;
+  border-radius: var(--radius-panel);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+.error { background: var(--error-soft); color: var(--error); }
+.empty { background: var(--soft); color: var(--muted); }
+
+.backButton {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.completed {
+  display: grid;
+  width: min(100%, 580px);
+  min-height: 420px;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+  text-align: center;
+}
+.completed svg { color: var(--green-ink); }
+.completed h1 { margin: 0; font-size: 30px; }
+.completed p { margin: 0 0 12px; color: var(--muted); }
+.completed .nextButton { width: min(100%, 320px); }
+
+@media (max-width: 600px) {
+  .heading h1 { font-size: 23px; }
+  .phoneInput { height: 62px; font-size: 23px; }
+  .keypad button { min-height: 56px; font-size: 21px; }
+  .completed { min-height: 330px; }
+  .completed h1 { font-size: 24px; }
+}

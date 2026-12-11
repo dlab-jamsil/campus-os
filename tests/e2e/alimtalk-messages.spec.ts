@@ -1,0 +1,136 @@
+import { installMessages } from "./support/messaging-follow-up-fixture";
+import { expect, loginAs, loginWithCredentials, test } from "./support/core-flow-fixture";
+
+
+test("알림톡 원문에는 대체 문자가 필수이고 승인 전에는 문자만 접수한다", async ({ page }) => {
+  const mutations = await installMessages(page);
+  await page.goto("/messages"); await loginAs(page, "관리자");
+  await page.getByRole("tab", { name: "템플릿", exact: true }).click();
+  await page.getByRole("button", { name: "템플릿 추가" }).click();
+  await page.getByLabel("이름", { exact: true }).fill("새 수업 알림");
+  await page.getByLabel("발송 채널").selectOption("ALIMTALK");
+  await page.getByLabel("알림톡 원문").fill("#{학생이름} 학생 수업 안내");
+  await expect(page.getByRole("button", { name: "새 템플릿 저장" })).toBeDisabled();
+  await page.getByLabel("대체 문자 원문 (필수)").fill("#{학생이름} 학생 문자 안내");
+  await page.getByRole("button", { name: "새 템플릿 저장" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(mutations[0].body).toMatchObject({ channel: "ALIMTALK", fallbackContent: "#{학생이름} 학생 문자 안내" });
+  await page.getByRole("tab", { name: "새 발송", exact: true }).click();
+  await page.getByRole("combobox", { name: "템플릿", exact: true }).selectOption("1203");
+  await expect(page.getByRole("radio", { name: /^알림톡 우선/ })).toBeDisabled();
+  await expect(page.getByRole("radio", { name: /^문자만/ })).toBeChecked();
+  await page.getByLabel("제목", { exact: true }).fill("문자 안내");
+  await page.getByRole("checkbox").first().check();
+  await page.getByRole("button", { name: "발송 내용 확인" }).click();
+  await page.getByRole("button", { name: "발송 접수", exact: true }).click();
+  expect(mutations.at(-1)?.body).toMatchObject({ channelPolicy: "SMS_ONLY", templateId: 1203 });
+});
+
+test("심사 기록과 승인 코드, 반려 및 수정본은 binding version을 보낸다", async ({ page }) => {
+  const mutations = await installMessages(page);
+  await page.goto("/messages"); await loginAs(page, "관리자");
+  await page.getByRole("tab", { name: "템플릿", exact: true }).click();
+  await expect(page.getByRole("button", { name: "심사 요청 기록" })).toBeDisabled();
+  await page.getByLabel("뿌리오에서 이 원문으로 심사를 신청했습니다.").check();
+  await page.getByRole("button", { name: "심사 요청 기록" }).click();
+  await page.getByLabel("반려 사유").fill("원문을 확인해 주세요");
+  await page.getByRole("button", { name: "반려 기록하기" }).click();
+  await page.getByLabel(/수정본을 만들면/).check();
+  await page.getByRole("button", { name: "수정본 만들기" }).click();
+  await page.getByLabel("뿌리오에서 이 원문으로 심사를 신청했습니다.").check();
+  await page.getByRole("button", { name: "심사 요청 기록" }).click();
+  await page.getByLabel("승인 코드", { exact: true }).fill("MOCK-APPROVED");
+  await page.getByLabel("뿌리오 승인 원문이 현재 원문과 같습니다.").check();
+  await page.getByRole("button", { name: "승인 코드 연결", exact: true }).click();
+  await expect(page.getByText("MOCK-APPROVED", { exact: true }).first()).toBeVisible();
+  expect(mutations.map(item => item.body.version)).toEqual([0, 1, 2, 3, 4]);
+  await page.getByText("심사 이력", { exact: true }).click();
+  await expect(page.getByText("2차 · 승인됨", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "이 템플릿으로 발송" }).click();
+  await expect(page.getByRole("radio", { name: /^알림톡 우선/ })).toBeChecked();
+});
+
+test("확인 기록은 선택과 근거가 필요하며 대체 문자를 원 건과 묶는다", async ({ page }) => {
+  const mutations = await installMessages(page);
+  await page.goto("/messages"); await loginAs(page, "관리자");
+  await page.getByRole("tab", { name: "문자 기록" }).click();
+  await expect(page.getByRole("region", { name: "문제 건" }).locator("article")).toHaveCount(1);
+  await expect(page.getByText("알림톡 실패 → 대체 문자 접수됨")).not.toBeVisible();
+  await page.getByText(/접수·대기 내역 1건/).click();
+  await expect(page.getByText("알림톡 실패 → 대체 문자 접수됨")).toBeVisible();
+  await page.getByRole("button", { name: "뿌리오에서 확인 후 기록" }).click();
+  await expect(page.getByRole("button", { name: "기록하기", exact: true })).toBeDisabled();
+  await page.getByRole("radio", { name: "보내졌어요", exact: true }).check();
+  await page.getByLabel("확인 메모").fill("사용내역에서 접수 결과 확인");
+  await page.getByRole("button", { name: "기록하기", exact: true }).click();
+  await expect(page.getByText("모두 접수됨", { exact: true })).toBeVisible();
+  expect(mutations).toEqual([{ path: "/api/v1/messages/deliveries/901/reconciliation", body: { result: "ACCEPTED", note: "사용내역에서 접수 결과 확인" } }]);
+});
+
+test("직원은 알림톡을 읽고 사용할 수 있지만 심사와 가져오기는 변경할 수 없다", async ({ page }) => {
+  await installMessages(page);
+  await page.goto("/messages"); await loginWithCredentials(page, "staff");
+  await page.getByRole("tab", { name: "템플릿", exact: true }).click();
+  await expect(page.getByRole("button", { name: "승인된 템플릿 가져오기" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "심사 요청 기록" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "내용 수정" })).toHaveCount(0);
+  await expect(page.getByText("심사 기록과 승인 코드 연결은 관리자만 변경할 수 있습니다.")).toBeVisible();
+});
+
+test("승인 템플릿 가져오기는 코드와 원문 확인 후 저장한다", async ({ page }) => {
+  const mutations = await installMessages(page);
+  await page.goto("/messages"); await loginAs(page, "관리자");
+  await page.getByRole("tab", { name: "템플릿", exact: true }).click();
+  await page.getByRole("button", { name: "승인된 템플릿 가져오기" }).click();
+  await page.getByLabel("이름", { exact: true }).fill("가져온 안내");
+  await page.getByLabel("알림톡 원문").fill("수업 안내");
+  await page.getByLabel("대체 문자 원문 (필수)").fill("수업 문자 안내");
+  await page.getByLabel("승인 코드", { exact: true }).fill("MOCK-IMPORT");
+  await expect(page.getByRole("button", { name: "가져오기", exact: true })).toBeDisabled();
+  await page.getByLabel("뿌리오에서 승인된 코드와 원문을 그대로 옮겼습니다.").check();
+  await page.getByRole("button", { name: "가져오기", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(mutations[0]).toMatchObject({ path: "/api/v1/messages/templates/alimtalk-imports", body: { providerTemplateId: "MOCK-IMPORT", fallbackContent: "수업 문자 안내" } });
+});
+
+test("확인 기록 실패 후 입력을 유지하고 다시 기록할 수 있다", async ({ page }) => {
+  const mutations = await installMessages(page);
+  await page.route("**/api/v1/messages/deliveries/901/reconciliation", route => route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ message: "잠시 후 다시 시도해 주세요." }) }), { times: 1 });
+  await page.goto("/messages"); await loginAs(page, "관리자");
+  await page.getByRole("tab", { name: "문자 기록" }).click();
+  await page.getByRole("button", { name: "뿌리오에서 확인 후 기록" }).click();
+  await page.getByRole("radio", { name: "안 보내졌어요", exact: true }).check();
+  await page.getByLabel("확인 메모").fill("사용내역에서 미접수 확인");
+  await page.getByRole("button", { name: "기록하기", exact: true }).click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
+  await expect(page.getByLabel("확인 메모")).toHaveValue("사용내역에서 미접수 확인");
+  await page.getByRole("button", { name: "기록하기", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(mutations).toHaveLength(1);
+  expect(mutations[0].body.result).toBe("FAILED");
+});
+
+for (const width of [1280, 768, 390]) {
+  test(`알림톡 화면 시각 검증 ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 720 : width === 768 ? 1024 : 844 });
+    await installMessages(page);
+    await page.goto("/messages"); await loginAs(page, "관리자");
+    const capture = async (screen: string) => {
+      if (screen !== "reconciliation") await page.evaluate(() => window.scrollTo(0, 0));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      if (process.env.CAPTURE_587) await page.screenshot({ path: `docs/reviews/587-alimtalk/${screen}-${width}.png`, fullPage: screen !== "reconciliation", animations: "disabled" });
+    };
+    await capture("compose");
+    await page.getByRole("tab", { name: "문자 기록" }).click();
+    if (width === 1280) {
+      const first = await page.getByRole("combobox", { name: "발송 선택" }).boundingBox();
+      const second = await page.getByRole("combobox", { name: "기록 학생" }).boundingBox();
+      expect(first && second && Math.abs(first.y - second.y)).toBeLessThan(1);
+      expect(first && second && Math.abs(first.height - second.height)).toBeLessThan(1);
+    }
+    await capture("history");
+    await page.getByRole("button", { name: "뿌리오에서 확인 후 기록" }).click(); await capture("reconciliation");
+    await page.keyboard.press("Escape");
+    await page.getByRole("tab", { name: "템플릿", exact: true }).click(); await capture("templates");
+  });
+}

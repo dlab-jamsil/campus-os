@@ -1,0 +1,22 @@
+.modal:global(.schedule-modal) { width: min(680px, calc(100vw - 48px)); padding: 0; }
+.modal :global(.schedule-modal-header) { padding: 18px 20px; border-bottom: 1px solid var(--line); }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 20px; }
+.grid label { display: grid; min-width: 0; gap: 6px; }
+.grid span { color: #6d4034; font-size: 12px; font-weight: 700; }
+.grid small { color: var(--muted); font-size: 12px; line-height: 1.45; }
+.grid input, .grid select, .grid textarea { width: 100%; }
+.grid textarea { padding-block: 9px; resize: vertical; }
+.wide { grid-column: 1 / -1; }
+.note { margin: 0 20px 14px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 20px 20px; border-top: 1px solid var(--line); background: #fff; }
+.editActions { justify-content: space-between; }
+.editActions > div { display: flex; gap: 8px; }
+.deleteTrigger { min-height: 40px; border: 0; background: transparent; color: var(--danger, #b42318); font-weight: 700; }
+.deleteTrigger:hover:not(:disabled) { text-decoration: underline; }
+.dangerButton { min-height: 40px; padding: 0 16px; border: 1px solid #b42318; border-radius: 7px; background: #b42318; color: #fff; font-weight: 700; }
+.dangerButton:hover:not(:disabled) { background: #912018; }
+.deleteConfirm { display: grid; gap: 10px; margin: 20px; padding: 18px; border: 1px solid #ead0cc; border-radius: 8px; background: #fff8f7; }
+.deleteConfirm strong { color: #6d2119; font-size: 16px; }
+.deleteConfirm p { margin: 0; color: var(--ink); line-height: 1.6; }
+.deleteConfirm span { color: var(--danger, #b42318); font-size: 12px; font-weight: 700; }
+@media (max-width: 560px) { .modal:global(.schedule-modal) { width: calc(100vw - 20px); } .grid { grid-template-columns: 1fr; padding: 16px; } .wide { grid-column: auto; } .actions button { flex: 1; } .editActions { align-items: stretch; flex-direction: column-reverse; } .editActions > div { display: flex; } .deleteTrigger { align-self: flex-start; } }

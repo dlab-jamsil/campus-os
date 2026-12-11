@@ -1,0 +1,23 @@
+.workspace { width: 100%; min-width: 0; display: grid; gap: var(--space-4); }
+.workspace p { margin: 0; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3) var(--space-4); }
+.field { display: grid; gap: 4px; font-size: var(--text-caption); font-weight: 600; color: var(--muted); }
+.field[data-grow] { flex: 0 1 220px; }
+.field select, .field input { min-height: var(--control-height); padding: 0 var(--space-3); border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--text-body-sm); font-weight: 400; min-width: 0; max-width: 260px; }
+.kpis { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-6); margin: 0; padding-bottom: 8px; }
+.kpis div { display: flex; flex-direction: row-reverse; align-items: baseline; gap: 4px; }
+.kpis dt { color: var(--muted); font-size: var(--text-caption); }
+.kpis dd { margin: 0; font-size: var(--text-title-sm); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.kpis dd span { margin-left: 1px; font-size: var(--text-caption); font-weight: 600; color: var(--muted); }
+.alert { padding: var(--space-3) var(--space-4); border-radius: var(--radius-panel); background: var(--error-soft); color: var(--error); }
+.priority { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.board { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); }
+.board[data-open] { grid-template-columns: minmax(0, 1fr) minmax(320px, 380px); }
+@media (max-width: 900px) { .priority { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) {
+  .toolbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; }
+  .kpis { grid-column: 1 / -1; order: -1; gap: var(--space-2) var(--space-4); padding-bottom: 0; }
+  .field[data-grow] { flex: none; }
+  .field > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .field select, .field input { max-width: none; width: 100%; }
+}

@@ -1,0 +1,264 @@
+/* Shared panels, data rows and page-level composition primitives. */
+.eyebrow {
+  margin: 0 0 7px;
+  color: #a93419;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.section-panel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--panel);
+}
+
+.content-grid,
+.bottom-grid,
+.page-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(360px, 0.95fr);
+  gap: var(--space-4);
+}
+
+.content-grid + .content-grid,
+.bottom-grid {
+  margin-top: 18px;
+}
+
+.page-grid {
+  align-items: start;
+}
+
+.page-grid.wide {
+  grid-template-columns: minmax(0, 1.6fr) minmax(340px, 0.7fr);
+}
+
+.page-grid > .section-panel:only-child,
+.single-page-list,
+.single-page-detail {
+  grid-column: 1 / -1;
+}
+
+.single-page-list,
+.single-page-detail {
+  display: grid;
+  gap: 14px;
+}
+
+.single-page-detail .detail-panel {
+  position: static;
+}
+
+.section-panel {
+  padding: var(--space-5);
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.section-heading .eyebrow {
+  display: none;
+}
+
+.table-list,
+.detail-summary,
+.kanban,
+.task-list,
+.guardian-list,
+.student-profile {
+  display: grid;
+  gap: 12px;
+}
+
+.kanban,
+.student-profile {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.data-row {
+  border: 1px solid #f0ded5;
+  border-radius: var(--radius-panel);
+  background: #fffdfb;
+}
+
+.data-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.9fr) minmax(200px, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 76px;
+  padding: 12px;
+}
+
+.selectable-row {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.selectable-row .data-row {
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.selectable-row:hover .data-row {
+  border-color: #e5b2a4;
+  background: #fff8f4;
+}
+
+.table-toolbar {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) 120px 170px 130px;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.student-list-summary {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.data-row strong,
+.data-row span {
+  display: block;
+}
+
+.data-row span,
+.data-row p {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.data-row p {
+  margin-bottom: 0;
+  line-height: 1.5;
+}
+
+.message-success-ring {
+  --success-rate: 0%;
+  position: relative;
+  display: grid;
+  width: 76px;
+  height: 76px;
+  place-items: center;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at center, #fffdfb 0 58%, transparent 59%),
+    conic-gradient(var(--brand) var(--success-rate), #f1ded5 0);
+  box-shadow: inset 0 0 0 1px #f0ded5;
+}
+
+.message-success-ring.small {
+  width: 48px;
+  height: 48px;
+}
+
+.message-success-ring strong,
+.message-success-ring span {
+  grid-area: 1 / 1;
+  color: var(--ink);
+  line-height: 1;
+  text-align: center;
+}
+
+.message-success-ring strong {
+  transform: translateY(-5px);
+  font-size: 16px;
+}
+
+.message-success-ring span {
+  transform: translateY(10px);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.message-success-ring.small strong {
+  transform: translateY(-4px);
+  font-size: 12px;
+}
+
+.message-success-ring.small span {
+  transform: translateY(8px);
+  font-size: 9px;
+}
+
+.detail-panel {
+  position: sticky;
+  top: 26px;
+}
+
+.quick-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.empty-state {
+  display: grid;
+  place-items: center;
+  min-height: 140px;
+  border: 1px dashed #e6b5a6;
+  border-radius: var(--radius-panel);
+  color: var(--muted);
+  background: #fffdfb;
+}
+
+@media (max-width: 1120px) {
+
+  .content-grid,
+.bottom-grid,
+.page-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-panel {
+    position: static;
+  }
+
+  .student-list-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+
+  .kanban,
+.student-list-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .data-row {
+    grid-template-columns: 1fr;
+  }
+
+  .student-record-timeline article {
+    grid-template-columns: 1fr;
+  }
+
+  .table-toolbar {
+    grid-template-columns: 1fr;
+  }
+}
+
+.section-panel {
+  border-color: var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: none;
+}
+
+.content-grid {
+  margin-top: 14px;
+}

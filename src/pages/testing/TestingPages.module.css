@@ -1,0 +1,245 @@
+
+
+.assessmentWorkspace {
+  display: grid;
+  gap: 14px;
+}
+
+.assessmentCommandBar {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.viewSwitch {
+  display: inline-flex;
+  min-width: 0;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #f4efeb;
+}
+
+.viewSwitch button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.viewSwitch button[aria-pressed="true"] {
+  background: #ffffff;
+  color: var(--ink);
+}
+
+.viewSwitch span {
+  min-width: 20px;
+  color: inherit;
+  font-size: 12px;
+  text-align: center;
+}
+
+.assessmentPanel {
+  display: grid;
+  gap: 14px;
+}
+
+.panelHeading {
+  display: grid;
+  gap: 5px;
+}
+
+.panelHeading h3 {
+  margin: 0;
+}
+
+.panelHeading span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.assessmentList {
+  display: grid;
+  border-top: 1px solid var(--line);
+}
+
+.assessmentRow {
+  display: grid;
+  grid-template-columns: minmax(110px, 0.24fr) minmax(0, 1fr) auto;
+  min-width: 0;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 14px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+
+@media (hover: hover) { .assessmentRow:hover { background: var(--soft); } }
+
+.assessmentRow:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.courseLabel {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.assessmentCopy {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.assessmentCopy em {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.assessmentBadges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.compactAction {
+  width: fit-content;
+  min-height: 44px;
+  align-self: flex-start;
+  padding-inline: 12px;
+}
+
+
+
+
+
+
+
+
+
+.hub { display: grid; gap: 18px; }
+
+.intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: var(--soft);
+}
+
+.intro h3 { margin: 0 0 6px; font-size: 24px; }
+.intro span { color: var(--muted); font-size: 13px; font-weight: 800; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.card {
+  display: grid;
+  min-height: 180px;
+  align-content: start;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid #f0ded5;
+  border-radius: 8px;
+  background: #fffdfb;
+  color: var(--ink);
+  text-align: left;
+  box-shadow: 0 10px 24px rgba(36, 32, 29, 0.05);
+}
+
+.card:hover { border-color: #1f1916; transform: translateY(-1px); }
+
+.card span {
+  width: fit-content;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: var(--blue);
+  color: var(--blue-ink);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.card strong { font-size: 18px; }
+.card em, .card small { color: var(--muted); font-style: normal; line-height: 1.45; }
+.card small { margin-top: auto; font-weight: 900; }
+
+@media (max-width: 1120px) {
+}
+
+@media (max-width: 820px) {
+  .assessmentRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .courseLabel {
+    grid-column: 1 / -1;
+  }
+
+
+}
+
+@media (max-width: 640px) {
+  .assessmentCommandBar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .viewSwitch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .viewSwitch button {
+    justify-content: center;
+  }
+
+  .assessmentRow {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .assessmentBadges {
+    justify-content: flex-start;
+  }
+
+
+
+  .intro { align-items: stretch; flex-direction: column; }
+  .grid { grid-template-columns: 1fr; }
+}
+
+.listHeading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; }
+.courseSelect { display: grid; gap: 6px; min-width: 160px; color: var(--muted); font-size: 13px; }
+.courseSelect select { min-height: 44px; max-width: 100%; }
+.assessmentCopy strong { overflow-wrap: anywhere; }
+.assessmentCopy small { color: var(--muted); font-size: 12px; }
+@media (max-width: 520px) { .courseSelect { width: 100%; } }
+
+.assessmentPanel[data-panel-open="true"] .assessmentRow { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.assessmentPanel[data-panel-open="true"] .assessmentRow > span { grid-column: 1; justify-content: start; white-space: normal; }

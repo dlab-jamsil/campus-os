@@ -1,0 +1,53 @@
+.dialogue {
+  width: fit-content;
+  max-width: 92%;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 14px 10px 9px;
+  background: #fbf5e9;
+  border: 1px solid #e7d8b8;
+  border-radius: 5px 15px 15px;
+  color: #342f26;
+}
+.dialogue[data-side="right"] {
+  margin-left: auto;
+  background: #edf4f7;
+  border-color: #cbdde7;
+  border-radius: 15px 5px 15px 15px;
+  color: #263942;
+}
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #f4e2bb;
+  color: #765522;
+}
+.dialogue[data-side="right"] .avatar {
+  background: #d7e8f1;
+  color: #345c76;
+}
+.speech {
+  min-width: 0;
+}
+.speech > strong,
+.speech > input {
+  display: block;
+  margin: 0 0 2px;
+  padding: 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: 650 12px/1.5 var(--font-lesson);
+  color: inherit;
+}
+.speech p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}

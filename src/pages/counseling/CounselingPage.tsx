@@ -1,0 +1,129 @@
+import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
+import { useState } from "react";
+import { ChevronDown, ChevronRight, Plus } from "lucide-react";
+import type { CounselingAssignee, CounselingDetail, CounselingLead, CreateCounselingLeadInput, LeadStatus } from "../../entities/counseling/api/counseling-repository";
+import { FormField, TextInput } from "../../shared/ui/FormControls";
+import { SegmentedControl, type SegmentOption } from "../../shared/ui/SegmentedControl";
+import { CounselingDetailPanel } from "./CounselingDetailPanel";
+import { guardianDisplayName } from "../../entities/guardian/guardian-display";
+import { closedCounselingStatus, counselingLaneOf, counselingLanes, counselingStatusLabels, formatCounselingDate, type CounselingLaneId } from "./counseling-view";
+import styles from "./CounselingPage.module.css";
+import { LoadingSkeleton } from "../../shared/ui/LoadingSkeleton";
+import { CounselingCreateModal } from "./CounselingCreateModal";
+
+const guardianLabel = (lead: CounselingLead) => guardianDisplayName({ name: lead.guardianName, relationship: lead.guardianRelationship });
+
+function LeadRow({ lead, onOpen, selected, showStatus }: { lead: CounselingLead; onOpen: () => void; selected: boolean; showStatus: boolean }) {
+  return <button aria-current={selected ? "true" : undefined} className={`${styles.leadRow} selected-row`} onClick={onOpen} type="button">
+    <span className={styles.identity}><strong>{lead.studentName}</strong><small>{lead.grade ?? "학년 미정"} · {guardianLabel(lead)}</small></span>
+    {showStatus && <span className={styles.leadStatus} data-status={lead.status}>{counselingStatusLabels[lead.status]}</span>}
+    <span className={styles.course}><strong>{lead.interestedCourseName ?? "관심 과정 미정"}</strong><small>{lead.preferredSchedule ?? "희망 시간 미정"}</small></span>
+    <span className={styles.followUp}><time>{formatCounselingDate(lead.nextContactAt)}</time><em>{lead.assigneeName ?? "미배정"}</em></span>
+  </button>;
+}
+
+type StatusFilter = CounselingLaneId | "ALL";
+
+type CounselingPageProps = {
+  assignees: CounselingAssignee[];
+  classOptions: Array<{ id: number; label: string; description?: string }>;
+  courseOptions: Array<{ id: number; label: string }>;
+  createError: Error | null;
+  detail: CounselingDetail | null;
+  error: Error | null;
+  isLoading: boolean;
+  isPending: boolean;
+  leads: CounselingLead[];
+  onAssign: (id: number | null) => Promise<unknown>;
+  onChangeStatus: (input: { status: LeadStatus; nextContactAt: string | null }) => Promise<unknown>;
+  onCompleteContact: () => Promise<unknown>;
+  onConvert: (classId: number) => Promise<unknown>;
+  onCreate: (input: CreateCounselingLeadInput) => Promise<unknown>;
+  onRetry: () => void;
+  onSaveMemo: (memo: string) => Promise<unknown>;
+  onSelect: (id: number) => Promise<void>;
+  selectedId: number | null;
+};
+
+export function CounselingPage({ assignees, classOptions, courseOptions, createError, detail, error, isLoading, isPending, leads, onAssign, onChangeStatus, onCompleteContact, onConvert, onCreate, onRetry, onSaveMemo, onSelect, selectedId }: CounselingPageProps) {
+  const { confirmDiscard } = useUnsavedChanges(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
+  const [search, setSearch] = useState("");
+  const [closedOpen, setClosedOpen] = useState(false);
+  const normalizedSearch = search.trim().toLowerCase();
+  const filtered = leads.filter((lead) => {
+    const searchable = `${lead.studentName} ${guardianLabel(lead)} ${lead.interestedCourseName ?? ""} ${lead.assigneeName ?? ""}`.toLowerCase();
+    return searchable.includes(normalizedSearch) && (statusFilter === "ALL" || counselingLaneOf(lead.status)?.id === statusFilter);
+  });
+  // 종료 상담은 업무 열에서 빼고 보드 아래에 접어 둔다. 종료 건을 선택해 열었다면 펼친 채로 둔다.
+  const closed = statusFilter === "ALL" ? filtered.filter((lead) => lead.status === closedCounselingStatus) : [];
+  const closedExpanded = closedOpen || closed.some((lead) => lead.leadId === selectedId);
+  const openLead = (id: number) => confirmDiscard(() => void onSelect(id));
+  const statusOptions: Array<SegmentOption<StatusFilter>> = [
+    { count: leads.length, label: "전체", value: "ALL" },
+    ...counselingLanes.map((lane) => ({
+      count: leads.filter((lead) => lane.statuses.includes(lead.status)).length,
+      label: lane.label,
+      value: lane.id,
+    })),
+  ];
+
+  if (error && leads.length === 0) {
+    return <section className="section-panel" role="alert"><p>{error.message}</p><button className="ghost-button" onClick={onRetry} type="button">다시 불러오기</button></section>;
+  }
+  if (isLoading && leads.length === 0) return <LoadingSkeleton label="상담 목록을 불러오는 중" rows={6} variant="table" />;
+  return (
+    <section className={styles.page} data-testid="counseling-page">
+      <article className={`section-panel ${styles.main}`}>
+        <div className={styles.commandBar}><span>문의부터 등록 전환까지 상담 이력을 관리합니다.</span><button className="primary-button button-brand" onClick={() => setCreateOpen(true)} type="button"><Plus aria-hidden="true" size={15} /> 새 상담 등록</button></div>
+        <div className={styles.filters}>
+          <FormField className={styles.searchField} label="검색">
+            <TextInput aria-label="상담 검색" onChange={(event) => setSearch(event.target.value)} placeholder="학생, 보호자, 과정, 담당 검색" value={search} />
+          </FormField>
+          <div className={styles.statusField}>
+            <span>상태</span>
+            <SegmentedControl ariaLabel="상담 상태" onChange={setStatusFilter} options={statusOptions} value={statusFilter} />
+          </div>
+          <span className={styles.resultCount} aria-live="polite">{filtered.length}건</span>
+        </div>
+
+        <div className={styles.list} aria-label="상담 목록">
+          <div className={styles.board}>
+          {counselingLanes.filter((lane) => statusFilter === "ALL" || statusFilter === lane.id).map((lane) => {
+            const items = filtered.filter((lead) => lane.statuses.includes(lead.status));
+            return <section aria-labelledby={`counseling-lane-${lane.id}`} className={styles.column} data-lane={lane.id} key={lane.id}>
+              <header className={styles.laneHeader}>
+                <h3 id={`counseling-lane-${lane.id}`}>{lane.label} <span>{items.length}</span></h3>
+                <small>{lane.scope}</small>
+              </header>
+              {items.length === 0 && filtered.length > 0 && <p className={styles.laneEmpty}>{lane.empty}</p>}
+              {items.map((lead) => <LeadRow key={lead.leadId} lead={lead} onOpen={() => openLead(lead.leadId)} selected={selectedId === lead.leadId} showStatus={lane.statuses.length > 1} />)}
+            </section>;
+          })}
+          </div>
+          {closed.length > 0 && <section aria-label="종료한 상담" className={styles.closed}>
+            <button aria-controls="counseling-closed-list" aria-expanded={closedExpanded} className={styles.closedToggle} onClick={() => setClosedOpen(!closedExpanded)} type="button">
+              {closedExpanded ? <ChevronDown aria-hidden="true" size={16} /> : <ChevronRight aria-hidden="true" size={16} />}종료 {closed.length}건
+            </button>
+            {closedExpanded && <div className={styles.closedList} id="counseling-closed-list">
+              {closed.map((lead) => <LeadRow key={lead.leadId} lead={lead} onOpen={() => openLead(lead.leadId)} selected={selectedId === lead.leadId} showStatus={false} />)}
+            </div>}
+          </section>}
+          {filtered.length === 0 && (
+            <div className={styles.empty} role="status">
+              <strong>{leads.length === 0 ? "등록된 상담이 없습니다." : "조건에 맞는 상담이 없습니다."}</strong>
+              <span>{leads.length === 0 ? "새 상담을 등록하면 이곳에서 진행 상태를 관리할 수 있습니다." : "검색어나 상태 필터를 바꿔 보세요."}</span>
+              {leads.length > 0 && <button className="ghost-button" onClick={() => { setSearch(""); setStatusFilter("ALL"); }} type="button">필터 초기화</button>}
+            </div>
+          )}
+        </div>
+      </article>
+
+      {error && <div role="alert"><p>상담 상세를 불러오지 못했습니다.</p><button className="ghost-button" onClick={() => selectedId ? void onSelect(selectedId) : onRetry()} type="button">상세 다시 불러오기</button></div>}
+      {isLoading && !detail && <LoadingSkeleton label="상담 상세를 불러오는 중" />}
+      {detail && detail.lead.leadId === selectedId && <CounselingDetailPanel key={detail.lead.leadId} assignees={assignees} classOptions={classOptions} detail={detail} onAssign={onAssign} onChangeStatus={onChangeStatus} onCompleteContact={onCompleteContact} onConvert={onConvert} onSaveMemo={onSaveMemo} />}
+      {createOpen && <CounselingCreateModal assignees={assignees} courses={courseOptions} error={createError} isPending={isPending} onClose={() => setCreateOpen(false)} onCreate={onCreate} />}
+    </section>
+  );
+}

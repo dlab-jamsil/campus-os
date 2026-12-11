@@ -1,0 +1,57 @@
+.appShell {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.lessonFocus { height: 100dvh; min-height: 0; grid-template-columns: minmax(0, 1fr); overflow: hidden; background: #f8f5f1; }
+.lessonFocus .workspace { width: 100%; height: 100dvh; min-height: 0; margin: 0; overflow: hidden; padding: 0; }
+
+.workspace {
+  --page-gutter: var(--space-8);
+  min-width: 0;
+  padding: 0 var(--page-gutter) 36px;
+  background: var(--surface);
+}
+
+.workspace[data-lesson-management="true"] { background: var(--canvas); }
+
+.topbar {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 0 calc(-1 * var(--page-gutter)) var(--space-6);
+  padding: var(--space-3) var(--page-gutter);
+  border-bottom: 1px solid var(--line);
+  background: var(--soft);
+}
+
+.topbar h1 {
+  font-size: var(--text-title);
+  overflow-wrap: anywhere;
+}
+
+.topbarActions { display: flex; align-items: center; gap: 10px; }
+
+.notificationButton { position: relative; flex: none; background: var(--surface); border-color: var(--line-strong); }
+.notificationButton span { position: absolute; top: -5px; right: -5px; display: grid; min-width: 18px; height: 18px; place-items: center; padding: 0 5px; border: 2px solid #fff8f3; border-radius: 999px; background: var(--brand-strong); color: var(--on-strong); font-size: 11px; font-weight: 600; }
+
+@media (min-width: 900px) and (max-width: 1120px) {
+  .appShell:not(.lessonFocus) { grid-template-columns: 204px minmax(0, 1fr); }
+  .workspace { --page-gutter: var(--space-6); }
+}
+
+@media (max-width: 899px) {
+  .appShell { grid-template-columns: 1fr; grid-template-rows: max-content 1fr; }
+  .workspace { --page-gutter: var(--space-4); }
+  .topbar { min-height: 52px; margin-bottom: var(--space-4); padding-block: var(--space-2); gap: var(--space-3); }
+  .topbar h1 { font-size: var(--text-title-sm); }
+  .topbarActions { flex-direction: row; }
+}
+
+@media (max-width: 760px) {
+  .lessonFocus { height: auto; min-height: 100vh; overflow: visible; }
+  .lessonFocus .workspace { height: auto; min-height: 100vh; overflow: visible; padding: 0; }
+}

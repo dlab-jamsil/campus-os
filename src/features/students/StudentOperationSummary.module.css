@@ -1,0 +1,7 @@
+.panel { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); min-width: 0; }
+.panel h3, .panel p { margin: 0; }
+.panel p, .weeks span, .weeks small { color: var(--muted); }
+.counts, .weeks { display: grid; gap: 4px; font-size: var(--text-body-sm); }
+.counts strong { font-weight: 600; }
+.failure { display: grid; gap: 8px; font-size: var(--text-body-sm); }
+.failure button { justify-self: start; }

@@ -1,0 +1,69 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  background: #f5f5ef;
+  border-bottom: 1px solid var(--line);
+}
+.row button,
+.menu button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  min-height: 36px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+.row button:hover,
+.menu button:hover {
+  background: var(--surface);
+  border-color: var(--line);
+}
+.menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: 224px;
+  max-height: 60dvh;
+  overflow: auto;
+  padding: 5px;
+  font-family: var(--font-lesson);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  border-radius: var(--radius-panel);
+}
+.menu:popover-open {
+  display: grid;
+}
+.menu button {
+  min-height: 40px;
+}
+.form,
+.form label {
+  display: grid;
+  gap: 8px;
+}
+.form {
+  gap: 16px;
+}
+@media (max-width: 640px) {
+  .row button {
+    min-height: 44px;
+  }
+}
+
+.menu button { width:100%; min-height:44px; justify-content:flex-start; padding:8px 10px; text-align:left; gap:10px; }
+.menu button small { display:block; font-size:11px; color:var(--muted); line-height:1.5; font-weight:400; }
+.menu button:hover,.menu button:focus-visible { background:var(--soft); border-color:transparent; outline:2px solid var(--focus-ring); outline-offset:-2px; }
+.row button[aria-expanded=true] { color:var(--brand-strong); background:var(--brand-soft); border-color:var(--line); }
+.itemIcon { display:flex; align-items:center; color:var(--muted); }

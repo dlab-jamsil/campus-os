@@ -1,0 +1,61 @@
+.drawer:global(.schedule-modal) {
+  width: min(1120px, calc(100vw - 32px));
+  max-height: calc(100dvh - 24px);
+  margin-right: 0;
+  padding: 0;
+}
+
+.drawer :global(.schedule-modal-header) { padding: 18px 20px; border-bottom: 1px solid var(--line); }
+.content { display: grid; gap: 12px; padding: 16px 20px 20px; }
+.controls { display: grid; grid-template-columns: minmax(200px, 1fr) 160px; gap: 10px; }
+.controls label { display: grid; gap: 5px; }
+.controls label span { color: var(--muted); font-size: 11px; font-weight: 700; }
+.controls input,
+.controls select,
+.search input,
+.panel li select { width: 100%; }
+.live { min-height: 22px; color: #5b514a; font-size: 12px; font-weight: 650; }
+.error { padding: 10px 12px; border: 1px solid #d9aca2; background: #fff4f2; color: var(--rose-ink); font-size: 12px; }
+.columns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-height: 340px; }
+.panel { display: flex; min-width: 0; min-height: 0; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--line); background: #faf9f7; }
+.panel header { display: flex; min-height: 42px; align-items: start; justify-content: space-between; gap: 8px; }
+.panel header div { display: grid; gap: 3px; }
+.panel h3 { margin: 0; font-size: 15px; }
+.panel header span,
+.panel p,
+.help { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.search { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+.panel ul { display: grid; min-height: 0; max-height: 310px; margin: 0; padding: 0; gap: 5px; overflow-y: auto; list-style: none; }
+.panel li { display: grid; gap: 8px; padding: 10px; border: 1px solid #e2ded9; background: #fff; }
+.panel li label { display: flex; min-width: 0; align-items: start; gap: 8px; cursor: pointer; }
+.panel li label span { display: grid; min-width: 0; gap: 2px; }
+.panel li strong { overflow-wrap: anywhere; font-size: 13px; }
+.panel li small { color: var(--muted); font-size: 11px; line-height: 1.4; }
+.panel li select { font-size: 11px; }
+.panel > :global(.primary-button) { align-self: end; margin-top: auto; }
+.rosterRow { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.rosterRow > span,
+.studentSummary { display: grid; min-width: 0; gap: 2px; }
+.rosterRow > :global(.ghost-button) { white-space: nowrap; }
+.candidateRow { align-content: start; }
+.enrollmentSummary { padding: 7px 8px; background: #f6f3ef; color: #5b514a !important; }
+.sourceSelect { display: grid !important; gap: 4px !important; cursor: default !important; }
+.sourceSelect > span { color: var(--muted); font-size: 11px; font-weight: 700; }
+.rowActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.rowActions button { min-height: 34px; }
+.content footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 11px; }
+
+@media (max-width: 840px) {
+  .drawer:global(.schedule-modal) { width: calc(100vw - 20px); }
+  .controls { grid-template-columns: 1fr 1fr; }
+  .columns { grid-template-columns: 1fr; }
+  .panel ul { max-height: 240px; }
+  .rosterRow { grid-template-columns: 1fr; }
+  .rosterRow > :global(.ghost-button) { justify-self: end; }
+}
+
+@media (max-width: 520px) {
+  .controls { grid-template-columns: 1fr; }
+  .content { padding: 14px; }
+  .content footer { align-items: stretch; flex-direction: column; }
+}

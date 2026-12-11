@@ -1,0 +1,47 @@
+.programs { display: grid; min-width: 0; gap: 16px; }
+.program { min-width: 0; }
+.program > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 0 14px; border-bottom: 1px solid var(--line); }
+.program > header > div { display: grid; min-width: 0; gap: 4px; }
+.program > header strong { font-size: 16px; overflow-wrap: anywhere; }
+.program > header span, .program > header small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.program > header small { flex: 0 0 auto; }
+.tracks { display: grid; gap: 20px; padding: 16px 0 0; }
+.track { display: grid; min-width: 0; grid-template-columns: 140px minmax(0, 1fr); gap: 12px; padding: 0; }
+.track[data-tone="blue"] .trackHeading strong { color: var(--blue-ink); }
+.track[data-tone="violet"] .trackHeading strong { color: var(--violet-ink); }
+.track[data-tone="amber"] .trackHeading strong { color: var(--amber-ink); }
+.track[data-tone="rose"] .trackHeading strong { color: var(--rose-ink); }
+.trackHeading { display: grid; min-width: 0; align-content: center; gap: 5px; }
+.trackHeading strong, .trackHeading span { overflow-wrap: anywhere; }
+.trackHeading span { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.flow { display: flex; min-width: 0; align-items: stretch; gap: 8px; overflow-x: auto; }
+.step { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
+.stage { position: relative; display: grid; width: 180px; min-height: 102px; align-content: start; gap: 7px; padding: 12px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--ink); text-align: left; }
+button.stage:not(:disabled):hover { border-color: var(--brand); background: #fff9f6; }
+button.stage:not(:disabled) { cursor: pointer; }
+button.stage:not(:disabled):focus-visible { outline: 3px solid rgba(240, 68, 27, .28); outline-offset: 2px; }
+.stage strong, .stage small { overflow-wrap: anywhere; }
+.stage small { color: var(--muted); font-size: 11px; line-height: 1.4; }
+.stageTop { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.bookAction { display: inline-flex; align-items: center; gap: 2px; color: var(--brand-strong); font-size: 12px; font-weight: 600; }
+.status { width: fit-content; padding: 3px 6px; border-radius: 5px; background: #f1efed; color: var(--muted); font-size: 11px; font-weight: 700; }
+.stage[data-status="COMPLETED"] { border-color: #b9d7c0; background: #f4faf5; }
+.stage[data-status="COMPLETED"] .status { background: var(--green); color: var(--green-ink); }
+.stage[data-status="CURRENT"] { border-color: var(--brand); background: var(--brand-soft); }
+.stage[data-status="CURRENT"] .status { background: #fee6df; color: var(--brand-strong); }
+.stage[data-status="UPCOMING"] { color: #5f5752; }
+.arrow { flex: 0 0 auto; color: #a69a93; }
+
+@media (max-width: 768px) {
+  .track { grid-template-columns: 1fr; }
+  .trackHeading { padding-bottom: 3px; }
+}
+
+@media (max-width: 640px) {
+  .program > header { align-items: flex-start; }
+  .tracks { padding-top: 14px; }
+  .flow { display: grid; overflow: visible; }
+  .step { display: grid; }
+  .stage { width: 100%; }
+  .arrow { justify-self: center; transform: rotate(90deg); }
+}

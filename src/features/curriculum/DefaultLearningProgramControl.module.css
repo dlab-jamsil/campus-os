@@ -1,0 +1,37 @@
+.control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.control label {
+  display: grid;
+  flex: 0 1 360px;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 13px;
+}
+.control select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.control p, .control > span {
+  flex-basis: 100%;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.control [role="alert"] { color: var(--error); }
+@media (max-width: 640px) {
+  .control { padding: 16px 12px; }
+  .control label { flex-basis: 100%; }
+  .control select { min-height: 44px; }
+}

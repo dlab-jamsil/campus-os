@@ -1,0 +1,11 @@
+.page { display: grid; gap: 16px; }
+.page h2 { margin: 0; font-size: 20px; }
+.page > p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
+.group > h3 { font-size: 16px; margin: 12px 0; }
+.group > div { display: grid; gap: 20px; }
+.highlight { min-width: 0; }
+.page > .count { color: var(--ink); }
+.group { min-width: 0; }
+.group > h3 { overflow-wrap: anywhere; }
+.empty { padding: 24px 20px; border: 1px solid var(--line); border-radius: 8px; line-height: 1.7; }
+@media (min-width: 800px) { .group > div { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

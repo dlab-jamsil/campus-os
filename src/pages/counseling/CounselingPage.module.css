@@ -1,0 +1,196 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 380px);
+  align-items: start;
+  gap: 18px;
+  min-width: 0;
+}
+
+.main {
+  min-width: 0;
+}
+
+.commandBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.commandBar > span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.searchField {
+  grid-column: 1 / -1;
+}
+
+.statusField {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+
+.statusField > span,
+.resultCount {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.resultCount {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+
+.list { min-width: 0; container-type: inline-size; }
+/* 4개 업무 열. 목록 패널 폭에 맞춰 4 → 2 → 1열로 접는다. */
+.board { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 12px; }
+@container (min-width: 380px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 540px) {
+  .board { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .board .column { padding: 8px; }
+  .board .leadRow { padding: 10px; }
+  /* 좁은 4열에서는 말줄임 대신 줄바꿈해 이름·과정이 잘리지 않게 한다. */
+  .board .identity strong, .board .course strong, .board .identity small, .board .course small, .board .followUp time { white-space: normal; overflow-wrap: anywhere; }
+  .board .course strong { font-size: 13px; }
+}
+.column { display: grid; align-content: start; min-width: 0; padding: 10px; background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius-panel); }
+.laneHeader { display: grid; gap: 2px; min-width: 0; }
+.column h3 { display: flex; gap: 8px; margin: 0; font-size: 13px; }
+.column h3 span { font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+.laneHeader small { color: var(--muted); font-size: 12px; }
+.laneEmpty { margin: 8px 0 0; padding: 12px 4px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.leadStatus { justify-self: start; padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--soft); color: var(--muted); font-size: 12px; font-weight: 600; }
+.leadRow { display: grid; gap: 8px; width: 100%; min-width: 0; margin-top: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); text-align: left; }
+.leadRow:hover { border-color: var(--control-border); }
+
+.identity,
+.course,
+.followUp {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.identity strong,
+.course strong,
+.identity small,
+.course small,
+.followUp time,
+.followUp em {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.identity small,
+.course small,
+.followUp time,
+.followUp em {
+  color: var(--muted);
+  font-size: 12px;
+  font-style: normal;
+}
+
+.followUp > span {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.empty {
+  display: grid;
+  min-height: 238px;
+  place-content: center;
+  justify-items: center;
+  gap: 7px;
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.empty strong {
+  color: var(--ink);
+}
+
+.empty button {
+  margin-top: 6px;
+}
+
+@media (max-width: 1120px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .commandBar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .filters,
+  .leadRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .filters {
+    align-items: stretch;
+  }
+
+  .statusField,
+  .resultCount {
+    grid-column: 1 / -1;
+  }
+
+  .resultCount {
+    min-height: auto;
+    justify-content: flex-start;
+  }
+
+
+  .leadRow {
+    gap: 9px;
+    padding: 12px;
+  }
+
+  .course,
+  .followUp {
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+}
+
+.statusField button { min-height: 40px; }
+@media (pointer: coarse) {
+  .statusField button, .resultCount { min-height: 44px; }
+}
+
+/* 종료 상담: 업무 열 아래에 접어 둔다. 열과 같은 카드 행을 쓰되 좁은 폭에서는 한 열로 쌓는다. */
+.closed { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.closedToggle { display: inline-flex; align-items: center; gap: 6px; min-height: var(--control-height); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-control); background: none; color: var(--ink); font-size: var(--text-body-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
+.closedToggle:hover { background: var(--soft); }
+.closedList { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 8px; }
+@container (min-width: 380px) { .closedList { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 540px) {
+  .closedList { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .closedList .leadRow { padding: 10px; }
+  .closedList .identity strong, .closedList .course strong, .closedList .identity small, .closedList .course small, .closedList .followUp time { white-space: normal; overflow-wrap: anywhere; }
+}
+.closedList .leadRow { color: var(--muted); }
+.closedList .leadRow strong { color: var(--ink); }

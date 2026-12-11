@@ -1,0 +1,23 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+.wrangler/
+.dev.vars
+# privacy-guard 금칙어 해시 목록(저장소 밖 비밀값). 절대 커밋하지 않는다.
+.privacy-denylist
+
+.env
+.env.*
+!.env.example
+
+*.local
+*.log
+
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+.impeccable/review/
+tsconfig.tsbuildinfo

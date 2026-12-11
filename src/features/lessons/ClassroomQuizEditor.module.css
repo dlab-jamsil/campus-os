@@ -1,0 +1,28 @@
+.quiz { display: grid; align-content: start; gap: 16px; width: 100%; max-width: 76ch; padding: 18px; }
+.quiz label, .quiz fieldset { display: grid; gap: 6px; color: inherit; font-size: 14px; }
+.quiz fieldset { padding: 0; margin: 0; border: 0; min-width: 0; }
+.quiz legend { margin-bottom: 8px; font-size: 14px; }
+.quiz .choice { display: grid; grid-template-columns: 40px 18px minmax(0, 1fr) 40px; gap: 5px; align-items: center; }
+.choice > :last-child:not(button) { grid-column: 3 / -1; }
+.quiz input[type="radio"] { width: 18px; height: 18px; accent-color: var(--brand); }
+.choice > span { font-variant-numeric: tabular-nums; color: var(--code-ink); font-size: 13px; }
+.quiz :is(input:not([type]),textarea) {
+  width: 100%; min-width: 0; padding: 9px 10px; background: var(--code-header-surface);
+  color: var(--code-action-ink); border: 1px solid var(--code-border); border-radius: 5px; font: inherit;
+}
+.quiz textarea { resize: vertical; }
+.quiz button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: fit-content; border: 1px solid var(--code-border); padding: 5px 9px; min-height: 40px; border-radius: 5px; background: transparent; color: inherit; cursor: pointer; }
+.quiz .remove { border: 0; width: 40px; }
+.quiz button:disabled { opacity: .45; }
+.quiz button:not(:disabled):hover { background: var(--code-selection); }
+.kinds { display: flex; width: fit-content; border-radius: 5px; background: var(--code-header-surface); }
+.kinds button { min-width: 64px; border: 0; border-bottom: 2px solid transparent; color: var(--code-ink); }
+.kinds button[aria-pressed="true"] { background: var(--code-selection); color: var(--code-action-ink); border-bottom-color: var(--brand); }
+.quiz label:has(> input[type="checkbox"]) { display: flex; align-items: center; }
+@media (max-width: 640px) {
+  .quiz button, .choice input:not([type="radio"]) { min-height: 44px; }
+}
+
+.quiz .choiceOptions { grid-column: 1 / -1; display:flex; flex-wrap:wrap; align-items:flex-start; gap:6px; }
+
+.quiz .answerTarget { display:grid; place-items:center; min-height:44px; cursor:pointer; }

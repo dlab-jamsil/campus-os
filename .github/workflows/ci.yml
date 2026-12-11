@@ -1,0 +1,416 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 18 * * *" # 매일 KST 03:00
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # 야간·수동 실행은 PR/main push와 서로 취소하지 않는다.
+  group: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'frontend-ci-nightly-main' || format('frontend-ci-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' && github.event_name != 'workflow_dispatch' }}
+
+# 러너 선택: 공개 저장소와 포크 PR은 CI_USE_GITHUB_HOSTED 값과 무관하게 GitHub Ubuntu에서만 실행한다.
+# 셀프호스티드 러너는 비공개 저장소의 같은 저장소 브랜치·main·야간 실행에서만 쓴다. schedule 이벤트도
+# repository 정보를 담지만, 정보가 없으면 공개로 판정하지 않으므로 공개 저장소는 CI_USE_GITHUB_HOSTED=true도 설정한다.
+jobs:
+  verify:
+    if: github.event_name == 'pull_request'
+    runs-on: ${{ (vars.CI_USE_GITHUB_HOSTED == 'true' || (github.event.repository && github.event.repository.private == false) || (github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository)) && 'ubuntu-latest' || fromJSON('["self-hosted","Linux","ARM64","dlab-jamsil-docker"]') }}
+    # GitHub 러너(2 vCPU)는 전체 e2e에 40분 이상 걸린다.
+    timeout-minutes: ${{ (vars.CI_USE_GITHUB_HOSTED == 'true' || (github.event.repository && github.event.repository.private == false) || (github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository)) && 60 || 40 }}
+    # 이전 성공 run을 찾기 위해 Actions 조회 권한만 추가한다.
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      # 테스트가 통과·실패 판정을 냈는지 기록한다. 비어 있으면 러너 장애로 판정 없이 끝난 것이다.
+      finished: ${{ steps.verification.outputs.finished }}
+    env:
+      # Chromium uses the process locale when converting Unicode download filenames.
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # merge-base와 이전 성공 head 비교에 PR·main 이력이 필요하다.
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Select verification scope
+        # 이전 성공 head와 PR 고유 변경(CHANGELOG.md 제외)이 같으면 verify:fast, 아니면 전체 verify.
+        id: scope
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          WORKFLOW_FILE: ci.yml
+        run: |
+          bash scripts/ci/select-verify-scope.test.sh
+          previous="$(node scripts/ci/find-previous-verify-head.mjs || true)"
+          if [ -n "$previous" ] && ! git cat-file -e "${previous}^{commit}" 2>/dev/null; then
+            git fetch --no-tags --quiet origin "$previous" || echo "Could not fetch previous head $previous"
+          fi
+          result="$(bash scripts/ci/select-verify-scope.sh "origin/$BASE_REF" "$HEAD_SHA" "$previous" || true)"
+          echo "$result"
+          scope="$(sed -n 's/^scope=//p' <<<"$result")"
+          reason="$(sed -n 's/^reason=//p' <<<"$result")"
+          [ "$scope" = "fast" ] || scope=full
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          if [ "$scope" = "fast" ]; then
+            message="verify:fast — PR 고유 변경(CHANGELOG.md 제외)이 이전 성공 head ${previous}와 같다 (${reason})."
+          else
+            message="전체 verify — ${reason}${previous:+ (이전 성공 head ${previous})}."
+          fi
+          echo "::notice title=verify scope::${message}"
+          {
+            echo "### verify 실행 범위: ${scope}"
+            echo
+            echo "- 현재 head: \`${HEAD_SHA}\`"
+            echo "- 이전 성공 head: \`${previous:-없음}\`"
+            echo "- 판정: ${reason}"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Playwright browser
+        if: steps.scope.outputs.scope != 'fast'
+        # 같은 호스트의 러너가 동시에 시스템 패키지를 설치하면 apt 잠금이 충돌한다. 잠시 기다린 뒤 재시도한다.
+        run: |
+          for attempt in 1 2 3 4; do
+            npx playwright install --with-deps chromium && exit 0
+            echo "Playwright browser install failed (attempt $attempt); retrying in 30s"
+            sleep 30
+          done
+          exit 1
+      - name: Record runner preflight diagnostics
+        run: |
+          echo "runner=${RUNNER_NAME:-unknown} architecture=${RUNNER_ARCH:-unknown} os=${RUNNER_OS:-unknown}"
+          uname -a
+          uptime
+          df -h .
+          if command -v free >/dev/null 2>&1; then free -h; fi
+      - name: Run frontend verification
+        id: verification
+        env:
+          VERIFY_SCRIPT: ${{ steps.scope.outputs.scope == 'fast' && 'verify:fast' || 'verify' }}
+        run: |
+          npm run "$VERIFY_SCRIPT" &
+          verify_pid=$!
+          (
+            while kill -0 "$verify_pid" 2>/dev/null; do
+              sleep 30
+              if kill -0 "$verify_pid" 2>/dev/null; then
+                echo "::notice::frontend verify heartbeat $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+                uptime
+              fi
+            done
+          ) &
+          heartbeat_pid=$!
+          trap 'kill "$verify_pid" "$heartbeat_pid" 2>/dev/null || true' EXIT
+          if wait "$verify_pid"; then
+            verify_status=0
+          else
+            verify_status=$?
+          fi
+          kill "$heartbeat_pid" 2>/dev/null || true
+          wait "$heartbeat_pid" 2>/dev/null || true
+          trap - EXIT
+          echo "finished=true" >> "$GITHUB_OUTPUT"
+          exit "$verify_status"
+      - name: Record runner final diagnostics
+        if: always()
+        run: |
+          uptime
+          df -h .
+          if command -v free >/dev/null 2>&1; then free -h; fi
+          ps -eo pid,ppid,%cpu,%mem,etime,comm --sort=-%mem | sed -n '1,16p'
+      - name: Upload Playwright failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-failures-${{ github.run_id }}
+          path: test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # 셀프호스티드 러너가 연결 끊김·설치 실패 등으로 판정 없이 끝나면 GitHub 러너에서 한 번 더 검증한다.
+  # 테스트 실패에는 실행하지 않으므로 무료 사용량은 인프라 장애 때만 쓴다.
+  verify-hosted:
+    needs: verify
+    if: >-
+      always() && needs.verify.result == 'failure' && needs.verify.outputs.finished != 'true'
+      && vars.CI_USE_GITHUB_HOSTED != 'true' && vars.CI_USE_GITHUB_HOSTED != 'false'
+      && !(github.event.repository && github.event.repository.private == false) && !(github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: Run frontend verification
+        run: npm run verify
+      - name: Upload Playwright failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-failures-hosted-${{ github.run_id }}
+          path: test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+  main-fast:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ${{ (vars.CI_USE_GITHUB_HOSTED == 'true' || (github.event.repository && github.event.repository.private == false) || (github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository)) && 'ubuntu-latest' || fromJSON('["self-hosted","Linux","ARM64","dlab-jamsil-docker"]') }}
+    # 기존 러너별 제한 시간을 유지한다.
+    timeout-minutes: ${{ (vars.CI_USE_GITHUB_HOSTED == 'true' || (github.event.repository && github.event.repository.private == false) || (github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository)) && 60 || 40 }}
+    outputs:
+      # 테스트가 통과·실패 판정을 냈는지 기록한다. 비어 있으면 러너 장애로 판정 없이 끝난 것이다.
+      finished: ${{ steps.verification.outputs.finished }}
+    env:
+      # Chromium uses the process locale when converting Unicode download filenames.
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Record runner preflight diagnostics
+        run: |
+          echo "runner=${RUNNER_NAME:-unknown} architecture=${RUNNER_ARCH:-unknown} os=${RUNNER_OS:-unknown}"
+          uname -a
+          uptime
+          df -h .
+          if command -v free >/dev/null 2>&1; then free -h; fi
+      - name: Run frontend verification
+        id: verification
+        run: |
+          npm run verify:fast &
+          verify_pid=$!
+          (
+            while kill -0 "$verify_pid" 2>/dev/null; do
+              sleep 30
+              if kill -0 "$verify_pid" 2>/dev/null; then
+                echo "::notice::frontend verify heartbeat $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+                uptime
+              fi
+            done
+          ) &
+          heartbeat_pid=$!
+          trap 'kill "$verify_pid" "$heartbeat_pid" 2>/dev/null || true' EXIT
+          if wait "$verify_pid"; then
+            verify_status=0
+          else
+            verify_status=$?
+          fi
+          kill "$heartbeat_pid" 2>/dev/null || true
+          wait "$heartbeat_pid" 2>/dev/null || true
+          trap - EXIT
+          echo "finished=true" >> "$GITHUB_OUTPUT"
+          exit "$verify_status"
+      - name: Record runner final diagnostics
+        if: always()
+        run: |
+          uptime
+          df -h .
+          if command -v free >/dev/null 2>&1; then free -h; fi
+          ps -eo pid,ppid,%cpu,%mem,etime,comm --sort=-%mem | sed -n '1,16p'
+      - name: Upload Playwright failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-failures-main-fast-${{ github.run_id }}
+          path: test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+  nightly-changes:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ${{ (vars.CI_USE_GITHUB_HOSTED == 'true' || (github.event.repository && github.event.repository.private == false) || (github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository)) && 'ubuntu-latest' || fromJSON('["self-hosted","Linux","ARM64","dlab-jamsil-docker"]') }}
+    timeout-minutes: 5
+    outputs:
+      should-run: ${{ steps.changes.outputs.should-run }}
+      sha: ${{ steps.changes.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - name: Check recent main commit
+        id: changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ "$(git log -1 --format=%ct)" -ge "$(($(date +%s) - 86400))" ]; then
+            echo "should-run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "should-run=false" >> "$GITHUB_OUTPUT"
+            echo "No new main commit in the last 24 hours; skipping nightly verification."
+          fi
+
+  nightly-e2e:
+    needs: nightly-changes
+    if: needs.nightly-changes.outputs.should-run == 'true'
+    runs-on: ${{ (vars.CI_USE_GITHUB_HOSTED == 'true' || (github.event.repository && github.event.repository.private == false) || (github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository)) && 'ubuntu-latest' || fromJSON('["self-hosted","Linux","ARM64","dlab-jamsil-docker"]') }}
+    # GitHub 러너(2 vCPU)는 전체 e2e에 40분 이상 걸린다.
+    timeout-minutes: ${{ (vars.CI_USE_GITHUB_HOSTED == 'true' || (github.event.repository && github.event.repository.private == false) || (github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository)) && 60 || 40 }}
+    outputs:
+      # 테스트가 통과·실패 판정을 냈는지 기록한다. 비어 있으면 러너 장애로 판정 없이 끝난 것이다.
+      finished: ${{ steps.verification.outputs.finished }}
+    env:
+      # Chromium uses the process locale when converting Unicode download filenames.
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.nightly-changes.outputs.sha }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Playwright browser
+        # 같은 호스트의 러너가 동시에 시스템 패키지를 설치하면 apt 잠금이 충돌한다. 잠시 기다린 뒤 재시도한다.
+        run: |
+          for attempt in 1 2 3 4; do
+            npx playwright install --with-deps chromium && exit 0
+            echo "Playwright browser install failed (attempt $attempt); retrying in 30s"
+            sleep 30
+          done
+          exit 1
+      - name: Record runner preflight diagnostics
+        run: |
+          echo "runner=${RUNNER_NAME:-unknown} architecture=${RUNNER_ARCH:-unknown} os=${RUNNER_OS:-unknown}"
+          uname -a
+          uptime
+          df -h .
+          if command -v free >/dev/null 2>&1; then free -h; fi
+      - name: Run frontend verification
+        id: verification
+        run: |
+          npm run verify &
+          verify_pid=$!
+          (
+            while kill -0 "$verify_pid" 2>/dev/null; do
+              sleep 30
+              if kill -0 "$verify_pid" 2>/dev/null; then
+                echo "::notice::frontend verify heartbeat $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+                uptime
+              fi
+            done
+          ) &
+          heartbeat_pid=$!
+          trap 'kill "$verify_pid" "$heartbeat_pid" 2>/dev/null || true' EXIT
+          if wait "$verify_pid"; then
+            verify_status=0
+          else
+            verify_status=$?
+          fi
+          kill "$heartbeat_pid" 2>/dev/null || true
+          wait "$heartbeat_pid" 2>/dev/null || true
+          trap - EXIT
+          echo "finished=true" >> "$GITHUB_OUTPUT"
+          exit "$verify_status"
+      - name: Record runner final diagnostics
+        if: always()
+        run: |
+          uptime
+          df -h .
+          if command -v free >/dev/null 2>&1; then free -h; fi
+          ps -eo pid,ppid,%cpu,%mem,etime,comm --sort=-%mem | sed -n '1,16p'
+      - name: Upload Playwright failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-failures-nightly-${{ github.run_id }}
+          path: test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # 공개 저장소 필수 체크. 러너는 다른 job과 같은 규칙으로 고른다: 공개 저장소·포크 PR·CI_USE_GITHUB_HOSTED=true는
+  # GitHub Ubuntu(x64), 비공개 저장소의 같은 저장소 PR과 main push는 셀프호스티드 Linux ARM64.
+  # pull_request_target은 쓰지 않는다. 포크 PR에는 secret이 없으므로 금칙어 검사만 "건너뜀"으로 남긴다.
+  privacy-guard:
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ${{ (vars.CI_USE_GITHUB_HOSTED == 'true' || (github.event.repository && github.event.repository.private == false) || (github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository)) && 'ubuntu-latest' || fromJSON('["self-hosted","Linux","ARM64","dlab-jamsil-docker"]') }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # PR·push 범위의 커밋과 변경 이미지를 비교하려면 이력이 필요하다.
+          fetch-depth: 0
+          persist-credentials: false
+          # 셀프호스티드 작업 디렉터리에 이전 job의 무시 파일(node_modules 등)이 남지 않게 지운다.
+          clean: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Select comparison range
+        id: range
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.sha }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            echo "commits=${PR_BASE}..${PR_HEAD}" >> "$GITHUB_OUTPUT"
+            echo "files=${PR_BASE}...${PR_HEAD}" >> "$GITHUB_OUTPUT"
+          elif [ -n "$PUSH_BEFORE" ] && git cat-file -e "${PUSH_BEFORE}^{commit}" 2>/dev/null; then
+            echo "commits=${PUSH_BEFORE}..${PUSH_AFTER}" >> "$GITHUB_OUTPUT"
+            echo "files=${PUSH_BEFORE}..${PUSH_AFTER}" >> "$GITHUB_OUTPUT"
+          else
+            echo "commits=-1 ${PUSH_AFTER}" >> "$GITHUB_OUTPUT"
+            echo "files=${PUSH_AFTER}~1..${PUSH_AFTER}" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install gitleaks (pinned, checksum verified)
+        run: bash scripts/ci/install-gitleaks.sh
+      - name: gitleaks — tracked tree
+        # 이 job은 npm ci를 하지 않고 checkout이 미추적 파일을 지우므로 작업 디렉터리에는 추적 파일만 있다.
+        run: gitleaks dir . --redact --verbose --no-banner --exit-code 1
+      - name: gitleaks — PR / push commits
+        env:
+          LOG_OPTS: ${{ steps.range.outputs.commits }}
+        run: gitleaks git . --redact --verbose --no-banner --exit-code 1 --log-opts="$LOG_OPTS"
+      - name: Privacy rule unit tests
+        run: node --test scripts/privacy/rules.test.mjs
+      - name: Personal data patterns, hashed denylist, image paths
+        env:
+          PRIVACY_DENYLIST: ${{ secrets.PRIVACY_DENYLIST }}
+          FORK_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+          CHANGED_RANGE: ${{ steps.range.outputs.files }}
+        run: |
+          if [ "$FORK_PR" = "true" ]; then
+            # 포크 PR에는 secret이 전달되지 않는다. 금칙어 검사는 병합 뒤 main push에서 다시 실행된다.
+            node scripts/privacy-guard.mjs --denylist=skip --skip-reason="포크 PR에는 PRIVACY_DENYLIST secret이 없음, main push에서 검사" --changed="$CHANGED_RANGE"
+          else
+            # 같은 저장소 PR과 main push는 secret이 없으면 실패한다(공개 저장소 설정 누락 방지).
+            node scripts/privacy-guard.mjs --denylist=require --changed="$CHANGED_RANGE"
+          fi

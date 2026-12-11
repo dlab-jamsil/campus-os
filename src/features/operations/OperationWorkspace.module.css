@@ -1,0 +1,38 @@
+.workspace { margin-top: 0; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 248px; gap: 24px; align-items: start; }
+.main { grid-column: 1; grid-row: 1; min-width: 0; }
+.filters { grid-column: 2; grid-row: 1; padding-left: 20px; border-left: 1px solid var(--line); min-width: 0; }
+.filters h3 { margin: 0 0 16px; }
+.filters > div { flex-wrap: wrap; }
+.filters select, .filters input[type="date"] { width: 100%; min-width: 0; }
+.filters label { width: 100%; }
+.main fieldset { position: static; margin-top: 0; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-soft, #f7f7f7); }
+.main fieldset button, .filters button { min-height: 40px; font-size: .875rem; }
+.main fieldset select { font-size: .875rem; }
+.main fieldset textarea { min-height: 104px; max-height: none; resize: vertical; font-size: 1rem; }
+.main fieldset textarea:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: none; }
+.main fieldset > span { color: var(--muted); font-size: .875rem; }
+.main fieldset button:not([aria-pressed="true"]):not(:disabled) { color: var(--ink); }
+.main fieldset > div:last-child > button:not(:disabled) { color: #fff; }
+.feed { display: grid; margin-top: 20px; }
+.record { display: grid; gap: 10px; padding: 20px 12px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.record[data-confirmation="needed"] { background: var(--surface-soft, #f7f7f7); }
+.record header, .record footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.record header, .record > span, .record footer { color: var(--muted); font-size: .875rem; }
+.record header strong { color: var(--ink); }
+.record time { margin-left: auto; font-variant-numeric: tabular-nums; }
+.record p { margin: 0; white-space: pre-wrap; line-height: 1.65; font-size: 1rem; }
+.record footer { justify-content: space-between; }
+@media (max-width: 1000px) {
+  .layout { grid-template-columns: 1fr; }
+  .filters { grid-column: 1; grid-row: auto; padding: 0; border: 0; }
+  .main { grid-row: auto; }
+}
+@media (max-width: 600px) {
+  .workspace .filters > div { flex-direction: row; flex-wrap: wrap; }
+  .workspace .filters button { width: auto; flex: 1 0 25%; }
+  .main fieldset { padding: 12px; }
+  .main fieldset button, .filters button { min-height: 44px; }
+  .main fieldset > div:last-child { grid-template-columns: 1fr; }
+  .record { padding-inline: 0; }
+}

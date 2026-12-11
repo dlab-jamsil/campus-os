@@ -1,0 +1,20 @@
+.form { display: grid; gap: 16px; color: var(--ink); }
+.form p { margin: 0; }
+.semester { color: var(--muted); font-size: 13px; }
+.form > label, .form fieldset { display: grid; gap: 6px; min-width: 0; padding: 0; margin: 0; border: 0; font-size: 14px; font-weight: 650; }
+.form legend { padding: 0 0 6px; }
+.form > label input { width: 100%; min-width: 0; padding: 8px; font: inherit; font-weight: 400; }
+.kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.kinds label { display: flex; align-items: center; gap: 6px; padding: 7px 9px; border: 1px solid var(--line); border-radius: var(--radius-control); cursor: pointer; }
+.kinds label:has(:checked) { border-color: var(--brand); background: var(--brand-soft); }
+.kinds input { width: 14px; height: 14px; margin: 0; accent-color: var(--brand); }
+.note { padding: 10px 12px; background: var(--soft); font-size: 13px; line-height: 1.55; }
+.actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.actions > button:first-child:not(:last-child) { margin-right: auto; }
+.list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.list li { display: flex; align-items: center; gap: 8px; padding: 6px 0; min-width: 0; }
+.list strong { overflow-wrap: anywhere; font-size: 14px; }
+.list button { margin-left: auto; }
+.kind { flex: none; padding: 3px 6px; border-radius: 4px; color: var(--blue-ink); background: var(--soft); font-size: 12px; font-weight: 650; }
+.kind[data-kind="CERTIFICATION"] { color: var(--violet-ink); }
+.kind[data-kind="HOLIDAY"] { color: var(--rose-ink); }

@@ -1,0 +1,23 @@
+.history, .sheet { display: grid; gap: 16px; min-width: 0; }
+.toolbar, .rowHeading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.toolbar h3 { margin: 0; }
+.filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.filters label, .sheet > label { display: grid; gap: 8px; min-width: 0; }
+.filters select, .sheet input:not([type="radio"]), .sheet textarea { width: 100%; min-width: 0; min-height: 40px; font: inherit; }
+.counts { display: flex; gap: 32px; margin: 0; padding: 20px 0; border-block: 1px solid var(--line); }
+.counts div { display: grid; gap: 6px; }
+.counts dt, .help, .row span, .row small { color: var(--muted); font-size: .875rem; line-height: 1.6; }
+.counts dd { margin: 0; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.row { display: grid; gap: 12px; padding: 20px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.rowHeading > div { display: grid; gap: 5px; }
+.row p, .help { margin: 0; white-space: pre-wrap; line-height: 1.6; }
+.row button { justify-self: start; }
+.row[data-status="UNKNOWN"] .rowHeading > strong { color: #805415; }
+.row[data-status="FAILED"] .rowHeading > strong { color: #a32f25; }
+.chain, .clear { padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.normal { border-top: 1px solid var(--line); padding-top: 16px; }
+.normal summary { cursor: pointer; min-height: 40px; align-content: center; text-decoration: underline; text-underline-offset: 3px; }
+.sheet fieldset { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 6px; }
+.sheet fieldset label { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.sheet textarea { min-height: 110px; resize: vertical; }
+@media (max-width: 680px) { .filters { grid-template-columns: minmax(0, 1fr); } .toolbar, .rowHeading { align-items: flex-start; flex-wrap: wrap; } .history button, .history select, .sheet button, .sheet input:not([type="radio"]) { min-height: 44px; } }

@@ -1,0 +1,96 @@
+import { expect, loginAs, test } from "./support/core-flow-fixture";
+import type { Locator, Page } from "@playwright/test";
+
+async function fits(page: Page, element: Locator) {
+  const box = await element.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+}
+
+for (const width of [1280, 768, 390]) {
+  test(`${width}px 학습 도구 목록은 실제 과정과 상태로 필터링한다`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
+    await page.goto("/lessons"); await loginAs(page, "관리자");
+    const library = page.getByTestId("lesson-library");
+    const course = page.getByRole("combobox", { name: "과정 선택" });
+    await expect(course).toBeVisible();
+    await fits(page, library);
+    await course.click();
+    await course.fill("Python C1");
+    await page.getByRole("option", { name: /Python C1/ }).click();
+    await expect(library.getByText("조건에 맞는 교안이 없습니다.")).toBeVisible();
+    await expect(course).toHaveValue("Python C1");
+    await expect(page).toHaveURL(/course=71/);
+    await page.reload();
+    await expect(course).toHaveValue("Python C1");
+    await expect(library.getByText("조건에 맞는 교안이 없습니다.")).toBeVisible();
+    await library.getByRole("button", { name: "검색·필터 지우기" }).click();
+    await expect(library.getByRole("button", { name: /파이썬 기초 학습 순서/ })).toBeVisible();
+    await page.screenshot({ path: info.outputPath(`lessons-${width}.png`), fullPage: true });
+
+    await page.goto("/testing");
+    const assessment = page.getByRole("button", { name: /Python 기초 진단/ });
+    await expect(assessment).toBeVisible();
+    await expect(assessment).toContainText(/문항 · \d+분/);
+    await page.getByRole("combobox", { name: "과정", exact: true }).selectOption({ label: "Python C1" });
+    await fits(page, assessment);
+    await page.screenshot({ path: info.outputPath(`testing-${width}.png`), fullPage: true });
+    await assessment.click();
+    await page.getByRole("button", { name: "편집", exact: true }).click();
+    await expect(page.getByRole("navigation", { name: "문항 목차" })).toBeVisible();
+    await fits(page, page.getByRole("button", { name: "초안 저장", exact: true }));
+    await page.screenshot({ path: info.outputPath(`testing-editor-${width}.png`), fullPage: true });
+
+    await page.goto("/certifications");
+    const table = page.getByRole("table", { name: "자격증 관리 목록" });
+    await expect(table).toBeVisible();
+    await page.getByRole("group", { name: "자격증 상태" }).getByRole("button", { name: /사용 중/ }).click();
+    await expect(table.getByRole("row").filter({ hasText: "COS 3급" })).toBeVisible();
+    await fits(page, table);
+    const row = table.getByRole("row").filter({ hasText: "COS 3급" });
+    await fits(page, row.getByRole("button", { name: "사용 안 함" }));
+    expect((await row.locator(".status-badge").boundingBox())!.width).toBeLessThan(100);
+    await expect(row).toContainText("Python C1");
+    await expect(row).toContainText("3명");
+    await page.screenshot({ path: info.outputPath(`certifications-${width}.png`), fullPage: true });
+
+    await page.goto("/contests");
+    const contests = page.getByRole("navigation", { name: "대회 선택" });
+    await expect(contests).toBeVisible();
+    await fits(page, contests);
+    await fits(page, page.getByRole("link", { name: "공식 일정 확인" }));
+    const registrations = page.getByRole("region", { name: /참가 학생/ });
+    await expect(registrations.getByRole("listitem")).toHaveCount(3);
+    await fits(page, registrations);
+    await expect(page.locator(".button-brand:visible")).toHaveCount(1);
+    await page.screenshot({ path: info.outputPath(`contests-${width}.png`), fullPage: true });
+  });
+
+  test(`${width}px 타자 기록은 현재 세션에만 남고 키보드는 내부에서 스크롤된다`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
+    await page.goto("/typing"); await loginAs(page, "샘플학생01");
+    const metrics = page.getByLabel("현재 타자 기록");
+    await expect(metrics).toContainText("새로고침하면 초기화됩니다.");
+    await page.getByRole("button", { name: "코딩 타자" }).click();
+    const input = page.getByLabel("코드를 그대로 입력하세요");
+    await input.fill("wrong");
+    await expect(metrics.locator("div").filter({ has: page.locator("dt", { hasText: "정확도" }) }).last()).toContainText("0%");
+    await expect(page.getByRole("button", { name: "다음 문장" })).toBeDisabled();
+    await input.fill("for number in range(1, 6):\n    print(number)");
+    await expect(page.getByRole("button", { name: "다음 문장" })).toBeEnabled();
+    await fits(page, input);
+    const cells = metrics.locator("dl > div");
+    const bounds = await cells.evaluateAll((elements) => elements.map((element) => { const box = element.getBoundingClientRect(); return { x: box.x, y: box.y, right: box.right }; }));
+    expect(bounds[0].y).toBe(bounds[1].y);
+    expect(bounds[0].right).toBeLessThanOrEqual(bounds[1].x);
+    await page.screenshot({ path: info.outputPath(`typing-${width}.png`), fullPage: true });
+    await input.press("Enter");
+    await expect(page.getByLabel("연습 문장")).toContainText("def greet");
+    await page.reload();
+    await expect(page.getByRole("button", { name: "일반 타자" })).toHaveAttribute("aria-pressed", "true");
+    await expect(metrics.locator("dd").first()).toHaveText("0타/분");
+    await expect(metrics.locator("dd").nth(2)).toHaveText("0타/분");
+  });
+}

@@ -1,0 +1,209 @@
+.scope { min-width: 0; }
+
+:global(.student-table-shell) {
+  display: grid;
+  gap: 8px;
+}
+
+
+:global(.student-table) {
+  display: grid;
+  max-height: min(560px, calc(100vh - 270px));
+  min-height: 220px;
+  overflow-x: auto;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--line);
+}
+
+:global(.student-table-head),
+:global(.student-table-row) {
+  display: grid;
+  grid-template-columns: 92px 52px minmax(220px, 1.05fr) 128px 204px 78px 104px minmax(260px, 1fr);
+  gap: 1px;
+  min-width: 1140px;
+}
+
+:global(.student-table-head) {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+:global(.student-table-head) span,
+:global(.student-table-row) > span,
+:global(.student-table-row) > strong,
+:global(.student-table-row) > :global(.certification-chips),
+:global(.student-table-row) > :global(.status-badge) {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  max-height: 38px;
+  padding: 0 10px;
+  background: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+:global(.student-table-head) span {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #2b2521;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+:global(.student-table-row) {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+
+:global(.student-table-row) > strong:first-child {
+  justify-content: flex-start;
+  padding-left: 8px;
+}
+
+:global(.student-table-row) > :global(.status-badge) {
+  border-radius: 0;
+  justify-content: flex-start;
+}
+
+:global(.certification-chips) {
+  gap: 5px;
+  background: #ffffff;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+:global(.certification-chip),
+:global(.certification-more) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 88px;
+  min-width: 0;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: #f7ebe4;
+  color: #5e463b;
+  font-size: 11px;
+  font-weight: 900;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:global(.certification-chip) em {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 10px;
+  font-style: normal;
+}
+
+:global(.certification-chip):global(.취득) {
+  background: var(--green);
+  color: var(--green-ink);
+}
+
+:global(.certification-chip):global(.준비) {
+  background: var(--blue);
+  color: var(--blue-ink);
+}
+
+:global(.certification-chip):global(.예정) {
+  background: var(--amber);
+  color: var(--amber-ink);
+}
+
+:global(.certification-empty) {
+  color: var(--muted);
+}
+
+:global(.student-note-cell) {
+  color: #5f5752;
+}
+
+:global(.student-table-row):hover > span,
+:global(.student-table-row):hover > strong,
+:global(.student-table-row):hover > :global(.certification-chips),
+:global(.student-table-row):hover > :global(.status-badge) {
+  background: #fff8f4;
+}
+
+:global(.student-table-footer) {
+  display: flex;
+  justify-content: flex-end;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+
+:global(.student-table) {
+  max-height: min(610px, calc(100vh - 220px));
+  overflow-x: hidden;
+  border-radius: 3px;
+}
+
+:global(.student-table-head),
+:global(.student-table-row) {
+  grid-template-columns: 104px minmax(170px, 1fr) 130px 78px 102px minmax(180px, 1fr);
+  min-width: 760px;
+}
+
+:global(.student-table-head) span,
+:global(.student-table-row) > span,
+:global(.student-table-row) > strong,
+:global(.student-table-row) > :global(.status-badge) {
+  min-height: 40px;
+  max-height: 40px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+
+:global(.student-table-head) span {
+  background: #2a2724;
+  font-weight: 650;
+}
+
+:global(.student-table-row) > :global(.status-badge) {
+  border: 0;
+  border-radius: 0;
+  gap: 6px;
+  background: var(--surface);
+  color: var(--status-ink, var(--status-neutral-ink));
+}
+
+:global(.student-identity-cell) {
+  display: grid !important;
+  align-content: center;
+  gap: 1px;
+}
+
+:global(.student-identity-cell) small {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 400;
+}
+
+@media (max-width: 700px) {
+  :global(.student-table-head),
+  :global(.student-table-row) {
+    grid-template-columns: 94px minmax(100px, 1fr) 70px 88px;
+    min-width: 0;
+  }
+
+  :global(.student-table-head) > :nth-child(2),
+  :global(.student-table-head) > :nth-child(6),
+  :global(.student-table-row) > :nth-child(2),
+  :global(.student-table-row) > :nth-child(6) { display: none; }
+}

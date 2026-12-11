@@ -1,0 +1,7 @@
+.body { display: grid; gap: 12px; min-width: 0; }
+.body textarea { width: 100%; resize: vertical; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.comparison, .history { display: grid; gap: 12px; padding-block: 16px; border-block: 1px solid var(--line); }
+.history h4 { margin: 0; }
+.entry { display: grid; gap: 8px; padding-block: 12px; border-bottom: 1px solid var(--line); }
+.entry time, .entry > span { color: var(--muted); font-size: var(--text-body-sm); }

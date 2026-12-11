@@ -1,0 +1,43 @@
+.pager {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 48px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.pager span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pager button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 38px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--soft);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+}
+.pager button:last-child {
+  background: var(--ink);
+  color: white;
+}
+.pager button:disabled {
+  opacity: 0.45;
+}
+@media (max-width: 900px) {
+  .pager button {
+    min-height: 44px;
+  }
+}

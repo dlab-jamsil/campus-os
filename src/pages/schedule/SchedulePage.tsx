@@ -1,0 +1,160 @@
+import type { SessionExceptionInput } from "../../entities/schedule/api/session-exception-repository";
+import type { DeleteSemesterInput, SemesterDeletionPreview } from "../../entities/schedule/api/semester-deletion-repository";
+import { SemesterDeleteModal } from "../../features/schedule/SemesterDeleteModal";
+import { ScheduleToday } from "../../features/schedule/ScheduleToday";
+import { ScheduleDateEvent } from "../../features/schedule/ScheduleDateEvent";
+import { calendarEntries, type CalendarEntry } from "../../entities/schedule/semester-calendar";
+import { getKoreaDateTimeParts } from "../../shared/lib/korea-date";
+import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
+import { useActionFeedback } from "../../shared/ui/useActionFeedback";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import type { CourseDefinition, LearningProgram, RoadmapGroup } from "../../entities/models";
+import type { AcademicSemester, CreateScheduleClassInput, CreateSemesterInput, DuplicateScheduleInput, ScheduleClass, UpdateScheduleClassInput, UpdateTodaySessionInput, UpdateSemesterInput } from "../../entities/schedule/api/schedule-repository";
+import type { ScheduleScope } from "../../entities/schedule/api/schedule-repository";
+import type { ScheduleSession } from "../../entities/schedule/api/schedule-mapper";
+import { createCourseAccentMap } from "../../entities/schedule/schedule-course-accent";
+import type { InstructorAccount } from "../../entities/teacher/api/instructor-repository";
+import { ScheduleBoard, type ScheduleBoardView } from "../../features/schedule/ScheduleBoard";
+import type { ScheduleBoardGrouping } from "../../entities/schedule/schedule-board-model";
+import { ScheduleMonthCalendar } from "../../features/schedule/ScheduleMonthCalendar";
+import { ScheduleClassCreateModal, ScheduleClassEditModal, ScheduleDuplicateModal, ScheduleSemesterCreateModal } from "../../features/schedule/ScheduleManagementModals";
+import { StudentAssignmentDrawer, type StudentAssignmentCommands } from "../../features/schedule/StudentAssignmentDrawer";
+import { CalendarPlus, Plus, Settings2 } from "lucide-react";
+import type { ClassClosureImpact } from "../../features/schedule/ScheduleClassClosure";
+import { SemesterSettingsModal } from "../../features/schedule/SemesterSettingsModal";
+import { LoadingSkeleton } from "../../shared/ui/LoadingSkeleton";
+import styles from "./SchedulePage.module.css";
+
+export function SchedulePage({ account, canManage, canSetDefault, commands, courses, defaultSemesterId, error, instructors, isLoading, mode, onRetry, onScopeChange, onSemesterChange, programs, roadmapGroups, scope, selectedSemester, selectedSemesterId, semesters, sessions, window }: {
+  account: { id: string; name: string };
+  canManage: boolean;
+  canSetDefault: boolean;
+  commands: StudentAssignmentCommands & {
+    deleteSemester: { execute: (input: DeleteSemesterInput) => Promise<unknown>; isPending: boolean };
+    loadSemesterDeletionPreview: { execute: (id: string) => Promise<SemesterDeletionPreview>; isPending: boolean };
+    createClass: { execute: (input: CreateScheduleClassInput) => Promise<unknown>; isPending: boolean };
+    changeException: { execute: (input: SessionExceptionInput) => Promise<unknown>; isPending: boolean };
+    editTodaySession: { execute: (input: UpdateTodaySessionInput) => Promise<unknown>; isPending: boolean };
+    deleteClass: { execute: (input: Pick<ScheduleClass, "id" | "name" | "version">) => Promise<unknown>; isPending: boolean };
+    closeClass: { execute: (input: Pick<ScheduleClass, "id" | "name" | "version">) => Promise<unknown>; isPending: boolean };
+    loadClassClosure: { execute: (classId: string) => Promise<ClassClosureImpact>; isPending: boolean };
+    createSemester: { execute: (input: CreateSemesterInput) => Promise<unknown>; isPending: boolean };
+    duplicateSemester: { execute: (input: DuplicateScheduleInput) => Promise<unknown>; isPending: boolean };
+    loadClass: { execute: (classId: string) => Promise<ScheduleClass>; isPending: boolean };
+    setDefaultSemester: { execute: (semesterId: string) => Promise<unknown>; isPending: boolean };
+    updateClass: { execute: (input: UpdateScheduleClassInput) => Promise<unknown>; isPending: boolean };
+    updateSemester: { execute: (input: UpdateSemesterInput) => Promise<unknown>; isPending: boolean };
+  };
+  courses: CourseDefinition[];
+  defaultSemesterId: string;
+  error: Error | null;
+  isLoading: boolean;
+  instructors: InstructorAccount[];
+  mode: "admin" | "teacher";
+  onRetry: () => void;
+  onScopeChange: (scope: ScheduleScope) => void;
+  onSemesterChange: (semesterId: string) => void;
+  programs: LearningProgram[];
+  roadmapGroups: RoadmapGroup[];
+  scope: ScheduleScope;
+  selectedSemester: AcademicSemester | undefined;
+  selectedSemesterId: string;
+  semesters: AcademicSemester[];
+  sessions: ScheduleSession[];
+  window: { from: string; to: string };
+}) {
+  const feedback = useActionFeedback();
+  const [createOpen, setCreateOpen] = useState(false);
+  const { confirmDiscard } = useUnsavedChanges(false);
+  const [createSemesterOpen, setCreateSemesterOpen] = useState(false);
+  const [duplicateOpen, setDuplicateOpen] = useState(false);
+  const [editingClass, setEditingClass] = useState<ScheduleClass | null>(null);
+  const [rosterRevision, setRosterRevision] = useState(0);
+  const [assignmentMode, setAssignmentMode] = useState(false);
+  const [assignmentClassId, setAssignmentClassId] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const viewParam = params.get("view");
+  const scheduleView = viewParam === "month" || viewParam === "today" ? viewParam : "board";
+  const setScheduleView = (view: "board" | "month" | "today") => {
+    if (view === scheduleView) return;
+    const next = new URLSearchParams(params);
+    if (view === "board") next.delete("view"); else next.set("view", view);
+    setParams(next, { replace: true });
+  };
+  const [boardView, setBoardView] = useState<ScheduleBoardView>();
+  // 관리자는 시안처럼 강의실별 열이 기본이고, 강사는 내 수업 열이 있는 강사별 열이 기본이다.
+  const columnsParam = params.get("columns");
+  const boardGrouping: ScheduleBoardGrouping = columnsParam === "room" || columnsParam === "instructor" ? columnsParam : mode === "admin" ? "room" : "instructor";
+  const setBoardGrouping = (grouping: ScheduleBoardGrouping) => {
+    const next = new URLSearchParams(params);
+    next.set("columns", grouping);
+    setParams(next, { replace: true });
+  };
+  const [deletingSemester, setDeletingSemester] = useState<AcademicSemester | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [calendarSelection, setCalendarSelection] = useState<{ semesterId: string; date: string }>();
+  const [eventEditor, setEventEditor] = useState<{ semester: AcademicSemester; date: string; entry?: CalendarEntry }>();
+  const entries = useMemo(() => calendarEntries(selectedSemester), [selectedSemester]);
+  const today = getKoreaDateTimeParts().date;
+  const calendarDate = calendarSelection?.semesterId === selectedSemesterId ? calendarSelection.date : sessions[0]?.date ?? selectedSemester?.startDate ?? today;
+  const selectDate = (date: string) => setCalendarSelection({ semesterId: selectedSemesterId, date });
+  const editEvent = (date: string, entry?: CalendarEntry) => {
+    if (selectedSemester) confirmDiscard(() => setEventEditor({ semester: selectedSemester, date, entry }));
+  };
+  const canEditViewedSemester = canManage && (mode !== "teacher" || selectedSemesterId === defaultSemesterId);
+  const canAssign = canEditViewedSemester && (mode !== "teacher" || scope === "mine");
+  const canEditClasses = canEditViewedSemester && mode === "admin";
+  const canEditEvents = canEditClasses && selectedSemester?.calendarEvents !== undefined;
+  const saving = commands.changeException.isPending || commands.deleteSemester.isPending || commands.duplicateSemester.isPending || commands.createSemester.isPending || commands.setDefaultSemester.isPending || commands.createClass.isPending || commands.updateClass.isPending || commands.closeClass.isPending || commands.editTodaySession.isPending || commands.updateEnrollments.isPending || commands.changeSessionStudent.isPending || commands.addTemporary.isPending || commands.updateSemester.isPending;
+  const switchView = (view: typeof scheduleView) => {
+    if (!saving) setScheduleView(view);
+  };
+  const courseAccents = useMemo(() => createCourseAccentMap(roadmapGroups), [roadmapGroups]);
+  const assignmentClasses = useMemo(() => Array.from(new Map(sessions.filter((session) => session.type === "regular").map((session) => [session.classId, { id: session.classId, name: session.className }])).values()), [sessions]);
+  useEffect(() => { setAssignmentMode(false); setAssignmentClassId(null); setEditingClass(null); }, [selectedSemesterId]);
+  return <section className={styles.page}>
+    <div className={styles.toolbar} aria-label="학기 시간표 선택 및 편집">
+      <div className={styles.semesterControls}><label className={styles.semesterSelect}><span className="sr-only">조회할 시간표</span><select aria-label="조회할 시간표 선택" disabled={semesters.length === 0 || saving} onChange={(event) => { const id = event.target.value; confirmDiscard(() => onSemesterChange(id)); }} value={selectedSemesterId}>{semesters.length === 0 ? <option value="">등록된 학기 없음</option> : semesters.map((semester) => <option key={semester.id} value={semester.id}>{semester.name}{semester.id === defaultSemesterId ? " · 현재" : ""}</option>)}</select></label>{canEditClasses && <button className="ghost-button" disabled={saving} onClick={() => confirmDiscard(() => setSettingsOpen(true))} type="button"><Settings2 aria-hidden="true" size={16} /> 학기 관리</button>}</div>
+      {mode === "teacher" && <div className={styles.scopeTabs} aria-label="강사 시간표 범위"><button aria-pressed={scope === "mine"} onClick={() => onScopeChange("mine")} type="button">내 시간표</button><button aria-pressed={scope === "campus"} onClick={() => { setAssignmentMode(false); onScopeChange("campus"); }} type="button">전체 시간표</button></div>}
+      <div className={styles.viewSwitch} aria-label="시간표 화면 방식"><button aria-pressed={scheduleView === "today"} disabled={assignmentMode || saving} onClick={() => switchView("today")} type="button">오늘 수업</button><button aria-pressed={scheduleView === "board"} disabled={saving} onClick={() => switchView("board")} type="button">요일 시간표</button><button aria-pressed={scheduleView === "month"} disabled={assignmentMode || saving} onClick={() => switchView("month")} type="button">월간 달력</button></div>
+      <div className={styles.managementActions} aria-label="시간표 관리">
+        {canEditEvents && !assignmentMode && <button className="ghost-button" type="button" disabled={!selectedSemester || saving}
+          onClick={() => editEvent(scheduleView === "month" ? calendarDate : today >= window.from && today <= window.to ? today : calendarDate)}><CalendarPlus size={16} aria-hidden="true" /> 일정 등록</button>}
+        {canAssign && <><button aria-pressed={assignmentMode} className="ghost-button" disabled={assignmentClasses.length === 0 || saving} onClick={() => confirmDiscard(() => { setScheduleView("board"); setAssignmentMode(!assignmentMode); })} type="button">{assignmentMode ? "학생 배정 종료" : "학생 배정"}</button>{canEditClasses && scheduleView !== "today" && <button className="primary-button" disabled={!selectedSemester || saving} onClick={() => setCreateOpen(true)} type="button"><Plus aria-hidden="true" size={16} /> 수업 추가</button>}</>}
+      </div>
+    </div>
+    {feedback.notice}
+    <div className={styles.context}><span>{selectedSemester ? `${selectedSemester.startDate} 시작 · ${selectedSemester.weekCount}주` : "학기 관리에서 첫 학기를 만들어 주세요."}</span><span>{!defaultSemesterId ? "현재 학기 미설정" : selectedSemesterId === defaultSemesterId ? "현재 학기" : "다른 학기 조회 중"}{!canEditViewedSemester ? " · 읽기 전용" : ""}</span></div>
+    {settingsOpen && <SemesterSettingsModal semester={selectedSemester} canSetDefault={canSetDefault} isDefault={selectedSemesterId === defaultSemesterId} isPending={commands.updateSemester.isPending || commands.setDefaultSemester.isPending} onClose={() => setSettingsOpen(false)} onCreate={() => { setSettingsOpen(false); setCreateSemesterOpen(true); }} onDuplicate={() => { setSettingsOpen(false); setDuplicateOpen(true); }} onSave={commands.updateSemester.execute} onDelete={canSetDefault && selectedSemester ? () => { setSettingsOpen(false); setDeletingSemester(selectedSemester); } : undefined} onSetDefault={commands.setDefaultSemester.execute} />}
+    {deletingSemester && <SemesterDeleteModal semester={deletingSemester} onClose={() => setDeletingSemester(null)} onLoad={commands.loadSemesterDeletionPreview.execute} onDelete={commands.deleteSemester.execute} isPending={commands.deleteSemester.isPending} />}
+    {isLoading ? <LoadingSkeleton label="시간표를 불러오는 중" rows={6} variant="table" />
+      : error ? <div className={styles.queryError} role="alert"><div><strong>시간표를 불러오지 못했습니다.</strong><span>{error.message}</span></div><button className="ghost-button" onClick={onRetry} type="button">다시 시도</button></div>
+        : scheduleView === "today"
+          ? <ScheduleToday key={selectedSemesterId + scope} sessions={sessions} events={entries.filter((entry) => entry.date === today)} onEditEvent={canEditEvents ? (entry) => editEvent(entry.date, entry) : undefined} assignment={canAssign ? commands : undefined}
+              rosterVisible={mode !== "teacher" || scope === "mine"} instructorId={mode === "teacher" ? account.id : undefined} onSave={canEditClasses ? commands.editTodaySession.execute : undefined} pending={saving} onReload={onRetry} />
+          : scheduleView === "month"
+          ? <ScheduleMonthCalendar mode={mode} selectedDate={calendarDate} onSelectDate={selectDate} entries={entries} onEditEvent={canEditEvents ? editEvent : undefined} onAssignClass={canAssign ? setAssignmentClassId : undefined} onEditSession={canEditViewedSemester ? (session) => { void feedback.run(() => commands.loadClass.execute(session.classId).then(setEditingClass)); } : undefined} scope={scope} sessions={sessions} />
+          : <ScheduleBoard key={selectedSemesterId} initialView={boardView} onViewChange={setBoardView} highlightNow={today >= window.from && today <= window.to}
+              assignmentCommands={commands} rosterRevision={rosterRevision} assignmentMode={assignmentMode} courseAccents={courseAccents}
+              currentInstructor={mode === "teacher" ? account : null} mode={mode} scope={scope} sessions={sessions}
+              grouping={boardGrouping} onGroupingChange={setBoardGrouping}
+              instructors={instructors.map((instructor) => ({ id: instructor.id, name: instructor.displayName }))}
+              onAssignClass={canAssign ? setAssignmentClassId : undefined}
+              editor={canEditClasses && selectedSemester ? {
+                changeException: commands.changeException.execute, reload: onRetry,
+                semesterId: selectedSemester.id, courses, programs, pending: saving, onAdvanced: setEditingClass,
+                instructors: instructors.map((instructor) => ({ id: instructor.id, name: instructor.displayName })),
+                loadClass: commands.loadClass.execute, updateClass: commands.updateClass.execute, createClass: commands.createClass.execute,
+                closure: { load: commands.loadClassClosure.execute, close: commands.closeClass.execute },
+              } : undefined} />}
+    {eventEditor && <ScheduleDateEvent semester={eventEditor.semester} initialDate={eventEditor.date} entry={eventEditor.entry}
+      pending={commands.updateSemester.isPending} onSave={commands.updateSemester.execute} onClose={() => setEventEditor(undefined)}
+      onSaved={(date) => { selectDate(date); setEventEditor(undefined); if (scheduleView !== "today" || date !== today) requestAnimationFrame(() => setScheduleView("month")); }} />}
+    {createOpen && <ScheduleClassCreateModal courses={courses} instructors={instructors} isPending={commands.createClass.isPending} onClose={() => setCreateOpen(false)} onSave={commands.createClass.execute} programs={programs} selectedSemesterId={selectedSemesterId} semesters={semesters} />}
+    {createSemesterOpen && <ScheduleSemesterCreateModal isPending={commands.createSemester.isPending} onClose={() => setCreateSemesterOpen(false)} onSave={commands.createSemester.execute} />}
+    {duplicateOpen && <ScheduleDuplicateModal isPending={commands.duplicateSemester.isPending} onClose={() => setDuplicateOpen(false)} onSave={commands.duplicateSemester.execute} selectedSemesterId={selectedSemesterId} semesters={semesters} />}
+    {editingClass && <ScheduleClassEditModal courses={courses} instructors={instructors} isDeleting={commands.deleteClass.isPending} isPending={commands.updateClass.isPending} onClose={() => setEditingClass(null)} onDelete={commands.deleteClass.execute} onSave={commands.updateClass.execute} programs={programs} scheduleClass={editingClass} semesters={semesters} />}
+    {assignmentClassId && <StudentAssignmentDrawer onChange={() => setRosterRevision((value) => value + 1)} classes={assignmentClasses} commands={commands} initialClassId={assignmentClassId} onClose={() => setAssignmentClassId(null)} />}
+  </section>;
+}

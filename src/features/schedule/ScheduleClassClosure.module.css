@@ -1,0 +1,13 @@
+.trigger { display: flex; justify-content: flex-end; margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--line); }
+.confirm { display: grid; gap: var(--space-3); margin-top: var(--space-5); padding: var(--space-4); border: 1px solid #ead0cc; border-radius: var(--radius-panel); background: #fff8f7; font-size: var(--text-body-sm); }
+.confirm p { margin: 0; line-height: 1.6; }
+.confirm strong { font-size: var(--text-heading); line-height: 1.35; overflow-wrap: anywhere; }
+.confirm strong:focus-visible { outline: var(--focus-width) solid var(--ink); outline-offset: var(--focus-offset); }
+.confirm ul { display: grid; gap: var(--space-1); margin: 0; padding-left: 18px; line-height: 1.6; }
+.notice { color: var(--ink); }
+.failure { color: var(--rose-ink); overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+.closeButton { min-height: var(--control-height); padding: 0 16px; border: 1px solid #b42318; border-radius: var(--radius-control); background: #b42318; color: #fff; font-size: var(--text-body-sm); font-weight: 600; }
+.closeButton:disabled { cursor: not-allowed; opacity: .55; }
+@media (hover: hover) { .closeButton:hover:not(:disabled) { background: #912018; } }
+@media (max-width: 760px) { .actions button, .trigger button { min-height: var(--control-touch-height); flex: 1; } }

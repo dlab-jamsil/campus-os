@@ -1,0 +1,16 @@
+.wrapper { display: grid; gap: 12px; }
+.heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; }
+.heading > div { display: grid; gap: 4px; }
+.heading strong { font-size: 15px; }
+.heading span { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.toolbar span { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.wrapper textarea { min-height: 460px; width: 100%; padding: 18px; resize: vertical; border: 1px solid #cfc3bc; border-radius: 8px; background: #1f1d1b; color: #f8f4f1; font: 14px/1.7 var(--font-code); tab-size: 2; }
+.wrapper textarea:focus { border-color: var(--brand); outline: 0; box-shadow: 0 0 0 3px rgba(240, 68, 27, .13); }
+.wrapper textarea::placeholder { color: #9d9691; }
+.wrapper p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.wrapper p code { padding: 2px 4px; border-radius: 4px; background: #f4efeb; color: #6d4034; font-family: var(--font-code); }
+@media (max-width: 640px) {
+  .heading { align-items: stretch; flex-direction: column; }
+  .wrapper textarea { min-height: 360px; padding: 14px; }
+}

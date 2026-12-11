@@ -1,0 +1,27 @@
+.list { display: grid; gap: var(--space-3); min-width: 0; }
+.header { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); }
+.header h3 { margin: 0; font-size: var(--text-heading); line-height: 1.35; }
+.header span { color: var(--muted); font-size: var(--text-body-sm); }
+.empty { margin: 0; padding: var(--space-6) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--soft); color: var(--muted); font-size: var(--text-body-sm); text-align: center; }
+.list ul { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--radius-panel); overflow: hidden; }
+.list li + li { border-top: 1px solid var(--line); }
+.item { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); width: 100%; min-height: 56px; padding: var(--space-3) var(--space-4); border: 0; background: var(--panel); color: var(--ink); font: inherit; text-align: left; }
+.item:focus-visible { outline: var(--focus-width) solid var(--ink); outline-offset: calc(var(--focus-width) * -1); }
+@media (hover: hover) { .item:hover { background: var(--soft); } }
+.when { display: grid; gap: 2px; color: var(--muted); font-size: var(--text-body-sm); font-variant-numeric: tabular-nums; }
+.when b { color: var(--ink); font-weight: 600; }
+.what { display: grid; gap: 2px; min-width: 0; }
+.what strong { font-size: var(--text-body-sm); font-weight: 600; overflow-wrap: anywhere; }
+.what small { color: var(--muted); font-size: var(--text-caption); line-height: 1.5; overflow-wrap: anywhere; }
+.kind { padding: 2px 10px; border-radius: 999px; font-size: var(--text-caption); font-weight: 600; white-space: nowrap; }
+.kind[data-kind="makeup"] { background: var(--soft); color: var(--ink); border: 1px solid var(--line-strong); }
+.kind[data-kind="cancelled"] { background: var(--rose); color: var(--rose-ink); }
+@media (max-width: 760px) {
+  .item { grid-template-columns: minmax(0, 1fr) auto; min-height: var(--control-touch-height); }
+  .when { grid-column: 1 / -1; display: flex; gap: var(--space-2); }
+  .what { grid-column: 1; }
+}
+
+.week { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 14px; }
+.week input { min-height: 40px; border: 1px solid var(--line-strong); border-radius: var(--radius-control); padding: 8px; color: var(--ink); background: var(--panel); font: inherit; }
+@media (max-width: 760px) { .week input { min-height: 44px; } }

@@ -1,0 +1,142 @@
+.reader {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-lesson);
+  background: var(--surface);
+  color: var(--ink);
+}
+.header {
+  flex: none;
+  min-width: 0;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.navigation,
+.actions,
+.path {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.navigation,
+.actions {
+  flex: none;
+}
+.path {
+  flex: 1;
+  font-size: 13px;
+}
+.path h1,
+.path span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.path h1 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.path span {
+  color: var(--muted);
+}
+.path small,
+.path em {
+  flex: none;
+  font-style: normal;
+  font-size: 11px;
+  line-height: 1.4;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
+.path em {
+  margin-right: 5px;
+}
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.body[data-toc-open="true"] {
+  grid-template-columns: clamp(210px, 18vw, 270px) minmax(0, 1fr);
+}
+.studyArea,
+.chapter {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+.chapter > article {
+  margin: 0;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.chapter :global(.student-preview) {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: hidden;
+}
+@media (max-width: 900px) {
+  .header {
+    flex-wrap: wrap;
+    column-gap: 6px;
+    row-gap: 0;
+    padding: 2px 8px;
+  }
+  .path {
+    flex: 1 1 110px;
+  }
+  .path > small,
+  .path > span {
+    display: none;
+  }
+  .actions {
+    flex-wrap: wrap;
+    margin-left: auto;
+    max-width: 100%;
+  }
+  .actions button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 600px) {
+  .header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .actions {
+    grid-column: 1/-1;
+    justify-content: flex-end;
+  }
+}

@@ -1,0 +1,29 @@
+.modal:global(.schedule-modal) { width: min(860px, calc(100vw - 48px)); padding: 0; }
+.modal :global(.schedule-modal-header) { padding: 18px 20px; border-bottom: 1px solid var(--line); }
+.form { display: grid; gap: 16px; }
+.profileGrid, .guardianGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 18px 20px 0; }
+.profileGrid label, .guardianGrid label, .memo { display: grid; align-content: start; gap: 6px; min-width: 0; }
+.profileGrid span, .guardianGrid span, .memo span { color: var(--muted); font-size: var(--text-body-sm); font-weight: 600; }
+.profileGrid input, .profileGrid select, .guardianGrid input, .guardianGrid select, .memo textarea { width: 100%; }
+.guardianSection { display: grid; gap: 4px; margin: 0 20px; padding-bottom: 16px; border-top: 1px solid var(--line); }
+.guardianSection h3 { margin: 14px 20px 0; font-size: 14px; }
+.guardianGrid { padding: 10px 14px 0; }
+.wide { grid-column: span 2; }
+.fields > :global(.ghost-button) { justify-self: start; margin-inline: 20px; }
+.memo { margin: 0 20px; }
+.memo textarea { min-height: 82px; padding-block: 9px; resize: vertical; }
+.error { margin: 0 20px; padding: 10px 12px; background: var(--error-soft); color: #8f2118; font-size: 13px; }
+.actions { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 8px; padding: 14px 20px 18px; border-top: 1px solid var(--line); background: #fff; }
+@media (max-width: 760px) { .profileGrid, .guardianGrid { grid-template-columns: 1fr 1fr; } .wide { grid-column: 1 / -1; } }
+@media (max-width: 520px) { .profileGrid, .guardianGrid { grid-template-columns: 1fr; } .wide { grid-column: auto; } .guardianSection { margin-inline: 12px; } .memo, .fields > :global(.ghost-button) { margin-inline: 12px; } }
+@media (max-width: 560px) { .modal:global(.schedule-modal) { width: calc(100vw - 20px); } }
+
+.fields { display: grid; gap: 16px; min-width: 0; margin: 0; padding: 0; border: 0; }
+
+.guardianGrid small { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.join { display: grid; gap: var(--space-3); margin: 0 20px; font-size: var(--text-body-sm); line-height: var(--leading-body); }
+.join label { display: grid; gap: var(--space-2); }
+.join p { margin: 0; }
+.modal:global(.schedule-modal) { max-width: 560px; }
+
+@media (max-width: 600px) { .form input, .form select { min-height: var(--control-touch-height); } }

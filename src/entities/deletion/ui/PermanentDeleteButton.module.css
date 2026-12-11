@@ -1,0 +1,9 @@
+.danger { color: var(--error); background: var(--error-soft); border: 1px solid currentColor; border-radius: var(--radius-control); min-height: var(--control-height); padding: 0 14px; font: inherit; font-size: var(--text-body-sm); line-height: 1.4; font-weight: 600; cursor: pointer; }
+.danger:hover:not(:disabled) { text-decoration: underline; }
+.danger:focus-visible { outline: 2px solid var(--error); outline-offset: 3px; }
+.danger:disabled { opacity: .55; cursor: wait; }
+.content { display: grid; gap: 16px; overflow-wrap: anywhere; }
+.content p { margin: 0; line-height: 1.6; }
+.warning { color: var(--error); font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; }
+@media (max-width: 900px) { .danger { min-height: var(--control-touch-height); } }

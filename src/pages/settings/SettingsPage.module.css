@@ -1,0 +1,44 @@
+.page { display: grid; gap: 14px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, .65fr); align-items: start; gap: 16px; }
+.side { display: grid; gap: 14px; }
+
+.auditPanel,
+.notePanel,
+.accessPanel,
+.state { padding: 18px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.panelHeading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+.panelHeading h2,
+.notePanel h2,
+.accessPanel h2 { font-size: 16px; }
+.panelHeading span { color: var(--muted); font-size: 12px; }
+
+.auditList { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.auditList li { display: grid; gap: 5px; padding: 12px 0; border-top: 1px solid var(--line); }
+.auditList li:first-child { border-top: 0; padding-top: 0; }
+.auditList li > div { display: flex; justify-content: space-between; gap: 8px; }
+.auditList strong { font-size: 13px; }
+.auditList time,
+.auditList span { color: var(--muted); font-size: 11px; }
+.auditList p { margin: 0; color: #514a45; font-size: 12px; line-height: 1.5; }
+.empty { margin: 0; padding: 26px 8px; border-block: 1px solid var(--line); color: var(--muted); font-size: 13px; text-align: center; }
+
+.notePanel,
+.accessPanel { display: grid; gap: 10px; }
+.notePanel p,
+.accessPanel p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.accessPanel button { justify-self: start; }
+
+.warning { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid #e5bd73; border-radius: 4px; background: var(--warning); color: #694a0b; font-size: 13px; }
+.state { display: grid; justify-items: start; gap: 10px; min-height: 180px; align-content: center; }
+.state p { margin: 0; color: var(--muted); font-size: 13px; }
+
+@media (max-width: 1060px) {
+  .layout { grid-template-columns: 1fr; }
+  .side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .auditPanel { grid-row: span 2; }
+}
+@media (max-width: 760px) {
+  .side { grid-template-columns: 1fr; }
+  .auditPanel { grid-row: auto; }
+  .warning { align-items: stretch; flex-direction: column; }
+}

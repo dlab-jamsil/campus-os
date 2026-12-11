@@ -1,0 +1,4 @@
+.dialog:global(.schedule-modal) { width: min(440px, 100%); }
+.description { margin: 16px 0 24px; color: var(--muted); line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; }
+@media (max-width: 560px) { .actions > button { flex: 1; min-height: 44px; } }

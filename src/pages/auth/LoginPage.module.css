@@ -1,0 +1,188 @@
+.shell {
+  display: grid;
+  grid-template-columns: minmax(320px, .72fr) minmax(520px, 1.28fr);
+  min-height: 100vh;
+  background: #fff;
+}
+
+.brandPanel {
+  display: flex;
+  min-height: 100%;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 44px;
+  background: #171513;
+  color: #fff;
+}
+
+.brandPanel .logo {
+  width: 64px;
+  height: 64px;
+  border: 2px solid #fff;
+  border-radius: var(--radius-control);
+  object-fit: cover;
+}
+
+.brandPanel strong,
+.brandPanel span {
+  display: block;
+}
+
+.brandPanel strong {
+  font-size: 22px;
+}
+
+.brandPanel span {
+  margin-top: 5px;
+  color: #f5b7a6;
+  font-size: 14px;
+}
+
+.formPanel {
+  display: grid;
+  place-items: center;
+  padding: 40px;
+}
+
+.form {
+  display: grid;
+  width: min(100%, 420px);
+  gap: var(--space-4);
+}
+
+.form header {
+  margin-bottom: 10px;
+}
+
+.form header h1 {
+  margin-bottom: 7px;
+  font-size: var(--text-title);
+}
+
+.form header p,
+.support {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-body-sm);
+}
+
+.form > label:not(.remember) {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.form > label > span {
+  color: #584941;
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+}
+
+.form > label > input:not([type="checkbox"]) {
+  width: 100%;
+  min-height: var(--control-touch-height);
+  padding: 0 13px;
+  border: 1px solid #d9cec7;
+  border-radius: var(--radius-control);
+}
+
+.form > label > input:focus {
+  border-color: var(--brand);
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.remember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.submit {
+  min-height: var(--control-touch-height);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: #211b18;
+  color: #fff;
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+}
+
+.submit:disabled {
+  background: #d8d2ce;
+  color: #817873;
+  cursor: not-allowed;
+}
+
+.sampleAccounts {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.sampleAccounts > span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sampleAccounts > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.sampleAccounts button {
+  min-height: var(--control-height);
+  border: 1px solid #dfd3cc;
+  border-radius: var(--radius-control);
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sampleAccounts button:hover {
+  border-color: var(--brand);
+  background: #fff7f3;
+}
+
+.error,
+.waiting {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.submit:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.form > label > input:not([type="checkbox"]) {
+  font-size: 16px;
+}
+
+@media (max-width: 960px) {
+  .shell {
+    grid-template-columns: 1fr;
+  }
+
+  .brandPanel {
+    min-height: auto;
+    align-items: center;
+    padding: 24px;
+  }
+
+  .brandPanel .logo {
+    width: 54px;
+    height: 54px;
+  }
+
+  .formPanel {
+    padding: 28px 20px;
+  }
+}

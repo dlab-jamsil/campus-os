@@ -1,0 +1,9 @@
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
+.toolbar button { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: #fff; color: var(--ink); font-weight: 600; }
+.toolbar button.active { border-color: #24201d; background: #24201d; color: #fff; }
+.list { display: grid; gap: 10px; padding-right: 4px; }
+.row { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 12px; padding: 13px; border: 1px solid #f0ded5; border-radius: 8px; background: #fffdfb; }
+.time { color: var(--muted); font-size: 12px; font-weight: 600; }
+.title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 5px; }
+.row span { color: var(--muted); font-size: 13px; }
+.row p { margin: 7px 0 0; color: #4e4039; font-size: 14px; line-height: 1.5; }

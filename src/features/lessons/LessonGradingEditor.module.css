@@ -1,0 +1,19 @@
+.editor,.blockList,.block,.tests,.test,.test label { display: grid; }
+.editor,.block { gap: 16px; }
+.blockList { gap: 10px; }
+.blockHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.blockHeading > span { color: var(--code-ink); font-size: 13px; }
+.blockHeading button { flex: none; }
+.comparison { display: grid; gap: 4px; min-width: 0; color: var(--code-ink); font-size: 13px; }
+.tests { gap: 16px; }
+.test { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; border-top: 1px solid var(--code-border); padding-top: 8px; }
+.test > span { grid-column: 1; color: var(--code-action-ink); font-size: 12px; font-weight: 600; }
+.test > button { grid-area: 1 / 2; }
+.test label { grid-column: 1 / -1; gap: 5px; }
+.test label span,.test small { color: var(--code-ink); font-size: 12px; font-weight: 500; }
+.test textarea { width: 100%; min-height: 72px; padding: 9px 10px; resize: vertical; font: 14px/1.65 var(--font-code); }
+.addTest { width: fit-content; min-height: 40px; padding: 0; border: 0; background: transparent; color: var(--code-action-ink); font-size: 14px; font-weight: 600; }
+@media (max-width: 640px) {
+  .editor textarea { font-size: 16px; }
+  .editor button { min-height: 44px; min-width: 44px; }
+}

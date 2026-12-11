@@ -1,0 +1,36 @@
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 12px;
+}
+.names:empty { display: none; }
+.names button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 36px;
+  padding: 2px 5px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--soft);
+  color: var(--ink);
+  cursor: grab;
+  font-size: 12px;
+}
+.names button:hover, .names button[aria-pressed="true"] {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+}
+.names button:active { cursor: grabbing; }
+.names button:disabled { cursor: wait; opacity: .6; }
+.dropTarget { outline: 2px dashed var(--brand); outline-offset: 1px; }
+.dropTarget:hover { background: var(--brand-soft); }
+.targetLabel { color: var(--brand-strong) !important; font-weight: 650; }
+.feedback { min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; font-size: 13px; }
+.feedback [role="alert"] { color: var(--rose-ink); }
+@media (pointer: coarse), (max-width: 760px) { .names button { min-height: 44px; } }

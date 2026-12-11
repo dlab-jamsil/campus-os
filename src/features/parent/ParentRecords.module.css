@@ -1,0 +1,31 @@
+.section { display: grid; gap: 16px; min-width: 0; }
+.section h2 { font-size: 20px; line-height: 1.4; margin: 0; }
+.section h3 { font-size: 18px; line-height: 1.5; margin: 0; }
+.section p { margin: 0; line-height: 1.7; }
+.meta { color: var(--muted); font-size: 14px; line-height: 1.6; }
+.card { padding: 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); display: grid; gap: 12px; min-width: 0; overflow-wrap: anywhere; }
+.list { list-style: none; display: grid; gap: 12px; padding: 0; margin: 0; }
+.row { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
+.row > div { min-width: 0; }
+.row button { flex-shrink: 0; }
+.body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16px; line-height: 1.85; }
+.notice { padding: 16px; border: 1px solid var(--line); border-radius: 8px; display: grid; gap: 12px; }
+.notice p { margin: 0; }
+.pagination { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 12px; font-size: 14px; }
+.empty { padding: 28px 16px; text-align: center; color: var(--muted); line-height: 1.7; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.select { width: 100%; min-height: 48px; font-size: 16px; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.stats div { display: grid; gap: 6px; }
+.stats dt { font-size: 14px; color: var(--muted); }
+.stats dd { margin: 0; font-size: 24px; font-weight: 700; }
+.sheetList { display: grid; gap: 8px; padding: 0; list-style: none; }
+.reportOption { width: 100%; text-align: left; display: grid; gap: 6px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 16px; line-height: 1.5; }
+.reportOption[aria-pressed="true"] { border-color: var(--ink); background: var(--soft); }
+
+.textLink { color: var(--ink); text-decoration: underline; min-height: 44px; display: inline-flex; align-items: center; justify-self: start; }
+
+.history { list-style: none; padding: 0; margin: 12px 0 0; border-top: 1px solid var(--line); }
+.history li { display: flex; justify-content: space-between; align-items: start; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.history li > div { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.history time { font-size: 14px; color: var(--muted); }

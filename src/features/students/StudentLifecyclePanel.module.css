@@ -1,0 +1,14 @@
+.panel { display: grid; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--line); min-width: 0; }
+.heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+.heading h3, .periods p { margin: 0; }
+.actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.periods, .history ul { list-style: none; margin: 0; padding: 0; }
+.periods li, .history li { display: grid; gap: var(--space-2); padding: var(--space-3) 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.periods p, .history span, .muted { font-size: var(--text-body-sm); color: var(--muted); line-height: var(--leading-body); }
+.history summary { padding: var(--space-3) 0; cursor: pointer; font-size: var(--text-body-sm); }
+.panel > button, .periods button { justify-self: start; }
+
+.actionButton { border-color: var(--line); }
+
+.headerActions { min-width: 0; }
+.headerActions .actions { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -1,0 +1,13 @@
+{
+  "id": 46002,
+  "campusId": 46000,
+  "loginId": "young",
+  "displayName": "Young",
+  "role": "INSTRUCTOR",
+  "status": "ACTIVE",
+  "capabilities": ["ATTENDANCE_MANAGE", "STUDENT_RECORDS", "FEEDBACK_WRITE"],
+  "studentId": null,
+  "active": true,
+  "locked": false,
+  "temporaryPassword": false
+}

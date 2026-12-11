@@ -1,0 +1,25 @@
+.workspace { padding: 24px; max-width: 1280px; margin: auto; }
+.workspace header, .workspace footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.workspace h2 { margin: 0; font-size: 1.4rem; }
+.workspace p { line-height: 1.6; }
+.upload { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; margin-block: 24px; width: fit-content; cursor: pointer; border: 1px solid var(--control-border); border-radius: var(--radius-control); }
+.columns { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr); gap: 24px; }
+.files > section { border-bottom: 1px solid var(--line); padding: 12px 0; }
+.files [data-selected="true"] { background: var(--soft); }
+.select { display: grid; gap: 6px; width: 100%; text-align: left; padding: 8px; background: none; border: 0; color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
+.select small { color: var(--muted); }
+.rowActions { display: flex; gap: 6px; }
+.preview { min-width: 0; background: var(--panel); padding: 20px; border: 1px solid var(--line); border-radius: var(--radius-panel); }
+.preview fieldset { border: 0; padding: 0; display: grid; gap: 16px; }
+.preview input:not([type="checkbox"]):not([type="radio"]) { width: 100%; padding: 10px; border: 1px solid var(--control-border); border-radius: var(--radius-control); }
+.split { display: flex; align-items: center; gap: 8px; }
+.split input { width: auto; }
+.page { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--line); }
+.warning { background: var(--amber); color: var(--amber-ink); padding: 12px; }
+.workspace [role="alert"] { color: var(--error); }
+.workspace footer { position: sticky; bottom: 0; padding-block: 16px; background: var(--canvas); border-top: 1px solid var(--line); }
+@media (max-width: 700px) { .workspace { padding: 16px; } .columns { grid-template-columns: minmax(0,1fr); } }
+
+.upload:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+
+.validation { padding-inline-start: 24px; color: var(--error); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }

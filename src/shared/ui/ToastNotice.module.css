@@ -1,0 +1,14 @@
+.notice { position: fixed; right: 24px; bottom: max(24px, env(safe-area-inset-bottom)); z-index: 100; display: flex; align-items: center; gap: 12px; width: max-content; max-width: min(440px, calc(100vw - 32px)); padding: 8px 8px 8px 16px; border-radius: var(--radius-panel); background: var(--ink); color: var(--on-strong); box-shadow: 0 8px 24px rgb(25 19 15 / 18%); }
+.notice span { min-width: 0; overflow-wrap: anywhere; white-space: pre-line; max-height: 40dvh; overflow-y: auto; font-size: 14px; line-height: 1.6; }
+.notice button { display: grid; place-items: center; flex-shrink: 0; min-height: 40px; border: 0; border-radius: var(--radius-control); color: inherit; background: transparent; }
+.notice button:hover:not(:disabled) { background: rgb(255 255 255 / 12%); }
+.notice button:focus-visible { outline-color: var(--on-strong); outline-offset: -3px; }
+.closeButton { width: 40px; align-self: flex-start; }
+@media (max-width: 640px) { .notice { left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); width: auto; } .notice span { flex: 1; } .notice button { min-height: 44px; } .closeButton { width: 44px; } }
+@media (prefers-reduced-motion: no-preference) { .notice { animation: notice-in var(--motion-enter) var(--ease-settle); } }
+@keyframes notice-in { from { transform: translateY(6px); opacity: .9; } to { transform: translateY(0); opacity: 1; } }
+
+.content { display: grid; flex: 1; min-width: 0; gap: 2px; }
+
+.notice .action { justify-self: start; height: auto; padding: 4px 8px; margin-left: -8px; text-align: left; text-decoration: underline; text-underline-offset: 3px; font-size: 14px; line-height: 1.5; }
+.notice button:disabled { opacity: .55; cursor: wait; }

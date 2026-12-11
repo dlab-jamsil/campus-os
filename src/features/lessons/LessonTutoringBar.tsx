@@ -1,0 +1,47 @@
+import { useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { Extension } from "@codemirror/state";
+import type { LessonTutoringAccess } from "../../entities/models";
+import { useLessonTutoring } from "./useLessonTutoring";
+import styles from "./LessonTutoringBar.module.css";
+
+type Props = { access?: LessonTutoringAccess; blockId: string; code: string; initialCode: string; onCodeLoaded: (value: string) => void; onReadyChange: (ready: boolean) => void; onResetBinding: (reset: ((value: string) => void) | null) => void; courseId?: string;
+  lessonId: string; unitId?: string;
+  children: (binding?: { extension: Extension; value: string; id: string }, readOnly?: boolean) => ReactNode };
+
+export function LessonTutoringBar({ access, blockId, children, initialCode, onCodeLoaded, onReadyChange, onResetBinding, courseId, lessonId, unitId }: Props) {
+  const workspace = useLessonTutoring({ access, blockId, code: initialCode, lessonId, unitId });
+  const candidates = useMemo(() => access?.students.filter(student => !courseId || student.courseIds.includes(courseId)) ?? [], [access?.students, courseId]);
+  const [params] = useSearchParams();
+  const [choice, setChoice] = useState(params.get("student") ?? "");
+  const studentId = candidates.some(student => student.id === choice) ? choice : candidates[0]?.id ?? "";
+  const student = candidates.find(item => item.id === workspace.studentId);
+  const readOnly = workspace.selected && !workspace.binding;
+  const loadedRef = useRef(onCodeLoaded); loadedRef.current = onCodeLoaded;
+  const resetRef = useRef(onResetBinding); resetRef.current = onResetBinding;
+  const readyRef = useRef(onReadyChange); readyRef.current = onReadyChange;
+  useEffect(() => { readyRef.current(!readOnly); }, [readOnly]);
+  useEffect(() => { if (workspace.binding) loadedRef.current(workspace.binding.text.toString()); }, [workspace.binding]);
+  useEffect(() => {
+    const text = workspace.binding?.text;
+    resetRef.current(text ? (value) => text.doc?.transact(() => { text.delete(0, text.length); text.insert(0, value); }) : null);
+    return () => resetRef.current(null);
+  }, [workspace.binding]);
+  const teacherPresent = workspace.presence.some(person => person.role === "teacher");
+  return <>
+    {access?.actor.role === "teacher" && <section aria-label="학생 코드" className={styles.bar}>
+      <label className={styles.studentSelect}><span>학생 코드</span><select aria-label="코드를 볼 학생" value={studentId} onChange={event => setChoice(event.target.value)}>
+        {!candidates.length && <option value="">담당 학생 없음</option>}
+        {candidates.map(item => <option key={item.id} value={item.id}>{item.name} · {item.grade}</option>)}
+      </select></label>
+      <div className={styles.actions}><button className="primary-button" disabled={!studentId || workspace.status === "loading"} onClick={() => workspace.open(studentId)} type="button">학생 코드 열기</button>
+        {workspace.selected && <button className="ghost-button" onClick={() => { workspace.close(); onCodeLoaded(initialCode); }} type="button">교안 예제로 돌아가기</button>}</div>
+      <p className={styles.notice}>{workspace.selected ? `${student?.name ?? "선택한 학생"}의 코드입니다. 수정 내용은 학생에게도 자동 저장됩니다.` : "학생이 접속하지 않아도 저장된 코드를 열고 수정할 수 있습니다."}</p>
+    </section>}
+    {workspace.selected && <p role="status" className={workspace.error ? styles.error : styles.status}>
+      {workspace.error || (readOnly ? "저장된 코드를 불러오는 중…" : workspace.status === "reconnecting" ? "코드를 다시 연결하고 있습니다. 현재 입력은 유지됩니다." : workspace.saving ? "코드 저장 중…" : "코드 저장됨")}
+      {access?.actor.role === "student" && teacherPresent && " · 선생님이 함께 보고 있어요"}
+    </p>}
+    {children(workspace.binding ? { extension: workspace.binding.extension, value: workspace.binding.text.toString(), id: workspace.binding.id } : undefined, readOnly)}
+  </>;
+}

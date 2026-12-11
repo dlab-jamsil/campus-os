@@ -1,0 +1,46 @@
+.table { min-width: 0; display: grid; align-content: start; }
+.table header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); }
+.table h3 { margin: 0; font-size: var(--text-body-sm); font-weight: 700; }
+.sort select { min-height: var(--control-height); padding: 0 var(--space-3); border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--text-body-sm); }
+.legend { margin: 0 0 0 auto; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--text-caption); }
+.legendScale { display: inline-flex; gap: 2px; }
+.legendScale i, .dot { display: inline-block; width: 22px; height: 14px; border-radius: 3px; background: var(--soft); }
+.legendScale i { width: 12px; height: 10px; }
+.legendScale i[data-level="1"], .dot[data-level="1"] { background: color-mix(in srgb, var(--ink) 14%, var(--surface)); }
+.legendScale i[data-level="2"], .dot[data-level="2"] { background: color-mix(in srgb, var(--ink) 32%, var(--surface)); }
+.legendScale i[data-level="3"], .dot[data-level="3"] { background: color-mix(in srgb, var(--ink) 62%, var(--surface)); }
+.legendScale i[data-level="4"], .dot[data-level="4"] { background: var(--ink); }
+.legendPending { display: inline-block; width: 12px; height: 10px; border-radius: 3px; outline: 2px solid var(--status-action-ink); outline-offset: 1px; margin-inline: 3px 2px; }
+.dot[data-pending] { outline: 2px solid var(--status-action-ink); outline-offset: 1px; }
+.empty { margin: 0; padding: var(--space-6) var(--space-4); color: var(--muted); }
+
+.scroller { overflow: auto; max-height: min(72vh, 1180px); overscroll-behavior-x: contain; }
+.scroller:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: calc(var(--focus-width) * -1); }
+.scroller[aria-busy="true"] { opacity: .6; }
+.scroller table { border-collapse: separate; border-spacing: 0; font-size: var(--text-body-sm); min-width: 100%; }
+.scroller th, .scroller td { background: var(--surface); border-bottom: 1px solid var(--line); padding: 6px 10px; text-align: left; white-space: nowrap; }
+.scroller thead th { position: sticky; top: 0; z-index: 2; background: var(--soft); color: var(--muted); font-size: var(--text-caption); font-weight: 600; }
+.studentHead, .studentCell { position: sticky; left: 0; z-index: 1; min-width: 168px; max-width: 220px; border-right: 1px solid var(--line); }
+.scroller thead .studentHead { z-index: 3; }
+.chapterHead, .cell { width: 40px; min-width: 40px; padding-inline: 4px; text-align: center; }
+.scroller .chapterHead { text-align: center; font-variant-numeric: tabular-nums; }
+.cell { text-align: center; line-height: 0; }
+tr[data-selected] > th, tr[data-selected] > td { background: var(--soft); }
+.studentCell { white-space: normal; }
+.name { display: block; border: 0; padding: 0; min-height: 24px; background: transparent; color: var(--ink); font: inherit; font-weight: 700; text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
+.name:hover { text-decoration-thickness: 2px; }
+.sub { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; color: var(--muted); font-size: var(--text-caption); font-weight: 400; }
+.risk { color: var(--status-warn-ink); font-weight: 600; }
+.risk[data-tone="action"] { color: var(--status-action-ink); }
+.progressCell { min-width: 128px; font-variant-numeric: tabular-nums; }
+.progressCell > span:not(.bar) { margin-left: 6px; }
+.bar { display: inline-block; vertical-align: middle; width: 64px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--ink); }
+.pendingCount { color: var(--status-action-ink); font-size: var(--text-caption); font-weight: 600; }
+
+.pager { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); padding: var(--space-2) var(--space-4); border-top: 1px solid var(--line); color: var(--muted); font-size: var(--text-caption); font-variant-numeric: tabular-nums; }
+.pager > span[role="status"] { margin-right: auto; }
+@media (max-width: 700px) {
+  .legend { margin-left: 0; flex-basis: 100%; }
+  .studentHead, .studentCell { min-width: 128px; max-width: 148px; }
+}

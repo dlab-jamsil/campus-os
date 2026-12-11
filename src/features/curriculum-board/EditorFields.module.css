@@ -1,0 +1,9 @@
+.field { display: grid; gap: 8px; font-size: var(--text-body-sm); }
+.field span, .list legend { font-weight: 600; }
+.field input, .field textarea { width: 100%; min-width: 0; }
+.list { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; min-width: 0; }
+.list legend { margin-bottom: 8px; font-size: var(--text-body-sm); }
+.row { display: flex; gap: 4px; align-items: start; }
+.row input { min-width: 0; width: 100%; }
+.row button { flex-shrink: 0; }
+.point { border-bottom: 1px solid var(--line); padding-bottom: 16px; display: grid; gap: 12px; }

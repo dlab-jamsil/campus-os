@@ -1,0 +1,49 @@
+/* 연락할 학생 행 아래에 펼치는 메모·이력 영역. 행 전체 폭을 쓰고 위 행과 같은 좌우 여백을 따른다. */
+.detail {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--soft);
+}
+
+.form { display: grid; gap: var(--space-2); }
+.label { font-size: var(--text-body-sm); font-weight: 600; }
+.label small { margin-inline-start: 4px; color: var(--muted); font-size: var(--text-caption); font-weight: 400; }
+.textarea { min-height: 64px; resize: vertical; font-size: var(--text-body); }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+.counter { margin-inline-end: auto; color: var(--muted); font-size: var(--text-caption); font-variant-numeric: tabular-nums; }
+
+.history { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.history li { display: grid; gap: 2px; padding: var(--space-2) 0; border-top: 1px solid var(--line); }
+.history li:first-child { padding-top: 0; border-top: 0; }
+.meta { color: var(--muted); font-size: var(--text-caption); font-variant-numeric: tabular-nums; }
+.note { margin: 0; color: var(--ink); font-size: var(--text-body-sm); line-height: var(--leading-body); white-space: pre-wrap; overflow-wrap: anywhere; }
+.muted, .error { margin: 0; color: var(--muted); font-size: var(--text-body-sm); }
+.error { color: var(--status-action-ink); }
+
+.link {
+  min-height: var(--control-height);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.link:hover { text-decoration-thickness: 2px; }
+
+@media (max-width: 1050px) {
+  .actions :is(button), .link { min-height: var(--control-touch-height); }
+}
+
+@media (max-width: 600px) {
+  .actions button { flex: 1 1 auto; }
+  .counter { flex-basis: 100%; }
+}

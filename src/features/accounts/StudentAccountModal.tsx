@@ -1,0 +1,81 @@
+import { DeleteAccountAction } from "./DeleteAccountAction";
+import type { AccountDeletionTarget } from "../../entities/account/api/account-deletion-repository";
+import { useEffect, useState } from "react";
+import type { StudentAccount, StudentAccountStatus } from "../../entities/account/api/student-account-mapper";
+import type { ReissueStudentTemporaryPasswordInput, UpdateStudentAccountInput } from "../../entities/account/api/student-account-repository";
+import { isApiError } from "../../shared/api/api-error";
+import { Modal } from "../../shared/ui/Modal";
+import styles from "./StudentAccountModal.module.css";
+
+const mutationErrorMessage = (error: unknown) => {
+  if (!isApiError(error)) return error instanceof Error ? error.message : "요청을 처리하지 못했습니다.";
+  if (error.status === 409) return "다른 변경과 충돌했습니다. 목록을 다시 확인한 뒤 시도해 주세요.";
+  if (error.kind === "validation") return "로그인 아이디와 계정 상태를 확인해 주세요.";
+  if (error.kind === "forbidden") return "학생 계정을 관리할 권한이 없습니다.";
+  if (error.kind === "unauthorized") return "로그인이 만료되었습니다. 다시 로그인해 주세요.";
+  return "서버에서 계정 변경을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+};
+
+export function StudentAccountModal({ account, isPending, onClose, onReissueTemporaryPassword, onSave, onDelete }: {
+  account: StudentAccount;
+  isPending: boolean;
+  onClose: () => void;
+  onReissueTemporaryPassword: (input: ReissueStudentTemporaryPasswordInput) => Promise<unknown>;
+  onDelete: (input: AccountDeletionTarget) => Promise<void>;
+  onSave: (input: UpdateStudentAccountInput) => Promise<StudentAccount>;
+}) {
+  const [loginId, setLoginId] = useState(account.loginId);
+  const [status, setStatus] = useState<StudentAccountStatus>(account.status);
+  const [version, setVersion] = useState(account.version);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    setLoginId(account.loginId);
+    setStatus(account.status);
+    setVersion(account.version);
+  }, [account]);
+
+  const save = async () => {
+    setError("");
+    try {
+      const saved = await onSave({ accountId: account.id, loginId: loginId.trim(), status, version });
+      setVersion(saved.version);
+      onClose();
+    } catch (cause) {
+      setError(mutationErrorMessage(cause));
+    }
+  };
+
+  const resetPassword = async () => {
+    setError("");
+    try {
+      await onReissueTemporaryPassword({ accountId: account.id, loginId: account.loginId, version });
+    } catch (cause) {
+      setError(mutationErrorMessage(cause));
+    }
+  };
+
+  const isPendingIssuance = account.status === "issuance-pending";
+
+  return (
+    <Modal className={styles.modal} dismissible={!isPending} eyebrow="학생 계정" onClose={onClose} title={account.studentName}>
+      <div className={styles.summary}>
+        <div><span>학생</span><strong>{account.studentName} · {account.grade ?? "학년 미등록"}</strong><small>학생 ID {account.studentId}</small></div>
+        <div><span>담당 강사</span><strong>{account.instructorName ?? "담당 강사 미배정"}</strong><small>계정 ID {account.id}</small></div>
+      </div>
+      <div className={styles.formGrid}>
+        <label><span>로그인 아이디</span><input autoComplete="off" disabled={isPending} maxLength={100} onChange={(event) => setLoginId(event.target.value)} value={loginId} /></label>
+        <label><span>계정 상태</span><select disabled={isPending || isPendingIssuance} onChange={(event) => setStatus(event.target.value as StudentAccountStatus)} value={status}><option value="active">사용 중</option><option value="locked">잠김</option>{isPendingIssuance && <option value="issuance-pending">발급 전</option>}</select></label>
+      </div>
+      {isPendingIssuance
+        ? <p className={styles.pendingNotice}>미발급 계정은 목록의 ‘미발급 계정 발급’에서 임시 비밀번호와 함께 활성화합니다.</p>
+        : <section className={styles.passwordReset}>
+          <div><strong>임시 비밀번호 재발급</strong><span>기존 비밀번호와 로그인 세션을 즉시 폐기합니다.</span></div>
+          <button className="ghost-button" disabled={isPending} onClick={() => void resetPassword()} type="button">임시 비밀번호 발급</button>
+        </section>}
+      {error && <p className={styles.error} role="alert">{error}</p>}
+      <div className={styles.actions}><button className="ghost-button" disabled={isPending} onClick={onClose} type="button">닫기</button><button className="primary-button" disabled={isPending || !loginId.trim()} onClick={() => void save()} type="button">{isPending ? "처리 중" : "저장"}</button></div>
+      <DeleteAccountAction accountId={account.id} version={version} name={account.studentName} loginId={account.loginId} isStudent disabled={isPending} onDelete={onDelete} onDeleted={onClose} />
+    </Modal>
+  );
+}

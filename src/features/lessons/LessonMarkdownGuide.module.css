@@ -1,0 +1,14 @@
+.guide { margin-top: 24px; padding-block: 20px; border-block: 1px solid var(--line); min-width: 0; }
+.heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.heading h3 { margin: 0; font-size: 17px; }
+.rules { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 24px 0 16px; }
+.rules dt { font-weight: 700; line-height: 1.6; }
+.rules dd { margin: 4px 0 0; color: var(--muted); line-height: 1.6; }
+.guide p, .guide li { font-size: 14px; line-height: 1.7; }
+.guide summary { cursor: pointer; padding-block: 10px; font-size: 14px; font-weight: 600; min-height: 44px; }
+.guide pre { padding: 20px; border-radius: var(--radius-control); background: var(--soft); overflow: auto; font-size: 13px; line-height: 1.7; max-height: 360px; }
+.guide pre, .guide code { font-family: var(--font-code); }
+.guide ul { padding-left: 20px; }
+.guide li + li { margin-top: 6px; }
+.limit { color: var(--muted); margin-bottom: 0; }
+@media (max-width: 700px) { .rules { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; } }

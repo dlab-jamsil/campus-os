@@ -1,0 +1,162 @@
+import { showReaderPane } from "./support/lesson-reader-pane";
+import { expect, test as base, type Page } from "@playwright/test";
+import * as Y from "yjs";
+import { installAuthMock, loginAs } from "./support/core-flow-fixture";
+import { workspaceServer } from "./support/lesson-workspace-server";
+
+type TutoringSession = { teacher: Page; student: Page; server: ReturnType<typeof workspaceServer> };
+
+const test = base.extend<{ tutoring: TutoringSession }>({
+  tutoring: async ({ browser }, use) => {
+    const teacherContext = await browser.newContext(); const studentContext = await browser.newContext();
+    try {
+      const teacher = await teacherContext.newPage(); const student = await studentContext.newPage();
+      await installAuthMock(teacher, { capabilities: ["MATERIALS_EDIT"], includeSecondStudent: true }); await installAuthMock(student);
+      const server = workspaceServer();
+      await server.install(teacher, () => ({ role: "INSTRUCTOR", accountId: 2 }));
+      await server.install(student, () => ({ role: "STUDENT", accountId: 3, studentId: 4 }));
+      await use({ teacher, student, server });
+    } finally {
+      // Browser cleanup gets the fixture teardown budget, not the workflow's 30 seconds.
+      await Promise.all([teacherContext.close(), studentContext.close()]);
+    }
+  },
+});
+
+const editorCode = (editor: ReturnType<Page["getByLabel"]>) => editor.evaluate(element => {
+  const clone = element.cloneNode(true) as HTMLElement;
+  clone.querySelectorAll(".cm-ySelectionCaret").forEach(node => node.remove());
+  return [...clone.querySelectorAll(".cm-line")].map(line => line.textContent ?? "").join("\n");
+});
+
+const replaceCode = async (editor: ReturnType<Page["getByLabel"]>, code: string) => {
+  // Let CodeMirror select its document. DOM-based fill can include remote cursor widgets.
+  await editor.press("ControlOrMeta+A");
+  await editor.page().keyboard.insertText(code);
+};
+
+const savedStudentCode = (server: ReturnType<typeof workspaceServer>) => {
+  const workspace = [...server.workspaces.values()].find(item => item.studentId === 4 && item.blockId === "code-1");
+  const doc = new Y.Doc();
+  try {
+    for (const event of server.events.get(workspace?.id ?? "") ?? []) {
+      if (event.type === "UPDATE") Y.applyUpdate(doc, Buffer.from(event.payload, "base64"));
+    }
+    return doc.getText("code").toString();
+  } finally { doc.destroy(); }
+};
+
+const openStudentDraft = async ({ teacher, student, server }: TutoringSession) => {
+  await student.goto("/lessons?lesson=201"); await loginAs(student, "샘플학생01");
+  const studentRunner = student.getByLabel("Python 코드 실행기").first();
+  const studentEditor = studentRunner.getByLabel("실행할 Python 코드");
+  await expect(studentRunner.getByText("코드 저장됨", { exact: true })).toBeVisible();
+  await expect(student.getByRole("button", { name: /튜터링/ })).toHaveCount(0);
+  await replaceCode(studentEditor, 'print("학생 초안")');
+  await expect(studentRunner.getByText("코드 저장됨", { exact: true })).toBeVisible();
+  await expect.poll(() => savedStudentCode(server)).toBe('print("학생 초안")');
+  await teacher.goto("/lessons?lesson=201"); await loginAs(teacher, "Young 강사");
+  const teacherRunner = teacher.getByLabel("Python 코드 실행기").first();
+  const teacherEditor = teacherRunner.getByLabel("실행할 Python 코드");
+  await teacherRunner.getByRole("button", { name: "학생 코드 열기", exact: true }).click();
+  await expect.poll(() => editorCode(teacherEditor)).toBe('print("학생 초안")');
+  return { teacherRunner, teacherEditor, studentRunner, studentEditor };
+};
+
+const showMobileRunners = async ({ teacher, student }: TutoringSession) => {
+  for (const page of [student, teacher]) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await showReaderPane(page);
+  }
+};
+
+test("학생 자동 저장과 교사의 수정·학생별 코드 분리·원격 커서를 두 화면 크기에서 확인한다", async ({ tutoring }, testInfo) => {
+  const { teacher, student } = tutoring;
+  const { teacherRunner, teacherEditor, studentRunner, studentEditor } = await openStudentDraft(tutoring);
+  await teacherRunner.getByLabel("코드를 볼 학생").selectOption("5");
+  await teacherRunner.getByRole("button", { name: "학생 코드 열기", exact: true }).click();
+  await expect.poll(() => editorCode(teacherEditor)).not.toBe('print("학생 초안")');
+  await replaceCode(teacherEditor, 'print("다른 학생")');
+  await expect.poll(() => editorCode(studentEditor)).toBe('print("학생 초안")');
+  await teacherRunner.getByLabel("코드를 볼 학생").selectOption("4");
+  await teacherRunner.getByRole("button", { name: "학생 코드 열기", exact: true }).click();
+  await expect.poll(() => editorCode(teacherEditor)).toBe('print("학생 초안")');
+  await replaceCode(teacherEditor, 'print("선생님 수정")');
+  await expect.poll(() => editorCode(studentEditor)).toBe('print("선생님 수정")');
+  await teacherEditor.press("ArrowLeft");
+  await expect(studentEditor.locator(".cm-ySelectionCaret").first()).toBeVisible();
+  for (const width of [1280, 390]) {
+    await student.setViewportSize({ width, height: width === 390 ? 844 : 720 });
+    await showReaderPane(student);
+    await studentRunner.scrollIntoViewIfNeeded();
+    await student.screenshot({ path: testInfo.outputPath(`student-code-${width}.png`) });
+    expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await teacher.setViewportSize({ width, height: width === 390 ? 844 : 720 });
+    await showReaderPane(teacher);
+    await teacherRunner.scrollIntoViewIfNeeded();
+    await teacher.screenshot({ path: testInfo.outputPath(`teacher-code-${width}.png`) });
+    const back = teacherRunner.getByRole("button", { name: "교안 예제로 돌아가기" });
+    const contrast = await back.evaluate(element => {
+      const style = getComputedStyle(element);
+      const lum = (color: string) => color.match(/[\d.]+/g)!.slice(0, 3).map(Number).map(v => v / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
+      const a = lum(style.color), b = lum(style.backgroundColor); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+    });
+    expect(contrast).toBeGreaterThanOrEqual(4.5);
+    const editorBox = await teacherEditor.boundingBox();
+    const runnerBox = await teacherRunner.boundingBox();
+    const run = teacherRunner.getByRole("button", { name: "실행", exact: true });
+    const runBox = await run.boundingBox();
+    // The editor shares the available height with live tutoring controls.
+    expect(editorBox!.height).toBeGreaterThanOrEqual(140);
+    expect(editorBox!.y + editorBox!.height).toBeLessThanOrEqual(runnerBox!.y + runnerBox!.height + 1);
+    const output = teacherRunner.getByRole("region", { name: "실행 입력과 결과", exact: true });
+    await output.scrollIntoViewIfNeeded();
+    await expect(output.getByText("표준 입력이 필요해요")).toBeVisible();
+    expect((await run.boundingBox())!.y).toBeCloseTo(runBox!.y, 0);
+    expect(await teacher.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+});
+
+test("학생 코드가 재접속·초기화·새로고침 뒤에도 동기화된다", async ({ tutoring }) => {
+  const { student, server } = tutoring;
+  const { teacherEditor, studentRunner, studentEditor } = await openStudentDraft(tutoring);
+  await showMobileRunners(tutoring);
+  await replaceCode(teacherEditor, 'print("선생님 수정")');
+  await expect.poll(() => editorCode(studentEditor)).toBe('print("선생님 수정")');
+  const workspace = [...server.workspaces.values()].find(item => item.studentId === 4 && item.blockId === "code-1")!;
+  const connection = [...server.sockets].find(([, participant]) => participant.actor.role === "STUDENT" && participant.id === workspace.id)!;
+  await connection[0].close({ code: 1012, reason: "restart" });
+  // A pre-existing saved label alone does not prove that a new socket is connected.
+  await expect.poll(() => [...server.sockets].some(([socket, participant]) => socket !== connection[0] && participant.id === connection[1].id && participant.actor.role === "STUDENT")).toBe(true);
+  await expect(studentRunner.getByText(/코드 저장됨/)).toBeVisible({ timeout: 15000 });
+  await expect.poll(() => editorCode(studentEditor)).toBe('print("선생님 수정")');
+  await studentRunner.getByRole("button", { name: "초기화", exact: true }).click();
+  await expect.poll(() => editorCode(studentEditor)).not.toBe('print("선생님 수정")');
+  await expect.poll(() => editorCode(teacherEditor)).toBe(await editorCode(studentEditor));
+  await studentEditor.press("ArrowRight");
+  await expect(teacherEditor.locator(".cm-ySelectionCaret").first()).toBeVisible();
+  await replaceCode(teacherEditor, 'print("선생님 수정")');
+  await expect.poll(() => editorCode(studentEditor)).toBe('print("선생님 수정")');
+  await expect.poll(() => savedStudentCode(server)).toBe('print("선생님 수정")');
+  await student.reload();
+  await expect.poll(() => editorCode(studentEditor)).toBe('print("선생님 수정")');
+});
+
+test("학생 부재 중 교사가 저장한 코드를 재입장 때 복원한다", async ({ tutoring }) => {
+  const { student, server } = tutoring;
+  const { teacherRunner, teacherEditor, studentEditor } = await openStudentDraft(tutoring);
+  await showMobileRunners(tutoring);
+  await replaceCode(teacherEditor, 'print("선생님 수정")');
+  await expect.poll(() => editorCode(studentEditor)).toBe('print("선생님 수정")');
+  await teacherRunner.getByRole("button", { name: "교안 예제로 돌아가기" }).click();
+  await expect.poll(() => editorCode(studentEditor)).toBe('print("선생님 수정")');
+  // Teacher can edit the persisted code while the student is on another page.
+  await student.goto("/dashboard");
+  await teacherRunner.getByRole("button", { name: "학생 코드 열기", exact: true }).click();
+  await expect.poll(() => editorCode(teacherEditor)).toBe('print("선생님 수정")');
+  await replaceCode(teacherEditor, 'print("다음 수업 안내")');
+  await expect(teacherRunner.getByText("코드 저장됨", { exact: true })).toBeVisible();
+  await expect.poll(() => savedStudentCode(server)).toBe('print("다음 수업 안내")');
+  await student.goto("/lessons?lesson=201");
+  await expect.poll(() => editorCode(studentEditor)).toBe('print("다음 수업 안내")');
+});

@@ -1,0 +1,122 @@
+.panel {
+  display: grid;
+  gap: 16px;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.header > div {
+  display: grid;
+  gap: 5px;
+}
+
+.header h3 {
+  margin: 0;
+}
+
+.header span,
+.attemptHeader span {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.header > strong {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.attemptList {
+  display: grid;
+  gap: 12px;
+}
+
+.attempt {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.attemptHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+  background: #fff8f4;
+}
+
+.answer {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.answer + .answer {
+  border-top: 1px solid var(--line);
+}
+
+.questionHeading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.questionHeading span {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.reviewControls {
+  display: grid;
+  grid-template-columns: 140px 160px auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.reviewControls label {
+  display: grid;
+  gap: 7px;
+}
+
+.saveButton {
+  min-height: 36px;
+  justify-self: start;
+  padding-inline: 14px;
+}
+
+@media (max-width: 760px) {
+  .header,
+  .attemptHeader {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .reviewControls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .saveButton {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 520px) {
+  .reviewControls {
+    grid-template-columns: 1fr;
+  }
+
+  .saveButton {
+    grid-column: auto;
+  }
+}

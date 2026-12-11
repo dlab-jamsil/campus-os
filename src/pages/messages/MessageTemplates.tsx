@@ -1,0 +1,34 @@
+import { useState } from "react";
+import type { MessageTemplate } from "../../entities/messages/message-models";
+import { useActionFeedback } from "../../shared/ui/useActionFeedback";
+import { TemplateEditor } from "./TemplateEditor";
+import { TemplateBinding } from "./TemplateBinding";
+import type { MessagesPageProps } from "./message-page-types";
+import { providerStatusLabels, policyLabels } from "./message-labels";
+import styles from "./MessageTemplates.module.css";
+
+export function MessageTemplates(props: MessagesPageProps & { onUse: (id: string) => void }) {
+  const [selected, setSelected] = useState<string | null>(null);
+  const [filter, setFilter] = useState("all");
+  const [editing, setEditing] = useState<"new" | "edit" | "import" | null>(null);
+  const feedback = useActionFeedback();
+  const visible = props.templates.filter(item => filter === "all" || item.channel === filter || item.providerBinding?.status === filter);
+  const template = visible.find(item => item.id === selected) ?? visible[0] ?? null;
+  const canEdit = template?.channel !== "ALIMTALK" || props.canManageBindings;
+  return <div className={styles.templates}>
+    {feedback.notice}
+    <div className={styles.toolbar}><div><h3>문자 템플릿</h3><p>자주 보내는 문구와 알림톡 심사 상태를 관리합니다.</p></div><div className={styles.actions}>{props.canManageBindings && <button className="ghost-button" type="button" onClick={() => setEditing("import")}>승인된 템플릿 가져오기</button>}<button className="primary-button" type="button" onClick={() => setEditing("new")}>템플릿 추가</button></div></div>
+    <label className={styles.filter}>템플릿 보기<select value={filter} onChange={event => setFilter(event.target.value)}><option value="all">전체</option><option value="ALIMTALK">알림톡</option><option value="TEXT">문자</option><option value="PENDING">심사 중</option><option value="REJECTED">반려됨</option></select></label>
+    <div className={styles.split}><div className={styles.list} aria-label="템플릿 목록">{visible.map(item => <button type="button" key={item.id} aria-pressed={template?.id === item.id} onClick={() => setSelected(item.id)}><strong>{item.name}</strong><span>{item.channel === "ALIMTALK" ? "알림톡" : item.channel === "TEXT" ? "문자" : item.channel} · {item.active ? item.channel === "ALIMTALK" ? providerStatusLabels[item.providerBinding?.status ?? "UNLINKED"] : "사용 중" : "사용 안 함"}</span></button>)}{visible.length === 0 && <p className="empty-state">조건에 맞는 템플릿이 없습니다.</p>}</div>
+      {template && <article className={styles.detail}><div className={styles.toolbar}><div><h3>{template.name}</h3><p>{template.channel === "ALIMTALK" ? `${providerStatusLabels[template.providerBinding?.status ?? "UNLINKED"]} · ${template.providerBinding?.revision ?? 1}차` : "문자 템플릿"}</p></div><button className="ghost-button" disabled={!template.active || !["TEXT", "ALIMTALK"].includes(template.channel)} type="button" onClick={() => props.onUse(template.id)}>이 템플릿으로 발송</button></div>
+        <TemplateContent template={template} />
+        {template.channel === "ALIMTALK" && <TemplateBinding key={`${template.id}-${template.providerBinding?.version}`} template={template} canManage={props.canManageBindings} isPending={props.isPending} onBind={props.onBindTemplate} onLoadEvents={props.onLoadBindingEvents} />}
+        {canEdit && <div className={styles.actions}><button className="ghost-button" type="button" onClick={() => setEditing("edit")}>내용 수정</button>{template.active && <button className="ghost-button" disabled={props.isPending} type="button" onClick={() => void feedback.run(() => props.onDeactivateTemplate({ id: template.id, version: template.version }))}>사용 안 함</button>}</div>}
+      </article>}
+    </div>
+    {editing && <TemplateEditor key={`${editing}-${template?.id}`} mode={editing} template={editing === "edit" ? template : null} canManageBindings={props.canManageBindings} isPending={props.isPending} onClose={() => setEditing(null)} onSave={async input => { if (editing === "edit" && template) await props.onUpdateTemplate({ ...input, id: template.id, active: template.active, version: template.version }); else await props.onCreateTemplate(input); }} onImport={props.onImportTemplate} />}
+  </div>;
+}
+function TemplateContent({ template }: { template: MessageTemplate }) {
+  return <><section><h4>{template.channel === "ALIMTALK" ? "알림톡 원문" : "문자 원문"}</h4><p className={styles.body}>{template.content}</p></section>{template.channel === "ALIMTALK" && <section><h4>대체 문자</h4><p className={styles.body}>{template.fallbackContent || "대체 문자 원문이 없습니다."}</p><p className={styles.help}>기본 발송 방법 · {policyLabels[template.defaultChannelPolicy ?? "ALIMTALK_FIRST"]}</p>{template.variables && template.variables.length > 0 && <p className={styles.help}>변수 · {template.variables.join(" · ")}</p>}</section>}</>;
+}

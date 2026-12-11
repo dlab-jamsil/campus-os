@@ -1,0 +1,18 @@
+.link {
+  position: fixed;
+  inset: 8px auto auto 8px;
+  z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-touch-height);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+  transform: translateY(calc(-100% - 16px));
+}
+
+.link:focus-visible {
+  transform: none;
+}

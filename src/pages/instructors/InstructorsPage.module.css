@@ -1,0 +1,81 @@
+.directory { display: grid; gap: 20px; min-width: 0; }
+.workspace { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(420px, 1.25fr); align-items: start; gap: 20px; }
+.listPanel, .selectedDetail { min-width: 0; }
+.selectedDetail { display: grid; gap: 16px; }
+.selectionNotice { color: var(--muted); }
+.selectionNotice h3 { color: var(--ink); }
+.permissionPanel { min-width: 0; }
+.permissionPanel > :first-child { flex-wrap: wrap; }
+.permissionPanel > :first-child > div { min-width: 0; overflow-wrap: anywhere; }
+.permissionPanel h3, .instructorList strong, .profileFacts dd { overflow-wrap: anywhere; }
+.instructorList button > span { display: grid; gap: 4px; text-align: right; flex-shrink: 0; }
+.listPanel h4 { margin: 0; }
+.listPanel h4 span { font-weight: 400; }
+.permissionList { display: grid; border-top: 1px solid var(--line); }
+.permissionList label { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px 2px; border-bottom: 1px solid var(--line); }
+.permissionList label div { display: grid; gap: 3px; }
+.permissionList span,
+.permissionNote { color: var(--muted); font-size: 14px; }
+.permissionList input { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--ink); }
+.permissionNote { margin: 14px 0 0; }
+.headingActions { display: flex; flex-wrap: wrap; flex-shrink: 0; align-items: center; justify-content: flex-end; gap: 8px; }
+.inactiveNotice { margin: 14px 0 0; padding: 12px 14px; border-radius: 8px; background: var(--warning-soft, #fff1d6); color: #624a37; font-size: 14px; }
+.danger { border-color: #d7a39d !important; color: var(--danger, #b42318) !important; }
+.instructorList { display: grid; }
+.instructorList button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 16px 12px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); text-align: left; }
+.instructorList button:hover, .instructorList button:focus-visible { background: var(--surface-soft, #fff8f4); }
+.instructorList strong { display: grid; gap: 3px; min-width: 0; }
+.instructorList small, .instructorList span { color: var(--muted); font-size: 14px; font-weight: 500; }
+.managementPanel { max-width: 1040px; }
+.detailState { min-height: 120px; display: grid; place-items: center; color: var(--muted); }
+.detailGrid { display: grid; gap: 24px; }
+.editorSection { display: grid; gap: 18px; }
+.editorSection + .editorSection { padding-top: 24px; border-top: 1px solid var(--line); }
+.editorHeading, .availabilityHeading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.editorHeading h4 { margin: 0 0 4px; font-size: 17px; }
+.editorHeading span { color: var(--muted); font-size: 14px; }
+.formGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.formGrid label { display: grid; gap: 7px; color: var(--muted); font-size: 14px; font-weight: 700; }
+.formGrid input, .formGrid select, .formGrid textarea, .availabilityList input, .availabilityList select { width: 100%; }
+.fullField { grid-column: 1 / -1; }
+.choiceField { margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 8px; }
+.choiceField legend { padding: 0 6px; font-size: 14px; font-weight: 800; }
+.choiceGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.choiceGrid label { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.availabilityList { display: grid; gap: 8px; }
+.availabilityList > div { display: grid; grid-template-columns: minmax(70px, 1fr) minmax(90px, 1fr) auto minmax(90px, 1fr) auto; align-items: center; gap: 8px; }
+.classList { display: grid; border-top: 1px solid var(--line); }
+.classList label { display: flex; gap: 10px; align-items: center; padding: 12px 3px; border-bottom: 1px solid var(--line); }
+.classList label span { display: grid; gap: 3px; }
+.classList small { color: var(--muted); font-size: 14px; }
+
+@media (max-width: 640px) {
+  .headingActions { align-items: stretch; flex-direction: column; width: 100%; }
+  .headingActions button { width: 100%; }
+  .editorHeading { align-items: flex-start; flex-direction: column; }
+  .editorHeading button { width: 100%; }
+  .formGrid, .choiceGrid { grid-template-columns: 1fr; }
+  .availabilityList > div { grid-template-columns: 1fr 1fr; }
+  .availabilityList > div > span { display: none; }
+  .availabilityList > div > select { grid-column: 1 / -1; }
+  .availabilityList > div > button { grid-column: 1 / -1; }
+}
+
+.deletePanel { display: grid; gap: var(--space-2); }
+.deletePanel h3 { margin: 0; }
+.deletePanel > p { margin: 0; color: var(--muted); font-size: var(--text-body-sm); }
+
+.editFields { display: grid; gap: 18px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.profileFacts { display: grid; gap: 16px; margin: 0; }
+.profileFacts > div { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 12px; }
+.profileFacts dt { color: var(--muted); font-size: 14px; }
+.profileFacts dd { display: grid; gap: 4px; margin: 0; white-space: pre-wrap; }
+@media (max-width: 1100px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .toolbar { align-items: stretch; flex-direction: column; }
+  .instructorList button { padding-inline: 8px; }
+  .profileFacts > div { grid-template-columns: 74px minmax(0, 1fr); }
+  .directory button, .directory input:not([type=checkbox]), .directory select { min-height: 44px; }
+}

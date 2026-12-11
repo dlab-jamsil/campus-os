@@ -1,0 +1,114 @@
+.modal:global(.schedule-modal) {
+  width: min(640px, 100%);
+  padding: 0;
+}
+
+.modal :global(.schedule-modal-header) {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 16px 20px;
+  background: #f8f6f4;
+}
+
+.summary > div {
+  display: grid;
+  gap: 4px;
+}
+
+.summary span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.summary small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: 1fr 180px;
+  gap: 12px;
+  padding: 20px;
+}
+
+.formGrid label {
+  display: grid;
+  gap: 7px;
+}
+
+.formGrid span {
+  color: #6d4034;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+
+.passwordReset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  margin: 0 20px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fffaf7;
+}
+
+.passwordReset > div {
+  display: grid;
+  gap: 3px;
+}
+
+.passwordReset span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.passwordReset code {
+  padding: 7px 9px;
+  border-radius: 5px;
+  background: #26211e;
+  color: #fff;
+}
+
+.pendingNotice,
+.error {
+  margin: 0 20px;
+  padding: 11px 13px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.pendingNotice {
+  background: #f5f2ef;
+  color: var(--muted);
+}
+
+.error {
+  margin-top: 12px;
+  background: var(--error-soft, #ffe5e3);
+  color: #8f2118;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 18px 20px 20px;
+}
+
+@media (max-width: 760px) {
+  .summary,
+  .formGrid,
+  .passwordReset {
+    grid-template-columns: 1fr;
+  }
+}

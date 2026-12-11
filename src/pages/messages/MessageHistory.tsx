@@ -1,0 +1,60 @@
+import { useState } from "react";
+import type { MessageCampaign, MessageDelivery } from "../../entities/messages/message-models";
+import { studentGuardianLabel } from "../../entities/guardian/guardian-display";
+import { Modal } from "../../shared/ui/Modal";
+import { useActionFeedback } from "../../shared/ui/useActionFeedback";
+import { LoadingSkeleton } from "../../shared/ui/LoadingSkeleton";
+import type { MessagesPageProps } from "./message-page-types";
+import { deliveryLabels } from "./message-labels";
+import styles from "./MessageHistory.module.css";
+
+type DeliveryGroup = { campaign: MessageCampaign; original: MessageDelivery; final: MessageDelivery };
+export function MessageHistory(props: MessagesPageProps) {
+  const { campaigns, detail, selectedId, onSelect, onRetry, isLoading, detailLoading, isPending, onRetryDelivery, onReconcile } = props;
+  const feedback = useActionFeedback();
+  const [studentId, setStudentId] = useState("");
+  const [reconciling, setReconciling] = useState<DeliveryGroup | null>(null);
+  const hydrated = campaigns.map(item => detail?.id === item.id ? detail : item);
+  const visible = selectedId ? hydrated.filter(item => item.id === selectedId) : hydrated;
+  const groups = visible.flatMap(campaign => campaign.recipients.filter(item => !item.fallbackOfDeliveryId && (!studentId || item.studentId === studentId)).map(original => ({ campaign, original, final: campaign.recipients.find(item => item.id === original.fallbackDeliveryId || item.fallbackOfDeliveryId === original.id) ?? original })));
+  const problems = groups.filter(item => ["UNKNOWN", "FAILED"].includes(item.final.status));
+  const normal = groups.filter(item => !["UNKNOWN", "FAILED"].includes(item.final.status));
+  const renderRow = (group: DeliveryGroup) => {
+    const { campaign, original, final } = group;
+    return <article className={styles.row} key={`${campaign.id}-${original.id}`} data-status={final.status}>
+      <div className={styles.rowHeading}><div><strong>{studentGuardianLabel(final.studentName, { name: final.guardianName, relationship: final.guardianRelationship })}</strong><span>{final.maskedPhone} · {campaign.title}</span></div><strong>{deliveryLabels[final.status]}</strong></div>
+      {original.id !== final.id && <p className={styles.chain}>알림톡 {deliveryLabels[original.status]} → 대체 문자 {deliveryLabels[final.status]}</p>}
+      <p>{final.failureReason ?? (final.status === "UNKNOWN" ? "응답이 없어 결과를 확인하지 못했어요." : final.content)}</p>
+      {final.providerReferenceKey && <small>조회 키 <code>{final.providerReferenceKey}</code></small>}
+      {final.providerResendAllowed && <small>문자 대체가 허용된 알림톡 요청입니다. 실제 전달 채널은 확인할 수 없습니다.</small>}
+      {final.status === "UNKNOWN" && <><p>이미 발송됐을 수 있어 재시도할 수 없습니다. 뿌리오 사용내역에서 확인해 주세요.</p><button className="ghost-button" disabled={isPending} onClick={() => setReconciling(group)} type="button">뿌리오에서 확인 후 기록</button></>}
+      {final.status === "FAILED" && final.retryable && !final.fallbackDeliveryId && <button className="ghost-button" disabled={isPending} onClick={() => void feedback.run(() => onRetryDelivery({ campaignId: campaign.id, deliveryId: final.id }))} type="button">재시도</button>}
+    </article>;
+  };
+  return <section className={styles.history}>
+    {feedback.notice}
+    <div className={styles.toolbar}><h3>발송 기록</h3><button className="ghost-button" disabled={isLoading || detailLoading} onClick={() => { onRetry(); props.onRefreshSummary(); }} type="button">발송 상태 새로고침</button></div>
+    <div className={styles.filters}><label>발송 선택<select value={selectedId ?? ""} onChange={event => onSelect(event.target.value || null)}><option value="">전체 발송 기록</option>{hydrated.map(item => <option key={item.id} value={item.id}>{item.title} · {new Date(item.createdAt).toLocaleDateString("ko-KR")}</option>)}</select></label><label>기록 학생<select value={studentId} onChange={event => setStudentId(event.target.value)}><option value="">전체 학생</option>{props.students.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label></div>
+    {visible.filter(item => item.unusualRecipientCount).map(item => <p key={item.id} role="status">{item.title}: 수신자 {item.recipientCount}명으로 평소보다 많거나 100명 이상인 발송입니다.{Boolean(item.recipientCountSampleSize) && item.recipientCountAverage != null && <> 이전 30일 단체 발송 {item.recipientCountSampleSize}건 평균 {item.recipientCountAverage.toLocaleString("ko-KR", { maximumFractionDigits: 1 })}명 기준입니다.</>}</p>)}
+    {detailLoading && <LoadingSkeleton label="문자 기록을 불러오는 중" rows={3} variant="table" />}
+    <dl className={styles.counts} aria-label="현재 표시된 발송 결과"><div><dt>확인 필요</dt><dd>{groups.filter(item => item.final.status === "UNKNOWN").length}</dd></div><div><dt>실패</dt><dd>{groups.filter(item => item.final.status === "FAILED").length}</dd></div><div><dt>접수됨</dt><dd>{groups.filter(item => item.final.status === "SENT").length}</dd></div></dl>
+    <p className={styles.help}>현재 조회된 수신자 결과입니다. 접수됨은 발송 업체의 접수 상태이며 실제 도착을 보장하지 않습니다.</p>
+    {groups.length === 0 && !detailLoading && <div className="empty-state">{selectedId && detail?.status === "SCHEDULED" ? "예약된 발송입니다. 발송이 시작되면 수신자 결과가 표시됩니다." : "발송 기록이 없습니다."}</div>}
+    {problems.length > 0 ? <section aria-label="문제 건"><h4>먼저 확인해 주세요</h4>{problems.map(renderRow)}</section> : groups.length > 0 && <div className={styles.clear}>{groups.every(item => item.final.status === "SENT") ? "모두 접수됨" : "확인할 문제는 없습니다. 접수 중인 건은 새로고침해 주세요."}</div>}
+    {normal.length > 0 && <details className={styles.normal}><summary>접수·대기 내역 {normal.length}건 · 펼쳐 보기</summary>{normal.map(renderRow)}</details>}
+    {reconciling && <ReconciliationSheet group={reconciling} isPending={isPending} onClose={() => setReconciling(null)} onReconcile={onReconcile} />}
+  </section>;
+}
+function ReconciliationSheet({ group, isPending, onClose, onReconcile }: { group: DeliveryGroup; isPending: boolean; onClose: () => void; onReconcile: MessagesPageProps["onReconcile"] }) {
+  const [result, setResult] = useState<"ACCEPTED" | "FAILED" | "">("");
+  const [note, setNote] = useState(""); const [providerMessageKey, setProviderMessageKey] = useState("");
+  const feedback = useActionFeedback();
+  return <Modal placement="drawer" title="발송 결과 확인" onClose={onClose} dismissible={!isPending}>
+    <div className={styles.sheet}>{feedback.notice}<p>뿌리오 사용내역에서 조회 키와 수신자를 대조한 결과를 기록합니다.</p><strong>{studentGuardianLabel(group.final.studentName, { name: group.final.guardianName, relationship: group.final.guardianRelationship })}</strong><code>{group.final.providerReferenceKey ?? "조회 키가 없습니다. 발송 시각과 수신자를 확인해 주세요."}</code>
+      <fieldset disabled={isPending}><legend>뿌리오에서 확인한 결과</legend><label><input type="radio" name="reconciliation" checked={result === "ACCEPTED"} onChange={() => setResult("ACCEPTED")} />보내졌어요</label><label><input type="radio" name="reconciliation" checked={result === "FAILED"} onChange={() => setResult("FAILED")} />안 보내졌어요</label></fieldset>
+      <label>발송 업체 메시지 키 (선택)<input maxLength={100} value={providerMessageKey} onChange={event => setProviderMessageKey(event.target.value)} /></label>
+      <label>확인 메모<textarea required maxLength={500} value={note} onChange={event => setNote(event.target.value)} /></label><small>조회 시각과 확인 근거를 적어 주세요. 전화번호나 문자 원문은 적지 않습니다.</small><p>안 보내졌어요로 기록해도 자동으로 다시 보내지 않습니다.</p>
+      <button className="primary-button" disabled={isPending || !result || !note.trim()} type="button" onClick={() => void feedback.run(async () => { if (!result) return; await onReconcile({ campaignId: group.campaign.id, deliveryId: group.final.id, result, note, providerMessageKey }); onClose(); })}>기록하기</button>
+    </div>
+  </Modal>;
+}

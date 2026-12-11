@@ -1,0 +1,103 @@
+/* 캠퍼스 디자인 규칙 적용 (SHARED_INTERFACE): 시스템 글꼴, 컨트롤 6px·패널 8px, 장식 점 없음, 트랙 색은 구분용으로만 */
+:root, :root[data-theme="light"] {
+  --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
+  --bg: #f4f5f7; --grid: #dadde3; --surface: #ffffff; --ink: #14181f; --muted: #5a6169; --faint: #8a9098;
+  --line: #e3e6ea; --arrow: #9aa0a8; --accent: #2f55c4; --accent-soft: #eaeefb; --today: #d03a18;
+  --time: #8a5a00; --comp: #1f7a45;
+  --pop-shadow: 0 12px 32px -12px rgba(20,24,31,.28), 0 1px 3px rgba(20,24,31,.08);
+}
+
+
+/* 보드 카드: 흰 바탕에 가는 트랙 색 테두리, 떠오르는 그림자 없음 */
+.card { background: var(--lane); border: 1px solid transparent; border-radius: 8px; box-shadow: 0 1px 0 color-mix(in srgb, var(--lane-ink) 18%, transparent); text-align: center; transition: border-color .15s ease; }
+.card:hover { transform: none; box-shadow: none; border-color: var(--lane-ink); }
+.card.active { outline: 2px solid var(--lane-ink); outline-offset: 2px; }
+
+
+/* 색 점 버튼 → 글자 버튼 */
+.dots { justify-content: center; gap: 6px; }
+.dot { width: auto; height: 28px; border-radius: 6px; padding: 0 10px; font-size: 12.5px; font-weight: 650; color: var(--ink) !important; background: var(--surface) !important; border: 1px solid color-mix(in srgb, var(--lane-ink) 28%, transparent); box-shadow: none; }
+.dot:hover, .dot[aria-expanded="true"] { transform: none; border-color: var(--ink); box-shadow: none; }
+
+/* 트랙 이름: 앞 네모 없이 트랙 색 글자 */
+.lane-label { color: var(--lane-ink); font-size: 17px; }
+.lane-label::before { display: none; }
+.lane-label span { color: var(--muted); font-weight: 400; }
+
+/* 상단 범례: 색 동그라미 없이 버튼 */
+.legend i, .contests h2 i { display: none; }
+.lg-btn { border-radius: 6px !important; height: 32px; }
+
+.contests, .tools { border-radius: 8px !important; box-shadow: none !important; }
+.tools button, .linkbtn, .pop .more, .nav button { border-radius: 6px !important; }
+
+/* 상세 시트: 파스텔 머리 대신 흰 머리 + 아래 선 */
+.sheet { border-radius: 8px; box-shadow: 0 24px 60px -20px rgba(20,24,31,.4); }
+.sheet-head { background: var(--surface); border-radius: 8px 8px 0 0; border-bottom: 1px solid var(--line); }
+.sheet-head .eyebrow, .sec h3, .st-panel h4 { letter-spacing: 0; }
+.pop { border-radius: 8px; }
+.cell { border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { .card, .dot { transition: none; } }
+.contests h2 { gap: 10px; align-items: baseline; } .contests h2 .sub2 { font-size: 13px; font-weight: 400; color: var(--muted); }
+
+/* LMS 안에서 열 때 */
+.embed .head { display: none; }
+.embed .legend { top: 30px; }
+.ro .lg-btn small.ed { display: none; }
+/* 지금 위치·마친 과정 (노선도 규칙: 현재 = 주황, 지난 것 = 회색) */
+.card .here { font-size: 12px; font-weight: 700; color: var(--muted); }
+.card.me { border: 2px solid var(--today); }
+.card.me .here { color: var(--today); }
+.card.next { border: 2px dashed var(--ink); }
+.card.next .here { color: var(--ink); }
+.x { border-radius: 6px; flex: none; }
+.st-panel, .sec, .fig { border-radius: 8px !important; }
+
+/* 휴대폰: 상세는 아래에서 올라오는 시트, 닫기는 오른쪽 위 고정 */
+@media (max-width: 640px) {
+  .scrim { padding: 24px 0 0 !important; align-items: flex-end !important; }
+  .sheet, .sheet.wide { width: 100% !important; max-height: 100% !important; border-radius: 12px 12px 0 0 !important; }
+  .sheet-head { position: sticky; top: 0; z-index: 3; flex-wrap: nowrap !important; padding-right: 60px !important; }
+  .sheet-head .x { position: absolute; top: 12px; right: 12px; }
+  .sheet.staged .st-panel, .st-panel { grid-template-columns: minmax(0, 1fr) !important; }
+}
+.shared { border: 0 !important; border-radius: 8px !important; background: var(--lane) !important; }
+
+/* 휴대폰 세로 보드: 같은 보드를 90° 돌림. 왼쪽 열 AI Studio → 메이커, 오른쪽 열 Python → AI·데이터 */
+.vb { display: none; }
+.list .card, .list .lane-label { display: none !important; }
+.list .vb { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; row-gap: 10px; position: relative; order: 5; }
+.vb-arrows { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; z-index: 0; }
+.vb-arrows path.a { stroke: var(--arrow); stroke-width: 1.5; fill: none; }
+.vb-arrows marker path { fill: var(--arrow); }
+.vlab { max-width: 74%; align-self: end; display: grid; line-height: 1.25; margin-top: 8px; z-index: 1; }
+.vlab b { font-size: 13.5px; font-weight: 700; color: var(--lane-ink); }
+.vlab span { font-size: 11.5px; color: var(--muted); }
+.vlab.top { max-width: none; justify-self: center; text-align: center; margin-top: 0; }
+.vc { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; padding: 10px 8px 9px; border-radius: 8px; background: var(--lane); border: 1px solid transparent; box-shadow: 0 1px 0 color-mix(in srgb, var(--lane-ink) 18%, transparent); color: var(--ink); font: inherit; cursor: pointer; min-height: 44px; }
+.vc.wide { justify-self: center; width: calc(50% - 12px); }
+.vc b { font-size: 13.5px; line-height: 1.25; font-weight: 700; }
+.vc .sub { font-size: 11.5px; color: var(--muted); line-height: 1.3; }
+.vc .lu { margin-top: 3px; padding-top: 5px; border-top: 1px dashed color-mix(in srgb, var(--lane-ink) 30%, transparent); font-size: 11px; color: var(--lane-ink); line-height: 1.3; align-self: stretch; }
+.vc .tag { font-size: 11px; font-weight: 700; color: var(--muted); }
+.vc.me { border: 2px solid var(--today); }
+.vc.me .tag { color: var(--today); }
+.vc.next { border: 2px dashed var(--ink); }
+.vc.next .tag { color: var(--ink); }
+.vnote { align-self: center; max-width: 72%; font-size: 11px; color: var(--muted); line-height: 1.35; z-index: 1; }
+.vc .chev { position: absolute; right: 5px; bottom: 5px; width: 14px; height: 14px; color: var(--lane-ink); opacity: .7; }
+.vc .chev svg { width: 14px; height: 14px; display: block; }
+.vc:active { transform: scale(.98); }
+.vnow, .vtip { display: none; }
+.list .vnow { display: grid; gap: 2px; order: -1; background: var(--surface); border: 2px solid var(--today); border-radius: 8px; padding: 14px 16px; }
+.vnow .k { font-size: 12px; font-weight: 700; color: var(--today); }
+.vnow b { font-size: 18px; line-height: 1.3; }
+.vnow .sub { font-size: 13px; color: var(--muted); }
+.vnow .open { margin-top: 10px; height: 44px; border: 0; border-radius: 6px; background: var(--ink); color: #fff; font: inherit; font-size: 15px; font-weight: 650; cursor: pointer; }
+.vnow .nx { margin-top: 8px; font-size: 13px; color: var(--ink); }
+.list .vtip { display: block; order: 4; margin: 10px 0 -2px; font-size: 13px; color: var(--muted); }
+/* 레벨업 조건: 값과 섞여 읽히지 않도록 트랙 색 꼬리표로 분리 */
+.lv { display: inline-flex !important; align-items: center; gap: 3px; width: max-content; margin: 0 auto 4px; padding: 2px 7px 2px 5px; border-radius: 4px; background: var(--lane-ink); color: #fff !important; font-size: 11px !important; font-weight: 700; letter-spacing: 0 !important; line-height: 1.4; }
+.lv svg { width: 11px; height: 11px; flex: none; }
+.vc .lu { display: grid; justify-items: center; gap: 0; color: var(--ink); font-size: 11.5px; }
+.card .lu > div { color: var(--ink); }

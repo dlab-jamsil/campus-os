@@ -1,0 +1,27 @@
+.tile {
+  min-height: 88px;
+  padding: 16px;
+  border: 0;
+  border-left: 1px solid #ece9e5;
+  background: #fff;
+}
+
+.tile span,
+.tile strong { display: block; }
+
+.tile span {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tile strong {
+  margin-top: 8px;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 650;
+}
+
+@media (max-width: 700px) {
+  .tile { min-height: 64px; border-top: 1px solid var(--line); border-left: 0; }
+}

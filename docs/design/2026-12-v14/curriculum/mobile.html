@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 커리큘럼 (휴대폰 한 장)</title>
+<style>
+  /* 휴대폰 한 장 그림용: 클릭 없음, 점(시간표·대회) 없음. 390px 폭으로 그려서 PNG로 저장합니다. */
+  @font-face { font-family: "Pretendard Variable"; font-weight: 45 920; src: url("fonts/PretendardVariable.woff2") format("woff2-variations"), url("fonts/PretendardVariable.woff2") format("woff2"); }
+  :root {
+    --bg: #F4F5F3; --grid: #DADFDB; --surface: #FFFFFF; --ink: #17201E; --muted: #59655F; --faint: #8B9692; --line: #DEE3E0; --comp: #12A150;
+    --lane-common: #F8D3CD;  --lane-common-ink: #A4473B;
+    --lane-aistudio: #DCCFF6; --lane-aistudio-ink: #6A4BB8;
+    --lane-python: #CFD6F6;  --lane-python-ink: #3A4FB0;
+    --lane-maker: #D3EACB;   --lane-maker-ink: #3D7A35;
+    --lane-data: #D5E5F5;    --lane-data-ink: #2C6597;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); }
+  body {
+    width: 390px; font-family: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    color: var(--ink); word-break: keep-all; -webkit-font-smoothing: antialiased;
+    background-image: radial-gradient(var(--grid) 1px, transparent 1.1px); background-size: 18px 18px;
+  }
+  .page { padding: 22px 14px 20px; display: grid; gap: 10px; }
+  header h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.025em; }
+  header p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+  .lane-common { --lane: var(--lane-common); --lane-ink: var(--lane-common-ink); }
+  .lane-aistudio { --lane: var(--lane-aistudio); --lane-ink: var(--lane-aistudio-ink); }
+  .lane-python { --lane: var(--lane-python); --lane-ink: var(--lane-python-ink); }
+  .lane-maker { --lane: var(--lane-maker); --lane-ink: var(--lane-maker-ink); }
+  .lane-data { --lane: var(--lane-data); --lane-ink: var(--lane-data-ink); }
+
+  .lane { display: grid; gap: 6px; }
+  .lh { font-size: 14px; font-weight: 750; display: flex; align-items: center; gap: 7px; }
+  .lh::before { content: ""; width: 9px; height: 9px; border-radius: 3px; background: var(--lane-ink); }
+  .lh span { font-weight: 450; color: var(--muted); font-size: 12.5px; }
+  .row { display: flex; align-items: stretch; gap: 3px; }
+  .ar { display: flex; align-items: center; color: var(--faint); flex: 0 0 auto; }
+  .ar svg { width: 11px; height: 11px; }
+  .card {
+    flex: 1 1 0; min-width: 0; background: var(--lane); border-radius: 10px; padding: 8px 8px 7px;
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--lane-ink) 18%, transparent);
+    display: flex; flex-direction: column; gap: 3px; text-align: center;
+  }
+  .card h3 { margin: 0; font-size: 12.5px; font-weight: 780; line-height: 1.25; letter-spacing: -0.01em; }
+  .card .sub { font-size: 10px; color: var(--muted); margin-top: -2px; }
+  .card ul { margin: 0; padding: 0; list-style: none; font-size: 10.5px; line-height: 1.4; flex: 1; }
+  .card .lu { font-size: 9.5px; color: var(--muted); line-height: 1.35; padding-top: 4px; border-top: 1px dashed color-mix(in srgb, var(--lane-ink) 30%, transparent); }
+  .card .lu b { display: block; color: var(--lane-ink); font-size: 9px; letter-spacing: .05em; }
+  .card.solo { flex-direction: row; text-align: left; gap: 12px; align-items: center; padding: 10px 12px; }
+  .card.solo .main { flex: 0 0 auto; }
+  .card.solo h3 { font-size: 15px; }
+  .card.solo ul { columns: 2; column-gap: 12px; font-size: 11px; }
+  .card.solo { flex-wrap: wrap; row-gap: 6px; }
+  .card.solo ul { white-space: nowrap; }
+  .card.solo .lu { flex: 1 1 100%; display: flex; gap: 8px; align-items: baseline; }
+
+  .flow { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
+  .flow svg { width: 14px; height: 14px; color: var(--faint); }
+  .flow.split { justify-content: space-around; }
+  .flow b { color: var(--ink); font-weight: 650; }
+  .diag { justify-self: start; font-size: 12px; font-weight: 700; background: var(--ink); color: var(--surface); border-radius: 999px; padding: 3px 11px; }
+
+  .contests { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 4px; }
+  .contests h2 { margin: 0 0 6px; font-size: 13px; font-weight: 750; display: flex; gap: 7px; align-items: center; }
+  .contests h2 i { width: 9px; height: 9px; border-radius: 50%; background: var(--comp); }
+  .contests ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 5px 12px; }
+  .contests li { font-size: 10.5px; line-height: 1.3; }
+  .contests li b { display: block; font-weight: 650; }
+  .contests li span { color: var(--muted); font-size: 9.5px; }
+  .foot { font-size: 9.5px; color: var(--muted); line-height: 1.45; }
+</style>
+</head>
+<body>
+<div class="page" id="page">
+  <header>
+    <h1>AI 커리큘럼</h1>
+    <p>진단으로 시작하고, 흥미와 실력에 따라 Level Up</p>
+  </header>
+</div>
+<script src="data.js"></script>
+<script>
+(function () {
+  var page = document.getElementById("page");
+  var ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+  var DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function byLane(l) { return COURSES.filter(function (c) { return c.lane === l; }).sort(function (a, b) { return a.col - b.col; }); }
+  function card(c, solo) {
+    var d = el("div", "card" + (solo ? " solo" : ""));
+    var m = el("div", "main");
+    m.appendChild(el("h3", "", c.title));
+    if (c.subtitle) m.appendChild(el("div", "sub", c.subtitle));
+    if (solo) d.appendChild(m); else { d.appendChild(el("h3", "", c.title)); if (c.subtitle) d.appendChild(el("div", "sub", c.subtitle)); }
+    var ul = el("ul"); c.lines.forEach(function (l) { ul.appendChild(el("li", "", l)); }); d.appendChild(ul);
+    if (c.levelUp && c.levelUp.length) { var lu = el("div", "lu"); lu.appendChild(el("b", "", "LEVEL UP")); lu.appendChild(el("div", "", c.levelUp.join(" "))); d.appendChild(lu); }
+    return d;
+  }
+  function lane(key) {
+    var s = el("section", "lane lane-" + key);
+    var h = el("div", "lh"); h.appendChild(document.createTextNode(LANES[key].name + " ")); h.appendChild(el("span", "", LANES[key].desc));
+    s.appendChild(h);
+    var list = byLane(key);
+    var row = el("div", "row");
+    if (list.length === 1) row.appendChild(card(list[0], true));
+    else list.forEach(function (c, i) { if (i) { var a = el("span", "ar"); a.innerHTML = ARROW; row.appendChild(a); } row.appendChild(card(c)); });
+    s.appendChild(row);
+    return s;
+  }
+  function flow(html, cls) { var f = el("div", "flow" + (cls ? " " + cls : "")); f.innerHTML = html; return f; }
+
+  page.appendChild(el("div", "diag", "진단"));
+  page.appendChild(lane("common"));
+  page.appendChild(flow(DOWN + "<span>흥미와 실력에 따라 <b>두 갈래</b>로</span>"));
+  page.appendChild(lane("aistudio"));
+  page.appendChild(lane("python"));
+  page.appendChild(flow(DOWN + "<span>Python AI Studio 3 · AI Studio 2 다음 단계</span>"));
+  page.appendChild(lane("maker"));
+  page.appendChild(lane("data"));
+
+  var cs = el("section", "contests");
+  var h2 = el("h2"); h2.appendChild(el("i")); h2.appendChild(document.createTextNode("대회 — 과정과 별개로, 어느 단계에서든 참가")); cs.appendChild(h2);
+  var ul = el("ul");
+  Object.keys(COMPETITIONS).forEach(function (k) { var li = el("li"); li.appendChild(el("b", "", COMPETITIONS[k].name)); li.appendChild(el("span", "", COMPETITIONS[k].when)); ul.appendChild(li); });
+  cs.appendChild(ul); page.appendChild(cs);
+  page.appendChild(el("div", "foot", FOOTNOTE));
+})();
+</script>
+</body>
+</html>

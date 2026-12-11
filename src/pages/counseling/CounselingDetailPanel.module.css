@@ -1,0 +1,195 @@
+.panel {
+  position: sticky;
+  top: 24px;
+  min-width: 0;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
+
+.profile {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0 0 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+}
+
+.profile > div {
+  min-width: 0;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.profile > div:nth-child(odd) {
+  border-right: 1px solid var(--line);
+}
+
+.profile > div:nth-last-child(-n + 2) {
+  border-bottom: 0;
+}
+
+.profile dt {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.profile dd {
+  margin: 5px 0 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.contactCard,
+.detailBlock,
+.log,
+.memoField,
+.actionSection {
+  margin-bottom: 12px;
+}
+
+.contactCard,
+.detailBlock,
+.log,
+.actionSection {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--soft);
+}
+
+.contactCard,
+.detailBlock,
+.log {
+  padding: 12px;
+}
+
+.contactCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.contactCard > div > span,
+.contactCard strong,
+.contactCard em,
+.detailBlock > strong,
+.log > strong {
+  display: block;
+}
+
+.contactCard > div > span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.contactCard em {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  font-style: normal;
+}
+
+.detailBlock p {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.log {
+  display: grid;
+  gap: 8px;
+}
+
+.log div {
+  display: grid;
+  max-height: 124px;
+  overflow-y: auto;
+  gap: 6px;
+}
+
+.log span {
+  padding: 8px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.alignEnd {
+  display: flex;
+  justify-content: flex-end;
+  margin: -4px 0 12px;
+}
+
+.actionSection {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+}
+
+.actionSection h4 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.actionSection > button {
+  justify-self: end;
+}
+
+.managementGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fullField {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 1120px) {
+  .panel {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 700px) {
+  .managementGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fullField {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 430px) {
+  .profile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .profile > div:nth-child(odd) {
+    border-right: 0;
+  }
+
+  .profile > div:nth-last-child(2) {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .actionSection > button,
+  .alignEnd > button {
+    width: 100%;
+  }
+}
+.editHeading { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.editHeading button { flex-shrink: 0; }
+.editor { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 16px; }
+.editorLegend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

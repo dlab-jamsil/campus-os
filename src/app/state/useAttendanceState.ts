@@ -1,0 +1,250 @@
+import { useMakeupSelectionState } from "./useMakeupSelectionState";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { AttendanceRow, MakeupRow } from "../../entities/models";
+import { getKoreaDateTimeParts } from "../../shared/lib/korea-date";
+import { isAttendanceConflict, changeAttendance, changeAttendanceBatch, getTodayAttendance, type AttendanceBatchResult, type AttendanceRequester, type TodayAttendanceResult } from "../../entities/attendance/api/attendance-repository";
+import { completeMakeup, getMakeups, requestMakeupNotice, scheduleMakeup, skipMakeup, type MakeupResult } from "../../entities/attendance/api/makeup-repository";
+import { getPrimaryGuardianPhone } from "../../entities/student/api/student-directory-repository";
+import { isApiError } from "../../shared/api/api-error";
+import { useAsyncCommand } from "./async-command";
+
+type AttendanceInput = Pick<AttendanceRow, "student" | "grade" | "course" | "teacher" | "scheduledAt" | "status" | "version">
+  & Partial<Pick<AttendanceRow, "enrollmentId" | "sessionId" | "studentId">>;
+
+const initialSummary: TodayAttendanceResult["summary"] = {
+  totalCount: 0,
+  checkedCount: 0,
+  lateCount: 0,
+  notArrivedCount: 0,
+  absentCount: 0,
+  smsAttentionCount: 0,
+};
+export type { AttendanceBatchResult } from "../../entities/attendance/api/attendance-repository";
+
+const initialMakeupSummary: MakeupResult["summary"] = { requestedCount: 0, scheduledCount: 0, completedCount: 0 };
+
+export function useAttendanceState(onNotify: (message: string) => void, requester: AttendanceRequester | null) {
+  const [attendanceRows, setAttendanceRows] = useState<AttendanceRow[]>([]);
+  const [makeupRows, setMakeupRows] = useState<MakeupRow[]>([]);
+  const [makeupSummary, setMakeupSummary] = useState(initialMakeupSummary);
+  const [date, setDate] = useState(getKoreaDateTimeParts().date);
+  const [summary, setSummary] = useState(initialSummary);
+  const [attendanceLoading, setAttendanceLoading] = useState(false);
+  const [makeupLoading, setMakeupLoading] = useState(false);
+  const [attendanceError, setAttendanceError] = useState<Error | null>(null);
+  const [makeupError, setMakeupError] = useState<Error | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
+  const [pendingKeys, setPendingKeys] = useState<string[]>([]);
+  const pendingKeysRef = useRef(new Set<string>());
+  const dateRef = useRef(date);
+  const requestGenerationRef = useRef(0);
+
+  const load = useCallback(async (targetDate: string, generation: number, signal?: AbortSignal) => {
+    if (!requester) return null;
+    const result = await getTodayAttendance(requester, { date: targetDate, signal });
+    if (!signal?.aborted && dateRef.current === targetDate && requestGenerationRef.current === generation) {
+      setAttendanceRows(result.rows);
+      setSummary(result.summary);
+    }
+    return result;
+  }, [requester]);
+
+  const refreshConflict = async (cause: unknown, targetDate: string) => {
+    if (!isAttendanceConflict(cause) || dateRef.current !== targetDate) return;
+    const generation = ++requestGenerationRef.current;
+    setAttendanceLoading(true);
+    try {
+      await load(targetDate, generation);
+    } catch (refreshError) {
+      if (dateRef.current === targetDate && requestGenerationRef.current === generation) {
+        setAttendanceError(refreshError instanceof Error ? refreshError : new Error("최신 출결을 불러오지 못했습니다."));
+      }
+    } finally {
+      if (dateRef.current === targetDate) setAttendanceLoading(false);
+    }
+  };
+
+  const selectDate = useCallback((nextDate: string) => {
+    if (!nextDate || nextDate === dateRef.current) return;
+    dateRef.current = nextDate;
+    requestGenerationRef.current += 1;
+    setDate(nextDate);
+  }, []);
+
+  useEffect(() => {
+    if (!requester) {
+      requestGenerationRef.current += 1;
+      setAttendanceRows([]);
+      setSummary(initialSummary);
+      setAttendanceError(null);
+      setAttendanceLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    const generation = ++requestGenerationRef.current;
+    setAttendanceRows([]);
+    setAttendanceError(null);
+    setAttendanceLoading(true);
+    load(date, generation, controller.signal)
+      .catch((cause: unknown) => {
+        if (isApiError(cause) && cause.kind === "aborted") return;
+        if (dateRef.current === date && requestGenerationRef.current === generation) {
+          setAttendanceError(cause instanceof Error ? cause : new Error("오늘 출결을 불러오지 못했습니다."));
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted && dateRef.current === date && requestGenerationRef.current === generation) setAttendanceLoading(false);
+      });
+    return () => controller.abort();
+  }, [date, load, retryKey, requester]);
+
+  useEffect(() => {
+    if (!requester) {
+      setMakeupRows([]);
+      setMakeupSummary(initialMakeupSummary);
+      setMakeupError(null);
+      setMakeupLoading(false);
+      return;
+    }
+    let active = true;
+    setMakeupRows([]);
+    setMakeupError(null);
+    setMakeupLoading(true);
+    getMakeups(requester)
+      .then((result) => { if (active) { setMakeupRows(result.rows); setMakeupSummary(result.summary); } })
+      .catch((cause: unknown) => { if (active) setMakeupError(cause instanceof Error ? cause : new Error("보강 목록을 불러오지 못했습니다.")); })
+      .finally(() => { if (active) setMakeupLoading(false); });
+    return () => { active = false; };
+  }, [requester, retryKey]);
+
+  const setClassAttendance = useAsyncCommand(async (input: AttendanceInput) => {
+    if (requester) {
+      if (!input.enrollmentId || !input.sessionId) throw new Error("출결 변경 식별자를 확인할 수 없습니다.");
+      const key = `${input.enrollmentId}:${input.sessionId}`;
+      if (pendingKeysRef.current.has(key)) throw new Error("이미 출결을 저장하고 있습니다.");
+      pendingKeysRef.current.add(key);
+      setPendingKeys([...pendingKeysRef.current]);
+      setAttendanceError(null);
+      const mutationDate = dateRef.current;
+      try {
+        await changeAttendance(requester, {
+          enrollmentId: input.enrollmentId,
+          sessionId: input.sessionId,
+          status: input.status,
+          expectedVersion: input.version,
+        });
+        if (dateRef.current !== mutationDate) {
+          onNotify(`${input.student} 출결을 ${input.status}(으)로 저장했습니다.`);
+          return;
+        }
+        const generation = ++requestGenerationRef.current;
+        let refreshed: TodayAttendanceResult | null = null;
+        try {
+          refreshed = await load(mutationDate, generation);
+        } catch (cause) {
+          const nextError = cause instanceof Error ? cause : new Error("저장된 출결을 다시 불러오지 못했습니다.");
+          if (dateRef.current === mutationDate && requestGenerationRef.current === generation) setAttendanceError(nextError);
+          onNotify(`${input.student} 출결은 저장했습니다. 최신 출결과 문자 상태를 다시 확인해 주세요.`);
+          return;
+        }
+        const saved = refreshed?.rows.find((item) => item.enrollmentId === input.enrollmentId && item.sessionId === input.sessionId);
+        if (saved?.smsStatus === "발송 실패") {
+          onNotify(`${input.student} 출결은 저장했습니다. 출석 문자 발송은 확인이 필요합니다.`);
+        } else if (saved?.smsStatus === "대기") {
+          onNotify(`${input.student} 출결은 저장했습니다. 출석 문자는 발송 대기 중입니다.`);
+        } else {
+          onNotify(`${input.student} 출결을 ${input.status}(으)로 저장했습니다.`);
+        }
+      } catch (cause) {
+        await refreshConflict(cause, mutationDate);
+        throw cause;
+      } finally {
+        pendingKeysRef.current.delete(key);
+        setPendingKeys([...pendingKeysRef.current]);
+      }
+      return;
+    }
+    throw new Error("출결 API에 연결된 계정에서만 출결을 저장할 수 있습니다.");
+  });
+  const setAttendanceBatch = useAsyncCommand(async ({ rows, status }: { rows: AttendanceRow[]; status: AttendanceRow["status"] }): Promise<AttendanceBatchResult> => {
+    if (!requester) throw new Error("출결 API에 연결된 계정에서만 출결을 저장할 수 있습니다.");
+    const targets = rows.filter((row) => row.enrollmentId && row.sessionId && row.status !== status);
+    if (targets.length === 0) return { changedCount: 0, unchangedCount: 0 };
+    const keys = targets.map((row) => `${row.enrollmentId}:${row.sessionId}`);
+    if (keys.some((key) => pendingKeysRef.current.has(key))) throw new Error("이미 출결을 저장하고 있는 학생이 있습니다.");
+    keys.forEach((key) => pendingKeysRef.current.add(key));
+    setPendingKeys([...pendingKeysRef.current]);
+    setAttendanceError(null);
+    const mutationDate = dateRef.current;
+    try {
+      const saved = await changeAttendanceBatch(requester, {
+        items: targets.map((row) => ({ enrollmentId: row.enrollmentId!, sessionId: row.sessionId!, expectedVersion: row.version })),
+        status,
+      });
+      if (dateRef.current === mutationDate) {
+        const generation = ++requestGenerationRef.current;
+        try {
+          await load(mutationDate, generation);
+        } catch (cause) {
+          if (dateRef.current === mutationDate && requestGenerationRef.current === generation) {
+            setAttendanceError(cause instanceof Error ? cause : new Error("저장된 출결을 다시 불러오지 못했습니다."));
+          }
+        }
+      }
+      if (status === "결석" || targets.some((row) => row.status === "결석")) {
+        getMakeups(requester).then((result) => { setMakeupRows(result.rows); setMakeupSummary(result.summary); }).catch(() => undefined);
+      }
+      return { changedCount: saved.changedCount, unchangedCount: saved.unchangedCount };
+    } catch (cause) {
+      await refreshConflict(cause, mutationDate);
+      throw cause;
+    } finally {
+      keys.forEach((key) => pendingKeysRef.current.delete(key));
+      setPendingKeys([...pendingKeysRef.current]);
+    }
+  });
+  const saveMakeup = useAsyncCommand(async (updated: MakeupRow) => {
+    if (requester) {
+      const current = makeupRows.find((row) => row.id === updated.id);
+      if (!current || current.version === undefined) throw new Error("최신 보강 정보를 확인할 수 없습니다.");
+      let saved: MakeupRow;
+      if (updated.status === "보강 안 함") saved = await skipMakeup(requester, current);
+      else if (updated.status === "완료") saved = await completeMakeup(requester, current);
+      else {
+        saved = await scheduleMakeup(requester, { ...updated, version: current.version });
+        if (updated.notice === "안내 대기") saved = await requestMakeupNotice(requester, saved);
+      }
+      setMakeupRows((rows) => rows.map((row) => row.id === saved.id ? saved : row));
+      setMakeupSummary((summary) => ({
+        requestedCount: summary.requestedCount + (current.status === "일정 필요" ? -1 : 0),
+        scheduledCount: summary.scheduledCount + (current.status === "예정" ? -1 : 0) + (saved.status === "예정" ? 1 : 0),
+        completedCount: summary.completedCount + (saved.status === "완료" ? 1 : 0),
+      }));
+      return;
+    }
+    throw new Error("보강 API에 연결된 계정에서만 보강을 저장할 수 있습니다.");
+  });
+
+  const revealGuardianPhone = useCallback(async (studentId: string) => {
+    if (!requester) throw new Error("출결 권한이 있는 계정에서만 연락처를 볼 수 있습니다.");
+    return getPrimaryGuardianPhone(requester, studentId);
+  }, [requester]);
+
+  const refreshMakeups = useCallback(() => setRetryKey((key) => key + 1), []);
+  const selection = useMakeupSelectionState(requester, refreshMakeups);
+
+  return {
+    selection,
+    query: {
+      data: { attendanceRows, makeupRows, makeupSummary, date, summary, pendingKeys },
+      isLoading: attendanceLoading || makeupLoading,
+      error: attendanceError ?? makeupError,
+      attendanceError,
+      makeupError,
+      retry: () => setRetryKey((key) => key + 1),
+      setDate: selectDate,
+    },
+    commands: { setAttendanceBatch, setClassAttendance, saveMakeup },
+    revealGuardianPhone,
+  };
+}

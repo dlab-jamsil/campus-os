@@ -1,0 +1,22 @@
+# 기본 소유자는 goder-0이다. 소유자가 비어 있는 아래 경로가 교안 작업 범위다.
+* @goder-0
+
+/src/entities/lesson/
+/src/features/lessons/
+/src/pages/lessons/
+/src/app/state/useLessonDraftStore.ts
+/src/app/state/useLessonRuntimeState.ts
+/src/app/state/useLessonState.ts
+/src/styles/compositions/lesson-authoring.css
+/docs/CLASSROOM.md
+/docs/LESSON_*.md
+/tests/api/classroom-*.spec.ts
+/tests/api/lesson-*.spec.ts
+/tests/api/fixtures/lesson-*
+/tests/e2e/classroom-*.spec.ts
+/tests/e2e/lesson-*.spec.ts
+/tests/e2e/empty-lesson-flows.spec.ts
+/tests/e2e/support/lesson-*.ts
+
+# 모든 PR에 필요한 변경 이력. 교안 항목 추가만 동반할 때 승인을 생략한다.
+/CHANGELOG.md

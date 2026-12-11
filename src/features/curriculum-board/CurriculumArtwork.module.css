@@ -1,0 +1,154 @@
+/* Scoped styles for the immutable reference illustration HTML; see assets/README.md. */
+.artwork {
+  --c: var(--curriculum-block-control);
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; min-width: 0;
+  :global(li) { margin-top: 0; }
+  :global(.fig) { margin: 0; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--canvas); padding: 14px 14px 10px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  :global(.fig):global(.wide) { grid-column: 1 / -1; }
+  :global(.fig) :global(.art) { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 140px; overflow-x: auto; }
+  :global(.fig) :global(.art) > svg { width: 100%; max-width: 340px; height: auto; display: block; }
+  :global(.fig) figcaption { font-size: var(--text-body-sm); font-weight: 600; color: var(--muted); text-align: center; }
+  :global(.fig) svg text { font-family: var(--font-ui); }
+  :global(.s-ax) { stroke: var(--passed-ink); stroke-width: 1.3; fill: none; }
+  :global(.s-grid) { stroke: var(--line); stroke-width: 1; }
+  :global(.s-dash) { stroke-dasharray: 4 4; }
+  :global(.s-faint) { stroke: var(--passed-ink); stroke-width: 1.4; fill: none; }
+  :global(.s-accs) { stroke: var(--curriculum-python-ink); stroke-width: 2.2; fill: none; }
+  :global(.s-hots) { stroke: var(--brand-strong); stroke-width: 2.2; fill: none; }
+  :global(.s-acc) { fill: var(--curriculum-python-ink); } :global(.s-hot) { fill: var(--brand-strong); } :global(.s-ink) { fill: var(--ink); } :global(.s-mut) { fill: var(--muted); }
+  :global(.s-bg) { fill: var(--panel); } :global(.s-bgs) { fill: var(--panel); stroke: var(--passed-ink); stroke-width: 1.2; }
+  :global(.s-surf) { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+  :global(.s-sun) { fill: var(--amber); } :global(.s-gray) { fill: var(--passed-ink); }
+  :global(.s-lane) { fill: var(--curriculum-ai); } :global(.s-lanes) { stroke: var(--curriculum-ai-ink); stroke-width: 1.8; } :global(.s-lanei) { fill: var(--curriculum-ai-ink); }
+  :global(.s-mk) { fill: var(--passed-ink); } :global(.s-mka) { fill: var(--curriculum-python-ink); } :global(.s-mkh) { fill: var(--brand-strong); }
+  :global(.col) { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+
+  /* 블록코딩 */
+  :global(.stack) { display: flex; flex-direction: column; align-items: flex-start; font-size: var(--text-body-sm); line-height: 1.2; }
+  :global(.bk), :global(.cb) { background: var(--c); color: var(--ink); font-weight: 600; border: 1px solid var(--line-strong); margin-top: -1px; }
+  :global(.bk) { display: flex; align-items: center; gap: 4px; white-space: nowrap; padding: 6px 9px; border-radius: 5px; }
+  :global(.bk):global(.hat) { border-radius: 16px 16px 5px 5px; padding-top: 10px; }
+  :global(.cb) { display: flex; flex-direction: column; border-radius: 5px; min-width: 150px; }
+  :global(.cb) > :global(.hd) { display: flex; align-items: center; gap: 4px; white-space: nowrap; padding: 6px 9px; }
+  :global(.cb) > :global(.mouth) { margin-left: 13px; background: var(--canvas); display: flex; flex-direction: column; align-items: flex-start; min-height: 12px; padding: 1px 0; border-radius: 0 3px 3px 0; }
+  :global(.cb) > :global(.ft) { height: 10px; }
+  :global(.bi) { background: var(--panel); color: var(--ink); border-radius: var(--radius-control); padding: 1px 7px; }
+  :global(.br) { background: var(--curriculum-block-var); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--radius-control); padding: 1px 7px; }
+  :global(.bb) { background: var(--curriculum-block-sense); padding: 2px 11px; display: inline-flex; gap: 4px; align-items: center; clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%); }
+
+  /* 코드·창 */
+  :global(.code), :global(.term), :global(.brw) { width: 100%; max-width: 340px; border: 1px solid var(--line); border-radius: var(--radius-panel); overflow: hidden; background: var(--canvas); text-align: left; }
+  :global(.win-h) { display: flex; align-items: center; gap: 4px; padding: 6px 9px; border-bottom: 1px solid var(--line); background: var(--panel); font-size: var(--text-body-sm); color: var(--muted); }
+  :global(.win-h) i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+  :global(.win-h) span { margin-left: 6px; }
+  :global(.code) pre, :global(.term) pre, pre:global(.json) { margin: 0; padding: 10px 12px; font: 500 14px/1.6 ui-monospace, "SF Mono", Consolas, monospace; color: var(--ink); white-space: pre; overflow-x: auto; }
+  :global(.k) { color: var(--curriculum-ai-ink); font-weight: 700; } :global(.st) { color: var(--curriculum-maker-ink); } :global(.nu) { color: var(--brand-strong); }
+  :global(.term) { background: var(--rail); border-color: var(--rail); }
+  :global(.term) :global(.win-h) { background: var(--rail); color: var(--rail-muted); border-color: var(--line-strong); }
+  :global(.term) pre { color: var(--on-strong); } :global(.term) b { color: var(--amber); }
+  :global(.brw) { background: var(--panel); }
+  :global(.brw-b) { padding: 10px 12px; display: grid; gap: 7px; }
+  :global(.brw-b) svg { width: 100%; height: auto; display: block; }
+  :global(.mini-h) { font-weight: 600; font-size: var(--text-body-sm); }
+  :global(.mini-l) { height: 6px; border-radius: 3px; background: var(--line); } :global(.mini-l):global(.s) { width: 60%; }
+  :global(.mini-btn) { justify-self: start; font-size: var(--text-body-sm); font-weight: 700; color: var(--panel); background: var(--curriculum-python-ink); padding: 4px 10px; border-radius: 6px; }
+  :global(.slider) { display: flex; align-items: center; gap: 8px; font-size: var(--text-body-sm); color: var(--muted); }
+  :global(.slider) :global(.track) { flex: 1; position: relative; height: 4px; border-radius: 2px; background: var(--line); }
+  :global(.slider) :global(.track) i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--curriculum-python-ink); border-radius: 2px; }
+  :global(.slider) :global(.track) b { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--curriculum-python-ink); }
+  :global(.slider) :global(.v) { color: var(--ink); font-weight: 700; }
+
+  :global(.s-bgt) { fill: var(--panel); }
+  /* 데스크톱 앱 · 포트폴리오 */
+  :global(.dsk) { width: 100%; max-width: 260px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; font-size: var(--text-body-sm);  }
+  :global(.dsk-h) { display: flex; align-items: center; gap: 2px; padding: 5px 8px; background: var(--canvas); border-bottom: 1px solid var(--line); }
+  :global(.dsk-h) span { flex: 1; font-weight: 700; }
+  :global(.dsk-h) i { font-style: normal; color: var(--muted); width: 16px; text-align: center; }
+  :global(.dsk-b) { padding: 10px; display: grid; gap: 8px; }
+  :global(.dsk-row) { display: flex; gap: 6px; }
+  :global(.dsk) :global(.inp) { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; }
+  :global(.qbtn) { font-size: var(--text-body-sm); font-weight: 700; padding: 3px 10px; border-radius: 4px; background: var(--curriculum-python-ink); color: var(--panel); }
+  :global(.qbtn):global(.ghost) { background: none; border: 1px solid var(--line); color: var(--ink); }
+  :global(.dsk) ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 4px; }
+  :global(.dsk) li { padding: 4px 8px; border-bottom: 1px solid var(--line); } :global(.dsk) li:last-child { border-bottom: 0; }
+  :global(.dsk-f) { display: flex; justify-content: flex-end; gap: 6px; }
+  /* 버스 도착 알림판 */
+  :global(.bus) { width: 100%; max-width: 270px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-panel); overflow: hidden; font-size: var(--text-body-sm);  }
+  :global(.bus-h) { display: flex; flex-direction: column; padding: 7px 10px; background: var(--rail); color: var(--on-strong); }
+  :global(.bus-h) b { font-size: var(--text-body-sm); } :global(.bus-h) small { font-size: var(--text-body-sm); color: var(--rail-muted); }
+  :global(.bus-r) { display: grid; grid-template-columns: 58px 1fr auto; align-items: center; gap: 8px; padding: 5px 10px; border-bottom: 1px solid var(--line); }
+  :global(.bus-no) { font-weight: 600; font-size: var(--text-body-sm); color: var(--panel); text-align: center; border-radius: 5px; padding: 2px 0; font-variant-numeric: tabular-nums; }
+  :global(.bus-no):global(.g) { background: var(--green-ink); } :global(.bus-no):global(.b) { background: var(--blue-ink); }
+  :global(.bus-t) { font-weight: 600; font-variant-numeric: tabular-nums; }
+  :global(.bus-t):global(.soon) { color: var(--brand-strong); }
+  :global(.bus-r) small { color: var(--muted); font-size: var(--text-body-sm); }
+  :global(.bus-api) { padding: 6px 10px; font-size: var(--text-body-sm); color: var(--muted); background: var(--canvas); line-height: 1.5; }
+  :global(.bus-api) span { font-weight: 600; color: var(--curriculum-python-ink); margin-right: 2px; }
+  :global(.bus-api) span:global(.r) { color: var(--brand-strong); margin-left: 4px; }
+  :global(.pf-row) { display: flex; justify-content: space-between; align-items: center; font-size: var(--text-body-sm); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+  :global(.pf-row) small { font-size: var(--text-body-sm); font-weight: 700; color: var(--curriculum-python-ink); }
+
+  /* 흐름도 */
+  :global(.flow) { display: flex; align-items: stretch; justify-content: center; gap: 6px; width: 100%; }
+  :global(.fn) { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 5px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-panel); padding: 12px 10px; }
+  :global(.fn):global(.wide-n) { flex: 1.5 1 0; }
+  :global(.fn-i) { width: 38px; height: 38px; border-radius: var(--radius-panel); background: var(--curriculum-ai); color: var(--curriculum-ai-ink); display: inline-flex; align-items: center; justify-content: center; }
+  :global(.fn-i) svg { width: 21px; height: 21px; }
+  :global(.fn) b { font-size: var(--text-body-sm); font-weight: 600; } :global(.fn) small { font-size: var(--text-body-sm); color: var(--muted); line-height: 1.4; }
+  :global(.fn) :global(.brw) { max-width: none; }
+  :global(.fa) { display: flex; align-items: center; color: var(--passed-ink); flex: 0 0 auto; } :global(.fa) svg { width: 18px; height: 18px; }
+  pre:global(.json) { background: var(--canvas); border-radius: 8px; width: 100%; text-align: left; }
+  :global(.phone) { width: 124px; border: 2px solid var(--ink); border-radius: 16px; padding: 12px 10px; display: grid; gap: 2px; text-align: center; background: var(--panel); }
+  :global(.phone) small { font-size: var(--text-body-sm); color: var(--muted); } :global(.phone) b { font-size: 20px; color: var(--green); }
+  :global(.phone) span { font-size: var(--text-body-sm); } :global(.phone) i { font-style: normal; font-size: var(--text-body-sm); color: var(--muted); }
+
+  /* 대화·미디어·저장 */
+  :global(.chat) { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 8px; font-size: var(--text-body-sm); line-height: 1.45; }
+  :global(.msg) { max-width: 85%; padding: 8px 11px; border-radius: var(--radius-panel); }
+  :global(.msg):global(.me) { align-self: flex-end; background: var(--curriculum-python-ink); color: var(--panel); border-bottom-right-radius: 3px; }
+  :global(.msg):global(.ai) { align-self: flex-start; background: var(--panel); border: 1px solid var(--line); border-bottom-left-radius: 3px; }
+  :global(.tiles) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 260px; }
+  :global(.tile) { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border-radius: var(--radius-panel); background: var(--panel); border: 1px solid var(--line); font-size: var(--text-body-sm); font-weight: 600; }
+  :global(.tile) span, :global(.kv) li span { width: 34px; height: 34px; border-radius: var(--radius-panel); background: var(--curriculum-ai); color: var(--curriculum-ai-ink); display: inline-flex; align-items: center; justify-content: center; }
+  :global(.tile) svg, :global(.kv) svg { width: 20px; height: 20px; }
+  :global(.kv) { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; width: 100%; max-width: 280px; }
+  :global(.kv) li { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 10px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-panel); padding: 8px 10px; }
+  :global(.kv) li span { grid-row: 1 / 3; }
+  :global(.kv) b { font-size: var(--text-body-sm); } :global(.kv) small { font-size: var(--text-body-sm); color: var(--muted); }
+
+  /* 리스트·게임 화면 */
+  :global(.lmon) { width: 150px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: var(--text-body-sm); overflow: hidden; }
+  :global(.lm-h) { text-align: center; font-weight: 700; padding: 4px; background: var(--canvas); border-bottom: 1px solid var(--line); }
+  :global(.lmon) ol { list-style: none; margin: 0; padding: 5px; display: grid; gap: 3px; }
+  :global(.lmon) li { display: flex; gap: 6px; align-items: center; }
+  :global(.lmon) li span { width: 14px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+  :global(.lmon) li b { flex: 1; background: var(--curriculum-block-list); color: var(--ink); border-radius: 4px; padding: 2px 6px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  :global(.lm-f) { text-align: center; padding: 4px; border-top: 1px solid var(--line); color: var(--muted); }
+  :global(.game) { width: 100%; max-width: 260px; background: var(--rail); color: var(--on-strong); border-radius: var(--radius-panel); padding: 10px 12px 12px; font-variant-numeric: tabular-nums; }
+  :global(.g-top) { display: flex; justify-content: space-between; font-size: var(--text-body-sm); color: var(--rail-muted); font-weight: 700;  }
+  :global(.g-top) b { color: var(--on-strong); font-size: var(--text-body-sm); margin-left: 3px; } :global(.g-top) :global(.best) b { color: var(--amber); }
+  :global(.g-mid) { text-align: center; font-weight: 600; font-size: 18px;  margin: 12px 0 8px; }
+  :global(.g-rank) { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: var(--text-body-sm); }
+  :global(.g-rank) li { display: flex; gap: 8px; align-items: center; padding: 3px 8px; border-radius: 6px; background: color-mix(in srgb, var(--on-strong) 8%, transparent); }
+  :global(.g-rank) li span { color: var(--amber); font-weight: 600; width: 12px; } :global(.g-rank) li b { margin-left: auto; }
+  :global(.g-rank) li:first-child {  }
+
+  /* 데이터 표·평가지표·보고서 */
+  :global(.code-line) { font: 500 14px ui-monospace, Consolas, monospace; background: var(--canvas); border-radius: 6px; padding: 5px 8px; align-self: stretch; }
+  table:global(.df), table:global(.cm) { border-collapse: collapse; font-size: var(--text-body-sm); font-variant-numeric: tabular-nums; background: var(--panel); }
+  :global(.df) th, :global(.df) td { padding: 3px 8px; border-bottom: 1px solid var(--line); text-align: right; }
+  :global(.df) thead th { font-weight: 700; color: var(--muted); } :global(.df) tbody th { color: var(--passed-ink); font-weight: 500; }
+  :global(.df) tfoot th, :global(.df) tfoot td { font-weight: 700; color: var(--curriculum-python-ink); border-bottom: 0; }
+  :global(.cm) th, :global(.cm) td { padding: 6px 9px; border: 1px solid var(--line); text-align: center; }
+  :global(.cm) th { font-weight: 600; color: var(--muted); font-size: var(--text-body-sm); } :global(.cm) td { font-size: 15px; font-weight: 700; }
+  :global(.cm) td:global(.ok) { background: var(--curriculum-python); color: var(--curriculum-python-ink); }
+  :global(.metrics) { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; font-size: var(--text-body-sm); color: var(--muted); } :global(.metrics) b { color: var(--ink); }
+  :global(.report) { width: 100%; max-width: 240px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px; display: grid; gap: 6px;  }
+  :global(.report) > b { font-size: var(--text-body-sm); } :global(.report) > small { font-size: var(--text-body-sm); color: var(--muted); } :global(.report) svg { width: 100%; height: auto; }
+  @media (max-width: 640px) {
+    :global(.flow) { flex-direction: column; }
+    :global(.fa) { justify-content: center; } :global(.fa) svg { transform: rotate(90deg); }
+  }
+
+
+}

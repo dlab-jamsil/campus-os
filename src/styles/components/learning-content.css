@@ -1,0 +1,105 @@
+/* Shared student preview, practice and code content. */
+.practice-box {
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid #f1d36b;
+  border-radius: 8px;
+  background: var(--amber);
+}
+
+.practice-box p {
+  margin-bottom: 0;
+}
+
+.code-cell {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #1f1b18;
+}
+
+.code-cell.output {
+  background: #fbf8f5;
+}
+
+.code-label {
+  padding: 13px 10px;
+  background: #2b2521;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.code-cell.output .code-label {
+  background: var(--blue);
+  color: var(--blue-ink);
+}
+
+.code-cell pre {
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+}
+
+.code-cell code {
+  color: #fff8e8;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.code-cell.output code {
+  color: #2b2521;
+}
+
+.student-preview {
+  display: grid;
+  gap: 22px;
+  padding: 34px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 18px 48px rgba(43, 31, 25, 0.07);
+}
+
+.preview-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.student-preview header {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.student-preview header p {
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+
+.preview-section {
+  padding-bottom: 20px;
+  border-bottom: 1px solid #f0ded5;
+}
+
+.preview-section:last-child {
+  border-bottom: 0;
+}
+
+.preview-section p {
+  color: #4e4039;
+  line-height: 1.8;
+}
+
+@media (max-width: 760px) {
+
+  .code-cell {
+    grid-template-columns: 1fr;
+  }
+}

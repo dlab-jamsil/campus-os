@@ -1,0 +1,7 @@
+.contact { padding-top: 20px; border-top: 1px solid var(--line); }
+.contact h2 { margin: 0; font-size: var(--text-heading); }
+.contact p { font-size: var(--text-body-sm); color: var(--muted); margin: 8px 0; line-height: 1.6; }
+.contact div { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.contact a { min-height: var(--control-touch-height); display: inline-flex; align-items: center; font-size: var(--text-body-sm); text-underline-offset: 4px; }
+
+.contact a { color: var(--ink); }

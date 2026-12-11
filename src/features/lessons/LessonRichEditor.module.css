@@ -1,0 +1,67 @@
+.wrapper { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 6px; border-bottom: 1px solid var(--line); background: var(--soft); border-radius: 8px 8px 0 0; }
+.toolbar button, .toolbar select { min-height: 40px; width: auto; font-size: 13px; border: 1px solid transparent; background: transparent; border-radius: 6px; color: var(--ink); padding: 6px; }
+.toolbar button { display: inline-flex; align-items: center; justify-content: center; }
+.toolbar button:hover, .toolbar select:hover { background: var(--surface); }
+.toolbar button[aria-pressed="true"] { color: var(--brand-strong); background: var(--surface); border-color: var(--line); }
+.toolbar button:disabled { color: var(--muted); opacity: .6; cursor: not-allowed; }
+.toolbar :is(button, select, input):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.fontSize { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+.fontSize input { min-height: 40px; width: 64px; padding: 6px; }
+.tableTools { display: flex; flex-wrap: wrap; gap: 4px; flex-basis: 100%; border-top: 1px solid var(--line); padding-top: 8px; }
+.document { padding: 24px 28px; min-height: 420px; font-family: var(--font-lesson, inherit); font-size: 16px; line-height: 1.8; overflow-wrap: anywhere; caret-color: var(--brand-strong); }
+.document:focus { outline: none; }
+.wrapper:focus-within { border-color: var(--focus-ring); }
+.document ::selection { background: #ffd9c7; color: var(--ink); }
+.document p { margin: 0 0 16px; white-space: pre-wrap; }
+.document h2 { font-size: 24px; line-height: 1.45; margin: 32px 0 12px; }
+.document h3 { font-size: 20px; line-height: 1.5; margin: 24px 0 10px; }
+.document > :first-child { margin-top: 0; }
+.document ul, .document ol { padding-left: 26px; margin: 12px 0 20px; }
+.document li p { margin-bottom: 4px; }
+.document pre { white-space: pre-wrap; background: #eef3fa; color: #243750; padding: 18px; border-radius: 8px; font-family: var(--font-code, monospace); }
+.document hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+.document table { border-collapse: collapse; table-layout: fixed; width: 100%; margin: 20px 0; }
+.document th, .document td { border: 1px solid var(--line); padding: 10px; min-width: 60px; vertical-align: top; }
+.document th { background: var(--soft); font-weight: 600; }
+.document td p, .document th p { margin: 0; }
+.document :global(.selectedCell) { background: #ffebdf; }
+.document :global(.ProseMirror-selectednode) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.mediaNode { margin: 20px 0; }
+.mediaActions { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; font-size: 13px; }
+.mediaActions label { flex: 1; min-width: 140px; }
+.mediaActions input { display: block; width: 100%; }
+.callout { background: #eef4fc; border-radius: 8px; padding: 18px; margin: 20px 0; }
+.callout[data-tone="tip"] { background: #edf6ef; }
+.callout[data-tone="warning"] { background: #fff3d9; }
+.callout > input { font: inherit; font-weight: 600; background: transparent; border: 0; width: 100%; padding: 0 0 8px; border-radius: 0; }
+.calloutBody p:last-child { margin-bottom: 0; }
+.help { margin: 0; padding: 10px 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+@media (max-width: 640px) { .document { padding: 18px 16px; } .toolbar { padding: 6px; } }
+
+.fontSize label { display: inline-flex; gap: 4px; align-items: center; }
+@media (max-width: 640px) { .toolbar button, .toolbar select, .toolbar input { min-height: 44px; } }
+
+.toolbar { position: sticky; top: var(--lesson-body-tools-top, 0px); z-index: 3; }
+
+@media (max-width: 640px) {
+  .toolbar { flex-wrap: nowrap; overflow-x: auto; }
+  .toolbar > * { flex: 0 0 auto; }
+  .tableTools { flex-basis: auto; flex-wrap: nowrap; border-top: 0; border-left: 1px solid var(--line); padding: 0 0 0 8px; }
+  .tableTools button { flex: 0 0 auto; }
+}
+.toolstack { position: sticky; top: var(--lesson-body-tools-top, 0px); z-index: 3; min-width: 0; background: var(--surface); border-bottom: 1px solid var(--line); }
+.toolstack .toolbar { position: static; display: flex; flex-wrap: nowrap; overflow-x: auto; border: 0; padding: 2px 5px; }
+.toolstack .toolbar > * { flex: none; }
+.color { display: flex; align-items: center; gap: 3px; font-size: 12px; }
+.color input { width: 25px; padding: 0; border: 0; min-height: 28px; }
+.callout[data-speaker] { width: fit-content; max-width: 89%; border: 1px solid var(--line); }
+.callout[data-speaker=right] { margin-left: auto; background: #eaf3fa; border-bottom-right-radius: 0; }
+.callout[data-speaker=left] { background: #f8f1df; border-bottom-left-radius: 0; }
+.document [data-classroom-mark=badge] { padding: 2px 6px; color: #7c4500; background: #ffedd6; border-radius: 4px; }
+.document pre[data-code-presentation=idle] { background: #f7f8fb; color: #233047; }
+
+.toolstack .toolbar select[aria-label="글꼴"] { max-width:92px; }
+.toolstack .fontSize input { width:46px; }
+/* ⋯로 접은 서식을 펼치면 툴바가 다음 줄로 이어집니다. */
+.toolstack .toolbar[data-more] { flex-wrap:wrap; overflow-x:visible; }

@@ -1,0 +1,79 @@
+.panel { min-height: 420px; margin-top: 14px; }
+.panel.todayOnly { margin-top: 0; }
+.feed { display: grid; align-content: start; gap: 16px; max-height: min(680px, calc(100vh - 360px)); overflow-y: auto; padding: 6px 10px 12px 2px; }
+.todayOnly .feed { max-height: 430px; }
+.composer { min-width: 0; margin-inline: 0; padding-inline: 0; padding-bottom: 0; border: 0; display: grid; gap: var(--space-2); position: sticky; bottom: 0; z-index: 2; margin-top: 14px; padding-top: var(--space-3); border-top: 1px solid var(--line); background: var(--surface); }
+.todayOnly .composer { position: static; }
+/* 작성 종류는 일반 선택 컨트롤로 표시한다. */
+.composerCategories { display: inline-flex; flex-wrap: wrap; justify-self: start; gap: 2px; padding: 3px; border-radius: 6px; background: #e9ebee; }
+.composerCategories button { min-height: var(--control-height); padding: 0 12px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted); font-size: var(--text-body-sm); font-weight: 600; }
+.composerCategories button:hover { color: var(--ink); }
+.composerCategories button.active { border-color: var(--line-strong); background: var(--brand-soft); color: var(--ink); }
+.composerMeta { display: flex; align-items: center; gap: 7px; }
+.composerMeta select, .composerMeta input, .composerMeta button { min-height: var(--control-height); border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font-size: var(--text-body-sm); font-weight: 600; }
+.composerMeta select { width: 126px; }
+.composerMeta input { width: min(180px, 35vw); }
+.composerMeta button { min-width: 40px; padding: 0 10px; color: var(--ink); }
+.composerMeta button.active { border-color: var(--rail); background: var(--rail); color: var(--on-strong); }
+.composerMentions { display: flex; flex-wrap: wrap; gap: 6px; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--soft); }
+.composerMentions button { min-height: var(--control-height); padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: var(--text-caption); font-weight: 600; }
+.composerMentions button.active { border-color: var(--rail); background: var(--rail); color: var(--on-strong); }
+.composerHint { color: var(--amber-ink); font-size: 12px; }
+.composerInput { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 9px; }
+.composerAvatar { margin-bottom: 3px; background: var(--brand); }
+.composerInput textarea { width: 100%; min-height: 48px; max-height: 130px; padding: 11px 12px; outline: 0; line-height: 1.5; resize: none; }
+.composerInput textarea:focus { border-color: var(--brand); outline: 3px solid rgb(232 68 32 / 14%); outline-offset: 0; }
+.composerInput > button { display: inline-flex; gap: 6px; padding: 0 14px; min-height: 44px; align-items: center; justify-content: center; border: 0; border-radius: var(--radius-control); background: var(--rail); color: var(--on-strong); font-weight: 600; }
+.composerInput > button:disabled { background: #dfe2e6; color: var(--muted); }
+.dateBar, .filterBar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.filterBar { flex-wrap: wrap; }
+.dateBar button, .dateBar input, .filterBar button, .filterBar label, .filterBar select { min-height: var(--control-height); border: 1px solid var(--line); border-radius: var(--radius-control); background: #fff; color: var(--ink); }
+.dateBar button, .filterBar button, .filterBar label, .filterBar select { padding: 0 12px; font-weight: 800; }
+.filterBar label { display: inline-flex; align-items: center; gap: 7px; }
+.filterBar input { margin: 0; }
+.dateBar button.active, .filterBar button.active { border-color: var(--rail); background: var(--rail); color: var(--on-strong); }
+.message { display: grid; grid-template-columns: 38px minmax(0, 1fr); align-items: start; gap: 10px; }
+.message.own { grid-template-columns: minmax(0, 1fr) 38px; }
+.message.own .avatar { grid-column: 2; grid-row: 1; }
+.message.own .messageMain { grid-column: 1; grid-row: 1; justify-items: end; }
+.message.own .messageHeader, .message.own .messageFooter { flex-direction: row-reverse; }
+.message.own .bubble { border-radius: var(--radius-panel) 2px var(--radius-panel) var(--radius-panel); background: var(--soft); }
+.avatar { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 50%; background: var(--rail); color: var(--on-strong); font-size: var(--text-body-sm); font-weight: 700; }
+.young { background: #2864a8; }
+.james { background: #8f3f88; }
+.jun { background: #278061; }
+.hyun { background: #b06024; }
+.messageMain { display: grid; justify-items: start; gap: 5px; min-width: 0; }
+.messageHeader { display: flex; align-items: center; gap: 7px; min-height: 22px; }
+.messageHeader strong { font-size: var(--text-body-sm); }
+.messageHeader time, .messageHeader span { color: var(--muted); font-size: var(--text-caption); font-variant-numeric: tabular-nums; }
+.bubble { display: grid; width: min(680px, 100%); gap: 6px; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: 2px var(--radius-panel) var(--radius-panel) var(--radius-panel); background: var(--surface); }
+/* 아직 확인되지 않은 전달은 주의 색으로 맨 위에서 눈에 띈다. */
+.message[data-awaiting] .bubble { border-color: #ecd28f; background: var(--status-warn-bg); }
+.bubble > div { display: flex; align-items: center; gap: 7px; }
+.kind { color: var(--muted); font-size: var(--text-caption); font-weight: 700; }
+.bubble p { margin: 0; color: var(--ink); font-size: var(--text-body-sm); line-height: 1.6; }
+.context { color: var(--muted); font-size: 12px; }
+.messageFooter { display: flex; width: min(680px, 100%); align-items: center; justify-content: space-between; gap: 8px; }
+.mentions { display: flex; flex-wrap: wrap; gap: 5px; }
+.mentions span, .messageFooter > button, .readState { display: inline-flex; align-items: center; min-height: 26px; border-radius: 999px; font-size: var(--text-caption); font-weight: 600; }
+.mentions span { padding: 0 8px; border: 1px solid var(--line); color: var(--ink); background: var(--surface); }
+.mentions span.confirmed { border-color: transparent; color: var(--status-done-ink); background: var(--status-done-bg); }
+.readState { color: var(--muted); }
+.readState[data-tone="waiting"] { color: var(--status-warn-ink); }
+.messageFooter > button { min-height: var(--control-height); padding: 0 12px; border: 0; border-radius: var(--radius-control); background: var(--rail); color: var(--on-strong); }
+.readState { gap: 4px; padding: 0 8px; }
+.pagination { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 12px 0; color: var(--muted); font-size: 12px; }
+.pagination button { width: 40px; min-height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.pagination button:disabled { opacity: 0.45; }
+@media (max-width: 760px) {
+  .composerCategories button, .composerMentions button, .composerMeta select, .composerMeta input, .composerMeta button { min-height: var(--control-touch-height); }
+  .composerCategories { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .composerCategories button { flex: none; }
+  .composerMeta { flex-wrap: wrap; }
+  .composerMeta input { min-width: 0; flex: 1; width: auto; }
+  .composerAvatar { display: none; }
+  .dateBar, .dateBar input { width: 100%; }
+  .dateBar, .filterBar { align-items: stretch; flex-direction: column; }
+  .filterBar button, .filterBar label, .filterBar select { width: 100%; justify-content: center; }
+}

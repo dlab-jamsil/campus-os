@@ -1,0 +1,16 @@
+.dedicated { width: min(980px, 100%); margin: 0 auto; }
+.examToolbar { position: sticky; z-index: 5; top: 0; padding: 12px 0; background: rgba(250, 248, 246, 0.96); backdrop-filter: blur(10px); }
+.examIdentity { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+.examIdentity span { color: var(--muted); font-size: 12px; }
+.timer { display: inline-flex; min-height: 32px; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid #e8cfc2; border-radius: 999px; background: #fff8f4; color: #7c3a2a; font-size: 13px; font-variant-numeric: tabular-nums; font-weight: 900; }
+.finishButton { width: fit-content; min-height: 34px; padding-inline: 12px; }
+.submissionOverlay { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; padding: 24px; background: rgba(31, 27, 24, .48); backdrop-filter: blur(4px); }
+.submissionOverlay > div { display: grid; min-width: min(360px, 100%); justify-items: center; gap: 9px; padding: 28px; border: 1px solid var(--line); border-radius: 10px; background: #fffdfb; text-align: center; }
+.submissionOverlay svg { color: var(--brand); animation: assessment-submit-spin .8s linear infinite; }
+.submissionOverlay strong { font-size: 17px; }
+.submissionOverlay span { color: var(--muted); font-size: 13px; line-height: 1.55; }
+@keyframes assessment-submit-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .submissionOverlay svg { animation: none; } }
+@media (max-width: 720px) { .examToolbar { align-items: flex-start; flex-direction: column; } .examIdentity span { display: none; } }
+
+.saveStatus { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-block: 12px; color: var(--ink); font-size: 14px; }

@@ -1,0 +1,49 @@
+.shell { width: 100%; overflow: auto; }
+.table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; font-variant-numeric: tabular-nums; }
+.table th, .table td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.table thead th { background: var(--soft); color: var(--muted); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.select { width: 44px; padding-right: 0; text-align: center; }
+.select input { width: 18px; height: 18px; margin: 0; accent-color: var(--brand-ink); cursor: pointer; }
+.groupRow > th, .groupRow > td { padding-top: 12px; padding-bottom: 12px; border-bottom-color: var(--line-strong); background: var(--surface); font-weight: 400; }
+.group + .group .groupRow > th, .group + .group .groupRow > td { border-top: 6px solid var(--soft); }
+.groupHeader { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
+.groupHeader strong { font-size: 14px; }
+.groupCourse { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.groupTeacher, .groupCount { color: var(--muted); font-size: 12px; }
+.groupAction { min-height: 40px; margin-left: auto; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel); color: var(--ink); font-size: 12px; font-weight: 600; }
+.groupAction:hover { border-color: var(--line-strong); }
+.row:hover { background: var(--soft); }
+.row[data-selected] { background: var(--brand-soft); }
+.student { min-width: 118px; font-weight: 400; }
+.student div { display: grid; gap: 4px; }
+.student span { font-size: 12px; color: var(--muted); }
+.expand { display: none; }
+.status { width: 1%; white-space: nowrap; }
+.detailRow dl { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 0; }
+.detailRow dt, .detailRow p { color: var(--muted); font-size: 12px; }
+.detailRow dd { margin: 4px 0 0; overflow-wrap: anywhere; }
+.detailRow[hidden] { display: none; }
+@media (max-width: 760px) {
+  .shell { overflow: visible; }
+  .table, .table tbody { display: block; width: 100%; }
+  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table .groupRow { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: start; border-bottom: 1px solid var(--line-strong); background: var(--surface); }
+  .table .groupRow > th, .table .groupRow > td { display: block; min-width: 0; padding: 12px 12px 10px 0; border: 0; }
+  .table .groupRow > td { padding-left: 12px; }
+  .table .group + .group .groupRow { border-top: 6px solid var(--soft); }
+  .groupAction { min-height: 44px; margin-left: 0; }
+  .table .row { display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: "select student" ". status"; align-items: center; border-bottom: 1px solid var(--line); }
+  .row > th, .row > td { min-width: 0; padding: 10px 12px 10px 0; border-bottom: 0; }
+  .row > td.select { grid-area: select; padding-left: 12px; }
+  .row > td:nth-child(n+4) { display: none; }
+  .table .student { display: flex; grid-area: student; gap: 2px; align-items: center; padding-top: 6px; padding-bottom: 6px; }
+  .student div { min-width: 0; }
+  .expand { display: inline-flex; flex: 0 0 44px; margin-left: auto; }
+  .row > td.status { grid-area: status; width: auto; padding-top: 0; white-space: normal; }
+  .detailRow:not([hidden]) { display: block; background: var(--soft); }
+  .detailRow td { display: block; }
+}
+
+.student strong { overflow-wrap: anywhere; }
+@media (pointer: coarse) { .groupAction { min-height: 44px; } }
+.profileLink { color: var(--ink); text-decoration: underline; min-height: 40px; display: inline-flex; align-items: center; }
