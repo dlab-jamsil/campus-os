@@ -9,7 +9,7 @@ import styles from "./MessageTemplates.module.css";
 type Props = { mode: "new" | "edit" | "import"; template: MessageTemplate | null; canManageBindings: boolean; isPending: boolean; onClose: () => void; onSave: (input: MessageTemplateInput) => Promise<unknown>; onImport: (input: ImportAlimtalkInput) => Promise<unknown> };
 export function TemplateEditor({ mode, template, canManageBindings, isPending, onClose, onSave, onImport }: Props) {
   const [name, setName] = useState(template?.name ?? ""); const [content, setContent] = useState(template?.content ?? "");
-  const [channel, setChannel] = useState(template?.channel ?? (mode === "import" ? "ALIMTALK" : "TEXT"));
+  const [channel, setChannel] = useState<MessageTemplateInput["channel"]>(template && template.channel !== "UNRECOGNIZED" ? template.channel : mode === "import" ? "ALIMTALK" : "TEXT");
   const [fallback, setFallback] = useState(template?.fallbackContent ?? ""); const [code, setCode] = useState("");
   const [policy, setPolicy] = useState<MessageChannelPolicy>(template?.defaultChannelPolicy ?? "ALIMTALK_FIRST");
   const [bindings, setBindings] = useState<Record<string, MessageVariableField>>(template?.variableBindings ?? {});

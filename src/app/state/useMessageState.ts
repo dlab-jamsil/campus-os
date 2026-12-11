@@ -4,7 +4,7 @@ import { changeTemplateBinding, importAlimtalkTemplate, getTemplateBindingEvents
 import { isApiError } from "../../shared/api/api-error";
 import { useAsyncCommand } from "./async-command";
 
-const emptyPage: MessageCampaignPage = { items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 };
+const emptyPage: MessageCampaignPage = { items: [], unreadable: 0, page: 0, size: 20, totalElements: 0, totalPages: 0 };
 const asError = (cause: unknown, fallback: string) => cause instanceof Error ? cause : new Error(fallback);
 const partialLoadError = (campaignResult: PromiseSettledResult<MessageCampaignPage>, templateResult: PromiseSettledResult<MessageTemplate[]>) => {
   if (campaignResult.status === "rejected" && templateResult.status === "rejected") return asError(campaignResult.reason, "문자 발송 정보를 불러오지 못했습니다.");
