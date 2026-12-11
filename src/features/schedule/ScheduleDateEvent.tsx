@@ -5,13 +5,15 @@ import { Modal } from "../../shared/ui/Modal";
 import { useActionFeedback } from "../../shared/ui/useActionFeedback";
 import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
 import styles from "./ScheduleDateEvent.module.css";
+import { Pencil } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 
 export function DateEventList({ entries, onEdit }: { entries: CalendarEntry[]; onEdit?: (entry: CalendarEntry) => void }) {
   if (!entries.length) return null;
   return <ul className={styles.list} aria-label="날짜별 일정">{entries.map((entry) => <li key={entryKey(entry)}>
     <span className={styles.kind} data-kind={entry.kind}>{eventLabels[entry.kind]}</span>
     <strong>{entry.title}</strong>
-    {onEdit && <button type="button" className="ghost-button" aria-label={entry.title + " 일정 수정"} onClick={() => onEdit(entry)}>수정</button>}
+    {onEdit && <IconButton label={entry.title + " 일정 수정"} onClick={() => onEdit(entry)}><Pencil aria-hidden="true" size={16} /></IconButton>}
   </li>)}</ul>;
 }
 

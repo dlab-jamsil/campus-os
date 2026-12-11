@@ -158,9 +158,32 @@
   .icon-button { min-width: var(--control-touch-height); width: var(--control-touch-height); }
 }
 
+/* Phone widths are touch-first even when the pointer query cannot tell. */
+@media (max-width: 600px) {
+  .icon-button { min-width: var(--control-touch-height); width: var(--control-touch-height); min-height: var(--control-touch-height); }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .primary-button, .ghost-button, .danger-button, .dark-button, .back-button, .icon-button {
     transition: background-color var(--motion-fast) var(--ease-settle), border-color var(--motion-fast) var(--ease-settle), color var(--motion-fast) var(--ease-settle), transform var(--motion-fast) var(--ease-settle);
   }
   :is(.primary-button, .ghost-button, .danger-button, .dark-button, .back-button, .icon-button):not(:disabled):active { transform: translateY(1px); }
+}
+
+/* Shared IconButton tooltip: shown on mouse hover and keyboard focus, dismissed with Esc. */
+.icon-tooltip {
+  position: fixed;
+  z-index: 110;
+  max-width: min(240px, calc(100vw - 16px));
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--ink);
+  color: var(--on-strong);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgb(20 24 31 / 18%);
 }

@@ -29,8 +29,8 @@ export function LessonTextToolbar({ input, value, onChange, label }: { input: Re
   const validSize = isLessonFontSize(Number(size));
   const apply = (format: InlineFormat) => applyLessonFormat(input.current, value, onChange, format);
   return <div className={styles.toolbar} role="group" aria-label={`${label} 서식`}>
-    <IconButton label="굵게" title="굵게 (Ctrl/Cmd+B)" onMouseDown={event => event.preventDefault()} onClick={() => apply("bold")}><Bold size={17} aria-hidden="true" /></IconButton>
-    <IconButton label="기울임" title="기울임 (Ctrl/Cmd+I)" onMouseDown={event => event.preventDefault()} onClick={() => apply("italic")}><Italic size={17} aria-hidden="true" /></IconButton>
+    <IconButton label="굵게" tooltip="굵게 (Ctrl/Cmd+B)" onMouseDown={event => event.preventDefault()} onClick={() => apply("bold")}><Bold size={17} aria-hidden="true" /></IconButton>
+    <IconButton label="기울임" tooltip="기울임 (Ctrl/Cmd+I)" onMouseDown={event => event.preventDefault()} onClick={() => apply("italic")}><Italic size={17} aria-hidden="true" /></IconButton>
     <IconButton label="취소선" onMouseDown={event => event.preventDefault()} onClick={() => apply("strike")}><Strikethrough size={17} aria-hidden="true" /></IconButton>
     <IconButton label="인라인 코드" onMouseDown={event => event.preventDefault()} onClick={() => apply("code")}><Code size={17} aria-hidden="true" /></IconButton>
     <select aria-label={`${label} 글자 색상`} value="" onChange={event => apply(event.target.value as InlineFormat)}>

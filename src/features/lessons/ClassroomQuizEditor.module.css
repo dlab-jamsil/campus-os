@@ -12,7 +12,7 @@
 }
 .quiz textarea { resize: vertical; }
 .quiz button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: fit-content; border: 1px solid var(--code-border); padding: 5px 9px; min-height: 40px; border-radius: 5px; background: transparent; color: inherit; cursor: pointer; }
-.quiz .remove { border: 0; width: 40px; }
+.quiz .remove { border: 0; }
 .quiz button:disabled { opacity: .45; }
 .quiz button:not(:disabled):hover { background: var(--code-selection); }
 .kinds { display: flex; width: fit-content; border-radius: 5px; background: var(--code-header-surface); }

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { ContestRegistrationEditor, type RegistrationActions } from "./ContestRegistrationEditor";
 import { contestRegistrationStatusLabel, contestResultText, type ContestRegistration } from "../../entities/contest/contest-registrations";
 import type { KeyedResources } from "../../shared/lib/keyed-resources";
+import { Pencil } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import { StatusBadge, type StatusTone } from "../../shared/ui/StatusBadge";
 import styles from "./ContestRegistrationsPanel.module.css";
 
@@ -30,7 +32,7 @@ export function ContestRegistrationsPanel({ registrations, contestId, contestNam
     {sorted.length > 0 && <ul aria-label={`${contestName} 참가 학생`}>{sorted.map((item) => <li data-status={item.registrationStatus} key={item.id}>
       <div><strong>{item.studentName}</strong>{item.grade && <span>{item.grade}</span>}</div>
       <span className={styles.result}>{contestResultText(item) ?? "결과 미연결"}</span>
-      <StatusBadge status={contestRegistrationStatusLabel[item.registrationStatus]} tone={statusTone[item.registrationStatus]} />{actions && <button className="ghost-button" aria-label={`${item.studentName} 접수 수정`} onClick={() => setEditing(item)} type="button">수정</button>}
+      <StatusBadge status={contestRegistrationStatusLabel[item.registrationStatus]} tone={statusTone[item.registrationStatus]} />{actions && <IconButton label={`${item.studentName} 접수 수정`} onClick={() => setEditing(item)}><Pencil aria-hidden="true" size={16} /></IconButton>}
     </li>)}</ul>}
     <p className={styles.note}>접수 상태와 대회 결과는 따로 기록합니다. 참가 학생 수는 취소한 접수를 제외합니다.</p>
     {editing !== undefined && actions && <ContestRegistrationEditor initial={editing} contestId={contestId} actions={actions} onClose={() => setEditing(undefined)} />}

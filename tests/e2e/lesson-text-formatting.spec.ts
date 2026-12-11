@@ -28,6 +28,10 @@ for (const width of [1280, 768, 390]) test(`${width}px 교안 서식을 적용�
   await selectText(input, "값에 붙인 이름");
   await input.press("Tab");
   await expect(toolbar.getByRole("button", { name: "굵게", exact: true })).toBeFocused();
+  // 단축키가 붙은 툴팁은 접근성 이름과 다르므로 설명으로만 연결한다.
+  const boldTip = page.getByRole("tooltip", { name: "굵게 (Ctrl/Cmd+B)" });
+  await expect(boldTip).toBeVisible();
+  await expect(toolbar.getByRole("button", { name: "굵게", exact: true })).toHaveAccessibleDescription("굵게 (Ctrl/Cmd+B)");
   await page.keyboard.press("Enter");
   await expect(input).toBeFocused();
   await expect(block.getByRole("region", { name: "본문 내용 서식 미리보기" }).locator("strong")).toHaveText("값에 붙인 이름");

@@ -19,6 +19,7 @@ import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
 import { Modal } from "../../shared/ui/Modal";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import styles from "./StudentExternalAccountPanel.module.css";
+import { IconButton } from "../../shared/ui/IconButton";
 
 type Draft = StudentExternalAccountInput & {
   accountId: string | null;
@@ -180,7 +181,7 @@ export function StudentExternalAccountPanel({
           <a className="ghost-button" href={account.loginUrl} rel="noreferrer" target="_blank">로그인 페이지 <ExternalLink aria-hidden="true" size={14} /></a>
           {account.passwordResetUrl && <a className={styles.resetLink} href={account.passwordResetUrl} rel="noreferrer" target="_blank"><KeyRound aria-hidden="true" size={14} /> 비밀번호 재설정</a>}
           {account.hasSecret && <button className={styles.secretPending} disabled title="KMS 보관소 연동 후 사용할 수 있습니다." type="button"><LockKeyhole aria-hidden="true" size={14} /> 열람 연동 준비 중</button>}
-          {canManage && <button aria-label={`${account.siteName} 계정 수정`} className="icon-button" onClick={() => { feedback.clear(); setDraft(toDraft(account)); }} title="계정 수정" type="button"><Pencil size={15} /></button>}
+          {canManage && <IconButton label={`${account.siteName} 계정 수정`} onClick={() => { feedback.clear(); setDraft(toDraft(account)); }}><Pencil aria-hidden="true" size={16} /></IconButton>}
         </div>
       </section>)}
     </div>

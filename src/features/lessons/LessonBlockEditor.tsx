@@ -11,6 +11,7 @@ import type { LessonCodeLanguage, LessonContentBlock } from "../../entities/mode
 import { createLessonBlock } from "../../entities/lesson/lesson-content";
 import styles from "./LessonBlockEditor.module.css";
 import { LessonMedia } from "./LessonMedia";
+import { IconButton } from "../../shared/ui/IconButton";
 
 const blockOptions: { type: LessonContentBlock["type"]; label: string }[] = [
   { type: "media", label: "이미지와 동영상" },
@@ -91,9 +92,9 @@ export function LessonBlockEditor({ blocks, lessonId, onChange, onInsertMedia, o
             <header>
               <label className={styles.typePicker}><span className="sr-only">{index + 1}번 블록 유형</span><select aria-label={`${index + 1}번 블록 유형`} value={block.type} onChange={event => convert(index, event.target.value as LessonContentBlock["type"])}>{blockOptions.filter(option => option.type !== "media" || onInsertMedia || block.type === "media").map(option => <option key={option.type} value={option.type}>{option.label}</option>)}</select></label>
               <div>
-                <button aria-label={`${index + 1}번 블록 위로 이동`} className="icon-button" disabled={index === visibleBlocks[0]?.index} onClick={() => move(index, -1)} type="button"><ArrowUp size={15} /></button>
-                <button aria-label={`${index + 1}번 블록 아래로 이동`} className="icon-button" disabled={index === visibleBlocks[visibleBlocks.length - 1]?.index} onClick={() => move(index, 1)} type="button"><ArrowDown size={15} /></button>
-                {canDelete && <button aria-label={`${index + 1}번 블록 삭제`} className="danger-button" onClick={async () => { if (await confirm({ title: "블록을 삭제할까요?", description: `본문 블록이 삭제되며 되돌릴 수 없습니다.${block.type === "question" || (block.type === "code" && block.purpose !== "example") ? " 문항 답안·코드 제출이 있으면 삭제를 저장할 수 없습니다." : ""}`, confirmLabel: "블록 삭제" })) onChange(blocks.filter((_, itemIndex) => itemIndex !== index)); }} type="button"><Trash2 size={15} /></button>}
+                <IconButton label={`${index + 1}번 블록 위로 이동`} disabled={index === visibleBlocks[0]?.index} onClick={() => move(index, -1)}><ArrowUp aria-hidden="true" size={16} /></IconButton>
+                <IconButton label={`${index + 1}번 블록 아래로 이동`} disabled={index === visibleBlocks[visibleBlocks.length - 1]?.index} onClick={() => move(index, 1)}><ArrowDown aria-hidden="true" size={16} /></IconButton>
+                {canDelete && <IconButton label={`${index + 1}번 블록 삭제`} tone="danger" onClick={async () => { if (await confirm({ title: "블록을 삭제할까요?", description: `본문 블록이 삭제되며 되돌릴 수 없습니다.${block.type === "question" || (block.type === "code" && block.purpose !== "example") ? " 문항 답안·코드 제출이 있으면 삭제를 저장할 수 없습니다." : ""}`, confirmLabel: "블록 삭제" })) onChange(blocks.filter((_, itemIndex) => itemIndex !== index)); }}><Trash2 aria-hidden="true" size={16} /></IconButton>}
               </div>
             </header>
             <BlockFields block={block} onChange={(next) => update(index, next)} />

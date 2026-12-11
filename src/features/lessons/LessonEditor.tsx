@@ -34,6 +34,7 @@ import { LessonMarkdownEditor } from "./LessonMarkdownEditor";
 import { LessonResourceModal } from "./LessonModals";
 import { StudentLessonPreview } from "./LessonPreviews";
 import styles from "./LessonEditor.module.css";
+import { IconButton } from "../../shared/ui/IconButton";
 const LessonRichEditor = lazy(() => import("./LessonRichEditor").then(module => ({ default: module.LessonRichEditor })));
 
 export function LessonEditor({ previousChapter, nextChapter, moving, chapterAction, onChapterActionDone, headerHost, editing, canEdit, saveBeforeLeaving, onChangeEditing, onLoadSavedLesson, draftStore, onSaveDraft, activeUnitId, isPending, lesson, onActiveUnitChange, onNotify, onRunCode, onUploadAttachment, runtimeQuery, tutoring }: LessonEditorProps) {
@@ -234,7 +235,6 @@ export function LessonEditor({ previousChapter, nextChapter, moving, chapterActi
                   setMarkdownInsertion({ markdown, position, cursor }); setResourceModalOpen(true);
                 } catch (cause) { onNotify(cause instanceof Error ? cause.message : "이미지와 영상을 넣을 위치를 확인해 주세요."); }
               }} value={markdownDrafts[selectedUnitIndex] ?? ""} />}
-
         </div>
 
       {resourcesOpen && <section aria-label="첨부 자료" className="lesson-resource-section" key={selectedUnit.id ?? selectedUnit.sequence}>
@@ -251,11 +251,11 @@ export function LessonEditor({ previousChapter, nextChapter, moving, chapterActi
                   setResourcesOpen(false); setEditMode("blocks"); onNotify("본문 마지막에 자료를 삽입했습니다. 저장하면 학생 교안에 반영됩니다.");
                 }} type="button">본문에 삽입</button>}
                 {resource.kind === "link" && <a aria-label={`${resource.title} 열기`} className="icon-button" href={resource.href} rel="noreferrer" target="_blank"><ExternalLink size={16} /></a>}
-                {canDelete && <button aria-label={`${resource.title} 삭제`} className="danger-button" disabled={isPending} onClick={async () => {
+                {canDelete && <IconButton label={`${resource.title} 삭제`} tone="danger" disabled={isPending} onClick={async () => {
                   if (!await confirm({ title: "자료를 삭제할까요?", description: "첨부 자료와 본문 참조가 삭제되며 되돌릴 수 없습니다.", confirmLabel: "자료 삭제" })) return;
                   const nextUnits = units.map((unit, index) => index === selectedUnitIndex ? { ...unit, resources: unit.resources.filter((item) => item.id !== resource.id), blocks: removeLessonUpload(unit.blocks, resource.uploadId) } : unit);
                   setUnits(nextUnits); onNotify("첨부 자료를 삭제했습니다. 변경 내용을 자동 저장합니다.");
-                }} type="button"><Trash2 size={16} /></button>}
+                }}><Trash2 aria-hidden="true" size={16} /></IconButton>}
               </div>
             ))}
           </div>

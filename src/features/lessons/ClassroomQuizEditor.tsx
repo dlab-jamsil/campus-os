@@ -10,6 +10,7 @@ import type { PageGuideEditor } from "./usePageGuideEditor";
 import { QuestionImageField, type QuestionImageTarget } from "./QuestionImageField";
 import { ArrowUp, ArrowDown, Plus, Trash2 } from "lucide-react";
 import styles from "./ClassroomQuizEditor.module.css";
+import { IconButton } from "../../shared/ui/IconButton";
 
 export function ClassroomQuizEditor({
   block,
@@ -126,12 +127,12 @@ export function ClassroomQuizEditor({
                   );
                 }}
               />
-              <button type="button" className={styles.remove} aria-label={`보기 ${i + 1} 삭제`} disabled={block.choices.length <= 2}
+              <IconButton className={styles.remove} label={`보기 ${i + 1} 삭제`} disabled={block.choices.length <= 2}
                 onClick={() => {
                   const choices = block.choices.filter((_, index) => index !== i);
                   edit({ choices, choiceImages: block.choiceImages?.filter((_, index) => index !== i) },
                     rule?.acceptedAnswers.filter(answer => choices.includes(answer)));
-                }}><Trash2 size={15}/></button>
+                }}><Trash2 aria-hidden="true" size={16}/></IconButton>
               {advanced && <div className={styles.choiceOptions}><button type="button" disabled={!i} aria-label={`보기 ${i+1} 위로 이동`} onClick={()=>moveChoice(i,-1)}><ArrowUp size={16}/></button><button type="button" disabled={i+1===block.choices.length} aria-label={`보기 ${i+1} 아래로 이동`} onClick={()=>moveChoice(i,1)}><ArrowDown size={16}/></button>{imageField(i)}</div>}
               {!advanced && block.choiceImages?.[i] && (
                 <LessonMedia {...block.choiceImages[i]!} />
