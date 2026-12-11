@@ -67,7 +67,7 @@ export function OperationLogPanel({ currentAccountId, error, filters, isLoading,
   return (
     <article className={["section-panel", styles.panel, todayOnly ? styles.todayOnly : layout.workspace].filter(Boolean).join(" ")}>
       <PanelHeading title={todayOnly ? "오늘 공유된 내용" : "오늘은 어떤 일이 있었나요?"} />
-      <AsyncStateNotice error={error} isLoading={isLoading} isPending={isPending} onRetry={onRetry} />
+      <AsyncStateNotice className={styles.notice} error={error} isLoading={isLoading} isPending={isPending} onRetry={onRetry} />
       <div className={todayOnly ? undefined : layout.layout}>
       {!todayOnly && <aside className={layout.filters}><h3>찾기</h3>
           <div className={styles.dateBar}>

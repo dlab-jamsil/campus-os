@@ -53,8 +53,7 @@ export function StudentFullProfile({ summaryPanel, editControl, lifecycleActions
   useEffect(() => { if (heading.current && !focused.current) { heading.current.focus({ preventScroll: true }); focused.current = true; } }, [student]);
   return <section ref={root} className={styles.page}>
     <button className="back-button" onClick={() => confirmDiscard(onBack)} type="button"><ChevronLeft size={16} /> 학생 목록</button>
-    <AsyncStateNotice error={error} isLoading={isLoading} isPending={profilePending || guardiansPending} />
-    {error && <button className="ghost-button" onClick={onRetry} type="button">다시 불러오기</button>}
+    <AsyncStateNotice error={error} isLoading={isLoading} isPending={profilePending || guardiansPending} onRetry={onRetry} />
     {student && <>
       <header className={styles.header}><div><div className={styles.title}><h2 ref={heading} tabIndex={-1}>{student.name}</h2><StatusBadge status={student.statusLabel} /></div><span>{student.grade ?? "학년 미등록"} · {student.schoolName ?? "학교 미등록"} · 담당 {Array.from(new Set(student.enrollments.map(item => item.instructor?.name).filter(Boolean))).join(", ") || "미배정"}</span></div><div className={styles.headerActions}>{canManage && !editing && <button className="primary-button" disabled={editControl.stageLoading} type="button" onClick={() => startEditing("profile")}>편집</button>}{!editing && lifecycleActions}</div>{!canManage && <p>담당 학생의 연락처는 마스킹되며 기본정보는 읽기만 가능합니다.</p>}</header>
       {!editing && prominentAccount && accountPanel}

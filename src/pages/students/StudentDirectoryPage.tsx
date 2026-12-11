@@ -121,8 +121,7 @@ export function StudentDirectoryPage({ assessment, stageNames, operationSummary,
   if (isProfile && selectedId) return selectedPanel;
 
   return <section className={styles.page} data-selected={Boolean(selectedId)}>
-    <AsyncStateNotice error={query.error} isLoading={query.isLoading} isPending={false} />
-    {query.error && <button className="ghost-button" onClick={query.retry} type="button">다시 불러오기</button>}
+    <AsyncStateNotice error={query.error} isLoading={query.isLoading} isPending={false} onRetry={query.retry} />
     <article className={`section-panel ${styles.panel}`}>
       <div className={styles.toolbar}>
         <label><span>검색</span><input aria-label="학생 검색" onChange={(event) => query.setKeyword(event.target.value)} placeholder="학생명, 보호자, 과정 검색" value={filters.keyword} /></label>

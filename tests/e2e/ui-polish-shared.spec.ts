@@ -86,3 +86,14 @@ test("선택 상자는 공용 화살표를, 라디오·체크박스는 선택 �
     expect(Math.round((await control.boundingBox())!.height)).toBe(40);
   }
 });
+
+test("재원생 목록과 상세 조회 오류도 다시 불러오기를 배너 안에만 둔다", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.route(/\/api\/v1\/students(\/4)?(\?.*)?$/, route => route.request().method() === "GET" ? route.fulfill({ status: 503, json: {} }) : route.fallback());
+  await page.goto("/students?student=4"); await loginAs(page, "관리자");
+  const retries = page.getByRole("button", { name: "다시 불러오기", exact: true });
+  await expect(retries.first()).toBeVisible();
+  const count = await retries.count();
+  expect(count).toBeGreaterThan(0);
+  await expect(page.getByRole("alert").getByRole("button", { name: "다시 불러오기", exact: true })).toHaveCount(count);
+});

@@ -51,8 +51,7 @@ export function StudentDirectoryDetail({ editControl, lifecycleActions, prominen
   const primaryGuardian = student?.guardians.find(guardian => guardian.primary) ?? null;
   return <section ref={root} className={styles.page}>
     <button className="back-button" onClick={() => confirmDiscard(onBack)} type="button"><ChevronLeft size={16} /> 학생 목록</button>
-    <AsyncStateNotice error={error} isLoading={isLoading} isPending={profilePending || guardiansPending} />
-    {error && <button className="ghost-button" onClick={onRetry} type="button">다시 불러오기</button>}
+    <AsyncStateNotice error={error} isLoading={isLoading} isPending={profilePending || guardiansPending} onRetry={onRetry} />
     {student && <>
       <header className={styles.header}><div><h2 ref={heading} tabIndex={-1}>{student.name}</h2><span>{student.grade ?? "학년 미등록"} · {student.statusLabel}</span></div>{canManage && !editing && <button className="primary-button" disabled={editControl.stageLoading} type="button" onClick={() => startEditing("profile")}>편집</button>}{!editing && <PermanentDeleteButton input={{ target: "student", id: student.id }} name={student.name} impact="학생과 보호자 연결을 삭제합니다. 다른 학생의 보호자 정보는 유지됩니다. 출결·수강·상담·발송·작품 등 이력이 하나라도 있으면 삭제할 수 없습니다." onDeleted={onBack} />}{!editing && lifecycleActions}{!canManage && <p>담당 학생의 연락처는 마스킹되며 기본정보는 읽기만 가능합니다.</p>}</header>
       {!editing && <Link className={styles.profileLink} to={`?${profileParams}`}>프로필</Link>}

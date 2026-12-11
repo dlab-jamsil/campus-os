@@ -60,8 +60,7 @@ export function StudentContestRecordPanel({ canManage, records, contests, error,
       <div><h3 id="student-contest-records-title">대회 기록</h3><span>참가한 대회와 수상 이력을 남깁니다.</span></div>
       {canManage && <button className="primary-button" onClick={() => { feedback.clear(); setDraft(emptyDraft(contests)); }} type="button"><Plus aria-hidden="true" size={15} /> 대회 기록 추가</button>}
     </div>
-    <AsyncStateNotice error={error} isLoading={isLoading} isPending={isPending} />
-    {error && <button className="ghost-button" onClick={onRetry} type="button">다시 불러오기</button>}
+    <AsyncStateNotice error={error} isLoading={isLoading} isPending={isPending} onRetry={onRetry} />
     {!isLoading && !error && records.length === 0 && <div className="empty-state">등록된 대회 기록이 없습니다.</div>}
     <ul className={styles.records}>
       {records.map((record) => <li className={styles.record} data-result={record.result} key={record.id}>
