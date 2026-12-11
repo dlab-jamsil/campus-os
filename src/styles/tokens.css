@@ -112,5 +112,8 @@
   --font-lesson: "Campus Lesson Sans", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
   --font-code: "Campus Lesson Mono", "SFMono-Regular", "Cascadia Code", Consolas, monospace;
   --focus-ring: #2878d8;
+  /* Select chevrons: --muted on light surfaces, --rail-ink on dark ones. */
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235a6169' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --select-chevron-on-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23d0d5dc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --on-strong: #ffffff;
 }

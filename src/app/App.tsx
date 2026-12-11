@@ -216,7 +216,7 @@ export function App() {
           <div className={styles.topbarActions}>
             {role !== "student" && <button className={`icon-button ${styles.notificationButton}`} onClick={() => setNotificationOpen(true)} type="button" aria-label="알림">
               <Bell size={18} />
-              <span>{notificationPage.unreadCount}</span>
+              {notificationPage.unreadCount > 0 && <span aria-hidden="true">{notificationPage.unreadCount}</span>}
             </button>}
           </div>
         </header>}

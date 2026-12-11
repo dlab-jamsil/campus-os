@@ -56,7 +56,7 @@ export function MessageComposer({ templates, students, classes, sessions, query 
         <p className={styles.help}>수신 동의와 연락처는 발송을 접수할 때 확인합니다. 선택한 학생 수와 실제 수신자 수는 다를 수 있습니다.</p>
       </article>
       <article className={`section-panel ${styles.composer}`}>
-      <div className={styles.sectionHeading}><div><h3>문자 작성</h3><span>대상과 내용을 확인한 뒤 발송하세요.</span></div></div>
+      <div className={styles.sectionHeading}><h3>문자 작성</h3></div>
       <fieldset disabled={isPending} className={styles.composeFields} onChange={() => setPreviewOpen(false)}>
       <div className={styles.formGrid}>
         <label><span>제목</span><input maxLength={150} onChange={(event) => setTitle(event.target.value)} value={title} /></label>

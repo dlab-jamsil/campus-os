@@ -1,12 +1,9 @@
+/* Region state notices. No outer margin: the host layout (grid gap, panel padding) owns placement so the banner lines up with neighbouring cards. */
 .status,
 .error {
-  margin: 0 22px 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--panel);
-  color: var(--muted);
-  font-size: 13px;
+  margin: 0;
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-body);
 }
 
 .status {
@@ -14,10 +11,8 @@
   width: fit-content;
   min-height: 34px;
   align-items: center;
-  gap: 8px;
-  padding-block: 0;
-  border-color: transparent;
-  background: transparent;
+  gap: var(--space-2);
+  color: var(--muted);
 }
 
 .spinner {
@@ -36,18 +31,24 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
-  border-color: var(--rose-ink);
-  color: var(--rose-ink);
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--status-action-ink);
+  border-radius: var(--radius-panel);
+  background: var(--status-action-bg);
+  color: var(--status-action-ink);
 }
 
-.error > span { flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; }
+.message { display: flex; flex: 1 1 16rem; align-items: flex-start; gap: var(--space-2); min-width: 0; overflow-wrap: anywhere; }
+.message > svg { flex: none; margin-top: 3px; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); min-width: 0; max-width: 100%; }
 .actions:has(textarea) { flex-basis: 100%; justify-content: flex-start; }
+.actions :global(.ghost-button) { background: var(--surface); }
 
 @media (max-width: 640px) {
-  .error { align-items: stretch; flex-direction: column; flex-wrap: nowrap; }
-  .error > span { flex: none; }
+  .error { align-items: stretch; flex-direction: column; flex-wrap: nowrap; padding: var(--space-3); }
+  .message { flex: none; }
   .actions { justify-content: flex-start; }
   .actions:has(textarea) { flex-basis: auto; }
 }

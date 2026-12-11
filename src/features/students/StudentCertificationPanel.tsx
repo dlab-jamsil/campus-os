@@ -62,8 +62,7 @@ export function StudentCertificationPanel({ canManage, records, masters, error, 
       <div><h3>자격증</h3><span>준비 중인 시험과 취득 이력을 함께 관리합니다.</span></div>
       {canManage && <div className={styles.headingActions}><button className="primary-button" disabled={selectableMasters.length === 0} onClick={() => { feedback.clear(); setDraft(emptyDraft()); }} type="button"><Plus size={15} /> 자격증 추가</button></div>}
     </div>
-    <AsyncStateNotice error={error} isLoading={isLoading} isPending={isPending} />
-    {error && <button className="ghost-button" onClick={onRetry} type="button">다시 불러오기</button>}
+    <AsyncStateNotice error={error} isLoading={isLoading} isPending={isPending} onRetry={onRetry} />
     {!isLoading && records.length === 0 && <div className="empty-state">등록된 자격증 이력이 없습니다.</div>}
     <div className={styles.records}>
       {records.map((record) => <div className={styles.record} key={record.id}>

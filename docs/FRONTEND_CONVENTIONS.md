@@ -64,6 +64,7 @@ src/
 - 둘 이상의 도메인이 공유하는 UI만 `styles/components`, 형제 컴포넌트가 같은 DOM 계약을 공유하는 복합 UI만 `styles/compositions`에 둔다.
 - `:global`은 공용 primitive와 결합해야 할 때만 제한적으로 사용한다.
 - 텍스트 입력·select·textarea의 높이(`--control-height`), 테두리(`--control-border`), 모서리, 배경, 비활성 상태는 `styles/base.css`의 `:where()` 기준이 소유한다. Module에는 너비·간격과 의도적으로 다른 밀도(예: 시간표 칸 안의 편집, 900px 미만의 44px 터치 높이)만 적는다.
+- 한 줄 select의 화살표는 `styles/base.css`가 `--select-chevron`으로 그린다. Module에서 select 배경을 바꿀 때는 `background` 축약 대신 `background-color`를 쓰고, 어두운 표면은 `--select-chevron: var(--select-chevron-on-dark)`로 바꾼다. 라디오·체크박스는 선택 카드 테두리와 같은 `--brand` accent를 쓴다.
 - radius는 기본 8px 이하로 사용한다.
 - 레이아웃은 `grid`와 `flex`를 우선 사용한다.
 - 모바일에서는 사이드바가 상단 메뉴처럼 접히도록 한다.
@@ -80,6 +81,8 @@ src/
 - 아이콘은 `lucide-react`만 사용하고 버튼 안에 이모지 문자를 아이콘처럼 넣지 않는다.
 - 검색 입력에는 명시적인 접근성 라벨을 둔다.
 - 색상만으로 상태를 구분하지 않고 상태 텍스트를 함께 표시한다.
+- 개수 배지는 0이면 표시하지 않는다. 메뉴 항목에는 가장 급한 건수 배지 하나만 보이고, 나머지 건수는 화면 낭독용 이름에 남긴다.
+- 조회 오류는 `shared/ui/AsyncStateNotice`에 `onRetry`를 넘겨 배너 안에 재시도와 `오류 정보 복사`를 함께 둔다. 배너 밖에 단독 `다시 불러오기` 버튼을 두지 않는다. 연습 모드 같은 페이지 안내는 `shared/ui/InlineNotice`의 얇은 띠(아이콘+한 줄)를 쓴다.
 - 터치 대상은 최소 40px 이상을 유지하고, 모바일의 주요 작업은 가능하면 44px을 확보한다.
 
 ## 8. 화면 밀도와 위계

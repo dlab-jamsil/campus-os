@@ -152,8 +152,7 @@ export function StudentExternalAccountPanel({
       <div><h3>외부 학습 계정</h3><span>학습 사이트 주소와 로그인 ID를 학생별로 관리합니다.</span></div>
       {canManage && <button className="primary-button" onClick={() => { feedback.clear(); setDraft(emptyDraft()); }} type="button"><Plus size={16} /> 계정 추가</button>}
     </div>
-    <AsyncStateNotice error={error} isLoading={isLoading} isPending={isPending} />
-    {error && <button className="ghost-button" onClick={onRetry} type="button">다시 불러오기</button>}
+    <AsyncStateNotice error={error} isLoading={isLoading} isPending={isPending} onRetry={onRetry} />
     {!isLoading && !error && accounts.length > 0 && <label className={styles.search}>
       <Search aria-hidden="true" size={16} />
       <span className="sr-only">외부 학습 계정 검색</span>

@@ -54,6 +54,38 @@ button {
   cursor: not-allowed;
 }
 
+/*
+ * Single-line selects draw the system chevron instead of the platform arrow. These longhands sit one step above
+ * a module's `.x select { background: … }` shorthand so local surface colours keep the chevron; a dark surface
+ * swaps it with --select-chevron.
+ */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  padding-right: calc(var(--space-3) + 20px);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right var(--space-3) center;
+  background-size: 16px 16px;
+}
+
+:where(input[type="date"], input[type="time"], input[type="datetime-local"])::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+:where(input[type="date"], input[type="time"], input[type="datetime-local"])::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+
+/* Checkboxes and radios share the selection colour used by selected option cards. */
+:where(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--brand);
+}
+
+:where(input[type="checkbox"], input[type="radio"]):not(:disabled) {
+  cursor: pointer;
+}
+
 h1,
 h2,
 h3,

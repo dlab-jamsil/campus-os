@@ -9,7 +9,7 @@
 .options summary { display: flex; align-items: center; min-height: 44px; width: fit-content; padding: 8px; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
 .options > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 0 8px 8px; }
 .options label, .fit { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
-.options select { min-height: 44px; border: 1px solid var(--code-action-line); border-radius: var(--radius-control); background: var(--code-header-surface); color: var(--code-action-ink); padding: 6px; font: inherit; }
+.options select { --select-chevron: var(--select-chevron-on-dark); min-height: 44px; border: 1px solid var(--code-action-line); border-radius: var(--radius-control); background: var(--code-header-surface); color: var(--code-action-ink); padding: 6px; font: inherit; }
 .options input, .fit input { width: 16px; height: 16px; accent-color: var(--brand); }
 .options :focus-visible, .tabs :focus-visible { outline: 2px solid var(--code-focus-ring); outline-offset: -2px; }
 .results { display: flex; flex-direction: column; min-height: 0; min-width: 0; border-top: 1px solid var(--code-border); }

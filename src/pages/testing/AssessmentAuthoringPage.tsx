@@ -80,7 +80,7 @@ export function AssessmentAuthoringPage({ assessments, reviews, courses, roadmap
   </section> : null;
 
   return <section className={styles.assessmentWorkspace}>
-    <AsyncStateNotice error={editing ? null : error} isLoading={isLoading} isPending={!editing && isPending} />{error && <button className={["ghost-button", styles.compactAction].join(" ")} onClick={onRetry} type="button">다시 불러오기</button>}
+    <AsyncStateNotice error={editing ? null : error} isLoading={isLoading} isPending={!editing && isPending} onRetry={onRetry} />{editing && error && <button className={["ghost-button", styles.compactAction].join(" ")} onClick={onRetry} type="button">다시 불러오기</button>}
     <div className={styles.assessmentCommandBar}>
       <div aria-label="진단 테스트 업무 보기" className={styles.viewSwitch} role="group">
         <button aria-pressed={activeView === "tests"} disabled={isPending} onClick={() => { if (activeView !== "tests") setActiveView("tests"); }} type="button">테스트 관리 <span>{assessments.length}</span></button>

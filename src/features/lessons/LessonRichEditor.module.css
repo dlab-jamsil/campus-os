@@ -2,7 +2,7 @@
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 6px; border-bottom: 1px solid var(--line); background: var(--soft); border-radius: 8px 8px 0 0; }
 .toolbar button, .toolbar select { min-height: 40px; width: auto; font-size: 13px; border: 1px solid transparent; background: transparent; border-radius: 6px; color: var(--ink); padding: 6px; }
 .toolbar button { display: inline-flex; align-items: center; justify-content: center; }
-.toolbar button:hover, .toolbar select:hover { background: var(--surface); }
+.toolbar button:hover, .toolbar select:hover { background-color: var(--surface); }
 .toolbar button[aria-pressed="true"] { color: var(--brand-strong); background: var(--surface); border-color: var(--line); }
 .toolbar button:disabled { color: var(--muted); opacity: .6; cursor: not-allowed; }
 .toolbar :is(button, select, input):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
