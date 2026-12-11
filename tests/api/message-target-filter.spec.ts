@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { emptyTargetConditions, initialTargetSelection, matchTargetStudents, selectedTargetIds, setMatchAll, summarizeTargetConditions, targetConditionOptions, toggleTargetStudent, type MessageTargetStudent } from "../../src/entities/messages/message-target-filter";
 
 const student = (id: string, grade: string, classIds: string[], instructorIds: string[]): MessageTargetStudent => ({
-  id, name: `예시${id}`, grade, guardianLabel: "보호자",
+  id, name: `예시${id}`, grade, primaryGuardian: "어머니",
   classes: classIds.map(classId => ({ id: classId, label: `반${classId}` })),
   instructors: instructorIds.map(instructorId => ({ id: instructorId, label: `강사${instructorId}` })),
 });

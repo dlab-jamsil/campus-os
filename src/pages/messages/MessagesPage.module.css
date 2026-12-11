@@ -20,9 +20,13 @@
 .sendPreview span, .sendPreview small { font-size: .875rem; }
 .previewFacts { display: grid; gap: 4px; margin: 0; font-size: .875rem; }
 .previewFacts div { display: flex; gap: 8px; min-width: 0; }
-.previewFacts dt { flex: none; min-width: 2.5rem; color: var(--muted); }
+.previewFacts dt { flex: none; min-width: 4.5em; color: var(--muted); }
 .previewFacts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .error { color: #a32f25; font-size: .875rem; }
+.recipientScope { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.recipientScope legend { margin-bottom: 6px; padding: 0; color: var(--ink); font-size: .875rem; }
+.recipientScope label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; color: var(--ink); font-size: .875rem; }
+.recipientScope small, .recipientNotice { flex-basis: 100%; margin: 0; color: var(--muted); font-size: .875rem; line-height: 1.6; }
 
 .policies { display: grid; gap: 8px; padding: 0; margin: 0; border: 0; }
 .policies legend { margin-bottom: 8px; font-size: .875rem; }
@@ -32,4 +36,4 @@
 .policies span { display: grid; gap: 5px; }
 .policies small { color: var(--muted); line-height: 1.5; }
 @media (max-width: 780px) { .workspace { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 680px) { .page button, .page select, .page input:not([type="checkbox"]):not([type="radio"]) { min-height: 44px; } .tabs { flex-wrap: wrap; } }
+@media (max-width: 680px) { .page button, .page select, .page input:not([type="checkbox"]):not([type="radio"]), .recipientScope label { min-height: 44px; } .tabs { flex-wrap: wrap; } }
