@@ -46,7 +46,7 @@
     "@tiptap/pm": "^3.33.0",
     "@tiptap/react": "^3.33.0",
     "@tiptap/starter-kit": "^3.33.0",
-    "@uiw/react-codemirror": "^4.25.12",
+    "@uiw/react-codemirror": "^4.25.14",
     "fflate": "^0.8.3",
     "lucide-react": "^1.72.0",
     "react": "^19.3.1",
