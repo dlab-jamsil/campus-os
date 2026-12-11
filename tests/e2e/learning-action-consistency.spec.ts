@@ -7,7 +7,7 @@ const ink = "rgb(20, 24, 31)";
 const noPageOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 const capture = async (page: Page, name: string) => process.env.CAPTURE_REVIEW && await page.screenshot({ path: `docs/reviews/24-learning-actions/${name}.png`, fullPage: true, animations: "disabled" });
 
-test("자격증 관리 행 동작은 아이콘 버튼으로 한 줄에 있고 '관리' 헤더와 왼쪽 끝이 맞으며 '사용 안 함'은 확인 후에만 저장한다", async ({ page }) => {
+test("자격증 관리 행은 수정만 아이콘이고 과정 연결·사용 안 함은 텍스트 버튼으로 한 줄에 있으며 '관리' 헤더와 왼쪽 끝이 맞고 '사용 안 함'은 확인 후에만 저장한다", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await installAuthMock(page);
   const writes: Record<string, unknown>[] = [];
@@ -16,16 +16,21 @@ test("자격증 관리 행 동작은 아이콘 버튼으로 한 줄에 있고 '�
   const table = page.getByRole("table", { name: "자격증 관리 목록" });
   const row = table.getByRole("row").filter({ hasText: "COS 3급" });
   const header = (await table.getByRole("columnheader", { name: "관리" }).boundingBox())!;
-  const buttons = [row.getByRole("button", { name: "COS 3급 과정 연결" }), row.getByRole("button", { name: "COS 3급 수정" }), row.getByRole("button", { name: "COS 3급 사용 안 함" })];
+  const buttons = [row.getByRole("button", { name: "COS 3급 과정 연결" }), row.getByRole("button", { name: "COS 3급 수정" }), row.getByRole("button", { name: "COS 3급 사용 안 함" }), row.getByRole("button", { name: "COS 3급 완전 삭제" })];
+  // 아이콘만으로 뜻이 분명한 수정만 아이콘 버튼이고, 나머지는 보이는 문구가 있다.
+  await expect(buttons[0]).toHaveText("과정 연결");
+  await expect(buttons[2]).toHaveText("사용 안 함");
+  await expect(buttons[1]).toHaveClass(/icon-button/);
+  for (const text of [buttons[0], buttons[2]]) await expect(text).not.toHaveClass(/icon-button/);
   const boxes = await Promise.all(buttons.map(async (button) => (await button.boundingBox())!));
-  for (const box of boxes) { expect(box.width).toBe(40); expect(box.height).toBe(40); expect(box.y).toBeCloseTo(boxes[0].y, 0); }
+  for (const box of boxes) { expect(box.height).toBe(40); expect(box.y).toBeCloseTo(boxes[0].y, 0); }
+  expect(boxes[1].width).toBe(40);
+  for (let index = 1; index < boxes.length; index++) expect(boxes[index].x).toBeGreaterThanOrEqual(boxes[index - 1].x + boxes[index - 1].width);
   expect(Math.abs(boxes[0].x - header.x)).toBeLessThanOrEqual(1);
-  const remove = (await row.getByRole("button", { name: "COS 3급 완전 삭제" }).boundingBox())!;
-  expect(remove.y + remove.height / 2).toBeCloseTo(boxes[0].y + boxes[0].height / 2, 0);
+  const cell = (await row.getByRole("cell").last().boundingBox())!;
+  expect(boxes[3].x + boxes[3].width).toBeLessThanOrEqual(cell.x + cell.width + 1);
   await capture(page, "certification-management-1280");
 
-  await buttons[2].hover();
-  await expect(page.locator(".icon-tooltip")).toHaveText("COS 3급 사용 안 함");
   await buttons[2].click();
   const dialog = page.getByRole("dialog", { name: "자격증 사용 안 함" });
   await expect(dialog).toContainText("기존 준비·취득 기록은 그대로 남고");
