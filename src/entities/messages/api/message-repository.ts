@@ -1,15 +1,20 @@
 import type { ApiRequestOptions, ApiResponse } from "../../../shared/api/api-client";
-import type { MessageTemplateInput, UpdateMessageTemplateInput, ImportAlimtalkInput, TemplateBindingInput, ReconcileMessageInput, SendMessageCampaignInput } from "../message-models";
+import type { MessageCampaignPage, MessageTemplateInput, UpdateMessageTemplateInput, ImportAlimtalkInput, TemplateBindingInput, ReconcileMessageInput, SendMessageCampaignInput } from "../message-models";
 import { parseMessageBindingEvents, parseMessageCampaign, parseMessageCampaignPage, parseMessageDelivery, parseMessageTemplate, parseMessageTemplates } from "./message-dto";
 
 export type MessageRequester = { request<T>(path: string, options?: ApiRequestOptions): Promise<ApiResponse<T>> };
 const numeric = (value: string | null | undefined, label: string) => { if (!value) return null; const id = Number(value); if (!Number.isSafeInteger(id) || id <= 0) throw new Error(`${label} 식별자가 올바르지 않습니다.`); return id; };
 export const getMessageCampaigns = async (requester: MessageRequester, page = 0, signal?: AbortSignal) => parseMessageCampaignPage((await requester.request(`/v1/messages?page=${page}&size=20`, { signal })).data);
-export const getAllMessageCampaigns = async (requester: MessageRequester, signal?: AbortSignal) => {
-  const first = await getMessageCampaigns(requester, 0, signal); const remaining = [];
-  for (let page = 1; page < first.totalPages; page += 1) remaining.push(await getMessageCampaigns(requester, page, signal));
-  const pages = [first, ...remaining]; return { ...first, items: pages.flatMap((item) => item.items), unreadable: pages.reduce((sum, item) => sum + item.unreadable, 0), size: pages.reduce((sum, item) => sum + item.items.length, 0) };
+/** Reads `count` consecutive pages starting at `startPage`; `page` is the last page read so the caller can continue from `page + 1`. */
+export const getMessageCampaignPages = async (requester: MessageRequester, startPage: number, count: number, signal?: AbortSignal): Promise<MessageCampaignPage> => {
+  const pages = [await getMessageCampaigns(requester, startPage, signal)];
+  for (let page = startPage + 1; page < startPage + count && page < pages[0].totalPages; page += 1) pages.push(await getMessageCampaigns(requester, page, signal));
+  const last = pages[pages.length - 1];
+  return { ...last, items: pages.flatMap((item) => item.items), unreadable: pages.reduce((sum, item) => sum + item.unreadable, 0) };
 };
+/** Newest campaigns first: only the most recent page is read up front, older pages load on request. */
+export const RECENT_MESSAGE_PAGE_COUNT = 1;
+export const getRecentMessageCampaigns = (requester: MessageRequester, signal?: AbortSignal, count = RECENT_MESSAGE_PAGE_COUNT) => getMessageCampaignPages(requester, 0, count, signal);
 export const getMessageCampaign = async (requester: MessageRequester, campaignId: string, signal?: AbortSignal) => parseMessageCampaign((await requester.request(`/v1/messages/${numeric(campaignId, "캠페인")}`, { signal })).data);
 export const sendMessageCampaign = async (requester: MessageRequester, input: SendMessageCampaignInput) => parseMessageCampaign((await requester.request("/v1/messages/bulk", { method: "POST", body: {
   ...(input.channelPolicy ? { channelPolicy: input.channelPolicy } : {}), ...(input.fallbackContent !== undefined ? { fallbackContent: input.fallbackContent } : {}), ...(input.purpose ? { purpose: input.purpose } : {}),

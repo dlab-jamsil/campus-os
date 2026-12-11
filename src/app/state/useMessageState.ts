@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MessageCampaign, MessageCampaignPage, MessageTemplate, MessageTemplateInput, UpdateMessageTemplateInput, ImportAlimtalkInput, TemplateBindingInput, ReconcileMessageInput, SendMessageCampaignInput } from "../../entities/messages/message-models";
-import { changeTemplateBinding, importAlimtalkTemplate, getTemplateBindingEvents, reconcileMessageDelivery, createMessageTemplate, deactivateMessageTemplate, getAllMessageCampaigns, getMessageCampaign, getMessageTemplates, retryMessageDelivery, sendMessageCampaign, updateMessageTemplate, type MessageRequester } from "../../entities/messages/api/message-repository";
+import { changeTemplateBinding, importAlimtalkTemplate, getTemplateBindingEvents, reconcileMessageDelivery, createMessageTemplate, deactivateMessageTemplate, getMessageCampaign, getMessageCampaignPages, getRecentMessageCampaigns, getMessageTemplates, retryMessageDelivery, sendMessageCampaign, updateMessageTemplate, type MessageRequester } from "../../entities/messages/api/message-repository";
 import { isApiError } from "../../shared/api/api-error";
 import { useAsyncCommand } from "./async-command";
 
 const emptyPage: MessageCampaignPage = { items: [], unreadable: 0, page: 0, size: 20, totalElements: 0, totalPages: 0 };
+/** Older pages are appended after the loaded ones; a campaign sent meanwhile shifts server pages, so drop repeats by id. */
+const appendOlder = (current: MessageCampaignPage, older: MessageCampaignPage): MessageCampaignPage => {
+  const known = new Set(current.items.map((item) => item.id));
+  return { ...older, items: [...current.items, ...older.items.filter((item) => !known.has(item.id))], unreadable: current.unreadable + older.unreadable, totalElements: Math.max(older.totalElements, current.totalElements) };
+};
 const asError = (cause: unknown, fallback: string) => cause instanceof Error ? cause : new Error(fallback);
 const partialLoadError = (campaignResult: PromiseSettledResult<MessageCampaignPage>, templateResult: PromiseSettledResult<MessageTemplate[]>) => {
   if (campaignResult.status === "rejected" && templateResult.status === "rejected") return asError(campaignResult.reason, "문자 발송 정보를 불러오지 못했습니다.");
@@ -23,12 +28,13 @@ export function useMessageState(onNotify: (message: string) => void, requester: 
   const [error, setError] = useState<Error | null>(null);
   const [retryKey, setRetryKey] = useState(0);
   const generationRef = useRef(0);
+  const pageRef = useRef(page); pageRef.current = page;
   const retry = useCallback(() => setRetryKey((key) => key + 1), []);
   const select = useCallback((id: string | null) => { setSelectedId(id); setDetail(null); }, []);
 
   const reload = useCallback(async () => {
     if (!requester) return;
-    const [nextPage, nextTemplates] = await Promise.all([getAllMessageCampaigns(requester), getMessageTemplates(requester)]);
+    const [nextPage, nextTemplates] = await Promise.all([getRecentMessageCampaigns(requester, undefined, pageRef.current.page + 1), getMessageTemplates(requester)]);
     setPage(nextPage); setTemplates(nextTemplates); setError(null);
   }, [requester]);
 
@@ -36,7 +42,7 @@ export function useMessageState(onNotify: (message: string) => void, requester: 
     const generation = ++generationRef.current;
     if (!requester || !scopeKey) { setPage(emptyPage); setTemplates([]); setSelectedId(null); setDetail(null); setError(null); setIsLoading(false); return; }
     const controller = new AbortController(); setIsLoading(true); setError(null);
-    Promise.allSettled([getAllMessageCampaigns(requester, controller.signal), getMessageTemplates(requester, controller.signal)])
+    Promise.allSettled([getRecentMessageCampaigns(requester, controller.signal), getMessageTemplates(requester, controller.signal)])
       .then(([campaignResult, templateResult]) => {
         if (controller.signal.aborted || generationRef.current !== generation) return;
         if (campaignResult.status === "fulfilled") setPage(campaignResult.value);
@@ -76,6 +82,14 @@ export function useMessageState(onNotify: (message: string) => void, requester: 
     setPage((current) => ({ ...current, items: [saved, ...current.items.filter((item) => item.id !== saved.id)], totalElements: current.totalElements + (current.items.some((item) => item.id === saved.id) ? 0 : 1) }));
     setSelectedId(saved.id); setDetail(saved); onNotify(saved.status === "SCHEDULED" ? "문자 캠페인을 예약했습니다." : "문자 캠페인을 접수했습니다."); return saved;
   });
+  const loadOlder = useAsyncCommand(async (_input: void) => {
+    if (!requester) throw new Error("발송 기록 조회 권한이 없습니다.");
+    const generation = generationRef.current; const current = pageRef.current;
+    if (current.page + 1 >= current.totalPages) return;
+    const older = await getMessageCampaignPages(requester, current.page + 1, 1);
+    if (generationRef.current !== generation) return;
+    setPage((latest) => appendOlder(latest, older));
+  });
   const retryDelivery = useAsyncCommand(async (input: { campaignId: string; deliveryId: string }) => {
     if (!requester) throw new Error("문자 재시도 권한이 없습니다.");
     await retryMessageDelivery(requester, input.deliveryId);
@@ -108,5 +122,5 @@ export function useMessageState(onNotify: (message: string) => void, requester: 
     if (!requester) throw new Error("이력 조회 권한이 없습니다.");
     return getTemplateBindingEvents(requester, id);
   }, [requester]);
-  return { query: { data: { page, templates, selectedId, detail }, isLoading, detailLoading, error, retry, select, loadBindingEvents }, commands: { send, retryDelivery, createTemplate, updateTemplate, deactivateTemplate, reconcileDelivery, bindTemplate, importTemplate } };
+  return { query: { data: { page, templates, selectedId, detail }, isLoading, detailLoading, error, retry, select, loadBindingEvents, hasOlder: page.page + 1 < page.totalPages, loadOlder }, commands: { send, retryDelivery, createTemplate, updateTemplate, deactivateTemplate, reconcileDelivery, bindTemplate, importTemplate } };
 }

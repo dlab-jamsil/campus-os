@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { changeTemplateBinding, importAlimtalkTemplate, getTemplateBindingEvents, reconcileMessageDelivery, createMessageTemplate, getAllMessageCampaigns, getMessageCampaigns, getMessageTemplates, retryMessageDelivery, sendMessageCampaign, updateMessageTemplate, type MessageRequester } from "../../src/entities/messages/api/message-repository";
+import { changeTemplateBinding, importAlimtalkTemplate, getTemplateBindingEvents, reconcileMessageDelivery, createMessageTemplate, getMessageCampaignPages, getMessageCampaigns, getRecentMessageCampaigns, getMessageTemplates, retryMessageDelivery, sendMessageCampaign, updateMessageTemplate, type MessageRequester } from "../../src/entities/messages/api/message-repository";
 import type { ApiResponse } from "../../src/shared/api/api-client";
 
 const delivery = { id: 901, studentId: 301, studentName: "김학생", guardianRelationId: 701, guardianId: 601, guardianName: "김보호", guardianRelationship: "MOTHER", maskedPhone: "010-****-1234", content: "휴강 안내입니다.", status: "FAILED", failureReason: "공급자 거절", attemptCount: 1, retryable: true, sentAt: null, version: 2 };
@@ -17,9 +17,17 @@ test("수신자 보호자 이름과 관계는 null을 허용한다", async () =>
   await expect(getMessageCampaigns(requester)).resolves.toMatchObject({ items: [{ recipients: [{ guardianName: null, guardianRelationship: null }, { guardianName: "" }] }] });
 });
 
-test("캠페인 목록은 서버의 모든 페이지를 합친다", async () => {
-  const requester: MessageRequester = { async request<T>(path): Promise<ApiResponse<T>> { const page = Number(new URL(`https://local${path}`).searchParams.get("page")); return { data: { content: [{ ...campaign, id: 801 + page, idempotencyKey: `page-${page}` }], page, size: 20, totalElements: 2, totalPages: 2 } as T, status: 200, requestId: `page-${page}`, headers: new Headers() }; } };
-  await expect(getAllMessageCampaigns(requester)).resolves.toMatchObject({ items: [{ id: "801" }, { id: "802" }], totalElements: 2, totalPages: 2 });
+test("캠페인 목록은 최근 페이지만 먼저 읽고 요청한 페이지부터 이어 읽는다", async () => {
+  const paths: string[] = [];
+  const requester: MessageRequester = { async request<T>(path): Promise<ApiResponse<T>> { paths.push(path); const page = Number(new URL(`https://local${path}`).searchParams.get("page")); return { data: { content: [{ ...campaign, id: 801 + page, idempotencyKey: `page-${page}` }], page, size: 20, totalElements: 4, totalPages: 4 } as T, status: 200, requestId: `page-${page}`, headers: new Headers() }; } };
+  await expect(getRecentMessageCampaigns(requester)).resolves.toMatchObject({ items: [{ id: "801" }], page: 0, totalElements: 4, totalPages: 4 });
+  expect(paths).toEqual(["/v1/messages?page=0&size=20"]);
+  paths.length = 0;
+  await expect(getMessageCampaignPages(requester, 1, 2)).resolves.toMatchObject({ items: [{ id: "802" }, { id: "803" }], page: 2, totalPages: 4 });
+  expect(paths).toEqual(["/v1/messages?page=1&size=20", "/v1/messages?page=2&size=20"]);
+  paths.length = 0;
+  await expect(getMessageCampaignPages(requester, 3, 5)).resolves.toMatchObject({ items: [{ id: "804" }], page: 3 });
+  expect(paths).toEqual(["/v1/messages?page=3&size=20"]);
 });
 
 test("대상 조건 발송은 전화번호와 campusId 없이 idempotency key와 stable ID만 전송한다", async () => {
