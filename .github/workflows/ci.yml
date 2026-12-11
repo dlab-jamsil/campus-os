@@ -386,9 +386,13 @@ jobs:
           elif [ -n "$PUSH_BEFORE" ] && git cat-file -e "${PUSH_BEFORE}^{commit}" 2>/dev/null; then
             echo "commits=${PUSH_BEFORE}..${PUSH_AFTER}" >> "$GITHUB_OUTPUT"
             echo "files=${PUSH_BEFORE}..${PUSH_AFTER}" >> "$GITHUB_OUTPUT"
-          else
+          elif git cat-file -e "${PUSH_AFTER}~1^{commit}" 2>/dev/null; then
             echo "commits=-1 ${PUSH_AFTER}" >> "$GITHUB_OUTPUT"
             echo "files=${PUSH_AFTER}~1..${PUSH_AFTER}" >> "$GITHUB_OUTPUT"
+          else
+            # 부모가 없는 첫 커밋은 빈 트리와 비교한다.
+            echo "commits=-1 ${PUSH_AFTER}" >> "$GITHUB_OUTPUT"
+            echo "files=$(git hash-object -t tree /dev/null)..${PUSH_AFTER}" >> "$GITHUB_OUTPUT"
           fi
       - name: Install gitleaks (pinned, checksum verified)
         run: bash scripts/ci/install-gitleaks.sh
