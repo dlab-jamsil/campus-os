@@ -1,5 +1,6 @@
 import { LevelUpConditionEditor } from "../../features/curriculum-board/LevelUpConditionEditor";
-import { useEffect, useState, type ReactNode } from "react";
+import { RefreshCw } from "lucide-react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { CourseDefinition } from "../../entities/models";
 import type { CurriculumDraft, CurriculumNodeId, CurriculumPlacement } from "../../entities/curriculum/models";
@@ -10,6 +11,7 @@ import { PublicCurriculumLink } from "../../features/curriculum-board/PublicCurr
 import { CurriculumEditor } from "../../features/curriculum-board/CurriculumEditor";
 import { CurriculumPlacementPanel, type PlacementDirectory } from "../../features/curriculum-board/CurriculumPlacementPanel";
 import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
+import { IconButton } from "../../shared/ui/IconButton";
 import { Modal } from "../../shared/ui/Modal";
 import { useConfirmation } from "../../shared/ui/useConfirmation";
 import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
@@ -34,6 +36,8 @@ export function CurriculumBoardPage({ workspace: w, courses, coursesError, onRet
   const nodeId = board?.content.courses.find(c => c.id === params.get("node"))?.id;
   const editing = !!nodeId && params.get("edit") === "1" && draftMode;
   const pending = w.commands.save.isPending || w.commands.publish.isPending;
+  const samePublished = !!working && !dirty && working.revision > 0 && working.publishedRevision === working.revision;
+  const publishHintId = useId();
   const open = (id: CurriculumNodeId, section = "content") => { const next = new URLSearchParams(params); next.set("node", id); next.set("section", section); next.delete("edit"); setParams(next); };
   const close = () => { const next = new URLSearchParams(params); next.delete("node"); next.delete("edit"); next.delete("section"); setParams(next); setPreview(false); };
   const edit = () => { const next = new URLSearchParams(params); next.set("edit", "1"); setParams(next); };
@@ -66,9 +70,9 @@ export function CurriculumBoardPage({ workspace: w, courses, coursesError, onRet
   const linkedContests = draftMode && working ? working.bindings.flatMap(binding => (w.contestsQuery.data ?? []).filter(c => binding.contestIds.includes(c.id) && c.status !== "DRAFT").map(c => ({ nodeId: binding.nodeId, contestId: c.id, name: c.name, summary: c.summary, officialUrl: c.officialUrl }))) : w.publishedQuery.data?.linkedContests ?? [];
   const changeView = (next: string) => confirmDiscard(() => { setLocalDraft(null); setError(""); setConflict(false); setParams(next === "board" ? {} : { view: next }); });
   return <section className={styles.page}>
-    <div className={styles.toolbar}><nav aria-label="커리큘럼 보기"><button className="ghost-button" aria-pressed={view === "board"} type="button" onClick={() => changeView("board")}>과정 보드</button>{w.canEdit && <button className="ghost-button" aria-pressed={view === "published"} type="button" onClick={() => changeView("published")}>게시본 보기</button>}{w.canPlace && <button className="ghost-button" aria-pressed={view === "placements"} type="button" onClick={() => changeView("placements")}>학생 배치</button>}{canReadCatalog && <Link to="?view=catalog">수업 기준정보</Link>}</nav><button className="ghost-button" onClick={retry} type="button" disabled={pending}>다시 불러오기</button></div>
+    <div className={styles.toolbar}><nav aria-label="커리큘럼 보기"><button className="ghost-button" aria-pressed={view === "board"} type="button" onClick={() => changeView("board")}>과정 보드</button>{w.canEdit && <button className="ghost-button" aria-pressed={view === "published"} type="button" onClick={() => changeView("published")}>게시본 보기</button>}{w.canPlace && <button className="ghost-button" aria-pressed={view === "placements"} type="button" onClick={() => changeView("placements")}>학생 배치</button>}</nav><div className={styles.toolbarActions}>{canReadCatalog && <Link to="?view=catalog">수업 기준정보</Link>}<IconButton disabled={pending} label="다시 불러오기" onClick={retry}><RefreshCw aria-hidden="true" size={16} /></IconButton></div></div>
     {w.canEdit && publicPath && <PublicCurriculumLink path={publicPath} published={working?.publishedRevision != null} />}
-    {draftMode && working && <div className={styles.draftBar}><span>{dirty ? "저장하지 않은 변경" : `초안 ${working.revision}` } · {working.publishedRevision == null ? "아직 게시하지 않음" : `게시본 ${working.publishedRevision}`}</span><div><button className="ghost-button" type="submit" form="curriculum-draft" disabled={pending || conflict || (!dirty && working.revision > 0)}>{w.commands.save.isPending ? "저장 중" : "초안 저장"}</button><button className="primary-button" type="button" disabled={pending || dirty || conflict || working.revision === 0 || working.publishedRevision === working.revision} onClick={() => void publish()}>{w.commands.publish.isPending ? "게시 중" : "게시"}</button></div></div>}
+    {draftMode && working && <div className={styles.draftBar}><span>{dirty ? "저장하지 않은 변경" : `초안 ${working.revision}` } · {working.publishedRevision == null ? "아직 게시하지 않음" : `게시본 ${working.publishedRevision}`}</span><div>{samePublished && <span className={styles.publishHint} id={publishHintId}>게시본과 같음</span>}<button className="ghost-button" type="submit" form="curriculum-draft" disabled={pending || conflict || (!dirty && working.revision > 0)}>{w.commands.save.isPending ? "저장 중" : "초안 저장"}</button><button aria-describedby={samePublished ? publishHintId : undefined} className="primary-button" type="button" disabled={pending || dirty || conflict || working.revision === 0 || samePublished} onClick={() => void publish()}>{w.commands.publish.isPending ? "게시 중" : "게시"}</button></div></div>}
     {error && <div className={styles.error} role="alert"><p>{error}</p>{conflict && <button className="ghost-button" type="button" onClick={() => confirmDiscard(() => { setLocalDraft(null); setConflict(false); setError(""); w.draftQuery.retry(); })}>작성 내용 버리고 최신 초안 확인</button>}</div>}
     <AsyncStateNotice error={query.error} isLoading={query.isLoading && !board} isPending={false} onRetry={retry} />
     {!board && !query.isLoading && !query.error && <p className={styles.empty}>아직 게시된 커리큘럼이 없습니다. 선생님이 게시하면 이곳에서 확인할 수 있습니다.</p>}

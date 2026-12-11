@@ -19,7 +19,9 @@
 .descriptionCell p { display: -webkit-box; overflow: hidden; margin: 0; line-height: 1.55; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .cell a { display: inline-flex; align-items: center; gap: 4px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; font-weight: 700; }
 .muted { color: var(--muted); }
-.rowActions > div { flex-wrap: wrap; display: flex; gap: 6px; justify-content: flex-end; }
+/* '관리' 헤더와 첫 동작 버튼의 왼쪽 끝을 맞춘다. */
+.rowActions > div { flex-wrap: wrap; display: flex; align-items: center; gap: 6px; justify-content: flex-start; }
+.actionsHeader { justify-self: start; }
 .mobileLabel { display: none; color: var(--muted); font-size: 11px; font-weight: 700; }
 .icon, .heroIcon { display: grid; place-items: center; border-radius: var(--radius-panel); background: var(--soft); color: var(--brand); }
 .icon { width: 42px; height: 42px; }
@@ -31,7 +33,11 @@
 .cardTitle h3 { margin: 0; }
 .cardBody > span, .cardTitle span { color: var(--muted); font-size: 12px; }
 .cardBody p, .studentCard > p { margin: 8px 0; color: var(--muted); line-height: 1.65; white-space: pre-wrap; }
-.cardBody a, .studentCard a { display: inline-flex; align-items: center; gap: 4px; color: var(--brand); font-size: 13px; font-weight: 700; }
+.cardBody a { display: inline-flex; align-items: center; gap: 4px; color: var(--brand); font-size: 13px; font-weight: 700; }
+/* 보조 텍스트 링크: 먹색+밑줄, hover는 밑줄 두께만 바꾼다. */
+.officialLink { display: inline-flex; align-items: center; justify-self: start; gap: 4px; min-height: var(--control-height); color: var(--ink); font-size: var(--text-body-sm); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.officialLink:hover { text-decoration-thickness: 2px; }
+.officialLink:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); }
 .cardActions { display: flex; gap: 6px; }
 .modal { width: min(620px, calc(100vw - 32px)); display: grid; gap: 18px; }
 .modalDescription { margin: 0; color: var(--muted); }
