@@ -380,6 +380,11 @@ refresh token은 `sessionStorage`에 즉시 교체해 새로고침을 복원한�
   idempotency key, 대상 조건, 예약·완료 시각, 상태, version과 수신자별 delivery를 보존한다.
   수신자 연락처는 서버가 반환한 `maskedPhone`만 표시하며 원문 전화번호나 provider ID를
   상태·오류·검색 데이터로 복제하지 않는다.
+- delivery의 `studentId`·`studentName`·`guardianRelationId`·`guardianId`·`guardianRelationship`은
+  null일 수 있다. 학기 피드백 발송은 수신 관계 ID와 학생 이름 스냅샷 없이 기록되고, 학생·보호자
+  영구 삭제와 이전 기록도 ID가 비어 있다. 화면은 학생 자리를 `학생 정보 없음`으로 표시한다.
+- 목록에서 필수 값이 빠진 캠페인은 그 캠페인만 제외하고 `발송 기록 n건은 내용을 확인하지 못해
+  표시하지 않았어요`로 알린다. 단건 조회는 계약 오류를 그대로 표시한다(#13).
 - 발송은 `POST /v1/messages/bulk`에 현재 작성 세션의 고유 `idempotencyKey`, 제목,
   `targetType`, 템플릿 또는 직접 본문 중 하나와 대상 stable ID만 보낸다. 클라이언트가
   `campusId`나 전화번호 배열을 보내지 않는다. `STUDENT`·`CUSTOM`은 `studentId`와 선택적인
@@ -492,6 +497,13 @@ refresh token은 `sessionStorage`에 즉시 교체해 새로고침을 복원한�
 서버의 영문 enum은 DTO에 그대로 보존하고 mapper 한 곳에서 도메인 값과 한국어 라벨로
 바꾼다. 알 수 없는 값에 임시 라벨을 붙이지 않는다. 새 상태가 추가되면 parser가
 `WireContractError`를 발생시키므로 UI 정책과 라벨을 검토한 뒤 명시적으로 추가한다.
+
+예외: 문자 화면의 표시 전용 enum은 하나의 새 값 때문에 발송 기록 전체를 잃지 않도록 `asEnumOr`로
+대체한다(#13). 캠페인·delivery 상태, 대상 조건, 템플릿 채널, 출석 알림 연결 상태는
+`UNRECOGNIZED`(`알 수 없음`)가 되며 재시도·확인 기록·발송·편집 동작을 열지 않는다. 템플릿 심사
+상태는 `UNKNOWN`(`확인 필요`), 모르는 발송 정책은 `SMS_ONLY`, 모르는 목적은 `ADVERTISING`,
+허용 목록 밖 변수 연결은 연결 없음으로 바꿔 더 보수적으로 동작한다. 저장 요청에 되돌려 보내는
+출석 알림 종류(`kind`)는 계속 엄격하게 검사한다.
 
 | wire enum | 도메인/라벨 예시 |
 | --- | --- |

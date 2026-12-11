@@ -18,3 +18,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** Short commit of the deployed build, or "" when the build environment does not provide one. */
+declare const __APP_BUILD__: string;

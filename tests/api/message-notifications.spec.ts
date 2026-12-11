@@ -42,7 +42,8 @@ test("리포트 수신 불가·이름 없는 보호자와 발송 이력을 그�
 test("변수 연결과 확정 인원 경고는 서버 값을 보존한다", () => {
   const template = { id: 12, code: "NOTICE", name: "안내", content: "#{이름}", channel: "ALIMTALK", active: true, version: 0, providerBinding: null, variableBindings: { 이름: "STUDENT_NAME" } };
   expect(parseMessageTemplate(template).variableBindings).toEqual({ 이름: "STUDENT_NAME" });
-  expect(() => parseMessageTemplate({ ...template, variableBindings: { 이름: "PHONE" } })).toThrow();
+  // A field outside the allowed list (for example a phone number) is never bound; the variable stays manual input.
+  expect(parseMessageTemplate({ ...template, variableBindings: { 이름: "PHONE" } }).variableBindings).toEqual({});
   const campaign = { id: 1, idempotencyKey: "mock", title: "안내", targetType: "CUSTOM", templateName: null, content: "안내", status: "COMPLETED", recipientCount: 100, sentCount: 100, sentAt: null, scheduledAt: null, createdAt: "2026-12-10T00:00:00Z", version: 0, recipients: [], unusualRecipientCount: true, recipientCountAverage: 12.5, recipientCountSampleSize: 4 };
   expect(parseMessageCampaign(campaign)).toMatchObject({ unusualRecipientCount: true, recipientCountAverage: 12.5, recipientCountSampleSize: 4 });
 });

@@ -92,7 +92,14 @@ export const asEnum = <T extends string>(
   return value as T;
 };
 
-export const asIsoDate = (value: unknown, path: string): IsoDate => {
+/** Display-only enum: an unlisted server value becomes `fallback` instead of rejecting the whole response. */
+export const asEnumOr = <T extends string, F>(
+  value: unknown,
+  values: readonly T[],
+  fallback: F,
+): T | F => typeof value === "string" && values.includes(value as T) ? value as T : fallback;
+
+export const asIsoDate =(value: unknown, path: string): IsoDate => {
   const parsed = asString(value, path);
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(parsed);
   if (!match) throw new WireContractError(path, "ISO date (YYYY-MM-DD)");

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { MessageBindingEvent, MessageTemplate, TemplateBindingInput } from "../../entities/messages/message-models";
 import { useActionFeedback } from "../../shared/ui/useActionFeedback";
-import { providerStatusLabels } from "./message-labels";
+import { labelOf, providerStatusLabels } from "./message-labels";
 import styles from "./MessageTemplates.module.css";
 
 type Props = { template: MessageTemplate; canManage: boolean; isPending: boolean; onBind: (input: TemplateBindingInput) => Promise<unknown>; onLoadEvents: (id: string) => Promise<MessageBindingEvent[]> };
@@ -24,6 +24,6 @@ export function TemplateBinding({ template, canManage, isPending, onBind, onLoad
       {(status === "PENDING" || status === "APPROVED") && <><label>{status === "PENDING" ? "반려 사유" : "사용 중지 사유"}<textarea maxLength={500} value={reason} onChange={event => setReason(event.target.value)} /></label><button className="ghost-button" type="button" disabled={!reason.trim()} onClick={() => act({ action: "status", status: status === "PENDING" ? "REJECTED" : "SUSPENDED", reason })}>{status === "PENDING" ? "반려 기록하기" : "사용 중지 기록"}</button></>}
       {["APPROVED", "REJECTED", "SUSPENDED"].includes(status) && <><label className={styles.check}><input type="checkbox" checked={revisionConfirmed} onChange={event => setRevisionConfirmed(event.target.checked)} />수정본을 만들면 다시 승인받기 전까지 알림톡 발송이 멈춥니다.</label><button className="ghost-button" type="button" disabled={!revisionConfirmed} onClick={() => act({ action: "revisions" })}>수정본 만들기</button></>}
     </fieldset>}
-    <details><summary>심사 이력</summary>{loading ? <p role="status">이력을 불러오는 중…</p> : loadError ? <div role="alert">심사 이력을 불러오지 못했습니다. <button className="ghost-button" type="button" onClick={() => setReload(value => value + 1)}>다시 불러오기</button></div> : events.length === 0 ? <p>기록된 심사 이력이 없습니다.</p> : <ol className={styles.events}>{events.map(event => <li key={event.id}><strong>{event.revision}차 · {providerStatusLabels[event.status]}</strong><small>{new Date(event.createdAt).toLocaleString("ko-KR")}</small>{event.providerTemplateId && <code>{event.providerTemplateId}</code>}{event.reason && <p>{event.reason}</p>}<details><summary>당시 원문 보기</summary><p className={styles.body}>{event.content}</p><p className={styles.body}>대체 문자: {event.fallbackContent}</p></details></li>)}</ol>}</details>
+    <details><summary>심사 이력</summary>{loading ? <p role="status">이력을 불러오는 중…</p> : loadError ? <div role="alert">심사 이력을 불러오지 못했습니다. <button className="ghost-button" type="button" onClick={() => setReload(value => value + 1)}>다시 불러오기</button></div> : events.length === 0 ? <p>기록된 심사 이력이 없습니다.</p> : <ol className={styles.events}>{events.map(event => <li key={event.id}><strong>{event.revision}차 · {labelOf(providerStatusLabels, event.status)}</strong><small>{new Date(event.createdAt).toLocaleString("ko-KR")}</small>{event.providerTemplateId && <code>{event.providerTemplateId}</code>}{event.reason && <p>{event.reason}</p>}<details><summary>당시 원문 보기</summary><p className={styles.body}>{event.content}</p><p className={styles.body}>대체 문자: {event.fallbackContent}</p></details></li>)}</ol>}</details>
   </section>;
 }

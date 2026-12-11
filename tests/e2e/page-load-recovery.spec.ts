@@ -89,9 +89,9 @@ for (const width of [1280, 768, 390]) {
       const box = (await notice.boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(width);
-      await expect(notice.getByRole("button")).toHaveCount(1);
+      await expect(notice.getByRole("button")).toHaveCount(2);
       await expect(notice.getByRole("link")).toHaveCount(0);
-      for (const control of [notice.getByRole("button", { name: "새로고침" })]) {
+      for (const control of [notice.getByRole("button", { name: "새로고침" }), notice.getByRole("button", { name: "오류 정보 복사" })]) {
         expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       }
       if (route === "/lessons") await page.screenshot({ path: `docs/reviews/419-page-load/${width}.png` });

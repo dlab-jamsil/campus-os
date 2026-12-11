@@ -1,11 +1,12 @@
 import { useEffect, useId } from "react";
 import type { AttendanceRow } from "../../entities/models";
 import type { ClassMessageCommands } from "../../entities/messages/teacher-class-message-models";
+import type { MessageDeliveryStatus } from "../../entities/messages/message-models";
 import { canRetryClassDelivery, useClassMessages } from "./useClassMessages";
 import { studentGuardianLabel } from "../../entities/guardian/guardian-display";
 import styles from "./ClassMessageBoundary.module.css";
 
-const statusLabels = { PENDING: "발송 대기", SENDING: "발송 처리 중", SENT: "발송 완료", FAILED: "발송 실패", UNKNOWN: "결과 미확인" };
+const statusLabels: Record<MessageDeliveryStatus, string> = { PENDING: "발송 대기", SENDING: "발송 처리 중", SENT: "발송 완료", FAILED: "발송 실패", UNKNOWN: "결과 미확인", UNRECOGNIZED: "알 수 없음" };
 type Props = { sessionId: string; scope: string; rows: AttendanceRow[]; commands: ClassMessageCommands; onState: (state: { dirty: boolean; pending: boolean }) => void };
 export function ClassMessageBoundary({ sessionId, scope, rows, commands, onState }: Props) {
   const contentId = useId();
@@ -24,7 +25,7 @@ export function ClassMessageBoundary({ sessionId, scope, rows, commands, onState
         <p className={styles.content}>{state.campaign.content}</p>
         <ul aria-label="문자 수신 결과">{state.campaign.recipients.map(row => <li key={row.id} className={styles.delivery}>
           <strong>{studentGuardianLabel(row.studentName, { name: row.guardianName, relationship: row.guardianRelationship })}</strong>
-          <span>{row.maskedPhone} · {statusLabels[row.status]} · 시도 {row.attemptCount}회</span>
+          <span>{row.maskedPhone} · {statusLabels[row.status] ?? "알 수 없음"} · 시도 {row.attemptCount}회</span>
           {row.sentAt && <span>발송 시각 {new Date(row.sentAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}</span>}
           {row.failureReason && <span>{row.failureReason}</span>}
           {row.status === "UNKNOWN" && <p>실제 발송됐을 수 있어 재시도하지 않습니다. 상태를 다시 조회하거나 데스크에 확인해 주세요.</p>}
