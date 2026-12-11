@@ -18,13 +18,10 @@
 .templatePreview, .sendPreview { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: #f7f7f7; overflow-wrap: anywhere; }
 .templatePreview p, .sendPreview p { margin: 0; white-space: pre-wrap; line-height: 1.6; }
 .sendPreview span, .sendPreview small { font-size: .875rem; }
-.choiceField { min-width: 0; margin: 0; padding: 0; border: 0; }
-.choiceField legend { margin-bottom: 8px; font-size: .875rem; }
-.choiceGrid { display: grid; max-height: 420px; overflow: auto; }
-.choiceGrid label { display: flex; gap: 10px; align-items: center; min-height: 56px; padding: 10px 2px; border-bottom: 1px solid var(--line); cursor: pointer; }
-.choiceGrid label:has(:checked) { background: #f4f4f4; }
-.choiceGrid label > span { display: grid; min-width: 0; gap: 4px; overflow-wrap: anywhere; }
-.choiceGrid em { color: var(--muted); font-size: .875rem; font-style: normal; }
+.previewFacts { display: grid; gap: 4px; margin: 0; font-size: .875rem; }
+.previewFacts div { display: flex; gap: 8px; min-width: 0; }
+.previewFacts dt { flex: none; min-width: 2.5rem; color: var(--muted); }
+.previewFacts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .error { color: #a32f25; font-size: .875rem; }
 
 .policies { display: grid; gap: 8px; padding: 0; margin: 0; border: 0; }
@@ -34,5 +31,5 @@
 .policies input { margin-top: 4px; }
 .policies span { display: grid; gap: 5px; }
 .policies small { color: var(--muted); line-height: 1.5; }
-@media (max-width: 780px) { .workspace { grid-template-columns: minmax(0, 1fr); } .choiceGrid { max-height: 230px; } }
+@media (max-width: 780px) { .workspace { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 680px) { .page button, .page select, .page input:not([type="checkbox"]):not([type="radio"]) { min-height: 44px; } .tabs { flex-wrap: wrap; } }

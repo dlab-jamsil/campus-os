@@ -20,7 +20,7 @@ test("알림톡 원문에는 대체 문자가 필수이고 승인 전에는 문�
   await expect(page.getByRole("radio", { name: /^알림톡 우선/ })).toBeDisabled();
   await expect(page.getByRole("radio", { name: /^문자만/ })).toBeChecked();
   await page.getByLabel("제목", { exact: true }).fill("문자 안내");
-  await page.getByRole("checkbox").first().check();
+  await page.getByRole("list", { name: "발송 대상 학생" }).getByRole("checkbox").first().check();
   await page.getByRole("button", { name: "발송 내용 확인" }).click();
   await page.getByRole("button", { name: "발송 접수", exact: true }).click();
   expect(mutations.at(-1)?.body).toMatchObject({ channelPolicy: "SMS_ONLY", templateId: 1203 });

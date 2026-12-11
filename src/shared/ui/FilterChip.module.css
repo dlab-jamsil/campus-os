@@ -1,0 +1,8 @@
+.chip { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-height); padding: 0 var(--space-3); border: 1px solid var(--line-strong); border-radius: 999px; background: var(--panel); color: var(--ink); font: inherit; font-size: var(--text-body-sm); font-weight: 600; white-space: nowrap; cursor: pointer; }
+.chip > svg { flex: none; margin-inline: -2px -4px; }
+.count { color: var(--muted); font-variant-numeric: tabular-nums; }
+.chip:hover:not(:disabled) { border-color: var(--ink); }
+.chip[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--panel); }
+.chip[aria-pressed="true"] .count { color: inherit; }
+.chip:disabled { cursor: not-allowed; color: var(--muted); }
+@media (max-width: 900px) { .chip { min-height: var(--control-touch-height); } }

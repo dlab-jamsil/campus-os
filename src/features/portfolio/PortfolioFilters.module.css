@@ -3,9 +3,3 @@
 .filters { display: grid; gap: var(--space-2); margin-bottom: var(--space-5); }
 .group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .groupLabel { min-width: 2.5em; color: var(--muted); font-size: var(--text-body-sm); font-weight: 600; }
-.chip { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-height); padding: 0 var(--space-3); border: 1px solid var(--line-strong); border-radius: 999px; background: var(--panel); color: var(--ink); font: inherit; font-size: var(--text-body-sm); font-weight: 600; cursor: pointer; }
-.chip span { color: var(--muted); font-variant-numeric: tabular-nums; }
-.chip:hover { border-color: var(--ink); }
-.chip[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--panel); }
-.chip[aria-pressed="true"] span { color: inherit; }
-@media (max-width: 900px) { .chip { min-height: var(--control-touch-height); } }

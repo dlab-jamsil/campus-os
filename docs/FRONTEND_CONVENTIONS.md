@@ -66,6 +66,7 @@ src/
 - 텍스트 입력·select·textarea의 높이(`--control-height`), 테두리(`--control-border`), 모서리, 배경, 비활성 상태는 `styles/base.css`의 `:where()` 기준이 소유한다. Module에는 너비·간격과 의도적으로 다른 밀도(예: 시간표 칸 안의 편집, 900px 미만의 44px 터치 높이)만 적는다.
 - 한 줄 select의 화살표는 `styles/base.css`가 `--select-chevron`으로 그린다. Module에서 select 배경을 바꿀 때는 `background` 축약 대신 `background-color`를 쓰고, 어두운 표면은 `--select-chevron: var(--select-chevron-on-dark)`로 바꾼다. 라디오·체크박스는 선택 카드 테두리와 같은 `--brand` accent를 쓴다.
 - radius는 기본 8px 이하로 사용한다.
+- 목록 필터 토글은 `shared/ui/FilterChip`을 쓴다. pill 모양은 상태 배지와 이 필터 칩에만 쓴다.
 - 레이아웃은 `grid`와 `flex`를 우선 사용한다.
 - 모바일에서는 사이드바가 상단 메뉴처럼 접히도록 한다.
 - 카드 내부 텍스트가 버튼이나 다른 UI와 겹치지 않게 min-width와 responsive grid를 함께 쓴다.

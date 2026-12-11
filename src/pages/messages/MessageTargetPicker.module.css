@@ -1,0 +1,33 @@
+.picker { display: grid; gap: var(--space-4); min-width: 0; }
+
+.conditionGroup { display: grid; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
+.conditionGroup legend { margin-bottom: var(--space-2); padding: 0; color: var(--ink); font-size: var(--text-body-sm); }
+.conditionGroup legend span { color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 9.5rem; overflow: auto; }
+
+.matchBar { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); min-width: 0; }
+.matchBar p { margin: 0; color: var(--muted); font-size: var(--text-body-sm); line-height: var(--leading-body); }
+.matchBar strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.textButton { flex: none; min-height: 32px; padding: 0; border: 0; background: none; color: var(--ink); font-size: var(--text-body-sm); text-decoration: underline; text-underline-offset: 3px; }
+.textButton:hover { text-decoration-thickness: 2px; }
+
+.listTools { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.selectAll { display: flex; align-items: center; gap: var(--space-2); min-height: var(--control-height); color: var(--ink); font-size: var(--text-body-sm); font-weight: 600; }
+.selectAll:has(:disabled) { color: var(--muted); }
+.search { width: 100%; min-width: 0; }
+
+.listField { min-width: 0; margin: 0; padding: 0; border: 0; }
+.list { max-height: 360px; margin: 0; padding: 0; overflow: auto; border-top: 1px solid var(--line); list-style: none; overscroll-behavior: contain; }
+/* Off-screen rows skip layout and paint, which keeps a few hundred rows light without virtualization. */
+.list li { border-bottom: 1px solid var(--line); content-visibility: auto; contain-intrinsic-size: auto 40px; }
+.list label { display: flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: 0 var(--space-1); cursor: pointer; }
+.list label:has(:checked) { background: var(--soft); }
+.name { flex: none; color: var(--ink); font-size: var(--text-body-sm); font-weight: 600; }
+.meta { min-width: 0; overflow: hidden; color: var(--muted); font-size: var(--text-body-sm); text-overflow: ellipsis; white-space: nowrap; }
+.hint { margin: 0; color: var(--muted); font-size: var(--text-body-sm); line-height: var(--leading-body); }
+
+@media (max-width: 780px) { .list { max-height: 320px; } }
+@media (max-width: 680px) {
+  .list label { min-height: 44px; }
+  .list li { contain-intrinsic-size: auto 44px; }
+}

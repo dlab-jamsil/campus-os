@@ -34,6 +34,7 @@ import type { AssessmentAccess } from "./useTestingState";
 import { useStudentContestRecordState } from "./useStudentContestRecordState";
 import { useStudentCertificationState } from "./useStudentCertificationState";
 import { useMessageState } from "./useMessageState";
+import { useMessageTargetRoster } from "./useMessageTargetRoster";
 import { useContestState } from "./useContestState";
 import { useStudentExternalAccountState } from "./useStudentExternalAccountState";
 import { useTeacherHomeState, type TeacherHomeAccess } from "./useTeacherHomeState";
@@ -152,6 +153,7 @@ export function useLmsData(
     lessons: { ...useLessonState({ requester: lessonSession?.requester ?? null, scopeKey: lessonSession?.scopeKey ?? null, canEdit: lessonSession?.canEdit ?? false }, curriculum.query.data.courses, curriculum.query.retry), runtimeQuery },
     messageNotifications: useMessageNotifications(access.messageSummary?.requester ?? null, access.messageSummary?.scopeKey ?? null, messageSession?.canManageBindings ? messageSession.requester : null),
     messages: useMessageState(onNotify, messageSession?.requester ?? null, messageSession?.scopeKey ?? null, messageSession?.canManageBindings ?? false),
+    messageTargets: useMessageTargetRoster(messageSession?.requester ?? null, messageSession?.scopeKey ?? null),
     operations,
     schedule: scheduleState,
     studentAccounts,

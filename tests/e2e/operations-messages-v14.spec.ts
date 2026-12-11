@@ -24,7 +24,7 @@ test("문자 발송 실패 뒤 초안과 멱등키를 보존하고 확인 후 �
   await page.goto("/messages"); await loginAs(page, "관리자");
   await page.getByLabel("제목", { exact: true }).fill("긴 한국어 수업 일정 변경 안내");
   await page.getByLabel("발송 내용").fill("다음 주 수업은 같은 교실에서 진행합니다.");
-  await page.getByRole("checkbox").first().check();
+  await page.getByRole("list", { name: "발송 대상 학생" }).getByRole("checkbox").first().check();
   await expect(page.getByRole("button", { name: "발송 접수", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "발송 내용 확인", exact: true }).click();
   await page.getByRole("button", { name: "발송 접수", exact: true }).click();
