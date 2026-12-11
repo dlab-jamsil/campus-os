@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label" | "children" | "title"> & {
@@ -8,6 +8,17 @@ type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label
   tooltip?: string;
   tone?: "neutral" | "danger" | "primary";
 };
+
+/**
+ * Tooltips open from keyboard focus only when the user actually moved focus with Tab.
+ * Programmatic focus (modal initial focus, focus traps that call preventDefault) does not count.
+ */
+let lastKeyboardNavigation: KeyboardEvent | null = null;
+if (typeof document !== "undefined") {
+  document.addEventListener("keydown", (event) => { lastKeyboardNavigation = event; }, true);
+  document.addEventListener("pointerdown", () => { lastKeyboardNavigation = null; }, true);
+}
+const focusedByTab = () => lastKeyboardNavigation?.key === "Tab" && !lastKeyboardNavigation.defaultPrevented && performance.now() - lastKeyboardNavigation.timeStamp < 1000;
 
 type TooltipPosition = { left: number; top: number; placement: "top" | "bottom" };
 const viewportGap = 8;
@@ -48,17 +59,17 @@ export function IconButton({ children, className = "", label, tooltip, tone = "n
 
   useEffect(() => {
     if (!open) return;
-    const dismiss = (event: globalThis.KeyboardEvent) => { if (event.key === "Escape") close(); };
+    const dismiss = (event: KeyboardEvent) => { if (event.key === "Escape") close(); };
     document.addEventListener("keydown", dismiss);
     return () => document.removeEventListener("keydown", dismiss);
   }, [close, open]);
 
   useEffect(() => { if (props.disabled) close(); }, [close, props.disabled]);
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
     onKeyDown?.(event);
-    // The first Esc only dismisses the tooltip so an enclosing modal stays open.
-    if (event.key === "Escape" && open && !event.defaultPrevented) { event.stopPropagation(); close(); }
+    // The first Esc only dismisses a tooltip the user opened and can see, so an enclosing modal stays open.
+    if (event.key === "Escape" && open && position && !event.defaultPrevented) { event.stopPropagation(); close(); }
   };
 
   return (
@@ -69,7 +80,7 @@ export function IconButton({ children, className = "", label, tooltip, tone = "n
       aria-label={label}
       className={["icon-button", tone === "danger" ? "icon-button-danger" : tone === "primary" ? "icon-button-primary" : "", className].filter(Boolean).join(" ")}
       onBlur={(event) => { onBlur?.(event); close(); }}
-      onFocus={(event) => { onFocus?.(event); if (event.currentTarget.matches(":focus-visible")) setOpen(true); }}
+      onFocus={(event) => { onFocus?.(event); if (event.currentTarget.matches(":focus-visible") && focusedByTab()) setOpen(true); }}
       onKeyDown={handleKeyDown}
       onPointerEnter={(event) => { onPointerEnter?.(event); if (event.pointerType === "mouse") setOpen(true); }}
       onPointerLeave={(event) => { onPointerLeave?.(event); if (document.activeElement !== event.currentTarget || !event.currentTarget.matches(":focus-visible")) close(); }}

@@ -158,9 +158,15 @@
   .icon-button { min-width: var(--control-touch-height); width: var(--control-touch-height); }
 }
 
-/* Phone widths are touch-first even when the pointer query cannot tell. */
+/* Phone widths are touch-first even when the pointer query cannot tell.
+   Extend the hit area to 44px without changing the visual size or row/header height. */
 @media (max-width: 600px) {
-  .icon-button { min-width: var(--control-touch-height); width: var(--control-touch-height); min-height: var(--control-touch-height); }
+  .icon-button { position: relative; }
+  .icon-button::before {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc((100% - var(--control-touch-height)) / 2));
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
