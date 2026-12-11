@@ -179,7 +179,7 @@ test("관리자는 전화번호 없이 선택 학생 문자 캠페인을 접수�
   await page.goto("/messages"); await loginAs(page, "관리자");
   await page.getByLabel("제목", { exact: true }).fill("수업 시간 변경 안내");
   await page.getByLabel("발송 내용").fill("오늘 수업은 30분 늦게 시작합니다.");
-  await page.getByRole("checkbox").first().check();
+  await page.getByRole("list", { name: "발송 대상 학생" }).getByRole("checkbox").first().check();
   await page.getByRole("button", { name: "발송 내용 확인", exact: true }).click();
   await page.getByRole("button", { name: "발송 접수", exact: true }).click();
 
