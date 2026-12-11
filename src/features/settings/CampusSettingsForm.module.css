@@ -22,7 +22,7 @@
 .form input,
 .form select { width: 100%; font-size: var(--text-body); }
 .form input:disabled,
-.form select:disabled { cursor: not-allowed; background: #f4f1ef; color: var(--muted); }
+.form select:disabled { cursor: not-allowed; background-color: #f4f1ef; color: var(--muted); }
 .form small { color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.5; }
 
 .readiness { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border-block: 1px solid var(--line); }

@@ -43,8 +43,7 @@ export function StudentPlacementTestPage({ stageNames = {}, assignments, detail,
 
   return (
     <section className={styles.hub}>
-      <AsyncStateNotice error={error} isLoading={isLoading} isPending={isStarting} />
-      {error && <button className="ghost-button" onClick={onRetry} type="button">다시 불러오기</button>}
+      <AsyncStateNotice error={error} isLoading={isLoading} isPending={isStarting} onRetry={onRetry} />
       <article className={`section-panel ${styles.intro}`}>
         <div>
           <h3>응시할 테스트</h3>

@@ -16,7 +16,7 @@
 .formGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .formGrid label, .guardian label { display: grid; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 600; }
 .formGrid input, .formGrid select, .formGrid textarea, .guardian input, .guardian select { width: 100%; }
-.formGrid input:disabled, .formGrid select:disabled, .formGrid textarea:disabled, .guardian input:disabled, .guardian select:disabled { background: var(--soft); color: var(--muted); }
+.formGrid input:disabled, .formGrid select:disabled, .formGrid textarea:disabled, .guardian input:disabled, .guardian select:disabled { background-color: var(--soft); color: var(--muted); }
 .wide { grid-column: 1 / -1; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; }
 .guardians { display: grid; gap: 10px; }

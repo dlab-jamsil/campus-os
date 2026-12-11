@@ -29,8 +29,7 @@ export function StudentLearningProgressPanel({ stageLinks, availablePrograms = [
   return <article className={`section-panel ${styles.panel}`}>
     <div className={styles.heading}><div><h3>{displayName} 학습 로드맵</h3><span>{canUpdate ? "로드맵을 고른 뒤 현재 수업을 선택하면 이 학생의 과정이 전환됩니다." : "현재 수강 중인 과정과 지나온 수업을 확인합니다."}</span></div></div>
     {canUpdate && choices.length > 0 && <div className={styles.picker}><span>편집할 로드맵</span><div aria-label="학생 로드맵" role="group">{choices.map((program) => <button className="selected-row" aria-current={program.id === selectedProgramId ? "true" : undefined} disabled={isLoading || isPending} key={program.id} onClick={() => setSelectedProgramId(program.id)} type="button"><strong>{program.name}</strong><small>{program.tracks.length}개 트랙</small></button>)}</div></div>}
-    <AsyncStateNotice error={error ?? commandError} isLoading={isLoading} isPending={isPending} />
-    {error && <button className="ghost-button" onClick={onRetry} type="button">다시 불러오기</button>}
+    <AsyncStateNotice error={error ?? commandError} isLoading={isLoading} isPending={isPending} onRetry={error ? onRetry : undefined} />
     {!error && !isLoading && progress && displayedPrograms.length === 0 && <div className="empty-state">{canUpdate ? "선택할 수 있는 로드맵이 없습니다." : unassignedRoadmapMessage}</div>}
     {!isLoading && progress && displayedPrograms.length > 0 && <StudentStageRoadmap stageLinks={stageLinks} canUpdate={canUpdate} isPending={isPending} onUpdate={onUpdate} programs={displayedPrograms} />}
   </article>;

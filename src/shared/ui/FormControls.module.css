@@ -11,6 +11,10 @@
 .control {
   width: 100%;
   min-width: 0;
+  /* The label span is a small bold caption; the value inside the control reads as normal body text. */
+  color: var(--ink);
+  font-size: var(--text-body-sm);
+  font-weight: 400;
 }
 
 .control:not(.textarea) {

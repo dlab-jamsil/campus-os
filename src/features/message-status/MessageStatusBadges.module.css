@@ -1,4 +1,5 @@
-.badges { display: inline-flex; flex-wrap: wrap; gap: 6px; font-size: 12px; line-height: 1.4; font-weight: 500; }
-.badges > span { padding: 3px 7px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); background: var(--panel); }
-.badges[data-compact="true"] { margin-left: auto; flex: 0 0 auto; flex-direction: column; gap: 2px; font-size: 10px; white-space: nowrap; }
-.badges[data-compact="true"] > span { padding: 2px 4px; }
+.badges { display: inline-flex; flex-wrap: wrap; gap: 6px; font-size: 12px; line-height: 1.4; font-weight: 500; font-variant-numeric: tabular-nums; }
+.badges > span:not(:global(.sr-only)) { padding: 3px 7px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); background: var(--panel); }
+.badges[data-compact="true"] { margin-left: auto; flex: 0 0 auto; flex-wrap: nowrap; font-size: var(--text-caption); white-space: nowrap; }
+.badges[data-compact="true"] > span:not(:global(.sr-only)) { padding: 1px 7px; }
+.badges[data-tone="action"] > span:not(:global(.sr-only)) { border-color: var(--status-action-bg); background: var(--status-action-bg); color: var(--status-action-ink); }
