@@ -1,4 +1,4 @@
-import { guardianDisplayName } from "../../guardian/guardian-display";
+import { guardianDisplayName, guardianRelationshipDisplay } from "../../guardian/guardian-display";
 import type { FeedbackStatusDto, GuardianRelationshipDto, StudentDetailDto, StudentDirectoryItemDto, StudentOperationDto, StudentStatusDto } from "./student-directory-dto";
 
 export type StudentStatus = "temporary" | "active" | "waiting" | "paused" | "withdrawn";
@@ -37,6 +37,7 @@ export const mapStudentDirectoryItem = (dto: StudentDirectoryItemDto) => ({
   primaryGuardian: dto.primaryGuardianId === null || dto.primaryGuardianRelationId === null ? null : {
     relationId: String(dto.primaryGuardianRelationId), guardianId: String(dto.primaryGuardianId),
     name: dto.primaryGuardianName?.trim() || null, displayName: guardianDisplayName({ name: dto.primaryGuardianName, relationship: dto.primaryGuardianRelationship }),
+    relationshipLabel: guardianRelationshipDisplay(dto.primaryGuardianRelationship),
     phone: dto.primaryGuardianPhone ?? "연락처 미등록",
   },
   enrollments: dto.activeEnrollments.map(mapEnrollment), progresses: dto.progressSummaries.map(mapProgress),

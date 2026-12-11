@@ -25,7 +25,7 @@ const StudentRow = memo(function StudentRow({ student, checked, onToggle, disabl
   return <li><label>
     <input checked={checked} disabled={disabled} onChange={() => onToggle(student.id)} type="checkbox" />
     <span className={styles.name}>{student.name}</span>
-    <span className={styles.meta}>{student.grade} · {student.guardianLabel}</span>
+    <span className={styles.meta}>{student.grade} · {student.primaryGuardian ?? "대표 보호자 미등록"}</span>
   </label></li>;
 });
 

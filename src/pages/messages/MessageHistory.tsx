@@ -5,7 +5,7 @@ import { Modal } from "../../shared/ui/Modal";
 import { useActionFeedback } from "../../shared/ui/useActionFeedback";
 import { LoadingSkeleton } from "../../shared/ui/LoadingSkeleton";
 import type { MessagesPageProps } from "./message-page-types";
-import { deliveryLabels, labelOf } from "./message-labels";
+import { deliveryLabels, labelOf, targetSummary } from "./message-labels";
 import styles from "./MessageHistory.module.css";
 
 type DeliveryGroup = { campaign: MessageCampaign; original: MessageDelivery; final: MessageDelivery };
@@ -34,7 +34,8 @@ export function MessageHistory(props: MessagesPageProps) {
   return <section className={styles.history}>
     {feedback.notice}
     <div className={styles.toolbar}><h3>발송 기록</h3><button className="ghost-button" disabled={isLoading || detailLoading} onClick={() => { onRetry(); props.onRefreshSummary(); }} type="button">발송 상태 새로고침</button></div>
-    <div className={styles.filters}><label>발송 선택<select value={selectedId ?? ""} onChange={event => onSelect(event.target.value || null)}><option value="">전체 발송 기록</option>{hydrated.map(item => <option key={item.id} value={item.id}>{item.title} · {new Date(item.createdAt).toLocaleDateString("ko-KR")}</option>)}</select></label><label>기록 학생<select value={studentId} onChange={event => setStudentId(event.target.value)}><option value="">전체 학생</option>{props.students.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label></div>
+    <div className={styles.filters}><label>발송 선택<select value={selectedId ?? ""} onChange={event => onSelect(event.target.value || null)}><option value="">전체 발송 기록</option>{hydrated.map(item => <option key={item.id} value={item.id}>{item.title} · {targetSummary(item.targetType)} · {new Date(item.createdAt).toLocaleDateString("ko-KR")}</option>)}</select></label><label>기록 학생<select value={studentId} onChange={event => setStudentId(event.target.value)}><option value="">전체 학생</option>{props.students.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label></div>
+    {selectedId && visible[0] && <p className={styles.help} role="status">대상: {targetSummary(visible[0].targetType)}</p>}
     {visible.filter(item => item.unusualRecipientCount).map(item => <p key={item.id} role="status">{item.title}: 수신자 {item.recipientCount}명으로 평소보다 많거나 100명 이상인 발송입니다.{Boolean(item.recipientCountSampleSize) && item.recipientCountAverage != null && <> 이전 30일 단체 발송 {item.recipientCountSampleSize}건 평균 {item.recipientCountAverage.toLocaleString("ko-KR", { maximumFractionDigits: 1 })}명 기준입니다.</>}</p>)}
     {props.unreadableCampaigns > 0 && <p role="status">발송 기록 {props.unreadableCampaigns}건은 내용을 확인하지 못해 표시하지 않았어요. 계속 보이면 관리자에게 알려 주세요.</p>}
     {detailLoading && <LoadingSkeleton label="문자 기록을 불러오는 중" rows={3} variant="table" />}

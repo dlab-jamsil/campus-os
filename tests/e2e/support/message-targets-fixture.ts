@@ -29,10 +29,27 @@ const toDto = (student: TargetRosterStudent) => ({
   progressSummaries: [], feedbackStatus: "DRAFT", latestMemo: null,
 });
 
-/** Serves the roster from GET /students with real paging. Returns the query strings the page requested. */
+/** Every student has a primary mother; even-numbered students also have a father on record. */
+export function targetGuardians(student: TargetRosterStudent) {
+  const guardians = [{ relationId: student.id + 10000, guardianId: student.id + 20000, name: `보호자${String(student.id - 4999).padStart(3, "0")}`, phone: "010-0000-0000", contactMemo: null, relationship: "MOTHER", primary: true }];
+  if (student.id % 2 === 0) guardians.push({ relationId: student.id + 30000, guardianId: student.id + 40000, name: `보호자${String(student.id - 4999).padStart(3, "0")}B`, phone: "010-0000-0001", contactMemo: null, relationship: "FATHER", primary: false });
+  return guardians;
+}
+
+/** Serves the roster from GET /students with real paging and each student's detail with guardians. */
 export async function installMessageTargetRoster(page: Page, count: number) {
   const roster = targetRoster(count);
   const queries: string[] = [];
+  const detailIds: number[] = [];
+  await page.route(/\/api\/v1\/students\/\d+$/, route => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const id = Number(new URL(route.request().url()).pathname.split("/").pop());
+    const student = roster.find(item => item.id === id);
+    if (!student) return route.fallback();
+    detailIds.push(id);
+    const dto = toDto(student);
+    return route.fulfill({ json: { studentId: id, name: student.name, birthDate: null, schoolName: null, grade: student.grade, phone: null, email: null, address: null, memo: null, status: "ACTIVE", guardians: targetGuardians(student), activeEnrollments: dto.activeEnrollments, progressSummaries: [], tabCounts: { attendance: 0, feedback: 0 } } });
+  });
   await page.route(/\/api\/v1\/students(\?.*)?$/, route => {
     if (route.request().method() !== "GET") return route.fallback();
     const url = new URL(route.request().url());
@@ -41,5 +58,5 @@ export async function installMessageTargetRoster(page: Page, count: number) {
     const items = roster.slice(pageIndex * size, (pageIndex + 1) * size).map(toDto);
     return route.fulfill({ json: { items, page: pageIndex, size, totalElements: roster.length, totalPages: Math.ceil(roster.length / size) } });
   });
-  return { roster, queries };
+  return { roster, queries, detailIds };
 }

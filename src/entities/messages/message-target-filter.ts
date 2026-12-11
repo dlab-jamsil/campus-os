@@ -8,7 +8,8 @@ export type MessageTargetStudent = {
   id: string;
   name: string;
   grade: string;
-  guardianLabel: string;
+  /** Primary guardian's relationship to the student (e.g. 어머니), or null when no primary guardian is registered. */
+  primaryGuardian: string | null;
   classes: MessageTargetOption[];
   instructors: MessageTargetOption[];
 };

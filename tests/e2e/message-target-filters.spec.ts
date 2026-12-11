@@ -71,7 +71,8 @@ test("조건에 맞는 학생 모두 선택은 기본이고 개별 제외·전�
   await page.getByRole("button", { name: "발송 내용 확인" }).click();
   const preview = page.getByRole("region", { name: "발송 전 확인" });
   await expect(preview).toContainText("초5 / 1명 제외");
-  await expect(preview.getByRole("definition").last()).toHaveText(`${matched.length - 1}명`);
+  await expect(preview.getByRole("definition").nth(1)).toHaveText(`${matched.length - 1}명`);
+  await expect(preview.getByRole("definition").last()).toHaveText(`대표 보호자 ${matched.length - 1}명`);
 
   await selectAll(page).check();
   await expect(page.getByText(`${matched.length}명 선택`)).toBeVisible();
