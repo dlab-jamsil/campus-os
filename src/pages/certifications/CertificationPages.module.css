@@ -20,7 +20,6 @@
 .cell a { display: inline-flex; align-items: center; gap: 4px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; font-weight: 700; }
 .muted { color: var(--muted); }
 .rowActions > div { flex-wrap: wrap; display: flex; gap: 6px; justify-content: flex-end; }
-.editButton { display: inline-flex; align-items: center; gap: 5px; }
 .mobileLabel { display: none; color: var(--muted); font-size: 11px; font-weight: 700; }
 .icon, .heroIcon { display: grid; place-items: center; border-radius: var(--radius-panel); background: var(--soft); color: var(--brand); }
 .icon { width: 42px; height: 42px; }

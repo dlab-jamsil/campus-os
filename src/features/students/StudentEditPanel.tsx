@@ -1,8 +1,10 @@
+import { Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { guardianDisplayName } from "../../entities/guardian/guardian-display";
 import type { StudentDetail } from "../../entities/student/api/student-directory-mapper";
 import type { GuardianRelationInput, StudentProfileInput } from "../../entities/student/api/student-directory-repository";
 import { getKoreaDateTimeParts } from "../../shared/lib/korea-date";
+import { IconButton } from "../../shared/ui/IconButton";
 import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
 import { guardianDraft, profileDraft, relationshipOptions, type StudentEditControl } from "./student-edit-model";
 import styles from "./StudentEditPanel.module.css";
@@ -82,7 +84,7 @@ export function StudentEditPanel({ student, control, onClose, onSaveProfile, onS
             <label>관계<select aria-label={`보호자 ${index + 1} 관계`} value={guardian.relationship} onChange={e => updateGuardian(index, { relationship: e.target.value as GuardianRelationInput["relationship"] })}>{relationshipOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
             <label>연락 메모<input aria-label={`보호자 ${index + 1} 연락 메모`} value={guardian.contactMemo ?? ""} onChange={e => updateGuardian(index, { contactMemo: e.target.value || null })} /></label>
           </div>
-          <div className={styles.actions}><label className={styles.radio}><input type="radio" name="primary-guardian" checked={guardian.primary} onChange={() => setGuardians(items => items.map((item, i) => ({ ...item, primary: i === index })))} />대표 보호자</label>{!guardian.primary && <button aria-label={`${guardian.name || `새 보호자 ${index + 1}`} 보호자 삭제`} className="ghost-button" type="button" onClick={() => setGuardians(items => items.filter((_, i) => i !== index))}>보호자 {index + 1} 삭제</button>}</div>
+          <div className={styles.actions}><label className={styles.radio}><input type="radio" name="primary-guardian" checked={guardian.primary} onChange={() => setGuardians(items => items.map((item, i) => ({ ...item, primary: i === index })))} />대표 보호자</label>{!guardian.primary && <IconButton label={`${guardian.name || `새 보호자 ${index + 1}`} 보호자 삭제`} onClick={() => setGuardians(items => items.filter((_, i) => i !== index))}><Trash2 aria-hidden="true" size={16} /></IconButton>}</div>
         </div>)}
         <button className="ghost-button" type="button" onClick={() => setGuardians(items => [...items, { name: "", phone: "", contactMemo: null, relationship: "MOTHER", primary: items.length === 0 }])}>보호자 추가</button>
         {!validGuardians && <p>보호자 휴대전화 번호와 대표 보호자 1명을 확인해 주세요.</p>}

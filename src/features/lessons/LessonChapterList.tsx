@@ -4,6 +4,7 @@ import { Check, ChevronDown, ChevronRight, ExternalLink, Search, Trash2 } from "
 import type { Lesson } from "../../entities/models";
 import styles from "./ClassroomHome.module.css";
 import manage from "./LessonCollectionManagement.module.css";
+import { IconButton } from "../../shared/ui/IconButton";
 
 export type ChapterManagement = {
   busy: boolean;
@@ -67,7 +68,7 @@ export function LessonChapterList({ chapters, progress, onOpen, management, tool
           </button>
           {management && <span className={styles.chapterStatus}>{chapter.visibility === "학생 공개" ? "공개에 포함" : "초안"}</span>}
           <button type="button" className={styles.openChapter} disabled={busy} aria-label={chapter.title + " 챕터 열기"} onClick={() => onOpen(chapter)}>열기</button>
-          {management?.onDelete && <button type="button" className={styles.deleteChapter} disabled={busy || chapter.version === undefined} aria-label={chapter.title + " 챕터 삭제"} title="챕터 삭제" onClick={() => management.onDelete?.(chapter)}><Trash2 size={16} aria-hidden="true"/></button>}
+          {management?.onDelete && <IconButton className={styles.deleteChapter} tone="danger" disabled={busy || chapter.version === undefined} label={chapter.title + " 챕터 삭제"} onClick={() => management.onDelete?.(chapter)}><Trash2 size={16} aria-hidden="true"/></IconButton>}
         </div>
         {open && chapter.summary && <p className={styles.chapterSummary}>{chapter.summary}</p>}
         {open && !external && <ol className={styles.pages}>{pages.map(unit => <li key={unit.id ?? unit.sequence}><button type="button" disabled={busy} onClick={() => onOpen(chapter, unit.id)}><span>{unit.sequence}</span>{unit.title}{progress[chapter.id]?.units.some(row => row.unitId === unit.id && row.completedAt) && <Check aria-label="완료" size={16}/>}</button></li>)}</ol>}
