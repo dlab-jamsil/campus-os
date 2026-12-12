@@ -168,7 +168,7 @@ export function StudentExternalAccountPanel({
       {visibleAccounts.map((account) => <section onChange={feedback.clear} className={`${styles.account} ${account.active ? "" : styles.inactive}`} key={account.id}>
         <div className={styles.siteMark} aria-hidden="true">{account.siteName.trim().slice(0, 1).toUpperCase()}</div>
         <div className={styles.accountBody}>
-          <div className={styles.accountTitle}><strong>{account.siteName}</strong>{account.accountAlias && <span>{account.accountAlias}</span>}{!account.active && <StatusBadge status="사용 안 함" />}</div>
+          <div className={styles.accountTitle}><strong>{account.siteName}</strong>{account.accountAlias && <span>{account.accountAlias}</span>}{!account.active && <StatusBadge status="보관됨" />}</div>
           <button className={styles.loginId} onClick={() => void copyLoginId(account)} title="로그인 ID 복사" type="button">
             <span>{account.loginId}</span>{copiedId === account.id ? <Check aria-hidden="true" size={14} /> : <Clipboard aria-hidden="true" size={14} />}
             <em>{copiedId === account.id ? "복사됨" : "ID 복사"}</em>
@@ -196,11 +196,11 @@ export function StudentExternalAccountPanel({
         <label className={styles.wide}><span>비밀번호 재설정 주소</span><input maxLength={500} onChange={(event) => setDraft({ ...draft, passwordResetUrl: event.target.value || null })} placeholder="https://" type="url" value={draft.passwordResetUrl ?? ""} /></label>
         {draft.passwordResetUrl && !validUrl(draft.passwordResetUrl) && <span className={`${styles.wide} ${styles.validation}`}>재설정 주소도 http 또는 https만 사용할 수 있습니다.</span>}
         <label><span>마지막 확인</span><input onChange={(event) => setDraft({ ...draft, lastVerifiedAt: event.target.value || null })} type="datetime-local" value={localDateTime(draft.lastVerifiedAt)} /></label>
-        {draft.accountId && <label><span>상태</span><select onChange={(event) => setDraft({ ...draft, active: event.target.value === "ACTIVE" })} value={draft.active ? "ACTIVE" : "INACTIVE"}><option value="ACTIVE">사용 중</option><option value="INACTIVE">사용 안 함</option></select></label>}
+        {draft.accountId && <label><span>상태</span><select onChange={(event) => setDraft({ ...draft, active: event.target.value === "ACTIVE" })} value={draft.active ? "ACTIVE" : "INACTIVE"}><option value="ACTIVE">사용 중</option><option value="INACTIVE">보관됨</option></select></label>}
         <label className={styles.wide}><span>내부 메모</span><textarea maxLength={1000} onChange={(event) => setDraft({ ...draft, internalMemo: event.target.value || null })} rows={3} value={draft.internalMemo ?? ""} /></label>
       </div>
       {feedback.notice}<div className={styles.editorActions}>
-        {draft.accountId && draft.active && <button className={styles.deactivate} disabled={isPending} onClick={async () => { if (await confirm({ title: "계정을 사용 안 함으로 변경할까요?", description: "학생에게 이 외부 학습 계정이 표시되지 않습니다.", confirmLabel: "사용 안 함" })) void feedback.run(() => onDeactivate({ accountId: draft.accountId!, version: draft.version }).then(() => setDraft(null))); }} type="button">사용 안 함</button>}
+        {draft.accountId && draft.active && <button className={styles.deactivate} disabled={isPending} onClick={async () => { if (await confirm({ title: "계정을 보관할까요?", description: "학생에게 이 외부 학습 계정이 표시되지 않습니다. 계정 기록은 남습니다.", confirmLabel: "보관" })) void feedback.run(() => onDeactivate({ accountId: draft.accountId!, version: draft.version }).then(() => setDraft(null))); }} type="button">보관</button>}
         <span />
         <button className="ghost-button" disabled={isPending} onClick={() => { feedback.clear(); setDraft(null); }} type="button">취소</button>
         <button className="primary-button" disabled={!valid || isPending} onClick={() => void feedback.run(save)} type="button">저장</button>

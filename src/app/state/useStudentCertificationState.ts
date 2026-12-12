@@ -120,7 +120,7 @@ export function useStudentCertificationState(
     if (!requester || (role !== "admin" && role !== "staff")) throw new Error("자격증 편집 권한이 없습니다.");
     try { await updateCertificationMaster(requester, input); }
     catch (cause) { refreshConflict(cause); throw cause; }
-    await refreshAfterMutation(input.active ? "자격증 종류를 저장했습니다." : "자격증 종류를 사용 안 함으로 변경했습니다.");
+    await refreshAfterMutation(input.active ? "자격증 종류를 저장했습니다." : "자격증 종류를 보관했습니다.");
   });
 
   return {

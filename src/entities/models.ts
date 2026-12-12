@@ -155,7 +155,7 @@ export type CourseDefinition = {
   target: string;
   description: string;
   durationMinutes: number;
-  status: "운영 중" | "준비 중" | "사용 안 함";
+  status: "운영 중" | "준비 중" | "보관됨";
   version: number;
 };
 

@@ -81,12 +81,12 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
         await expect(page.getByRole("alert")).toHaveCount(0);
 
         if (entry.path === "/curriculum?view=catalog") {
-          const cells = page.getByRole("cell").filter({ has: page.getByRole("button", { name: / 비활성화$/ }) });
+          const cells = page.getByRole("cell").filter({ has: page.getByRole("button", { name: / 보관$/ }) });
           await expect(cells.first()).toBeVisible();
           for (const cell of await cells.all()) {
             const bounds = await cell.boundingBox();
             const buttons = cell.getByRole("button");
-            // 편집·비활성화와 관리자 완전 삭제
+            // 편집·보관과 관리자 삭제
             await expect(buttons).toHaveCount(3);
             for (const button of await buttons.all()) {
               const box = await button.boundingBox();

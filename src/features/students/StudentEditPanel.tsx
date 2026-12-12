@@ -17,10 +17,9 @@ type Props = {
 
 export function StudentEditPanel({ student, control, onClose, onSaveProfile, onSaveGuardians }: Props) {
   // Keep drafts stable while each independent endpoint refreshes the reading panel.
-  const [baseline] = useState(() => ({ profile: profileDraft(student), guardians: guardianDraft(student), stageId: control.currentStageId }));
+  const [baseline] = useState(() => ({ profile: profileDraft(student), guardians: guardianDraft(student) }));
   const [profile, setProfile] = useState(baseline.profile);
   const [guardians, setGuardians] = useState(baseline.guardians);
-  const [stageId, setStageId] = useState(baseline.stageId);
   const [classId, setClassId] = useState("");
   const [effectiveDate, setEffectiveDate] = useState(getKoreaDateTimeParts().date);
   const [confirming, setConfirming] = useState(false);
@@ -34,8 +33,7 @@ export function StudentEditPanel({ student, control, onClose, onSaveProfile, onS
   useEffect(() => { title.current?.focus({ preventScroll: true }); }, [confirming]);
   const profileChanged = JSON.stringify(profile) !== JSON.stringify(baseline.profile);
   const guardiansChanged = JSON.stringify(guardians) !== JSON.stringify(baseline.guardians);
-  const stageChanged = stageId !== baseline.stageId && Boolean(stageId);
-  const changes = [profileChanged && "기본정보", guardiansChanged && "보호자 관계", stageChanged && "현재 과정·단계", classId && "반 추가"].filter(Boolean) as string[];
+  const changes = [profileChanged && "기본정보", guardiansChanged && "보호자 관계", classId && "반 추가"].filter(Boolean) as string[];
   const { confirmDiscard, guard } = useUnsavedChanges(changes.length > 0 || pending);
   const validGuardians = !guardiansChanged || (guardians.length > 0 && guardians.filter(g => g.primary).length === 1 && guardians.every(g => /^01[016789]-?\d{3,4}-?\d{4}$/.test(g.phone ?? "")));
   const updateGuardian = (index: number, next: Partial<GuardianRelationInput>) => setGuardians(items => items.map((item, i) => i === index ? { ...item, ...next } : item));
@@ -47,7 +45,6 @@ export function StudentEditPanel({ student, control, onClose, onSaveProfile, onS
     try {
       if (profileChanged) await run("기본정보", () => onSaveProfile(profile));
       if (guardiansChanged) await run("보호자 관계", () => onSaveGuardians({ studentId: student.id, guardians }));
-      if (stageChanged) await run("현재 과정·단계", () => control.onUpdateStage(stageId));
       if (classId) await run("반 추가", () => control.onAddClass({ studentId: student.id, classId, effectiveDate, idempotencyKey }));
       onClose();
     } catch (cause) {
@@ -64,7 +61,6 @@ export function StudentEditPanel({ student, control, onClose, onSaveProfile, onS
       <ul>{changes.map(label => <li key={label}>{label}</li>)}</ul>
       {profileChanged && <dl>{([ ["이름", "name"], ["학교", "schoolName"], ["학년", "grade"], ["생년월일", "birthDate"], ["학생 연락처", "phone"], ["이메일", "email"], ["주소", "address"], ["내부 메모", "memo"] ] as const).filter(([, key]) => profile[key] !== baseline.profile[key]).map(([label, key]) => <div key={key}><dt>{label}</dt><dd>{baseline.profile[key] || "미등록"} → {profile[key] || "미등록"}</dd></div>)}</dl>}
       {guardiansChanged && <p>보호자: {guardians.map(g => `${guardianDisplayName(g)}${g.primary ? " (대표)" : ""}`).join(", ")}. 이 학생의 보호자 관계와 연락 정보를 갱신합니다.</p>}
-      {stageChanged && <p>현재 단계: {control.stages.find(s => s.id === baseline.stageId)?.label || "미등록"} → {control.stages.find(s => s.id === stageId)?.label}</p>}
       {classId && <p>{control.classes.find(c => c.id === classId)?.name}에 {effectiveDate}부터 수강 등록합니다. 기존 수강은 유지됩니다.</p>}
       <p>항목별로 순서대로 저장합니다. 중간에 실패하면 앞서 저장된 항목은 유지됩니다. 재원 상태와 등록 확정은 별도 작업입니다.</p>
       <footer><button className="ghost-button" disabled={pending || Boolean(failure)} onClick={() => setConfirming(false)} type="button">계속 편집</button><button className="primary-button" disabled={pending || Boolean(failure)} onClick={() => void save()} type="button">{pending ? "저장 중…" : "변경 사항 저장"}</button></footer>
@@ -89,9 +85,8 @@ export function StudentEditPanel({ student, control, onClose, onSaveProfile, onS
         <button className="ghost-button" type="button" onClick={() => setGuardians(items => [...items, { name: "", phone: "", contactMemo: null, relationship: "MOTHER", primary: items.length === 0 }])}>보호자 추가</button>
         {!validGuardians && <p>보호자 휴대전화 번호와 대표 보호자 1명을 확인해 주세요.</p>}
       </fieldset>
-      <fieldset disabled={pending}><legend>현재 과정·단계</legend>
-        {control.stageError && <p role="alert">단계를 불러오지 못했습니다. 읽기 화면에서 다시 불러와 주세요.</p>}
-        <label>현재 단계<select disabled={!control.canUpdateStage || control.stageLoading || Boolean(control.stageError)} value={stageId} onChange={e => setStageId(e.target.value)}><option value="" disabled>단계 미등록</option>{control.stages.map(stage => <option key={stage.id} value={stage.id}>{stage.label}</option>)}</select></label>
+      <fieldset disabled={pending}><legend>학습 위치</legend>
+        {control.position}
         <ul>{student.enrollments.map(item => <li key={item.id}>{item.courseName} · {item.className} · {item.instructor?.name ?? "강사 미배정"}</li>)}</ul>
       </fieldset>
       <fieldset disabled={pending}><legend>반 추가</legend><div className={styles.grid}>

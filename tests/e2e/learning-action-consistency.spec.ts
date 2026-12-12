@@ -7,7 +7,7 @@ const ink = "rgb(20, 24, 31)";
 const noPageOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 const capture = async (page: Page, name: string) => process.env.CAPTURE_REVIEW && await page.screenshot({ path: `docs/reviews/24-learning-actions/${name}.png`, fullPage: true, animations: "disabled" });
 
-test("자격증 관리 행은 수정만 아이콘이고 과정 연결·사용 안 함은 텍스트 버튼으로 한 줄에 있으며 '관리' 헤더와 왼쪽 끝이 맞고 '사용 안 함'은 확인 후에만 저장한다", async ({ page }) => {
+test("자격증 관리 행은 수정만 아이콘이고 과정 연결·보관은 텍스트 버튼으로 한 줄에 있으며 '관리' 헤더와 왼쪽 끝이 맞고 '보관'은 확인 후에만 저장한다", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await installAuthMock(page);
   const writes: Record<string, unknown>[] = [];
@@ -16,10 +16,10 @@ test("자격증 관리 행은 수정만 아이콘이고 과정 연결·사용 �
   const table = page.getByRole("table", { name: "자격증 관리 목록" });
   const row = table.getByRole("row").filter({ hasText: "COS 3급" });
   const header = (await table.getByRole("columnheader", { name: "관리" }).boundingBox())!;
-  const buttons = [row.getByRole("button", { name: "COS 3급 과정 연결" }), row.getByRole("button", { name: "COS 3급 수정" }), row.getByRole("button", { name: "COS 3급 사용 안 함" }), row.getByRole("button", { name: "COS 3급 완전 삭제" })];
+  const buttons = [row.getByRole("button", { name: "COS 3급 과정 연결" }), row.getByRole("button", { name: "COS 3급 수정" }), row.getByRole("button", { name: "COS 3급 보관" }), row.getByRole("button", { name: "COS 3급 삭제" })];
   // 아이콘만으로 뜻이 분명한 수정만 아이콘 버튼이고, 나머지는 보이는 문구가 있다.
   await expect(buttons[0]).toHaveText("과정 연결");
-  await expect(buttons[2]).toHaveText("사용 안 함");
+  await expect(buttons[2]).toHaveText("보관");
   await expect(buttons[1]).toHaveClass(/icon-button/);
   for (const text of [buttons[0], buttons[2]]) await expect(text).not.toHaveClass(/icon-button/);
   const boxes = await Promise.all(buttons.map(async (button) => (await button.boundingBox())!));
@@ -32,20 +32,20 @@ test("자격증 관리 행은 수정만 아이콘이고 과정 연결·사용 �
   await capture(page, "certification-management-1280");
 
   await buttons[2].click();
-  const dialog = page.getByRole("dialog", { name: "자격증 사용 안 함" });
+  const dialog = page.getByRole("dialog", { name: "자격증을 보관할까요?" });
   await expect(dialog).toContainText("기존 준비·취득 기록은 그대로 남고");
   await dialog.getByRole("button", { name: "취소" }).click();
   await expect(dialog).toHaveCount(0);
   expect(writes).toEqual([]);
 
   await buttons[2].click();
-  await dialog.getByRole("button", { name: "사용 안 함", exact: true }).click();
+  await dialog.getByRole("button", { name: "보관", exact: true }).click();
   await expect(row.getByRole("button", { name: "COS 3급 다시 사용" })).toBeVisible();
   expect(writes).toEqual([expect.objectContaining({ active: false })]);
-  await expect(row.getByText("사용 안 함", { exact: true })).toBeVisible();
+  await expect(row.getByText("보관됨", { exact: true })).toBeVisible();
   // 되돌리기는 확인 없이 바로 저장한다.
   await row.getByRole("button", { name: "COS 3급 다시 사용" }).click();
-  await expect(row.getByRole("button", { name: "COS 3급 사용 안 함" })).toBeVisible();
+  await expect(row.getByRole("button", { name: "COS 3급 보관" })).toBeVisible();
   expect(writes.at(-1)).toEqual(expect.objectContaining({ active: true }));
 });
 

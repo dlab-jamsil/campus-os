@@ -42,31 +42,19 @@ test("과정 안의 트랙과 재사용 수업을 노드 흐름으로 편집한�
   await expect(page.getByText(/다음 트랙.*파이썬 심화/)).toBeVisible();
 });
 
-test("관리자는 학생 편집에서 다른 로드맵으로 전환한다", async ({ page }) => {
-  await page.unroute("**/api/v1/**"); const mock = await installAuthMock(page, { includeSecondCurriculumProgram: true });
+test("학생 학습 탭은 로드맵을 읽기만 하고 위치 변경은 학생 배치로 보낸다", async ({ page }) => {
+  await page.unroute("**/api/v1/**"); const mock = await installAuthMock(page, { includeSecondCurriculumProgram: true, progressGetDelayMs: 250, studentCurrentStageId: 191 });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/students"); await loginAs(page, "관리자");
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   await page.getByRole("button", { name: "학습", exact: true }).click();
-  await page.getByRole("group", { name: "학생 로드맵" }).getByRole("button", { name: /Python 정규 과정/ }).click();
-  await expect(page.getByText("Python 정규 과정", { exact: true }).last()).toBeVisible();
-  await page.getByRole("button", { name: /예정.*Python C1.*Python 정규 과정 C1/ }).click();
-  await expect(page.getByRole("button", { name: /수강 중.*Python C1.*Python 정규 과정 C1/ })).toBeDisabled();
-  expect(mock.getCurriculumMutations().at(-1)).toEqual({ path: "/api/v1/learning-paths/students/4/current-stage", body: { stageId: 191, version: 6 } });
+  // 늦게 도착한 진도도 실제 수강 로드맵으로 보여 주되, 단계는 버튼이 아니다.
+  await expect(page.locator("article[aria-current=step]")).toContainText("Python 정규 과정 C1");
+  await expect(page.getByRole("group", { name: "학생 로드맵" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /예정.*Python C1/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "학생 배치에서 위치 바꾸기" })).toHaveAttribute("href", "/curriculum?view=placements&student=4");
+  expect(mock.getCurriculumMutations().filter(m => m.path.endsWith("/current-stage"))).toHaveLength(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-});
-
-test("학생 진도가 늦게 도착해도 실제 수강 로드맵을 기본 선택한다", async ({ page }) => {
-  await page.unroute("**/api/v1/**");
-  await installAuthMock(page, { includeSecondCurriculumProgram: true, progressGetDelayMs: 250, studentCurrentStageId: 191 });
-  await page.goto("/students"); await loginAs(page, "관리자");
-  await page.getByRole("row", { name: /샘플학생01/ }).click();
-  await page.getByRole("button", { name: "학습", exact: true }).click();
-
-  const picker = page.getByRole("group", { name: "학생 로드맵" });
-  await expect(picker.getByRole("button", { name: /Python 정규 과정/ })).toHaveAttribute("aria-current", "true");
-  await expect(picker.getByRole("button", { name: /^정규 수업 과정/ })).not.toHaveAttribute("aria-current");
-  await expect(page.getByRole("button", { name: /수강 중.*Python C1.*Python 정규 과정 C1/ })).toBeDisabled();
 });
 
 test("트랙 추가와 수업 추가는 과정 범위 endpoint를 사용한다", async ({ page }) => {
@@ -112,32 +100,12 @@ test("학생은 flat 과정 API 없이 본인에게 배정된 과정과 상태�
   expect(requested.some((path) => path.endsWith("/learning-paths/programs"))).toBe(false);
 });
 
-test("운영자는 학생의 현재 수업을 stable stageId와 version으로 바꾼다", async ({ page }) => {
-  await page.unroute("**/api/v1/**"); const mock = await installAuthMock(page);
-  await page.goto("/students"); await loginAs(page, "관리자"); await page.getByRole("row", { name: /샘플학생01/ }).click();
-  await page.getByRole("button", { name: "학습", exact: true }).click();
-  const upcoming = page.getByRole("button", { name: /예정.*Python C1.*프로젝트 응용/ });
-  await upcoming.click();
-  await expect(page.getByRole("button", { name: /수강 중.*Python C1.*프로젝트 응용/ })).toBeDisabled();
-  await expect(page.getByText("수강함", { exact: true })).toBeVisible();
-  expect(mock.getCurriculumMutations().at(-1)).toEqual({ path: "/api/v1/learning-paths/students/4/current-stage", body: { stageId: 92, version: 6 } });
-});
-
 test("직원은 과정 구조를 읽을 수 있지만 편집하지 않는다", async ({ page }) => {
   await page.unroute("**/api/v1/**"); const mock = await installAuthMock(page, { capabilities: ["SCHEDULE_EDIT"] });
   await page.goto("/curriculum?view=catalog"); await loginWithCredentials(page, "staff");
   await page.getByRole("tab", { name: "로드맵 편집" }).click();
   await expect(page.getByText("정규 수업 과정", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "과정 추가", exact: true })).toHaveCount(0);
-  expect(mock.getCurriculumMutations()).toEqual([]);
-});
-
-test("진도 version 충돌은 최신 학생 과정을 다시 표시한다", async ({ page }) => {
-  await page.unroute("**/api/v1/**"); const mock = await installAuthMock(page, { progressConflictOnce: true });
-  await page.goto("/students"); await loginAs(page, "관리자"); await page.getByRole("row", { name: /샘플학생01/ }).click();
-  await page.getByRole("button", { name: "학습", exact: true }).click();
-  await page.getByRole("button", { name: /예정.*Python C1.*프로젝트 응용/ }).click();
-  await expect(page.getByRole("alert").first()).toContainText("다른 선생님이 먼저 단계를 변경했습니다");
   expect(mock.getCurriculumMutations()).toEqual([]);
 });
 

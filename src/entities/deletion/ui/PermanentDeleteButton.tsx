@@ -17,16 +17,16 @@ export function PermanentDeleteButton({ input, name, impact, onDeleted }: Props)
     if (await feedback.run(() => context.remove(input))) { setOpen(false); onDeleted?.(); }
   };
   return <>
-    <button className={styles.danger} disabled={context.isPending} onClick={() => { feedback.clear(); setOpen(true); }} type="button" aria-label={`${name} 완전 삭제`}>완전 삭제</button>
-    {open && <Modal title="완전 삭제" onClose={() => setOpen(false)} dismissible={!context.isPending} describedBy={descriptionId} initialFocusRef={cancel}>
+    <button className={styles.danger} disabled={context.isPending} onClick={() => { feedback.clear(); setOpen(true); }} type="button" aria-label={`${name} 삭제`}>삭제</button>
+    {open && <Modal title={`${name} 삭제`} onClose={() => setOpen(false)} dismissible={!context.isPending} describedBy={descriptionId} initialFocusRef={cancel}>
       <div className={styles.content} id={descriptionId}>
-        <p><strong>{name}</strong> 항목을 완전 삭제합니다.</p>
+        <p><strong>{name}</strong> 항목을 삭제합니다.</p>
         <p>{impact}</p>
-        <p className={styles.warning}>완전 삭제하면 되돌릴 수 없습니다.</p>
+        <p className={styles.warning}>삭제하면 되돌릴 수 없습니다. 기록을 남기려면 보관을 사용하세요.</p>
         {feedback.notice}
         <div className={styles.actions}>
           <button className="ghost-button" ref={cancel} disabled={context.isPending} onClick={() => setOpen(false)} type="button">취소</button>
-          <button className={styles.danger} disabled={context.isPending} onClick={() => void remove()} type="button">{context.isPending ? "삭제 중…" : "완전 삭제"}</button>
+          <button className={styles.danger} disabled={context.isPending} onClick={() => void remove()} type="button">{context.isPending ? "삭제 중…" : "삭제"}</button>
         </div>
       </div>
     </Modal>}

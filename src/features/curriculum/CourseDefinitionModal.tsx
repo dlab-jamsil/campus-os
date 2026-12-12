@@ -22,7 +22,7 @@ export function CourseDefinitionModal({ course, onClose, onSave }: { course?: Co
       <label><span>분류</span><select name="course-category" onChange={(event) => setDraft({ ...draft, category: event.target.value })} value={draft.category}><option>블록코딩</option><option>Python</option><option>프로젝트/기타</option></select></label>
       <label><span>권장 대상</span><input autoComplete="off" name="course-target" onChange={(event) => setDraft({ ...draft, target: event.target.value })} placeholder="예: 초등 고학년 이상" value={draft.target} /></label>
       <label><span>수업 시간(분)</span><input min={1} name="course-duration" onChange={(event) => setDraft({ ...draft, durationMinutes: Number(event.target.value) })} type="number" value={draft.durationMinutes} /></label>
-      <label><span>상태</span><select name="course-status" onChange={(event) => setDraft({ ...draft, status: event.target.value as CourseDefinition["status"] })} value={draft.status}><option>운영 중</option><option>준비 중</option><option>사용 안 함</option></select></label>
+      <label><span>상태</span><select name="course-status" onChange={(event) => setDraft({ ...draft, status: event.target.value as CourseDefinition["status"] })} value={draft.status}><option>운영 중</option><option>준비 중</option><option>보관됨</option></select></label>
       <p className={`${styles.full} ${styles.courseLinkHelp}`}>{course ? <Link to={`/lessons?view=links&course=${course.id}`}>교안 연결 관리에서 순서와 학생 공개 설정하기</Link> : "과정을 저장한 뒤 교안 연결 관리에서 교안을 연결할 수 있습니다."}</p>
       <label className={styles.full}><span>설명</span><textarea name="course-description" onChange={(event) => setDraft({ ...draft, description: event.target.value })} rows={3} value={draft.description} /></label>
     </div>

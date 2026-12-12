@@ -62,7 +62,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 768, height: 1024
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("진단 읽기·편집 패널은 기존 완전 삭제와 취소 후 편집 상태를 유지한다", async ({ page }) => {
+test("진단 읽기·편집 패널은 기존 삭제와 취소 후 편집 상태를 유지한다", async ({ page }) => {
   let deletes = 0;
   await page.route("**/api/v1/assessments/*/permanent", route => {
     deletes++;
@@ -71,14 +71,14 @@ test("진단 읽기·편집 패널은 기존 완전 삭제와 취소 후 편집 
   await page.goto("/testing"); await loginAs(page, "관리자");
   await page.getByRole("button", { name: /Python 기초 진단/ }).click();
   await page.getByRole("button", { name: "편집", exact: true }).click();
-  const remove = page.getByRole("button", { name: "Python 기초 진단 완전 삭제", exact: true });
+  const remove = page.getByRole("button", { name: "Python 기초 진단 삭제", exact: true });
   await remove.click();
-  const dialog = page.getByRole("dialog", { name: "완전 삭제", exact: true });
+  const dialog = page.getByRole("dialog", { name: "Python 기초 진단 삭제", exact: true });
   await dialog.getByRole("button", { name: "취소", exact: true }).click();
   expect(deletes).toBe(0);
   await expect(page.getByLabel("테스트명", { exact: true })).toHaveValue("Python 기초 진단");
   await remove.click();
-  await dialog.getByRole("button", { name: "완전 삭제", exact: true }).click();
+  await dialog.getByRole("button", { name: "삭제", exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByLabel("테스트명", { exact: true })).toHaveCount(0);
   await expect(remove).toHaveCount(0);
