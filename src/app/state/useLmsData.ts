@@ -114,7 +114,8 @@ export function useLmsData(
     studentId: studentDirectory.query.data.selectedId,
     canManage: externalAccounts?.canManage ?? false,
   });
-  const progressStudentId = curriculumSession?.canUpdateProgress ? studentDirectory.query.data.selectedId : null;
+  const progressStudentId = curriculumSession?.ownStudentId
+    ?? (curriculumSession?.canUpdateProgress ? studentDirectory.query.data.selectedId : null);
   const curriculum = useCurriculumState(curriculumSession?.requester ?? null, {
     scopeKey: curriculumSession?.scopeKey ?? null,
     includeInactive: curriculumSession?.includeInactive ?? false,
