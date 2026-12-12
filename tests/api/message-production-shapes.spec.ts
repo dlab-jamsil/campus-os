@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { getAllMessageCampaigns, getMessageTemplates, getTemplateBindingEvents, type MessageRequester } from "../../src/entities/messages/api/message-repository";
+import { getRecentMessageCampaigns, getMessageTemplates, getTemplateBindingEvents, type MessageRequester } from "../../src/entities/messages/api/message-repository";
 import { parseAttendanceNotifications } from "../../src/entities/messages/api/notification-repository";
 import { parseMessageCampaign } from "../../src/entities/messages/api/message-dto";
 import { studentGuardianLabel } from "../../src/entities/guardian/guardian-display";
@@ -10,7 +10,7 @@ import { deletedStudentCampaign, feedbackCampaign, futureEnumCampaign, productio
 const respond = (data: unknown): MessageRequester => ({ async request<T>(): Promise<ApiResponse<T>> { return { data: data as T, status: 200, requestId: "mock", headers: new Headers() }; } });
 
 test("학기 피드백 발송 건의 null 학생 이름·보호자 관계도 목록 전체를 거부하지 않는다 (#13)", async () => {
-  const page = await getAllMessageCampaigns(respond(productionCampaignPage));
+  const page = await getRecentMessageCampaigns(respond(productionCampaignPage));
   expect(page.items.map(item => item.id)).toEqual(["852", "853", "854"]);
   expect(page.unreadable).toBe(1);
   const [feedback, deleted, future] = page.items;
