@@ -186,6 +186,25 @@
 }
 
 .card strong { font-size: 18px; }
+.card[data-startable="true"] { cursor: pointer; }
+.card:disabled { cursor: default; }
+.card:disabled:hover { border-color: #f0ded5; transform: none; }
+
+/* 응시할 수 있는 카드에만 보이는 '시작' 단서. 카드 전체가 버튼이므로 모양만 버튼처럼 보인다. */
+.card .startAction {
+  display: inline-flex;
+  min-height: var(--control-height);
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 0 14px;
+  border-radius: var(--radius-control);
+  background: var(--ink);
+  color: var(--panel);
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+}
 .card em, .card small { color: var(--muted); font-style: normal; line-height: 1.45; }
 .card small { margin-top: auto; font-weight: 900; }
 
@@ -231,6 +250,8 @@
 
 
   .intro { align-items: stretch; flex-direction: column; }
+  /* 남은 개수 배지는 내용 폭만 차지한다. */
+  .intro > :last-child { align-self: flex-start; }
   .grid { grid-template-columns: 1fr; }
 }
 

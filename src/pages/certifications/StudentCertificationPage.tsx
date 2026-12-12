@@ -17,7 +17,7 @@ export function StudentCertificationPage({ items, error, isLoading, onRetry }: {
       <div className={styles.cardTitle}><div><span>{item.issuer || "발급 기관 안내 예정"}</span><h3>{item.name}</h3></div><StatusBadge status={item.statusLabel} /></div>
       <p>{item.description || "자세한 안내가 곧 추가됩니다."}</p>
       <div className={styles.statusLine}>{item.status === "ACQUIRED" ? <CheckCircle2 size={17} /> : <CalendarDays size={17} />}<strong>{item.statusLabel}</strong><span>{dateText(item)}</span></div>
-      {item.informationUrl && <a className="ghost-button" href={item.informationUrl} rel="noreferrer" target="_blank">공식 안내 보기 <ExternalLink size={14} /></a>}
+      {item.informationUrl && <a className={styles.officialLink} href={item.informationUrl} rel="noreferrer" target="_blank">공식 안내 보기 <ExternalLink aria-hidden="true" size={14} /></a>}
     </article>)}</div>
   </section>;
 }
