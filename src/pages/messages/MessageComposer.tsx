@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { MessageSquareText, Send } from "lucide-react";
 import type { MessageTargetType, MessageChannelPolicy } from "../../entities/messages/message-models";
 import { emptyTargetConditions, hasTargetConditions, initialTargetSelection, matchTargetStudents, selectedTargetIds, summarizeTargetConditions, targetConditionOptions, type MessageTargetConditions, type TargetSelection } from "../../entities/messages/message-target-filter";
@@ -19,6 +19,7 @@ const randomPart = () => typeof globalThis.crypto?.randomUUID === "function" ? g
 const nextKey = () => `web-${Date.now()}-${randomPart()}`;
 export function MessageComposer({ templates, students, onLoadGuardians, studentsLoading, studentsError, onRetryStudents, classes, sessions, isPending, onSend, initialTemplateId, onSent }: Pick<MessagesPageProps, "templates" | "students" | "studentsLoading" | "studentsError" | "onRetryStudents" | "onLoadGuardians" | "classes" | "sessions" | "isPending" | "onSend"> & { initialTemplateId: string; onSent: () => void }) {
   const feedback = useActionFeedback();
+  const missingId = useId();
   const [previewOpen, setPreviewOpen] = useState(false);
   const submitting = useRef(false);
   const [title, setTitle] = useState(""); const [targetType, setTargetType] = useState<MessageTargetType>("STUDENT");
@@ -51,7 +52,18 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
   const previewText = (text: string) => text.replace(/#\{([^}]+)\}|\{\{\s*([^}]+?)\s*\}\}/g, (match, first: string, second: string) => variables[first ?? second] || match);
   const targetValid = isStudentTarget ? studentIds.length > 0 : targetType === "CLASS" ? Boolean(classId) : targetType === "ABSENT_STUDENTS" ? Boolean(sessionId) : true;
   const scheduleValid = !scheduledAt || new Date(scheduledAt).getTime() > Date.now();
-  const valid = Boolean((!requiresClassContext || hasClassContext) && (selectedTemplate?.channel !== "ALIMTALK" || (fallback.trim() && (policy === "SMS_ONLY" || selectedTemplate.alimtalkSendable))) && title.trim() && targetValid && scheduleValid && (templateId || content.trim()) && variableNames.every((name) => variables[name]?.trim()));
+  // Each entry names what still blocks 발송 내용 확인, so the disabled button explains itself.
+  const missing = [
+    !title.trim() && "제목",
+    !targetValid && (isStudentTarget ? "받을 학생" : targetType === "CLASS" ? "수업" : "결석자 기준 수업 회차"),
+    requiresClassContext && !hasClassContext && "대상(수업 전체 또는 결석 학생)",
+    !templateId && !content.trim() && "발송 내용",
+    selectedTemplate?.channel === "ALIMTALK" && !fallback.trim() && "대체 문자",
+    selectedTemplate?.channel === "ALIMTALK" && policy !== "SMS_ONLY" && !selectedTemplate.alimtalkSendable && "보내는 방법(문자만)",
+    ...variableNames.filter(name => !variables[name]?.trim()).map(name => `변수 ${name}`),
+    !scheduleValid && "예약 시각(현재 이후)",
+  ].filter((item): item is string => Boolean(item));
+  const valid = missing.length === 0;
   const submit = async () => {
     if (submitting.current || isPending || !valid || !previewOpen || !recipientsReady) return;
     submitting.current = true;
@@ -90,7 +102,10 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
       {!scheduleValid && <p className={styles.error} role="alert">예약 시각은 현재보다 이후여야 합니다.</p>}
       <span className={styles.help}>{(templateId ? selectedTemplate?.content ?? "" : content).length} / 2,000자</span>
       </fieldset>
-      <button className="ghost-button" disabled={!valid || isPending} onClick={() => setPreviewOpen(true)} type="button">발송 내용 확인</button>
+      <div className={styles.confirmRow}>
+        <button aria-describedby={!valid && !isPending ? missingId : undefined} className="ghost-button" disabled={!valid || isPending} onClick={() => setPreviewOpen(true)} type="button">발송 내용 확인</button>
+        {!valid && !isPending && <p className={styles.missing} id={missingId}>확인하려면 채워 주세요: {missing.join(" · ")}</p>}
+      </div>
       {previewOpen && <section className={styles.sendPreview} aria-label="발송 전 확인">
         <strong>{brand.shortName} · {targetTypeLabels[targetType]} · {title}</strong>
         <dl className={styles.previewFacts}>

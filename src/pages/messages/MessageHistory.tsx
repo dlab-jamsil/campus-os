@@ -6,11 +6,12 @@ import { useActionFeedback } from "../../shared/ui/useActionFeedback";
 import { LoadingSkeleton } from "../../shared/ui/LoadingSkeleton";
 import type { MessagesPageProps } from "./message-page-types";
 import { deliveryLabels, labelOf, targetSummary } from "./message-labels";
+import { ScheduledCampaigns } from "./ScheduledCampaigns";
 import styles from "./MessageHistory.module.css";
 
 type DeliveryGroup = { campaign: MessageCampaign; original: MessageDelivery; final: MessageDelivery };
 export function MessageHistory(props: MessagesPageProps) {
-  const { campaigns, detail, selectedId, onSelect, onRetry, isLoading, detailLoading, isPending, onRetryDelivery, onReconcile } = props;
+  const { campaigns, detail, selectedId, onSelect, onRetry, isLoading, detailLoading, isPending, onRetryDelivery, onReconcile, hasOlderCampaigns, olderCampaignsLoading } = props;
   const feedback = useActionFeedback();
   const [studentId, setStudentId] = useState("");
   const [reconciling, setReconciling] = useState<DeliveryGroup | null>(null);
@@ -34,16 +35,18 @@ export function MessageHistory(props: MessagesPageProps) {
   return <section className={styles.history}>
     {feedback.notice}
     <div className={styles.toolbar}><h3>발송 기록</h3><button className="ghost-button" disabled={isLoading || detailLoading} onClick={() => { onRetry(); props.onRefreshSummary(); }} type="button">발송 상태 새로고침</button></div>
-    <div className={styles.filters}><label>발송 선택<select value={selectedId ?? ""} onChange={event => onSelect(event.target.value || null)}><option value="">전체 발송 기록</option>{hydrated.map(item => <option key={item.id} value={item.id}>{item.title} · {targetSummary(item.targetType)} · {new Date(item.createdAt).toLocaleDateString("ko-KR")}</option>)}</select></label><label>기록 학생<select value={studentId} onChange={event => setStudentId(event.target.value)}><option value="">전체 학생</option>{props.students.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label></div>
+    <div className={styles.filters}><label>발송 선택<select value={selectedId ?? ""} onChange={event => onSelect(event.target.value || null)}><option value="">전체 발송 기록</option>{hydrated.map(item => <option key={item.id} value={item.id}>{item.title} · {targetSummary(item.targetType)} · {new Date(item.createdAt).toLocaleDateString("ko-KR")}</option>)}</select></label><label><span>기록 학생 <small>불러온 기록 중</small></span><select value={studentId} onChange={event => setStudentId(event.target.value)}><option value="">전체 학생</option>{props.students.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label></div>
+    {!selectedId && <ScheduledCampaigns campaigns={hydrated} hasOlder={hasOlderCampaigns} onSelect={onSelect} />}
     {selectedId && visible[0] && <p className={styles.help} role="status">대상: {targetSummary(visible[0].targetType)}</p>}
     {visible.filter(item => item.unusualRecipientCount).map(item => <p key={item.id} role="status">{item.title}: 수신자 {item.recipientCount}명으로 평소보다 많거나 100명 이상인 발송입니다.{Boolean(item.recipientCountSampleSize) && item.recipientCountAverage != null && <> 이전 30일 단체 발송 {item.recipientCountSampleSize}건 평균 {item.recipientCountAverage.toLocaleString("ko-KR", { maximumFractionDigits: 1 })}명 기준입니다.</>}</p>)}
     {props.unreadableCampaigns > 0 && <p role="status">발송 기록 {props.unreadableCampaigns}건은 내용을 확인하지 못해 표시하지 않았어요. 계속 보이면 관리자에게 알려 주세요.</p>}
     {detailLoading && <LoadingSkeleton label="문자 기록을 불러오는 중" rows={3} variant="table" />}
     <dl className={styles.counts} aria-label="현재 표시된 발송 결과"><div><dt>확인 필요</dt><dd>{groups.filter(item => item.final.status === "UNKNOWN").length}</dd></div><div><dt>실패</dt><dd>{groups.filter(item => item.final.status === "FAILED").length}</dd></div><div><dt>접수됨</dt><dd>{groups.filter(item => item.final.status === "SENT").length}</dd></div></dl>
     <p className={styles.help}>현재 조회된 수신자 결과입니다. 접수됨은 발송 업체의 접수 상태이며 실제 도착을 보장하지 않습니다.</p>
-    {groups.length === 0 && !detailLoading && <div className="empty-state">{selectedId && detail?.status === "SCHEDULED" ? "예약된 발송입니다. 발송이 시작되면 수신자 결과가 표시됩니다." : "발송 기록이 없습니다."}</div>}
+    {groups.length === 0 && !detailLoading && <div className="empty-state">{selectedId && detail?.status === "SCHEDULED" ? "예약된 발송입니다. 발송이 시작되면 수신자 결과가 표시됩니다." : studentId ? `불러온 기록 중 이 학생의 발송 결과가 없습니다.${!selectedId && hasOlderCampaigns ? " 이전 기록 더 보기로 더 찾아볼 수 있어요." : ""}` : "발송 기록이 없습니다."}</div>}
     {problems.length > 0 ? <section aria-label="문제 건"><h4>먼저 확인해 주세요</h4>{problems.map(renderRow)}</section> : groups.length > 0 && <div className={styles.clear}>{groups.every(item => item.final.status === "SENT") ? "모두 접수됨" : "확인할 문제는 없습니다. 접수 중인 건은 새로고침해 주세요."}</div>}
     {normal.length > 0 && <details className={styles.normal}><summary>접수·대기 내역 {normal.length}건 · 펼쳐 보기</summary>{normal.map(renderRow)}</details>}
+    {!selectedId && hasOlderCampaigns && <div className={styles.older}><span>최근 {campaigns.length.toLocaleString("ko-KR")}건을 불러왔어요{props.totalCampaigns > campaigns.length ? ` · 전체 ${props.totalCampaigns.toLocaleString("ko-KR")}건` : ""}</span><button className="ghost-button" disabled={olderCampaignsLoading} onClick={() => void feedback.run(props.onLoadOlderCampaigns)} type="button">{olderCampaignsLoading ? "불러오는 중…" : "이전 기록 더 보기"}</button></div>}
     {reconciling && <ReconciliationSheet group={reconciling} isPending={isPending} onClose={() => setReconciling(null)} onReconcile={onReconcile} />}
   </section>;
 }
