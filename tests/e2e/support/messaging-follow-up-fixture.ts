@@ -1,7 +1,8 @@
 import type { Page } from "@playwright/test";
-export async function installMessages(page: Page) {
+export async function installMessages(page: Page, options?: { content: string; fallbackContent: string; alimtalkSendable: boolean }) {
   const mutations: { path: string; body: Record<string, unknown> }[] = [];
   let template = { id: 1202, code: "NOTICE", name: "수업 알림", content: "#{학생이름} 학생 수업 안내", channel: "ALIMTALK", fallbackContent: "#{학생이름} 학생 대체 안내", defaultChannelPolicy: "ALIMTALK_FIRST", purpose: "INFORMATIONAL", variables: ["학생이름"], alimtalkSendable: false, active: true, version: 1, providerBinding: { id: 2201, provider: "PPURIO", channel: "ALIMTALK", providerTemplateId: null as string | null, status: "UNLINKED", revision: 1, providerRevision: null, lastSyncedAt: null, failureCode: null, version: 0 } };
+  if (options) template = { ...template, ...options };
   const delivery = { id: 901, studentId: 4, studentName: "샘플학생01", guardianRelationId: 31, guardianId: 41, guardianName: null, guardianRelationship: "MOTHER", maskedPhone: "010-****-5678", content: "수업 안내", status: "UNKNOWN", failureReason: null, attemptCount: 1, retryable: true, sentAt: null, version: 1, channel: "ALIMTALK", providerReferenceKey: "mock-reference", fallbackOfDeliveryId: null as number | null, fallbackDeliveryId: null as number | null, providerResendAllowed: false };
   let campaign = { id: 801, idempotencyKey: "mock-campaign", title: "수업 안내", targetType: "STUDENT", templateName: "수업 알림", content: "수업 안내", status: "PARTIALLY_FAILED", recipientCount: 2, sentCount: 1, sentAt: null, scheduledAt: null, createdAt: "2026-12-10T06:00:00Z", version: 2, unusualRecipientCount: true, recipientCountAverage: 0.5, recipientCountSampleSize: 4, recipients: [delivery, { ...delivery, id: 902, status: "FAILED", fallbackDeliveryId: 903 }, { ...delivery, id: 903, status: "SENT", channel: "SMS", fallbackOfDeliveryId: 902 }] };
   const events: Record<string, unknown>[] = [];
