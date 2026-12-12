@@ -43,6 +43,30 @@ test("관리자는 운영 홈에서 캠퍼스 전체 대기 작품을 보고 수
   expect(reviewed).toBe(true);
 });
 
+test("마지막 페이지의 작품을 처리하면 남은 대기 작품이 있는 페이지로 돌아간다", async ({ page }) => {
+  const earlierWorks = Array.from({ length: 20 }, (_, index) => ({ ...second, id: 910 + index, title: `앞선 대기 작품 ${index + 1}` }));
+  let reviewed = false;
+  await page.route("**/api/v1/portfolio/review-queue*", route => {
+    const requestedPage = Number(new URL(route.request().url()).searchParams.get("page"));
+    const items = requestedPage === 0 ? earlierWorks : reviewed ? [] : [work];
+    return route.fulfill({ json: { items, total: reviewed ? 20 : 21, page: requestedPage, size: 20 } });
+  });
+  await page.route("**/api/v1/portfolio/students/4/works/901/review", route => {
+    reviewed = true;
+    return route.fulfill({ json: { ...work, status: "APPROVED", version: 3 } });
+  });
+  await page.goto("/dashboard");
+  await loginAs(page, "관리자");
+  const panel = panelOf(page);
+  await panel.getByRole("button", { name: "다음" }).click();
+  await expect(panel.getByText(work.title, { exact: true })).toBeVisible();
+  await panel.getByRole("button", { name: "작품 확인", exact: true }).click();
+  await page.getByRole("button", { name: "확인하고 공개" }).click();
+  await expect(panel.getByText("20개 대기", { exact: true })).toBeVisible();
+  await expect(panel.getByText("앞선 대기 작품 1", { exact: true })).toBeVisible();
+  await expect(panel.getByText("확인할 작품이 없어요.")).toHaveCount(0);
+});
+
 test("대기 작품이 없으면 건수를 숨기고 다음 행동을 안내한다", async ({ page }) => {
   await page.route("**/api/v1/portfolio/review-queue*", route => route.fulfill({ json: queue([]) }));
   await page.goto("/dashboard"); await loginAs(page, "관리자");
