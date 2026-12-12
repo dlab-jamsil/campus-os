@@ -3,6 +3,7 @@ import { MessageSquareText, Send } from "lucide-react";
 import type { MessageTargetType, MessageChannelPolicy } from "../../entities/messages/message-models";
 import { emptyTargetConditions, hasTargetConditions, initialTargetSelection, matchTargetStudents, selectedTargetIds, summarizeTargetConditions, targetConditionOptions, type MessageTargetConditions, type TargetSelection } from "../../entities/messages/message-target-filter";
 import { MAX_MESSAGE_RECIPIENTS, PRIMARY_ONLY_NOTICE, recipientScopeLabels, type GuardianScope } from "../../entities/messages/message-guardian-recipients";
+import { automaticVariableNames, templateVariableNames, templateVariablePattern, variableValue } from "../../entities/messages/message-template-variables";
 import { MessageTargetPicker } from "./MessageTargetPicker";
 import { useGuardianRecipientPlan } from "./useGuardianRecipientPlan";
 import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
@@ -25,6 +26,9 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
   const [title, setTitle] = useState(""); const [targetType, setTargetType] = useState<MessageTargetType>("STUDENT");
   const [templateId, setTemplateId] = useState(initialTemplateId); const [content, setContent] = useState(""); const [scheduledAt, setScheduledAt] = useState("");
   const [variables, setVariables] = useState<Record<string, string>>({});
+  const [studentVariableNames, setStudentVariableNames] = useState<string[]>([]);
+  const [studentValues, setStudentValues] = useState<Record<string, Record<string, string>>>({});
+  const [previewStudentId, setPreviewStudentId] = useState("");
   const [conditions, setConditions] = useState<MessageTargetConditions>(emptyTargetConditions); const [selection, setSelection] = useState<TargetSelection>(initialTargetSelection);
   const [classId, setClassId] = useState(""); const [sessionId, setSessionId] = useState(""); const [guardianScope, setGuardianScope] = useState<GuardianScope>("primary");
   const idempotencyRef = useRef("");
@@ -48,8 +52,35 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
   const hasClassContext = targetType === "CLASS" || targetType === "ABSENT_STUDENTS";
   const requiresClassContext = Object.values(selectedTemplate?.variableBindings ?? {}).some(field => field === "SEMESTER_NAME" || field === "CLASS_NAME");
   const selectedCount = isStudentTarget ? studentIds.length : null;
-  const variableNames = [...new Set([...(selectedTemplate?.variables ?? []), ...Array.from((selectedTemplate?.content ?? "").matchAll(/#\{([^}]+)\}|\{\{\s*([^}]+?)\s*\}\}/g)).map(match => match[1] ?? match[2]), ...Array.from(fallback.matchAll(/#\{([^}]+)\}/g)).map(match => match[1])])].filter(name => !selectedTemplate?.variableBindings?.[name] && !["student", "guardian", "학생이름", "보호자이름", ...(hasClassContext ? ["학기", "수업명"] : [])].includes(name));
-  const previewText = (text: string) => text.replace(/#\{([^}]+)\}|\{\{\s*([^}]+?)\s*\}\}/g, (match, first: string, second: string) => variables[first ?? second] || match);
+  const alimtalk = selectedTemplate?.channel === "ALIMTALK";
+  const templateUsesAlimtalk = alimtalk && policy !== "SMS_ONLY";
+  const variableNames = templateVariableNames(alimtalk,
+    !alimtalk || templateUsesAlimtalk ? selectedTemplate?.content ?? "" : "",
+    alimtalk && policy !== "ALIMTALK_ONLY" ? fallback : "",
+  ).filter(name => !Object.prototype.hasOwnProperty.call(selectedTemplate?.variableBindings ?? {}, name) && !automaticVariableNames.includes(name));
+  const individualNames = variableNames.filter(name => studentVariableNames.includes(name));
+  const commonNames = variableNames.filter(name => !studentVariableNames.includes(name));
+  const personalized = individualNames.length > 0;
+  const recipientStudentIds = new Set(guardianPlan?.recipients.map(recipient => recipient.studentId));
+  const duplicateNames = new Set(selectedNames.filter((name, index) => selectedNames.indexOf(name) !== index));
+  const studentLabel = (student: typeof selectedStudents[number]) =>
+    duplicateNames.has(student.name) ? `${student.name} (학생 번호 ${student.id})` : student.name;
+  const previewStudents = selectedStudents.filter(student => recipientStudentIds.has(student.id));
+  const previewStudent = previewStudents.find(student => student.id === previewStudentId) ?? previewStudents[0];
+  const missingStudentCount = personalized ? selectedStudents.filter(student =>
+    individualNames.some(name => !variableValue(studentValues[student.id], name).trim())).length : 0;
+  const previewText = (source: string) => source.replace(templateVariablePattern(alimtalk), (match, name: string) => {
+    if (personalized && previewStudent && (["student", "학생이름"].includes(name) || selectedTemplate?.variableBindings?.[name] === "STUDENT_NAME")) return previewStudent.name;
+    return (individualNames.includes(name) && previewStudent
+      ? variableValue(studentValues[previewStudent.id], name)
+      : variableValue(variables, name)) || match;
+  });
+  const resetVariables = () => {
+    setVariables({});
+    setStudentVariableNames([]);
+    setStudentValues({});
+    setPreviewStudentId("");
+  };
   const targetValid = isStudentTarget ? studentIds.length > 0 : targetType === "CLASS" ? Boolean(classId) : targetType === "ABSENT_STUDENTS" ? Boolean(sessionId) : true;
   const scheduleValid = !scheduledAt || new Date(scheduledAt).getTime() > Date.now();
   // Each entry names what still blocks 발송 내용 확인, so the disabled button explains itself.
@@ -58,17 +89,36 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
     !targetValid && (isStudentTarget ? "받을 학생" : targetType === "CLASS" ? "수업" : "결석자 기준 수업 회차"),
     requiresClassContext && !hasClassContext && "대상(수업 전체 또는 결석 학생)",
     !templateId && !content.trim() && "발송 내용",
-    selectedTemplate?.channel === "ALIMTALK" && !fallback.trim() && "대체 문자",
+    alimtalk && policy !== "ALIMTALK_ONLY" && !fallback.trim() && "대체 문자",
     selectedTemplate?.channel === "ALIMTALK" && policy !== "SMS_ONLY" && !selectedTemplate.alimtalkSendable && "보내는 방법(문자만)",
-    ...variableNames.filter(name => !variables[name]?.trim()).map(name => `변수 ${name}`),
+    ...commonNames.filter(name => !variableValue(variables, name).trim()).map(name => `변수 ${name}`),
+    personalized && !isStudentTarget && "대상(학생 선택)",
+    missingStudentCount > 0 && `학생별 변수(${missingStudentCount}명)`,
     !scheduleValid && "예약 시각(현재 이후)",
   ].filter((item): item is string => Boolean(item));
   const valid = missing.length === 0;
   const submit = async () => {
     if (submitting.current || isPending || !valid || !previewOpen || !recipientsReady) return;
     submitting.current = true;
-    try { await onSend({ idempotencyKey: idempotencyRef.current, channelPolicy: policy, purpose: "INFORMATIONAL", ...(selectedTemplate?.channel === "ALIMTALK" ? { fallbackContent: fallback } : {}), title, targetType, templateId: templateId || null, variables, content: templateId ? null : content, scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : null, classId: targetType === "CLASS" ? classId : null, classSessionId: targetType === "ABSENT_STUDENTS" ? sessionId : null, recipients: isStudentTarget ? guardianPlan?.recipients ?? [] : [] });
-    idempotencyRef.current = nextKey(); setPreviewOpen(false); setTitle(""); setContent(""); setVariables({}); setConditions(emptyTargetConditions); setSelection(initialTargetSelection); setGuardianScope("primary"); setClassId(""); setSessionId(""); setScheduledAt(""); onSent();
+    const valuesFor = (names: string[], values: Record<string, string> | undefined) =>
+      Object.fromEntries(names.map(name => [name, variableValue(values, name)]));
+    try {
+      await onSend({
+        idempotencyKey: idempotencyRef.current, channelPolicy: policy, purpose: "INFORMATIONAL",
+        ...(alimtalk ? { fallbackContent: fallback } : {}),
+        title, targetType, templateId: templateId || null, variables: valuesFor(commonNames, variables),
+        ...(personalized ? { studentVariables: Object.fromEntries(previewStudents.map(student =>
+          [student.id, valuesFor(individualNames, studentValues[student.id])])) } : {}),
+        content: templateId ? null : content,
+        scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : null,
+        classId: targetType === "CLASS" ? classId : null,
+        classSessionId: targetType === "ABSENT_STUDENTS" ? sessionId : null,
+        recipients: guardianPlan?.recipients ?? [],
+      });
+      idempotencyRef.current = nextKey();
+      setPreviewOpen(false); setTitle(""); setContent(""); resetVariables();
+      setConditions(emptyTargetConditions); setSelection(initialTargetSelection); setGuardianScope("primary");
+      setClassId(""); setSessionId(""); setScheduledAt(""); onSent();
     } finally { submitting.current = false; }
   };
 
@@ -76,7 +126,7 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
       <article className={`section-panel ${styles.recipients}`} aria-label="발송 대상">
         <div className={styles.sectionHeading}><h3>대상 선택</h3>{selectedCount !== null && <span>{selectedCount}명 선택</span>}</div>
         <label className={styles.wideField}><span>대상 조건</span><select disabled={isPending} onChange={(event) => { setTargetType(event.target.value as MessageTargetType); setPreviewOpen(false); }} value={targetType}>{composeTargets.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-        {isStudentTarget ? <fieldset className={styles.recipientScope} disabled={isPending}><legend>받는 사람</legend>{(["primary", "all"] as const).map(scope => <label key={scope}><input checked={guardianScope === scope} name="guardianScope" onChange={() => { setGuardianScope(scope); setPreviewOpen(false); }} type="radio" />{recipientScopeLabels[scope]}</label>)}<small>{guardianScope === "primary" ? "학생마다 대표 보호자 한 명에게 보냅니다." : "학생마다 등록된 보호자 모두에게 보냅니다. 같은 번호는 한 번만 보냅니다."}</small></fieldset>
+        {isStudentTarget ? <fieldset className={styles.recipientScope} disabled={isPending}><legend>받는 사람</legend>{(["primary", "all"] as const).map(scope => <label key={scope}><input checked={guardianScope === scope} name="guardianScope" onChange={() => { setGuardianScope(scope); setPreviewOpen(false); }} type="radio" />{recipientScopeLabels[scope]}</label>)}<small>{guardianScope === "primary" ? "학생마다 대표 보호자 한 명에게 보냅니다." : "학생마다 등록된 보호자 모두에게 보냅니다."}{guardianScope === "all" && !personalized && " 같은 번호는 한 번만 보냅니다."}</small>{personalized && <small>같은 번호가 여러 학생의 보호자로 등록돼 있으면 학생마다 따로 보냅니다.</small>}</fieldset>
           : <p className={styles.recipientNotice}>{PRIMARY_ONLY_NOTICE}. {targetTypeLabels[targetType]} 대상은 학생마다 대표 보호자 한 명에게만 보낼 수 있습니다.</p>}
         {isStudentTarget && <MessageTargetPicker conditions={conditions} disabled={isPending} error={studentsError} isLoading={studentsLoading} onConditionsChange={next => { setConditions(next); setPreviewOpen(false); }} onRetry={onRetryStudents} onSelectionChange={next => { setSelection(next); setPreviewOpen(false); }} selection={selection} students={students} />}
         {targetType === "ALL" && <p className={styles.help} role="status">{studentsLoading ? "재원생 수를 확인하는 중입니다." : studentsError ? "재원생 수를 확인하지 못했습니다. 발송은 접수할 때 서버가 대상을 정합니다." : `재원생 ${students.length}명의 대표 보호자에게 보냅니다. 목록에서 고르지 않습니다.`}</p>}
@@ -89,7 +139,7 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
       <fieldset disabled={isPending} className={styles.composeFields} onChange={() => setPreviewOpen(false)}>
       <div className={styles.formGrid}>
         <label><span>제목</span><input maxLength={150} onChange={(event) => setTitle(event.target.value)} value={title} /></label>
-        <label><span>템플릿</span><select onChange={(event) => { setTemplateId(event.target.value); setVariables({}); }} value={templateId}><option value="">직접 작성</option>{templates.filter((template) => template.active && ["TEXT", "ALIMTALK"].includes(template.channel)).map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}</select></label>
+        <label><span>템플릿</span><select onChange={(event) => { setTemplateId(event.target.value); resetVariables(); }} value={templateId}><option value="">직접 작성</option>{templates.filter((template) => template.active && ["TEXT", "ALIMTALK"].includes(template.channel)).map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}</select></label>
         <label><span>예약 시각</span><input onChange={(event) => setScheduledAt(event.target.value)} type="datetime-local" value={scheduledAt} /></label>
       </div>
       <fieldset className={styles.policies}><legend>보내는 방법</legend>{(["ALIMTALK_FIRST", "ALIMTALK_ONLY", "SMS_ONLY"] as const).map(value => <label key={value}><input type="radio" name="channelPolicy" value={value} checked={policy === value} disabled={value !== "SMS_ONLY" && !selectedTemplate?.alimtalkSendable} onChange={() => setPolicy(value)} /><span><strong>{policyLabels[value]}</strong><small>{policyDescriptions[value]}</small></span></label>)}</fieldset>
@@ -97,7 +147,35 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
       {!templateId && <label className={styles.wideField}><span>발송 내용</span><textarea maxLength={2000} onChange={(event) => setContent(event.target.value)} rows={5} value={content} /></label>}
       {templateId && <div className={styles.templatePreview}><MessageSquareText size={18} /><p>{selectedTemplate?.content}</p></div>}
       {selectedTemplate?.channel === "ALIMTALK" && <label className={styles.wideField}><span>대체 문자</span><textarea maxLength={2000} value={fallback} onChange={event => setFallback(event.target.value)} /><small>알림톡이 확정 실패했을 때 보낼 문자입니다. 문자만 선택해도 이 내용을 보냅니다.</small></label>}
-      {variableNames.length > 0 && <div className={styles.formGrid}>{variableNames.map((name) => <label key={name}><span>변수 {name}</span><input maxLength={100} onChange={(event) => setVariables((current) => ({ ...current, [name]: event.target.value }))} value={variables[name] ?? ""} /></label>)}</div>}
+      {variableNames.length > 0 && <section className={styles.variableGroup} aria-label="템플릿 변수">
+        <h4>템플릿 변수</h4>
+        <div className={styles.formGrid}>{variableNames.map(name => <div className={styles.variableField} key={name}>
+          {individualNames.includes(name) ? <strong>{name}</strong> : <label><span>변수 {name}</span>
+            <input maxLength={100} onChange={event => {
+              const value = event.target.value;
+              setVariables(current => ({ ...current, [name]: value }));
+            }} value={variableValue(variables, name)} />
+          </label>}
+          {(isStudentTarget || individualNames.includes(name)) && <label className={styles.variableToggle}>
+            <input checked={individualNames.includes(name)} type="checkbox" onChange={event => {
+              const checked = event.target.checked;
+              setStudentVariableNames(current => checked ? [...current, name] : current.filter(item => item !== name));
+            }} />{name} 학생별로 입력
+          </label>}
+        </div>)}</div>
+        {personalized && isStudentTarget && (selectedStudents.length === 0
+          ? <p className={styles.help}>발송 대상에서 학생을 먼저 선택해 주세요.</p>
+          : selectedStudents.map(student => <fieldset className={styles.studentVariableFields} key={student.id}>
+            <legend>{studentLabel(student)}</legend>
+            <div className={styles.formGrid}>{individualNames.map(name => <label key={name}>
+              <span>{name}</span>
+              <textarea maxLength={100} rows={2} value={variableValue(studentValues[student.id], name)} onChange={event => {
+                const value = event.target.value;
+                setStudentValues(current => ({ ...current, [student.id]: { ...current[student.id], [name]: value } }));
+              }} />
+            </label>)}</div>
+          </fieldset>))}
+      </section>}
       {requiresClassContext && !hasClassContext && <p role="alert">학기·수업 정보가 연결된 템플릿입니다. 수업 전체 또는 결석 학생 대상을 선택해 주세요.</p>}
       {!scheduleValid && <p className={styles.error} role="alert">예약 시각은 현재보다 이후여야 합니다.</p>}
       <span className={styles.help}>{(templateId ? selectedTemplate?.content ?? "" : content).length} / 2,000자</span>
@@ -116,8 +194,15 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
         {!recipientsWithinLimit && <p className={styles.error} role="alert">한 번에 보낼 수 있는 보호자는 {MAX_MESSAGE_RECIPIENTS}명까지입니다. 대상을 나눠 보내 주세요.</p>}
         <span>{isStudentTarget ? `${selectedNames.slice(0, previewNameLimit).join(" · ")}${selectedNames.length > previewNameLimit ? ` 외 ${selectedNames.length - previewNameLimit}명` : ""}` : targetType === "CLASS" ? classes.find((item) => item.id === classId)?.label : targetType === "ABSENT_STUDENTS" ? sessions.find((item) => item.id === sessionId)?.label : studentsLoading || studentsError ? "현재 캠퍼스의 재원생 대표 보호자" : `재원생 ${students.length}명의 대표 보호자`}</span>
         {selectedCount !== null && selectedCount >= 100 && <p role="status">선택한 대상이 {selectedCount}명입니다. 대상을 다시 확인해 주세요. 수신 동의 확인 후 실제 수신자 수는 달라질 수 있습니다.</p>}
-        <span>{policyLabels[policy]}</span><p>{templateId ? previewText(policy === "SMS_ONLY" && selectedTemplate?.channel === "ALIMTALK" ? fallback : selectedTemplate?.content ?? "") : content}</p>{selectedTemplate?.channel === "ALIMTALK" && policy === "ALIMTALK_FIRST" && <p>대체 문자: {previewText(fallback)}</p>}
-        {templateId && <small>학생·보호자 변수는 실제 수신자에 맞게 발송 시 적용됩니다.</small>}
+        {personalized && previewStudent && <label className={styles.wideField}><span>미리 볼 학생</span>
+          <select value={previewStudent.id} onChange={event => setPreviewStudentId(event.target.value)}>
+            {previewStudents.map(student => <option key={student.id} value={student.id}>{studentLabel(student)}</option>)}
+          </select>
+        </label>}
+        <span>{policyLabels[policy]}</span>
+        {(!personalized || previewStudent) && <p>{templateId ? previewText(alimtalk && policy === "SMS_ONLY" ? fallback : selectedTemplate?.content ?? "") : content}</p>}
+        {alimtalk && policy === "ALIMTALK_FIRST" && (!personalized || previewStudent) && <p>대체 문자: {previewText(fallback)}</p>}
+        {templateId && <small>보호자 이름과 미리 보기에 표시되지 않은 자동 변수는 발송할 때 채웁니다.</small>}
         <span>{scheduledAt ? `${scheduledAt.replace("T", " ")} (현재 기기 시간대) 예약` : "즉시 발송"}</span>
         <button className="primary-button button-brand" disabled={!valid || isPending || !recipientsReady} onClick={() => void feedback.run(submit)} type="button"><Send aria-hidden="true" size={16} />{isPending ? "접수 중…" : scheduledAt ? "예약하기" : "발송 접수"}</button>
       </section>}

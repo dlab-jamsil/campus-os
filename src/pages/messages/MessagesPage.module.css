@@ -26,6 +26,14 @@
 /* The disabled 발송 내용 확인 button names what is still missing beside it, wrapping under it on narrow screens. */
 .confirmRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-width: 0; }
 .missing { flex: 1 1 16em; min-width: 0; margin: 0; color: var(--muted); font-size: .875rem; line-height: 1.6; overflow-wrap: anywhere; }
+.variableGroup { display: grid; gap: 12px; min-width: 0; }
+.variableGroup h4 { margin: 0; }
+.variableField { display: grid; gap: 4px; min-width: 0; }
+.formGrid label.variableToggle { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
+.formGrid .variableToggle input { width: auto; }
+.studentVariableFields { min-width: 0; margin: 0; border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+.studentVariableFields legend { padding-inline: 4px; font-weight: 600; }
+.studentVariableFields textarea { width: 100%; min-width: 0; font: inherit; resize: vertical; }
 .recipientScope { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .recipientScope legend { margin-bottom: 6px; padding: 0; color: var(--ink); font-size: .875rem; }
 .recipientScope label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; color: var(--ink); font-size: .875rem; }
