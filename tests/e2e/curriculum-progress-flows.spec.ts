@@ -1,4 +1,5 @@
 import { expect, expectDialogFitsViewport, installAuthMock, loginAs, loginWithCredentials, test } from "./support/core-flow-fixture";
+import { installCurriculumBoardMock } from "./support/curriculum-board-fixture";
 
 test("관리자는 과정 정보만 저장하고 교안 연결 화면으로 이동한다", async ({ page }) => {
   await page.unroute("**/api/v1/**"); const mock = await installAuthMock(page);
@@ -88,18 +89,6 @@ test("모바일에서 과정명과 노드가 잘리거나 페이지를 밀어내
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test("학생은 flat 과정 API 없이 본인에게 배정된 과정과 상태만 본다", async ({ page }) => {
-  const requested: string[] = []; page.on("request", (request) => requested.push(new URL(request.url()).pathname));
-  await page.unroute("**/api/v1/**"); await installAuthMock(page);
-  await page.goto("/progress"); await loginAs(page, "샘플학생01");
-  await page.getByText("기존 학습 이력", { exact: true }).click();
-  await expect(page.getByText("샘플학생01 학습 로드맵")).toBeVisible();
-  await expect(page.getByText("정규 수업 과정", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("수강 중", { exact: true })).toBeVisible();
-  await expect(page.getByText("예정", { exact: true }).first()).toBeVisible();
-  expect(requested.some((path) => path.endsWith("/learning-paths/programs"))).toBe(false);
-});
-
 test("직원은 과정 구조를 읽을 수 있지만 편집하지 않는다", async ({ page }) => {
   await page.unroute("**/api/v1/**"); const mock = await installAuthMock(page, { capabilities: ["SCHEDULE_EDIT"] });
   await page.goto("/curriculum?view=catalog"); await loginWithCredentials(page, "staff");
@@ -109,33 +98,30 @@ test("직원은 과정 구조를 읽을 수 있지만 편집하지 않는다", a
   expect(mock.getCurriculumMutations()).toEqual([]);
 });
 
-for (const width of [1280, 390]) test(`${width}px 학생의 홈과 학습 단계는 미배정 상태와 배정된 수업을 구분한다`, async ({ page }) => {
+for (const width of [1280, 390]) test(`${width}px 학생 홈과 커리큘럼은 게시본과 미게시 안내를 표시한다`, async ({ page }) => {
   await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
-  let announcementRequests = 0;
-  page.on("request", request => { if (new URL(request.url()).pathname.endsWith("/announcements")) announcementRequests++; });
-  let assigned = false;
-  await page.route("**/learning-paths/students/4", route => assigned ? route.fallback() : route.fulfill({
-    json: { studentId: 4, currentStage: null, recommendedStage: null, latestAttemptId: null, version: 0, programs: [] },
-  }));
-  const empty = page.getByText("아직 배정된 학습 단계가 없습니다.", { exact: false });
+  const legacyRequests: string[] = [];
+  page.on("request", request => {
+    const path = new URL(request.url()).pathname;
+    if (path.includes("/learning-paths/")) legacyRequests.push(path);
+  });
+  await installCurriculumBoardMock(page, { unpublished: true });
+  const empty = page.getByText("아직 게시된 커리큘럼이 없습니다.", { exact: false });
+  const legacy = page.getByText(/기존 학습 이력|전체 로드맵|학습 로드맵/);
   await page.goto("/progress"); await loginAs(page, "샘플학생01");
-  await page.getByText("기존 학습 이력", { exact: true }).click();
   await expect(empty).toBeVisible();
-  expect(announcementRequests).toBe(0);
-  expect(await empty.evaluate(node => node.getBoundingClientRect().right <= innerWidth)).toBeTruthy();
-  // 게시된 커리큘럼이 있으면 학생 홈은 기존 학습 단계 대신 커리큘럼 위치를 보여 준다(#558).
+  await expect(legacy).toHaveCount(0);
+
   await page.goto("/dashboard");
+  await expect(empty).toBeVisible();
+  await expect(legacy).toHaveCount(0);
+  expect(await empty.evaluate(node => node.getBoundingClientRect().right <= innerWidth)).toBe(true);
+
+  await installCurriculumBoardMock(page);
+  await page.reload();
   await expect(page.getByRole("list", { name: "학습 위치" }).locator("[aria-current=step]")).toContainText("Python AI Studio 1");
-  await expect(empty).toHaveCount(0);
-  assigned = true;
-  for (const route of ["/progress"]) {
-    await page.goto(route);
-    await page.getByText("기존 학습 이력", { exact: true }).click();
-    const book = page.getByRole("button", { name: "Python C1 for와 while 교안 열기", exact: true });
-    await expect(book).toHaveAttribute("aria-current", "step");
-    await expect(book.getByText("교안 열기", { exact: true })).toBeVisible();
-    await book.click();
-    await expect(page).toHaveURL(/\/lessons\?collection=601/);
-    await expect(empty).toHaveCount(0);
-  }
+  await page.getByRole("button", { name: "커리큘럼 전체 보기" }).click();
+  await expect(page.getByLabel("커리큘럼 연결 보드")).toBeVisible();
+  await expect(legacy).toHaveCount(0);
+  expect(legacyRequests).toEqual([]);
 });
