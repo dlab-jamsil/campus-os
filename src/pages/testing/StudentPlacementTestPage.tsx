@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { AssessmentAnswerInput, AssessmentAssignment, AssessmentAttempt, AssessmentDetail } from "../../entities/testing/assessment-models";
 import { AssessmentStartModal } from "../../features/testing/AssessmentStartModal";
@@ -57,12 +58,13 @@ export function StudentPlacementTestPage({ stageNames = {}, assignments, detail,
           const upcoming = assignment.status === "ASSIGNED" && assignment.availableFrom && Date.parse(assignment.availableFrom) > now;
           const closed = assignment.status === "ASSIGNED" && assignment.dueAt && Date.parse(assignment.dueAt) <= now;
           const canStart = assignment.status === "IN_PROGRESS" || (assignment.status === "ASSIGNED" && !upcoming && !closed);
-          return <button className={styles.card} disabled={isStarting || !canStart} key={assignment.id} onClick={() => void selectAssignment(assignment).catch(() => undefined)} type="button">
+          return <button className={styles.card} data-startable={canStart} disabled={isStarting || !canStart} key={assignment.id} onClick={() => void selectAssignment(assignment).catch(() => undefined)} type="button">
               <span>{upcoming ? "시작 전" : closed ? "응시 마감" : assignment.status === "IN_PROGRESS" ? "응시 중" : assignment.status === "ASSIGNED" ? "응시 가능" : assignment.status === "EXPIRED" ? "시간 종료" : "응시 완료"}</span>
               <strong>{assignment.assessmentTitle}</strong>
               {assignment.score != null && assignment.maximumScore != null && <span>점수 {assignment.score}/{assignment.maximumScore}</span>}
               {assignment.recommendedNodeName ? <span>추천 과정: {assignment.recommendedNodeName}</span> : assignment.recommendedStageId && stageNames[assignment.recommendedStageId] && <span>추천 단계: {stageNames[assignment.recommendedStageId]}</span>}
               <em>{assignment.assessmentDescription ?? "설명이 없습니다."}</em><small>{canStart ? `${assignment.durationMinutes ?? "-"}분 · 시작 후 타이머가 진행됩니다.` : upcoming ? "예약된 시간에 응시할 수 있습니다." : closed ? "응시 기간이 끝났습니다." : "완료된 테스트입니다."}</small>
+              {canStart && <span className={styles.startAction}>{assignment.status === "IN_PROGRESS" ? "이어서 풀기" : "시작하기"}<ArrowRight aria-hidden="true" size={16} /></span>}
             </button>;
         })}
       </div>
