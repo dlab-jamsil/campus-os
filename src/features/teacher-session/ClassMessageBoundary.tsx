@@ -6,7 +6,7 @@ import { canRetryClassDelivery, useClassMessages } from "./useClassMessages";
 import { studentGuardianLabel } from "../../entities/guardian/guardian-display";
 import styles from "./ClassMessageBoundary.module.css";
 
-const statusLabels: Record<MessageDeliveryStatus, string> = { PENDING: "발송 대기", SENDING: "발송 처리 중", SENT: "발송 완료", FAILED: "발송 실패", UNKNOWN: "결과 미확인", UNRECOGNIZED: "알 수 없음" };
+const statusLabels: Record<MessageDeliveryStatus, string> = { PENDING: "발송 대기", SENDING: "발송 처리 중", SENT: "발송 완료", FAILED: "발송 실패", UNKNOWN: "결과 미확인", CANCELED: "취소됨", UNRECOGNIZED: "알 수 없음" };
 type Props = { sessionId: string; scope: string; rows: AttendanceRow[]; commands: ClassMessageCommands; onState: (state: { dirty: boolean; pending: boolean }) => void };
 export function ClassMessageBoundary({ sessionId, scope, rows, commands, onState }: Props) {
   const contentId = useId();

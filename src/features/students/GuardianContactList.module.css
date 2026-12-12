@@ -1,0 +1,21 @@
+.list { display: grid; padding: 0; margin: 0; list-style: none; }
+.list > li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; padding: 16px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.list > li[data-focused] { margin-inline: -12px; padding-inline: 12px; border-radius: var(--radius-control); background: var(--soft); }
+.list > li:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); }
+.identity { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+.identity span, .list > li > p { color: var(--muted); font-size: var(--text-caption); }
+.list > li > p { width: 100%; margin: 0; }
+.consent { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; width: 100%; }
+.consent small { color: var(--muted); font-size: var(--text-body-sm); line-height: 1.6; }
+.switch { display: inline-flex; align-items: center; gap: 8px; min-height: var(--control-height); padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: var(--text-body-sm); font-weight: 600; cursor: pointer; }
+.track { display: flex; align-items: center; width: 36px; height: 20px; padding: 2px; border-radius: 10px; background: var(--line-strong); transition: background-color var(--motion-fast) var(--ease-settle); }
+.track > span { width: 16px; height: 16px; border-radius: 50%; background: var(--surface); transition: transform var(--motion-fast) var(--ease-settle); }
+.switch[aria-checked="true"] .track { background: var(--ink); }
+.switch[aria-checked="true"] .track > span { transform: translateX(16px); }
+.switch:disabled { cursor: progress; opacity: .6; }
+.readOnly { display: inline-flex; align-items: center; gap: 6px; min-height: var(--control-height); font-size: var(--text-body-sm); font-weight: 600; }
+.saved { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; width: 100%; margin: 0; font-size: var(--text-body-sm); }
+.undo { min-height: var(--control-height); padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.undo:hover { text-decoration-thickness: 2px; }
+@media (prefers-reduced-motion: reduce) { .track, .track > span { transition: none; } }
+@media (max-width: 680px) { .switch, .readOnly, .undo { min-height: var(--control-touch-height); } }

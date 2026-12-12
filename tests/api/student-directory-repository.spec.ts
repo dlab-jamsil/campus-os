@@ -119,3 +119,14 @@ test("학생 운영기록은 학생별 endpoint와 서버 pagination을 사용�
   } };
   await expect(getStudentOperations(requester, "401")).resolves.toMatchObject({ totalElements: 1, items: [{ id: "701", author: { id: "1", name: "관리자" }, body: "보호자 상담" }] });
 });
+
+test("보호자 문자 수신 동의 상태는 알려진 값만 읽고 없거나 모르는 값은 null로 둔다", async () => {
+  const guardians = [
+    { ...detail.guardians[0], smsConsentStatus: "OPTED_OUT" },
+    { ...detail.guardians[0], relationId: 302, guardianId: 202, primary: false, smsConsentStatus: "LATER_VALUE" },
+    { ...detail.guardians[0], relationId: 303, guardianId: 203, primary: false },
+  ];
+  const requester: StudentRequester = { async request<T>(): Promise<ApiResponse<T>> { return { data: { ...detail, guardians } as T, status: 200, requestId: "detail", headers: new Headers() }; } };
+  const result = await getStudentDetail(requester, "401");
+  expect(result.guardians.map((guardian) => guardian.smsConsentStatus)).toEqual(["OPTED_OUT", null, null]);
+});

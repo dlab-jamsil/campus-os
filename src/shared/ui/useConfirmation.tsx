@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useId, useRef, useSt
 import { Modal } from "./Modal";
 import styles from "./Confirmation.module.css";
 
-type Confirmation = { title: string; description: string; confirmLabel: string; destructive?: boolean };
+/** `cancelLabel` replaces 취소 when the action itself is a cancellation (예약 취소 → 그대로 두기). */
+type Confirmation = { title: string; description: string; confirmLabel: string; cancelLabel?: string; destructive?: boolean };
 type Request = (options: Confirmation, signal: AbortSignal) => Promise<boolean>;
 const Context = createContext<Request | null>(null);
 
@@ -31,7 +32,7 @@ export function ConfirmationProvider({ children }: { children: ReactNode }) {
   useEffect(() => () => { pending.current?.detach(); pending.current?.resolve(false); pending.current = null; }, []);
   return <Context.Provider value={request}>{children}{current && <Modal key={current.id} initialFocusRef={cancelButton} className={styles.dialog} describedBy={descriptionId} onClose={() => settle(current.id, false)} title={current.options.title}>
     <p className={styles.description} id={descriptionId}>{current.options.description}</p>
-    <div className={styles.actions}><button ref={cancelButton} className="ghost-button" onClick={() => settle(current.id, false)} type="button">취소</button><button className={current.options.destructive === false ? "primary-button" : "danger-button"} onClick={() => settle(current.id, true)} type="button">{current.options.confirmLabel}</button></div>
+    <div className={styles.actions}><button ref={cancelButton} className="ghost-button" onClick={() => settle(current.id, false)} type="button">{current.options.cancelLabel ?? "취소"}</button><button className={current.options.destructive === false ? "primary-button" : "danger-button"} onClick={() => settle(current.id, true)} type="button">{current.options.confirmLabel}</button></div>
   </Modal>}</Context.Provider>;
 }
 

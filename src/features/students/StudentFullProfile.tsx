@@ -1,3 +1,4 @@
+import { GuardianContactList, type GuardianConsentControl } from "./GuardianContactList";
 import { StudentProfileSummary } from "./StudentProfileSummary";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { useSearchParams } from "react-router-dom";
@@ -10,7 +11,6 @@ import type { StudentEditControl } from "./student-edit-model";
 import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
 import { IconButton } from "../../shared/ui/IconButton";
 import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
-import { guardianRealName } from "../../entities/guardian/guardian-display";
 import styles from "./StudentFullProfile.module.css";
 import { StudentRegistrationStatusAction } from "./StudentRegistrationStatusAction";
 
@@ -23,9 +23,10 @@ type Props = {
   error: Error | null; isLoading: boolean; profilePending: boolean; guardiansPending: boolean;
   onBack: () => void; onRetry: () => void; onSaveProfile: (input: StudentProfileInput) => Promise<void>;
   onSaveGuardians: (input: { studentId: string; guardians: GuardianRelationInput[] }) => Promise<void>;
+  guardianConsent?: GuardianConsentControl; focusGuardianId?: string | null;
 };
 
-export function StudentFullProfile({ summaryPanel, editControl, lifecycleActions, prominentAccount, canManageStatus, lifecyclePanel, attendancePanel, portfolioPanel, notesPanel, historyPanel, parentLinkPanel, student, canManage, accountPanel, certificationPanel, contestPanel, externalAccountPanel, error, feedbackPanel, operationPanel, progressPanel, isLoading, profilePending, guardiansPending, onBack, onRetry, onSaveProfile, onSaveGuardians }: Props) {
+export function StudentFullProfile({ summaryPanel, editControl, lifecycleActions, prominentAccount, canManageStatus, lifecyclePanel, attendancePanel, portfolioPanel, notesPanel, historyPanel, parentLinkPanel, student, canManage, accountPanel, certificationPanel, contestPanel, externalAccountPanel, error, feedbackPanel, operationPanel, progressPanel, isLoading, profilePending, guardiansPending, onBack, onRetry, onSaveProfile, onSaveGuardians, guardianConsent, focusGuardianId }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   const focused = useRef(false);
   const [params, setParams] = useSearchParams();
@@ -66,7 +67,7 @@ export function StudentFullProfile({ summaryPanel, editControl, lifecycleActions
         {tab === "overview" && <>{progressPanel}{externalAccountPanel}{certificationPanel}{contestPanel}</>}
         {tab === "records" && <>
           <article className={styles.panel}><div className="section-heading"><h3>보호자</h3>{canManage && <IconButton label="보호자 정보 수정" disabled={editControl.stageLoading} onClick={() => startEditing("guardians")}><Pencil aria-hidden="true" size={17} /></IconButton>}</div>
-            {student.guardians.length === 0 ? <p>등록된 보호자가 없습니다.</p> : <ul className={styles.contactList}>{student.guardians.map((guardian) => <li key={guardian.guardianId}><div><strong>{guardian.displayName}</strong><span>{[guardianRealName(guardian.name) && guardian.relationshipLabel, guardian.primary && "대표"].filter(Boolean).join(" · ")}</span></div><span>{guardian.phone || "연락처 미등록"}</span>{guardian.contactMemo && <p>{guardian.contactMemo}</p>}</li>)}</ul>}
+            <GuardianContactList consent={guardianConsent} focusRelationId={focusGuardianId} guardians={student.guardians} studentId={student.id} />
           </article>{notesPanel}{operationPanel}
         </>}
         {tab === "overview" && <article className={styles.panel}><div className="section-heading"><h3>학생 기본정보</h3>{canManage && <IconButton label="기본정보 수정" disabled={editControl.stageLoading} onClick={() => startEditing("profile")}><Pencil aria-hidden="true" size={17} /></IconButton>}</div>

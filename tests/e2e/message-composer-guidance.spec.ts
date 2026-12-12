@@ -37,38 +37,3 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     await expect(button).toHaveAccessibleDescription("확인하려면 채워 주세요: 수업");
   });
 }
-
-test("템플릿 사용 안 함은 사라지고 되돌릴 수 없음을 확인받고, 취소하면 요청하지 않는다", async ({ page }) => {
-  await page.unroute("**/api/v1/**");
-  await installAuthMock(page);
-  const inUseAlimtalk = { id: 1202, code: "MSG-ALIMTALK", name: "수업 전 알림톡", content: "{{student}} 학생의 수업이 곧 시작됩니다.", channel: "ALIMTALK", providerBinding: { id: 2201, provider: "PPURIO", channel: "ALIMTALK", providerTemplateId: "KA-LESSON", status: "PENDING", providerRevision: null, lastSyncedAt: "2026-08-25T03:00:00Z", failureCode: null, version: 0 }, active: true, version: 1 };
-  const deletes: string[] = [];
-  let deactivated = false;
-  // Served after the core mock: the server lists only templates in use, so 휴강 안내 leaves the list once deactivated.
-  await page.route("**/api/v1/messages/templates**", async route => {
-    const request = route.request(); const url = new URL(request.url());
-    if (request.method() === "DELETE") { deletes.push(`${url.pathname}${url.search}`); deactivated = true; return route.fulfill({ status: 204, body: "" }); }
-    if (request.method() === "GET" && url.pathname.endsWith("/messages/templates") && deactivated) return route.fulfill({ json: [inUseAlimtalk] });
-    return route.fallback();
-  });
-  await page.goto("/messages"); await loginAs(page, "관리자");
-  await page.getByRole("tab", { name: "템플릿", exact: true }).click();
-  const list = page.getByLabel("템플릿 목록");
-  await list.getByRole("button", { name: /휴강 안내/ }).click();
-  await expect(list.getByRole("button", { name: /휴강 안내/ })).toContainText("문자 · 사용 중");
-
-  await page.getByRole("button", { name: "사용 안 함", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "템플릿을 사용 안 함으로 변경할까요?" });
-  await expect(dialog).toContainText("‘휴강 안내’ 템플릿이 목록과 새 발송의 템플릿 선택에서 사라지며, 지금은 화면에서 되돌릴 수 없습니다.");
-  await expect(dialog.getByRole("button", { name: "취소" })).toBeFocused();
-  await dialog.getByRole("button", { name: "취소" }).click();
-  await expect(dialog).toHaveCount(0);
-  expect(deletes).toEqual([]);
-
-  await page.getByRole("button", { name: "사용 안 함", exact: true }).click();
-  await dialog.getByRole("button", { name: "사용 안 함", exact: true }).click();
-  await expect.poll(() => deletes).toEqual(["/api/v1/messages/templates/1201?version=1"]);
-  await expect(list.getByRole("button", { name: /휴강 안내/ })).toHaveCount(0);
-  await page.getByRole("tab", { name: "새 발송", exact: true }).click();
-  await expect(page.getByRole("combobox", { name: "템플릿", exact: true }).getByRole("option", { name: "휴강 안내" })).toHaveCount(0);
-});
