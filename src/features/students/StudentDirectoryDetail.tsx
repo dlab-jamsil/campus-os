@@ -1,3 +1,4 @@
+import { GuardianContactList, type GuardianConsentControl } from "./GuardianContactList";
 import { PermanentDeleteButton } from "../../entities/deletion/ui/PermanentDeleteButton";
 import { Link, useSearchParams } from "react-router-dom";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -9,7 +10,6 @@ import type { StudentEditControl } from "./student-edit-model";
 import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
 import { IconButton } from "../../shared/ui/IconButton";
 import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
-import { guardianRealName } from "../../entities/guardian/guardian-display";
 import styles from "./StudentDirectoryDetail.module.css";
 import { StudentRegistrationStatusAction } from "./StudentRegistrationStatusAction";
 
@@ -19,16 +19,17 @@ type Props = {
   error: Error | null; isLoading: boolean; profilePending: boolean; guardiansPending: boolean;
   onBack: () => void; onRetry: () => void; onSaveProfile: (input: StudentProfileInput) => Promise<void>;
   onSaveGuardians: (input: { studentId: string; guardians: GuardianRelationInput[] }) => Promise<void>;
+  guardianConsent?: GuardianConsentControl; focusGuardianId?: string | null;
 };
 
-export function StudentDirectoryDetail({ editControl, lifecycleActions, prominentAccount, canManageStatus, lifecyclePanel, student, canManage, accountPanel, certificationPanel, contestPanel, externalAccountPanel, error, feedbackPanel, operationPanel, progressPanel, isLoading, profilePending, guardiansPending, onBack, onRetry, onSaveProfile, onSaveGuardians }: Props) {
+export function StudentDirectoryDetail({ editControl, lifecycleActions, prominentAccount, canManageStatus, lifecyclePanel, student, canManage, accountPanel, certificationPanel, contestPanel, externalAccountPanel, error, feedbackPanel, operationPanel, progressPanel, isLoading, profilePending, guardiansPending, onBack, onRetry, onSaveProfile, onSaveGuardians, guardianConsent, focusGuardianId }: Props) {
   const [params] = useSearchParams();
   const profileParams = new URLSearchParams(params);
   profileParams.set("view", "profile");
   profileParams.delete("tab");
   const heading = useRef<HTMLHeadingElement>(null);
   const focused = useRef(false);
-  const [tab, setTab] = useState<"records" | "learning" | "contacts" | "info">("records");
+  const [tab, setTab] = useState<"records" | "learning" | "contacts" | "info">(focusGuardianId ? "contacts" : "records");
   const [editing, setEditing] = useState<"profile" | "guardians" | null>(null);
   const { confirmDiscard, guard } = useUnsavedChanges(false);
   const scrollPosition = useRef(0);
@@ -68,7 +69,7 @@ export function StudentDirectoryDetail({ editControl, lifecycleActions, prominen
         {tab === "learning" && <>{progressPanel}{externalAccountPanel}{certificationPanel}{contestPanel}</>}
         {tab === "contacts" && <>
           <article className={styles.panel}><div className="section-heading"><h3>보호자</h3>{canManage && <IconButton label="보호자 정보 수정" onClick={() => startEditing("guardians")}><Pencil aria-hidden="true" size={17} /></IconButton>}</div>
-            {student.guardians.length === 0 ? <p>등록된 보호자가 없습니다.</p> : <ul className={styles.contactList}>{student.guardians.map((guardian) => <li key={guardian.guardianId}><div><strong>{guardian.displayName}</strong><span>{[guardianRealName(guardian.name) && guardian.relationshipLabel, guardian.primary && "대표"].filter(Boolean).join(" · ")}</span></div><span>{guardian.phone}</span>{guardian.contactMemo && <p>{guardian.contactMemo}</p>}</li>)}</ul>}
+            <GuardianContactList consent={guardianConsent} focusRelationId={focusGuardianId} guardians={student.guardians} studentId={student.id} />
           </article>{feedbackPanel}{operationPanel}
         </>}
         {tab === "info" && <article className={styles.panel}><div className="section-heading"><h3>학생 기본정보</h3>{canManage && <IconButton label="기본정보 수정" onClick={() => startEditing("profile")}><Pencil aria-hidden="true" size={17} /></IconButton>}</div>

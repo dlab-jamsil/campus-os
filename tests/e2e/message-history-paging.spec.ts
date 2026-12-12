@@ -65,7 +65,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
     await studentFilter.selectOption("");
-    await page.getByRole("button", { name: "12월 수업 일정 변경 안내" }).click();
+    await page.getByRole("button", { name: "12월 수업 일정 변경 안내", exact: true }).click();
     await expect(page.getByLabel("발송 선택")).toHaveValue("1997");
     await expect(page.getByText("예약된 발송입니다. 발송이 시작되면 수신자 결과가 표시됩니다.")).toBeVisible();
     await page.getByLabel("발송 선택").selectOption("");

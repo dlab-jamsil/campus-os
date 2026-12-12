@@ -135,7 +135,7 @@ test("강사는 템플릿 조회 없이 기존 링크 문자만 보내고 새 �
 
 test("관리자는 리포트 알림톡을 선택하고 불확실한 접수 재요청에 같은 키를 사용한다", async ({ page }) => {
   await reportMock(page, true);
-  await page.route("**/api/v1/messages/templates", route => route.fulfill({ json: [{ id: 1202, code: "REPORT", name: "리포트 알림", content: "#{이름} #{link}", fallbackContent: "#{이름} #{link}", channel: "ALIMTALK", active: true, version: 1, variables: ["이름", "link"], variableBindings: { 이름: "STUDENT_NAME" }, alimtalkSendable: true, defaultChannelPolicy: "ALIMTALK_FIRST", purpose: "INFORMATIONAL", providerBinding: null }] }));
+  await page.route(url => url.pathname === "/api/v1/messages/templates", route => route.fulfill({ json: [{ id: 1202, code: "REPORT", name: "리포트 알림", content: "#{이름} #{link}", fallbackContent: "#{이름} #{link}", channel: "ALIMTALK", active: true, version: 1, variables: ["이름", "link"], variableBindings: { 이름: "STUDENT_NAME" }, alimtalkSendable: true, defaultChannelPolicy: "ALIMTALK_FIRST", purpose: "INFORMATIONAL", providerBinding: null }] }));
   const bodies: Record<string, unknown>[] = [];
   await page.route(/\/link-messages$/, route => {
     if (route.request().method() !== "POST") return route.fallback();

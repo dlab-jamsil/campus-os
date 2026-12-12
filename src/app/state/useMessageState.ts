@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MessageCampaign, MessageCampaignPage, MessageTemplate, MessageTemplateInput, UpdateMessageTemplateInput, ImportAlimtalkInput, TemplateBindingInput, ReconcileMessageInput, SendMessageCampaignInput } from "../../entities/messages/message-models";
-import { changeTemplateBinding, importAlimtalkTemplate, getTemplateBindingEvents, reconcileMessageDelivery, createMessageTemplate, deactivateMessageTemplate, getMessageCampaign, getMessageCampaignPages, getRecentMessageCampaigns, getMessageTemplates, retryMessageDelivery, sendMessageCampaign, updateMessageTemplate, type MessageRequester } from "../../entities/messages/api/message-repository";
+import { changeTemplateBinding, importAlimtalkTemplate, getTemplateBindingEvents, reconcileMessageDelivery, createMessageTemplate, archiveMessageTemplate, restoreMessageTemplate, deleteMessageTemplate, cancelMessageCampaign, getMessageCampaign, getMessageCampaignPages, getRecentMessageCampaigns, getMessageTemplates, retryMessageDelivery, sendMessageCampaign, updateMessageTemplate, type MessageRequester } from "../../entities/messages/api/message-repository";
 import { isApiError } from "../../shared/api/api-error";
 import { useAsyncCommand } from "./async-command";
 
@@ -34,7 +34,7 @@ export function useMessageState(onNotify: (message: string) => void, requester: 
 
   const reload = useCallback(async () => {
     if (!requester) return;
-    const [nextPage, nextTemplates] = await Promise.all([getRecentMessageCampaigns(requester, undefined, pageRef.current.page + 1), getMessageTemplates(requester)]);
+    const [nextPage, nextTemplates] = await Promise.all([getRecentMessageCampaigns(requester, undefined, pageRef.current.page + 1), getMessageTemplates(requester, undefined, true)]);
     setPage(nextPage); setTemplates(nextTemplates); setError(null);
   }, [requester]);
 
@@ -42,7 +42,7 @@ export function useMessageState(onNotify: (message: string) => void, requester: 
     const generation = ++generationRef.current;
     if (!requester || !scopeKey) { setPage(emptyPage); setTemplates([]); setSelectedId(null); setDetail(null); setError(null); setIsLoading(false); return; }
     const controller = new AbortController(); setIsLoading(true); setError(null);
-    Promise.allSettled([getRecentMessageCampaigns(requester, controller.signal), getMessageTemplates(requester, controller.signal)])
+    Promise.allSettled([getRecentMessageCampaigns(requester, controller.signal), getMessageTemplates(requester, controller.signal, true)])
       .then(([campaignResult, templateResult]) => {
         if (controller.signal.aborted || generationRef.current !== generation) return;
         if (campaignResult.status === "fulfilled") setPage(campaignResult.value);
@@ -76,6 +76,10 @@ export function useMessageState(onNotify: (message: string) => void, requester: 
     return () => window.clearTimeout(timer);
   }, [detail?.scheduledAt, detail?.status, detail?.version, requester, selectedId]);
 
+  const replaceCampaign = (saved: MessageCampaign) => {
+    setDetail((current) => current?.id === saved.id ? saved : current);
+    setPage((current) => ({ ...current, items: current.items.map((item) => item.id === saved.id ? saved : item) }));
+  };
   const send = useAsyncCommand(async (input: SendMessageCampaignInput) => {
     if (!requester) throw new Error("문자 발송 권한이 없습니다.");
     const saved = await sendMessageCampaign(requester, input);
@@ -97,7 +101,21 @@ export function useMessageState(onNotify: (message: string) => void, requester: 
   });
   const createTemplate = useAsyncCommand(async (input: MessageTemplateInput) => { if (!requester) throw new Error("템플릿 관리 권한이 없습니다."); if (input.channel === "ALIMTALK" && !canManageBindings) throw new Error("관리자만 알림톡 템플릿을 만들 수 있습니다."); const saved = await createMessageTemplate(requester, input); setTemplates((current) => [...current, saved]); onNotify("문자 템플릿을 만들었습니다."); return saved; });
   const updateTemplate = useAsyncCommand(async (input: UpdateMessageTemplateInput) => { if (!requester) throw new Error("템플릿 관리 권한이 없습니다."); if ((input.channel === "ALIMTALK" || templates.find(item => item.id === input.id)?.channel === "ALIMTALK") && !canManageBindings) throw new Error("관리자만 알림톡 템플릿을 수정할 수 있습니다."); try { const saved = await updateMessageTemplate(requester, input); setTemplates((current) => current.map((item) => item.id === saved.id ? saved : item)); onNotify("문자 템플릿을 저장했습니다."); return saved; } catch (cause) { if (isApiError(cause) && cause.status === 409) await reload().catch(() => undefined); throw cause; } });
-  const deactivateTemplate = useAsyncCommand(async (input: { id: string; version: number }) => { if (!requester) throw new Error("템플릿 관리 권한이 없습니다."); if (templates.find(item => item.id === input.id)?.channel === "ALIMTALK" && !canManageBindings) throw new Error("관리자만 알림톡 템플릿을 변경할 수 있습니다."); try { await deactivateMessageTemplate(requester, input.id, input.version); await reload(); onNotify("문자 템플릿을 사용 안 함으로 변경했습니다."); } catch (cause) { if (isApiError(cause) && cause.status === 409) await reload().catch(() => undefined); throw cause; } });
+  const requireTemplateManager = (id: string) => { if (!requester) throw new Error("템플릿 관리 권한이 없습니다."); if (templates.find(item => item.id === id)?.channel === "ALIMTALK" && !canManageBindings) throw new Error("관리자만 알림톡 템플릿을 변경할 수 있습니다."); return requester; };
+  const archiveTemplate = useAsyncCommand(async (input: { id: string; version: number }) => { const client = requireTemplateManager(input.id); try { await archiveMessageTemplate(client, input.id, input.version); await reload(); onNotify("문자 템플릿을 보관했습니다."); } catch (cause) { if (isApiError(cause) && cause.status === 409) await reload().catch(() => undefined); throw cause; } });
+  const restoreTemplate = useAsyncCommand(async (input: { id: string; version: number }) => { const client = requireTemplateManager(input.id); try { const saved = await restoreMessageTemplate(client, input.id, input.version); setTemplates((current) => current.map((item) => item.id === saved.id ? saved : item)); onNotify("보관한 템플릿을 다시 사용합니다."); return saved; } catch (cause) { if (isApiError(cause) && cause.status === 409) await reload().catch(() => undefined); throw cause; } });
+  const deleteTemplate = useAsyncCommand(async (input: { id: string }) => { if (!requester || !canManageBindings) throw new Error("템플릿 삭제는 관리자만 할 수 있습니다."); await deleteMessageTemplate(requester, input.id); setTemplates((current) => current.filter((item) => item.id !== input.id)); onNotify("문자 템플릿을 삭제했습니다."); });
+  const cancelCampaign = useAsyncCommand(async (input: { campaignId: string }) => {
+    if (!requester) throw new Error("예약 취소 권한이 없습니다.");
+    let saved: MessageCampaign;
+    try { saved = await cancelMessageCampaign(requester, input.campaignId); }
+    catch (cause) {
+      // The campaign moved on (sent, sending or canceled elsewhere): show its latest state next to the explanation.
+      if (isApiError(cause) && cause.status === 409) await getMessageCampaign(requester, input.campaignId).then(replaceCampaign).catch(() => undefined);
+      throw cause;
+    }
+    replaceCampaign(saved); onNotify("예약을 취소했습니다."); return saved;
+  });
 
   const reconcileDelivery = useAsyncCommand(async (input: ReconcileMessageInput) => {
     if (!requester) throw new Error("확인 기록 권한이 없습니다.");
@@ -122,5 +140,5 @@ export function useMessageState(onNotify: (message: string) => void, requester: 
     if (!requester) throw new Error("이력 조회 권한이 없습니다.");
     return getTemplateBindingEvents(requester, id);
   }, [requester]);
-  return { query: { data: { page, templates, selectedId, detail }, isLoading, detailLoading, error, retry, select, loadBindingEvents, hasOlder: page.page + 1 < page.totalPages, loadOlder }, commands: { send, retryDelivery, createTemplate, updateTemplate, deactivateTemplate, reconcileDelivery, bindTemplate, importTemplate } };
+  return { query: { data: { page, templates, selectedId, detail }, isLoading, detailLoading, error, retry, select, loadBindingEvents, hasOlder: page.page + 1 < page.totalPages, loadOlder }, commands: { send, retryDelivery, cancelCampaign, createTemplate, updateTemplate, archiveTemplate, restoreTemplate, deleteTemplate, reconcileDelivery, bindTemplate, importTemplate } };
 }

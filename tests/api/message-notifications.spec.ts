@@ -19,7 +19,9 @@ test("출석 설정 full replacement는 서버 version과 종류별 numeric ID�
 });
 test("상태 집계는 잘못된 숫자와 boolean을 0 또는 false로 바꾸지 않는다", async () => {
   const summary = { needsConfirmationCount: 5, failedCount: 9, practiceMode: false, smsStub: false, alimtalkStub: false, senderNumberConfigured: true, kakaoChannelConfigured: true };
-  await expect(getMessageStatusSummary(mock(summary).requester)).resolves.toEqual(summary);
+  await expect(getMessageStatusSummary(mock(summary).requester)).resolves.toEqual({ ...summary, scheduledCount: null, canceledCount: null });
+  await expect(getMessageStatusSummary(mock({ ...summary, scheduledCount: 2, canceledCount: 1 }).requester)).resolves.toMatchObject({ scheduledCount: 2, canceledCount: 1 });
+  await expect(getMessageStatusSummary(mock({ ...summary, scheduledCount: -1 }).requester)).rejects.toThrow();
   await expect(getMessageStatusSummary(mock({ ...summary, failedCount: -1 }).requester)).rejects.toThrow();
   await expect(getMessageStatusSummary(mock({ ...summary, practiceMode: "false" }).requester)).rejects.toThrow();
 });

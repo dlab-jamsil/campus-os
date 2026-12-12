@@ -17,6 +17,8 @@ import type { StudentDetail, StudentDirectoryItem, StudentOperation } from "../.
 import type { StudentStatusDto } from "../../entities/student/api/student-directory-dto";
 import { isApiError } from "../../shared/api/api-error";
 import { useAsyncCommand } from "./async-command";
+import { updateSmsConsent } from "../../entities/messages/api/message-repository";
+import type { SmsConsentStatus } from "../../entities/guardian/sms-consent";
 import { getFeedbackContactHistory, getFeedbackDeliveryHistory } from "../../entities/feedback/api/feedback-repository";
 import type { FeedbackContact, FeedbackDeliveryHistory } from "../../entities/feedback/api/feedback-mapper";
 
@@ -185,6 +187,21 @@ export function useStudentDirectoryState(onNotify: (message: string) => void, re
     onNotify(`${latest.name} 학생의 보호자 관계를 저장했습니다.`);
   });
 
+  /** Saves one guardian's consent and keeps the open detail in step. The caller restores its own view when this throws. */
+  const changeSmsConsent = useAsyncCommand(async ({ studentId, guardianRelationId, status }: { studentId: string; guardianRelationId: string; status: SmsConsentStatus }) => {
+    if (!requester) throw new Error("학생 API에 연결되어 있지 않습니다.");
+    const saved = await updateSmsConsent(requester, { guardianRelationId, status });
+    if (saved.status === null) {
+      // The server answered with a state this screen does not know: read the student again instead of guessing.
+      const latest = await getStudentDetail(requester, studentId);
+      if (selectionRef.current === studentId) setDetail(latest);
+      return null;
+    }
+    const savedStatus = saved.status;
+    if (selectionRef.current === studentId) setDetail((current) => current && current.id === studentId ? { ...current, guardians: current.guardians.map((guardian) => guardian.relationId === saved.guardianRelationId ? { ...guardian, smsConsentStatus: savedStatus } : guardian) } : current);
+    return savedStatus;
+  });
+
   async function recoverConflict(cause: unknown, studentId: string) {
     if (!requester || !isApiError(cause) || cause.status !== 409) return;
     try { const latest = await getStudentDetail(requester, studentId); if (selectionRef.current === studentId) setDetail(latest); }
@@ -204,6 +221,6 @@ export function useStudentDirectoryState(onNotify: (message: string) => void, re
     query: { data: { ...pageResult, detail, selectedId, filters: { keyword, grade, status } }, isLoading, detailLoading, error, retry, select, setKeyword, setGrade, setStatus, setPage,
       spreadsheet: { data: { items: spreadsheetItems, details: spreadsheetDetails }, isLoading: spreadsheetLoading, error: spreadsheetError, load: loadSpreadsheet },
       operations: { data: operations, isLoading: operationsLoading, error: operationsError, retry: () => setOperationRetryKey((key) => key + 1) }, messageHistory, contactHistory },
-    commands: { create, updateProfile, replaceGuardians, addClass },
+    commands: { create, updateProfile, replaceGuardians, addClass, changeSmsConsent },
   };
 }

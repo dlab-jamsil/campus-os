@@ -7,5 +7,6 @@ export type AttendanceNotificationSettings = {
   version: number; enabled: boolean; startsAt: string; endsAt: string; absenceAfterMinutes: number;
   templates: { kind: AttendanceKind; templateId: string | null; supported: boolean; state: AttendanceTemplateState }[];
 };
-export type MessageStatusSummary = { needsConfirmationCount: number; failedCount: number; practiceMode: boolean; smsStub: boolean; alimtalkStub: boolean; senderNumberConfigured: boolean; kakaoChannelConfigured: boolean };
+/** scheduledCount·canceledCount are null when the server does not report them yet. */
+export type MessageStatusSummary = { needsConfirmationCount: number; failedCount: number; scheduledCount: number | null; canceledCount: number | null; practiceMode: boolean; smsStub: boolean; alimtalkStub: boolean; senderNumberConfigured: boolean; kakaoChannelConfigured: boolean };
 export type AttendanceNotificationAccess = { data: AttendanceNotificationSettings | null; error: Error | null; isPending: boolean; retry: () => void; save: (input: AttendanceNotificationSettings) => Promise<void> };

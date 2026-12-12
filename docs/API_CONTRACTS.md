@@ -399,9 +399,20 @@ refresh token은 `sessionStorage`에 즉시 교체해 새로고침을 복원한�
 - `FAILED`이며 `retryable=true`인 delivery만
   `POST /v1/messages/deliveries/{deliveryId}/retry`로 명시적으로 재시도한다. 재시도 응답 뒤
   캠페인 상세를 다시 읽고 `PENDING`·`SENDING`·`SENT`·`FAILED`·`UNKNOWN`을 구분한다.
-- 템플릿 목록·생성·수정·비활성화는 `/v1/messages/templates` 계약을 사용한다. 수정과
-  비활성화는 최신 `version`을 보내며 `409`이면 canonical 목록을 다시 읽고 저장 성공으로
+- 예약 시각 전 `SCHEDULED` 캠페인은 확인 후 `POST /v1/messages/{id}/cancel`로 취소한다. 성공하면 캠페인과
+  남은 수신자가 `CANCELED`(`취소됨`)이고 `canceledAt`을 표시한다. 409 `MESSAGE_CANCEL_NOT_SCHEDULED`·
+  `MESSAGE_CANCEL_SCHEDULE_PASSED`·`MESSAGE_CANCEL_DISPATCH_STARTED`는 코드별 문장으로 안내하고 상세를 다시 읽는다.
+  status-summary의 `scheduledCount`·`canceledCount`는 없으면 null로 둔다.
+- 템플릿 목록·생성·수정·보관은 `/v1/messages/templates` 계약을 사용한다. 목록은 `includeInactive=true`로
+  보관(`active=false`)한 템플릿까지 읽고 화면의 `보관된 템플릿 포함`으로 보인다. 보관은
+  `DELETE /templates/{id}?version=`, 다시 사용은 `POST /templates/{id}/restore?version=`, 삭제(완전 제거, 관리자)는
+  `DELETE /templates/{id}/permanent`다. 삭제가 `409 DELETE_HISTORY_EXISTS`면 발송 기록이 있어 삭제할 수 없고 보관을
+  안내한다. 수정·보관·다시 사용은 최신 `version`을 보내며 `409`이면 canonical 목록을 다시 읽고 저장 성공으로
   표시하지 않는다.
+- 학생 상세 `guardians[].smsConsentStatus`(`UNKNOWN`·`OPTED_IN`·`OPTED_OUT`)를 보호자별 `문자 수신 거부` 스위치로
+  보인다. `ADMIN`·`STAFF`만 `PUT /v1/messages/consents/{relationId}`로 바로 저장하고 직후 `되돌리기`로 이전 상태를
+  다시 보낸다. 실패하면 화면 상태를 되돌린다. 강사는 읽기만 한다. 필드가 없거나 모르는 값이면 스위치를 숨긴다.
+  문자 기록의 `FAILED` 수신자는 `studentId`·`guardianRelationId`가 모두 있을 때 `/students?student=&guardian=`로 이동한다.
 - 캠페인과 템플릿 화면은 백엔드 권한 계약대로 `ADMIN`, `STAFF`에게만 열며 서버가 현재
   DB 계정과 캠퍼스 범위를 매 요청마다 검증한다.
 
