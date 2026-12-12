@@ -50,7 +50,7 @@ for (const width of [1280, 768, 390]) {
     await expect(table.getByRole("row").filter({ hasText: "COS 3급" })).toBeVisible();
     await fits(page, table);
     const row = table.getByRole("row").filter({ hasText: "COS 3급" });
-    await fits(page, row.getByRole("button", { name: "사용 안 함" }));
+    await fits(page, row.getByRole("button", { name: "COS 3급 보관", exact: true }));
     expect((await row.locator(".status-badge").boundingBox())!.width).toBeLessThan(100);
     await expect(row).toContainText("Python C1");
     await expect(row).toContainText("3명");

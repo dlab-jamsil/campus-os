@@ -2,8 +2,8 @@ import type { CourseDto, CourseCategoryDto, CourseStatusDto, LearningProgressDto
 
 export const categoryLabels: Record<CourseCategoryDto, string> = { BLOCK_CODING: "블록코딩", PYTHON: "Python", PROJECT_OTHER: "프로젝트/기타" };
 export const categoryWire: Record<string, CourseCategoryDto> = { 블록코딩: "BLOCK_CODING", Python: "PYTHON", "프로젝트/기타": "PROJECT_OTHER" };
-export const statusLabels: Record<CourseStatusDto, "운영 중" | "준비 중" | "사용 안 함"> = { ACTIVE: "운영 중", DRAFT: "준비 중", INACTIVE: "사용 안 함" };
-export const statusWire: Record<string, CourseStatusDto> = { "운영 중": "ACTIVE", "준비 중": "DRAFT", "사용 안 함": "INACTIVE" };
+export const statusLabels: Record<CourseStatusDto, "운영 중" | "준비 중" | "보관됨"> = { ACTIVE: "운영 중", DRAFT: "준비 중", INACTIVE: "보관됨" };
+export const statusWire: Record<string, CourseStatusDto> = { "운영 중": "ACTIVE", "준비 중": "DRAFT", "보관됨": "INACTIVE" };
 export const toneWire: Record<string, TrackStyleDto> = { green: "GREEN", blue: "BLUE", violet: "VIOLET", amber: "AMBER", rose: "ROSE" };
 
 export const mapCourse = (dto: CourseDto) => ({ id: String(dto.id), code: dto.code, name: dto.name, category: categoryLabels[dto.category], target: dto.target, description: dto.description, durationMinutes: dto.durationMinutes, status: statusLabels[dto.status], version: dto.version });

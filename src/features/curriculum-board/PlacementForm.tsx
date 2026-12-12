@@ -5,8 +5,8 @@ import { isApiError } from "../../shared/api/api-error";
 import { useCommandFeedback } from "../../shared/lib/command-feedback";
 import styles from "./PlacementForm.module.css";
 
-type Props = { board: CurriculumPublished; placements: CurriculumPlacement[]; onSave: (items: CurriculumBatchInput) => Promise<CurriculumPlacement[]>; onReload: () => Promise<void>; onClose: () => void };
-export function PlacementForm({ board, placements, onSave, onReload, onClose }: Props) {
+type Props = { studentName?: string | null; board: CurriculumPublished; placements: CurriculumPlacement[]; onSave: (items: CurriculumBatchInput) => Promise<CurriculumPlacement[]>; onReload: () => Promise<void>; onClose: () => void };
+export function PlacementForm({ studentName, board, placements, onSave, onReload, onClose }: Props) {
   const initial = placements[0]; const [current, setCurrent] = useState<CurriculumNodeId | "">(initial.currentNodeId ?? "");
   const [stage, setStage] = useState<string>(initial.currentStageIndex == null ? "" : String(initial.currentStageIndex));
   const [next, setNext] = useState<CurriculumNodeId | "">(initial.nextNodeId ?? "");
@@ -27,7 +27,7 @@ export function PlacementForm({ board, placements, onSave, onReload, onClose }: 
       setError(collided ? "다른 선생님이 먼저 위치를 바꿨습니다. 입력은 유지됩니다. 최신 위치를 확인한 뒤 다시 저장해 주세요." : "배치를 저장하지 못했습니다. 입력을 확인하고 다시 시도해 주세요.");
     } finally { setPending(false); }
   };
-  return <Modal title={`${placements.length}명 학생 배치`} onClose={onClose} dismissible={!pending}>
+  return <Modal title={studentName && placements.length === 1 ? `${studentName} 학생 배치` : `${placements.length}명 학생 배치`} onClose={onClose} dismissible={!pending}>
     <form className={styles.form} onSubmit={event => { event.preventDefault(); void save(); }}>
       <p>게시된 과정에 현재 위치와 다음 과정을 기록합니다. 기존 학습 이력은 보존됩니다.</p>
       <label>현재 과정<select value={current} onChange={e => { setCurrent(e.target.value as CurriculumNodeId | ""); setStage(""); setNext(""); }}><option value="">미배치</option>{board.content.courses.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select></label>

@@ -164,7 +164,7 @@ test("관리자는 공지를 등록하고 모든 역할은 대시보드에서 �
 test("상담 화면은 동명이인을 leadId로 구분하고 메모·연락·상태·담당자를 서버에 저장한다", async ({ page }) => {
   await page.goto("/"); await loginAs(page, "관리자");
   await page.getByRole("link", { name: "상담 관리", exact: true }).click();
-  await expect(page.getByRole("button", { name: /상담학생/ }).filter({ hasNotText: "완전 삭제" })).toHaveCount(2);
+  await expect(page.getByRole("button", { name: /상담학생/ }).filter({ hasNotText: "삭제" })).toHaveCount(2);
   await page.getByRole("button", { name: "상담 편집", exact: true }).click();
   await page.getByLabel("상담 메모 입력").fill("체험 시간을 확정했습니다.");
   await page.getByRole("button", { name: "메모 저장" }).click();
@@ -195,7 +195,7 @@ test("관리자는 목록에서 새 상담 등록 모달을 열고 최초 문의
   await dialog.getByLabel("수업 적합도").selectOption("MEDIUM");
   await dialog.getByRole("button", { name: "상담 등록", exact: true }).click();
   await expect(page.getByText("새 상담을 등록했습니다.")).toBeVisible();
-  await expect(page.getByRole("button", { name: /신규학생/ }).filter({ hasNotText: "완전 삭제" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /신규학생/ }).filter({ hasNotText: "삭제" })).toBeVisible();
   expect(mock.getCounselingMutations()).toEqual([expect.objectContaining({ studentName: "신규학생", guardianPhone: "010-0000-9999", fit: "MEDIUM" })]);
 });
 
@@ -213,7 +213,7 @@ test("상담 검색과 상태 필터는 결과가 없을 때 복구 가능한 �
   await page.getByLabel("상담 검색").fill("없는 학생");
   await expect(page.getByText("조건에 맞는 상담이 없습니다.")).toBeVisible();
   await page.getByRole("button", { name: "필터 초기화" }).click();
-  await expect(page.getByRole("button", { name: /상담학생/ }).filter({ hasNotText: "완전 삭제" })).toHaveCount(2);
+  await expect(page.getByRole("button", { name: /상담학생/ }).filter({ hasNotText: "삭제" })).toHaveCount(2);
 
   await page.getByLabel("상담 상태", { exact: true }).getByRole("button", { name: "체험 예정 0" }).click();
   await expect(page.getByText("조건에 맞는 상담이 없습니다.")).toBeVisible();

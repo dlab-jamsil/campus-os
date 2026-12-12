@@ -171,7 +171,7 @@ export function useLmsData(
     testing: useTestingState(onNotify, assessment),
   };
   const permanentDeletion = useAsyncCommand(async (input: PermanentDeletionInput) => {
-    if (!access.permanentDeletionRequester) throw new Error("완전 삭제는 관리자만 할 수 있습니다.");
+    if (!access.permanentDeletionRequester) throw new Error("삭제는 관리자만 할 수 있습니다.");
     await permanentlyDelete(access.permanentDeletionRequester, input);
     switch (input.target) {
       case "course": data.curriculum.query.retry(); break;
@@ -184,7 +184,7 @@ export function useLmsData(
       case "student": data.studentDirectory.query.select(null); data.studentDirectory.query.retry(); break;
       case "semester": case "academicClass": data.schedule.query.retry(); break;
     }
-    onNotify("완전 삭제했습니다.");
+    onNotify("삭제했습니다.");
   });
   return { ...data, permanentDeletion };
 }

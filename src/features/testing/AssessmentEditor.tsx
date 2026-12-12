@@ -81,7 +81,7 @@ export function AssessmentEditor({ draft, statusLabel, courses, stages, dirty, i
 
     <section aria-label="기본 정보" className={styles.basics}>
       <label className={styles.titleField}><span>테스트명</span><input onChange={(event) => onChange({ ...draft, title: event.target.value })} value={draft.title} /></label>
-      <label><span>과정</span><select onChange={(event) => onChange({ ...draft, courseId: event.target.value })} value={draft.courseId}><option value="">과정 선택</option>{courses.filter((course) => course.status !== "사용 안 함" || course.id === draft.courseId).map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}</select></label>
+      <label><span>과정</span><select onChange={(event) => onChange({ ...draft, courseId: event.target.value })} value={draft.courseId}><option value="">과정 선택</option>{courses.filter((course) => course.status !== "보관됨" || course.id === draft.courseId).map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}</select></label>
       <label><span>대상 단계</span><select onChange={(event) => onChange({ ...draft, targetStageId: event.target.value || null })} value={draft.targetStageId ?? ""}><option value="">단계 미지정</option>{courseStages.map((stage) => <option key={stage.id} value={stage.id}>{stage.label}</option>)}</select></label>
       <label className={styles.duration}><span>권장 시간(분)</span><input min={1} onChange={(event) => onChange({ ...draft, durationMinutes: Number(event.target.value) })} type="number" value={draft.durationMinutes} /></label>
       <button aria-controls="assessment-description" aria-expanded={descriptionOpen} className={["ghost-button", styles.toolButton].join(" ")} onClick={() => setDescriptionOpen(!descriptionOpen)} type="button">{descriptionOpen ? "설명 접기" : draft.description ? "설명 보기" : "설명 추가"}</button>
@@ -125,6 +125,6 @@ export function AssessmentEditor({ draft, statusLabel, courses, stages, dirty, i
       </div>
     </div>
 
-    {canDeactivate && <footer className={styles.danger}><div><strong>테스트 사용 안 함</strong><p>학생에게 더 이상 배정하지 않습니다. 지난 응시 기록은 남습니다.</p></div><button className="ghost-button" disabled={isPending} onClick={onDeactivate} type="button">테스트 사용 안 함</button></footer>}
+    {canDeactivate && <footer className={styles.danger}><div><strong>테스트 보관</strong><p>학생에게 더 이상 배정하지 않습니다. 지난 응시 기록은 남습니다.</p></div><button className="ghost-button" disabled={isPending} onClick={onDeactivate} type="button">테스트 보관</button></footer>}
   </section>;
 }

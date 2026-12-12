@@ -74,7 +74,7 @@ export function useStudentExternalAccountState(
     if (!requester || !studentId) throw new Error("외부 학습 계정 API에 연결되어 있지 않습니다.");
     try { await deactivateStudentExternalAccount(requester, studentId, accountId, version); }
     catch (cause) { refreshConflict(cause); throw cause; }
-    await refreshAfterMutation("외부 학습 계정을 사용 안 함으로 변경했습니다.");
+    await refreshAfterMutation("외부 학습 계정을 보관했습니다.");
   });
 
   return {

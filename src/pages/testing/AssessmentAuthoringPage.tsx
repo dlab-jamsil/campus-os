@@ -56,7 +56,7 @@ export function AssessmentAuthoringPage({ assessments, reviews, courses, roadmap
   const update = (next: AssessmentDraftInput) => { setDraft(next); setDirty(true); };
   const open = (assessment: ManagedAssessment) => { setSelectedId(assessment.id); setDraft(assessment.draft || assessment.published ? editInput(assessment) : null); setDirty(false); setCreating(false); setEditing(false); };
   const createDraft = () => {
-    const course = courses.find((item) => item.status !== "사용 안 함"); const stage = stages.find((item) => !course || item.courseId === course.id) ?? stages[0];
+    const course = courses.find((item) => item.status !== "보관됨"); const stage = stages.find((item) => !course || item.courseId === course.id) ?? stages[0];
     setSelectedId(null); setEditing(true); setCreating(true); setDirty(true); setDraft({ courseId: course?.id ?? "", title: "새 진단 테스트", description: null, targetStageId: stage?.id ?? null, durationMinutes: 40, version: null, draftVersion: null, questions: [defaultQuestion()], bands: stage ? [{ id: null, minimumPercentage: 0, recommendedStageId: stage.id }] : [] });
   };
   const valid = Boolean(draft?.courseId && draft.title.trim() && draft.durationMinutes > 0 && draft.questions.length > 0 && draft.questions.every((question) => question.prompt.trim() && question.points > 0 && (question.type !== "MULTIPLE_CHOICE" || (question.options.length >= 2 && question.options.filter((option) => option.correct).length === 1)) && (question.type !== "SHORT_TEXT" || question.gradingMethod === "MANUAL" || Boolean(question.referenceAnswer?.trim()))) && draft.bands.every((band) => band.recommendedStageId));
@@ -70,7 +70,7 @@ export function AssessmentAuthoringPage({ assessments, reviews, courses, roadmap
       onAssign={() => setAssignmentOpen(true)}
       onBack={() => confirmDiscard(() => { setEditing(false); setCreating(false); setDirty(false); if (selected) setDraft(selected.draft || selected.published ? editInput(selected) : null); else setDraft(null); })}
       onChange={update}
-      onDeactivate={async () => { if (selected && await confirm({ title: "테스트를 사용 안 함으로 변경할까요?", description: "이 진단 테스트를 사용 안 함으로 변경합니다.", confirmLabel: "사용 안 함" })) void onDeactivate({ assessmentId: selected.id, version: selected.version }).then(() => { setSelectedId(null); setDraft(null); setEditing(false); setCreating(false); setDirty(false); }).catch(() => undefined); }}
+      onDeactivate={async () => { if (selected && await confirm({ title: "테스트를 보관할까요?", description: "학생에게 더 이상 배정하지 않습니다. 지난 응시 기록은 남습니다.", confirmLabel: "보관" })) void onDeactivate({ assessmentId: selected.id, version: selected.version }).then(() => { setSelectedId(null); setDraft(null); setEditing(false); setCreating(false); setDirty(false); }).catch(() => undefined); }}
       onPublish={() => { if (selected?.draft) void onPublish({ assessmentId: selected.id, assessmentVersionId: selected.draft.id, version: selected.version, draftVersion: selected.draft.version }).then((saved) => { setDraft(editInput(saved)); setDirty(false); }).catch(() => undefined); }}
       onSave={() => { if (valid) void (creating ? onCreate(draft) : onSave({ assessmentId: selected!.id, input: draft })).then((saved) => { setSelectedId(saved.id); setCreating(false); setDraft(editInput(saved)); setDirty(false); }).catch(() => undefined); }}
       stages={stages}

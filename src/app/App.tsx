@@ -65,9 +65,10 @@ export function App() {
     contest: contestSession,
     counselingRequester: authenticated && requirements.counseling ? service : null,
     curriculum: curriculumSession,
-    curriculumBoard: authenticated && (activePage === "curriculum" || activePage === "progress" || (activePage === "dashboard" && authenticated.role === "student")) && getAvailablePages(authenticated.role, accountPermissions).includes(activePage) ? {
+    // 학생 관리는 배치 권한이 있을 때만 게시본과 학생 위치를 읽는다(학습 위치 읽기 전용 표시). 초안·이력은 읽지 않는다.
+    curriculumBoard: authenticated && (activePage === "curriculum" || activePage === "progress" || (activePage === "dashboard" && authenticated.role === "student") || (activePage === "students" && (authenticated.role === "admin" || (authenticated.role === "teacher" && accountPermissions.studentRecords)))) && getAvailablePages(authenticated.role, accountPermissions).includes(activePage) ? {
       requester: service, scopeKey: `${authenticated.id}:${authenticated.campusId}:${authenticated.role}:${accountPermissions.studentRecords}`,
-      campusId: authenticated.campusId, canEdit: authenticated.role === "admin",
+      campusId: authenticated.campusId, canEdit: authenticated.role === "admin" && activePage !== "students",
       canPlace: authenticated.role === "admin" || (authenticated.role === "teacher" && accountPermissions.studentRecords),
       ownStudentId: authenticated.role === "student" ? authenticated.studentId : null,
     } : null,

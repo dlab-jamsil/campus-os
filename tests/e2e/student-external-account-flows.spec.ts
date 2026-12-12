@@ -1,6 +1,6 @@
 import { expect, installAuthMock, loginAs, test } from "./support/core-flow-fixture";
 
-test("관리자는 학생 상세에서 외부 계정을 검색하고 추가·수정·비활성화한다", async ({ page }) => {
+test("관리자는 학생 상세에서 외부 계정을 검색하고 추가·수정·보관한다", async ({ page }) => {
   await page.unroute("**/api/v1/**");
   const mock = await installAuthMock(page);
   await page.goto("/students");
@@ -41,9 +41,9 @@ test("관리자는 학생 상세에서 외부 계정을 검색하고 추가·수
   await expect(panel.getByText("수업용 계정", { exact: true })).toBeVisible();
 
   await panel.getByRole("button", { name: "백준 계정 수정" }).click();
-  await page.getByRole("dialog", { name: "계정 정보 수정" }).getByRole("button", { name: "사용 안 함" }).click();
-  await page.getByRole("dialog", { name: "계정을 사용 안 함으로 변경할까요?" }).getByRole("button", { name: "사용 안 함", exact: true }).click();
-  await expect(page.getByText("외부 학습 계정을 사용 안 함으로 변경했습니다.")).toBeVisible();
+  await page.getByRole("dialog", { name: "계정 정보 수정" }).getByRole("button", { name: "보관", exact: true }).click();
+  await page.getByRole("dialog", { name: "계정을 보관할까요?" }).getByRole("button", { name: "보관", exact: true }).click();
+  await expect(page.getByText("외부 학습 계정을 보관했습니다.")).toBeVisible();
 
   expect(mock.getExternalAccountMutations()).toEqual(expect.arrayContaining([
     expect.objectContaining({ path: "/api/v1/students/4/external-accounts", method: "POST", body: expect.objectContaining({ siteName: "코드업", loginId: "sample-codeup" }) }),

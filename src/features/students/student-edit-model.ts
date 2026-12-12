@@ -1,14 +1,11 @@
+import type { ReactNode } from "react";
 import type { StudentDetail } from "../../entities/student/api/student-directory-mapper";
 import type { GuardianRelationInput, StudentProfileInput } from "../../entities/student/api/student-directory-repository";
 
 export type StudentEditControl = {
-  stages: { id: string; label: string }[];
-  currentStageId: string;
-  canUpdateStage: boolean;
-  stageLoading: boolean;
-  stageError: Error | null;
+  /** 현재 학습 위치(읽기 전용). 위치는 커리큘럼 학생 배치에서만 바꾼다. */
+  position: ReactNode;
   classes: { id: string; name: string }[];
-  onUpdateStage: (stageId: string) => Promise<void>;
   onAddClass: (input: { studentId: string; classId: string; effectiveDate: string; idempotencyKey: string }) => Promise<void>;
   onReload: () => void;
 };

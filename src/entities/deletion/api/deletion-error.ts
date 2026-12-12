@@ -20,5 +20,5 @@ export function deletionError(cause: unknown): unknown {
   const labels = Array.isArray(details.blockingHistory)
     ? [...new Set(details.blockingHistory.filter((value): value is string => typeof value === "string").map((value) => historyLabels[value] ?? "연결된 이력"))] : [];
   return new ApiError({ kind: cause.kind, status: cause.status, requestId: cause.requestId, details: cause.details, cause,
-    message: `${labels.length ? labels.join(", ") : "연결된 이력"} 때문에 완전 삭제할 수 없습니다. 사용 안 함으로 바꾸기를 이용해 주세요. 상태 변경이 없는 항목은 그대로 보존해 주세요.` });
+    message: `${labels.length ? labels.join(", ") : "연결된 이력"} 때문에 삭제할 수 없습니다. 기록을 남기려면 보관해 주세요. 보관할 수 없는 항목은 그대로 두세요.` });
 }

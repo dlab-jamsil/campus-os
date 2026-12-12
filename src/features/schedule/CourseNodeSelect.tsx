@@ -5,7 +5,7 @@ import styles from "./ScheduleManagementModals.module.css";
 type CourseChoice = { courseId: string; learningStageId: string | null; label: string; value: string };
 
 export const courseChoices = (courses: CourseDefinition[], programs: LearningProgram[], current?: Pick<CreateScheduleClassInput, "courseId" | "learningStageId">): CourseChoice[] => {
-  const assignable = new Set(courses.filter((course) => course.status !== "사용 안 함" || course.id === current?.courseId).map((course) => course.id));
+  const assignable = new Set(courses.filter((course) => course.status !== "보관됨" || course.id === current?.courseId).map((course) => course.id));
   const stagedCourseIds = new Set<string>();
   const staged = programs.flatMap((program) => program.tracks.flatMap((track) => track.items
     .filter((stage) => assignable.has(stage.courseId))

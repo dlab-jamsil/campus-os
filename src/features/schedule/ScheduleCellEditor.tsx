@@ -53,7 +53,7 @@ export function ScheduleCellEditor({ canEdit, canWriteRecords, courseCatalog, ce
       {tab === "class" ? <>
         <div className="editor-subheading"><strong>{cell.title}</strong><StatusBadge status={canEdit ? "편집 중" : cell.status ?? "정상"} /></div>
         <div className="schedule-editor-grid">
-          <label><span>수업</span><select disabled={!canEdit} onChange={(event) => setTitle(event.target.value)} value={title}>{[...new Set([title, ...courseCatalog.filter((course) => course.status !== "사용 안 함").map((course) => course.name)])].map((course) => <option key={course}>{course}</option>)}</select></label>
+          <label><span>수업</span><select disabled={!canEdit} onChange={(event) => setTitle(event.target.value)} value={title}>{[...new Set([title, ...courseCatalog.filter((course) => course.status !== "보관됨").map((course) => course.name)])].map((course) => <option key={course}>{course}</option>)}</select></label>
           <label><span>강사</span><select disabled={!canEdit} onChange={(event) => setTeacher(event.target.value)} value={teacher}>{teachers.map((item) => <option key={item}>{item}</option>)}</select></label>
           <label><span>학생/대상</span><input disabled={!canEdit} onChange={(event) => setStudents(event.target.value)} value={students} /></label>
           <label><span>상태</span><select disabled={!canEdit} onChange={(event) => setStatus(event.target.value as NonNullable<EditableScheduleCell["status"]>)} value={status}>{["정상", "보강", "휴강", "시간 변경", "미배정"].map((item) => <option key={item}>{item}</option>)}</select></label>

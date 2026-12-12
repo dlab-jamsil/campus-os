@@ -61,12 +61,13 @@ export function CurriculumBoardPage({ workspace: w, courses, coursesError, onRet
     catch (cause) { handleError(cause); }
   };
   const studentId = params.get("student");
+  // 배치 보기에서는 패널이 그 학생의 배치 창을 연다. 다른 보기에서는 위치·이력을 읽는다.
   useEffect(() => {
-    if (!studentId || !w.canPlace) return;
+    if (!studentId || !w.canPlace || view === "placements") return;
     const controller = new AbortController();
     w.loadPlacement(studentId, controller.signal).then(p => { if (!controller.signal.aborted) setInspected(p); }).catch(() => { if (!controller.signal.aborted) setError("해당 학생의 위치를 조회할 수 없습니다."); });
     return () => controller.abort();
-  }, [studentId, w.canPlace, w.loadPlacement]);
+  }, [studentId, w.canPlace, w.loadPlacement, view]);
   const linkedContests = draftMode && working ? working.bindings.flatMap(binding => (w.contestsQuery.data ?? []).filter(c => binding.contestIds.includes(c.id) && c.status !== "DRAFT").map(c => ({ nodeId: binding.nodeId, contestId: c.id, name: c.name, summary: c.summary, officialUrl: c.officialUrl }))) : w.publishedQuery.data?.linkedContests ?? [];
   const changeView = (next: string) => confirmDiscard(() => { setLocalDraft(null); setError(""); setConflict(false); setParams(next === "board" ? {} : { view: next }); });
   return <section className={styles.page}>
@@ -76,7 +77,7 @@ export function CurriculumBoardPage({ workspace: w, courses, coursesError, onRet
     {error && <div className={styles.error} role="alert"><p>{error}</p>{conflict && <button className="ghost-button" type="button" onClick={() => confirmDiscard(() => { setLocalDraft(null); setConflict(false); setError(""); w.draftQuery.retry(); })}>작성 내용 버리고 최신 초안 확인</button>}</div>}
     <AsyncStateNotice error={query.error} isLoading={query.isLoading && !board} isPending={false} onRetry={retry} />
     {!board && !query.isLoading && !query.error && <p className={styles.empty}>아직 게시된 커리큘럼이 없습니다. 선생님이 게시하면 이곳에서 확인할 수 있습니다.</p>}
-    {board && view === "placements" && w.canPlace && <CurriculumPlacementPanel stageNames={stageNames} onLoadSummary={w.loadPlacementSummary} board={w.publishedQuery.data!} directory={directory} onLoad={w.loadPlacement} onSave={w.commands.batch.execute} onOpen={setInspected} onLoadAssessments={w.loadAssessments} />}
+    {board && view === "placements" && w.canPlace && <CurriculumPlacementPanel focus={studentId ? { studentId, studentName: directory.selected?.id === studentId ? directory.selected.name : directory.items.find(s => s.id === studentId)?.name ?? null, onDone: () => { const next = new URLSearchParams(params); next.delete("student"); setParams(next, { replace: true }); } } : null} stageNames={stageNames} onLoadSummary={w.loadPlacementSummary} board={w.publishedQuery.data!} directory={directory} onLoad={w.loadPlacement} onSave={w.commands.batch.execute} onOpen={setInspected} onLoadAssessments={w.loadAssessments} />}
     {board && view !== "placements" && <>
       {!draftMode && w.placementQuery.error && <AsyncStateNotice error={new Error("내 학습 위치를 불러오지 못했습니다. 전체 과정은 볼 수 있습니다.")} isLoading={false} isPending={false} onRetry={w.placementQuery.retry} />}
       {!draftMode && w.placementQuery.isLoading && <p role="status">내 학습 위치를 확인하는 중입니다.</p>}

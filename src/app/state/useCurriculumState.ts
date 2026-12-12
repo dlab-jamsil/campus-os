@@ -58,8 +58,8 @@ export function useCurriculumState(requester: CourseRequester | null, access: Cu
   const applyCourses = useCallback((latest: CourseDefinition[]) => {
     setCourses(latest);
     const current = selectionRef.current;
-    if (!current || !latest.some((course) => course.id === current && course.status !== "사용 안 함")) {
-      setSelectedCourseIdState(latest.find((course) => course.status !== "사용 안 함")?.id ?? null);
+    if (!current || !latest.some((course) => course.id === current && course.status !== "보관됨")) {
+      setSelectedCourseIdState(latest.find((course) => course.status !== "보관됨")?.id ?? null);
     }
   }, []);
   const reloadCourses = useCallback(async () => {
@@ -133,7 +133,7 @@ export function useCurriculumState(requester: CourseRequester | null, access: Cu
     const saved = await recover(() => saveCourse(requester, input));
     const finalCourse = saved;
     setCourses((current) => [...current.filter((item) => item.id !== finalCourse.id), finalCourse].sort((a, b) => a.name.localeCompare(b.name, "ko")));
-    if (!input.id && finalCourse.status !== "사용 안 함") setSelectedCourseIdState(finalCourse.id);
+    if (!input.id && finalCourse.status !== "보관됨") setSelectedCourseIdState(finalCourse.id);
     await refreshAfterWrite("수업", reloadCourses);
   });
   const deactivateCourseCommand = useAsyncCommand(async (course: CourseDefinition) => {
@@ -141,7 +141,7 @@ export function useCurriculumState(requester: CourseRequester | null, access: Cu
     await recover(() => deactivateCourse(requester, course));
     setCourses((current) => current.filter((item) => item.id !== course.id));
     if (selectionRef.current === course.id) setSelectedCourseIdState(null);
-    await refreshAfterWrite("수업 비활성화", reloadCourses);
+    await refreshAfterWrite("과정 보관", reloadCourses);
   });
   const saveProgramCommand = useAsyncCommand(async (input: ProgramInput) => {
     if (!requester || !access.canEdit) throw new Error("로드맵 편집 권한이 없습니다.");

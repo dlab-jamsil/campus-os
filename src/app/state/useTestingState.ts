@@ -91,7 +91,7 @@ export function useTestingState(onNotify: (message: string) => void, access: Ass
   });
   const deactivate = useAsyncCommand(async ({ assessmentId, version }: { assessmentId: string; version: number }) => {
     if (!requester || mode !== "author") throw new Error("진단 테스트 관리 권한이 없습니다.");
-    try { await deactivateAssessment(requester, assessmentId, version); await reload(); onNotify("진단 테스트를 사용 안 함으로 변경했습니다."); }
+    try { await deactivateAssessment(requester, assessmentId, version); await reload(); onNotify("진단 테스트를 보관했습니다."); }
     catch (cause) { await refreshOnConflict(cause); throw cause; }
   });
   const start = useAsyncCommand(async (assessmentId: string) => {

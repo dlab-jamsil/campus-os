@@ -38,7 +38,7 @@ test("외부 학습 계정 목록은 비밀값 없이 stable ID와 정렬 정보
   });
 });
 
-test("외부 학습 계정 생성·수정·비활성화는 메타정보와 version만 전송한다", async () => {
+test("외부 학습 계정 생성·수정·보관은 메타정보와 version만 전송한다", async () => {
   const requests: { path: string; method?: string; body?: unknown }[] = [];
   const requester: StudentExternalAccountRequester = { async request<T>(path, options): Promise<ApiResponse<T>> {
     requests.push({ path, method: options?.method, body: options?.body });

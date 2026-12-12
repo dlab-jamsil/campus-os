@@ -4,10 +4,10 @@ export type CourseGroup = { label: string; courses: CourseDefinition[] };
 
 /**
  * 과정을 로드맵 트랙 순서로 묶습니다. 여러 트랙에 있는 과정은 처음 나온 트랙에만 두고,
- * 어느 트랙에도 없는 운영 과정은 `기타`로 모읍니다. 사용 안 함 과정은 빼고, 트랙 안은 단계 순서입니다.
+ * 어느 트랙에도 없는 운영 과정은 `기타`로 모읍니다. 보관된 과정은 빼고, 트랙 안은 단계 순서입니다.
  */
 export function groupCoursesByTrack(courses: CourseDefinition[], tracks: RoadmapGroup[]): CourseGroup[] {
-  const active = courses.filter(course => course.status !== "사용 안 함");
+  const active = courses.filter(course => course.status !== "보관됨");
   const byId = new Map(active.map(course => [course.id, course]));
   const placed = new Set<string>();
   const byName = (a: CourseDefinition, b: CourseDefinition) => a.name.localeCompare(b.name, "ko");
