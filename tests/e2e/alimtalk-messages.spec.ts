@@ -1,5 +1,5 @@
 import { installMessages } from "./support/messaging-follow-up-fixture";
-import { expect, loginAs, loginWithCredentials, test } from "./support/core-flow-fixture";
+import { expect, installAuthMock, loginAs, loginWithCredentials, test } from "./support/core-flow-fixture";
 
 
 test("알림톡 원문에는 대체 문자가 필수이고 승인 전에는 문자만 접수한다", async ({ page }) => {
@@ -25,6 +25,58 @@ test("알림톡 원문에는 대체 문자가 필수이고 승인 전에는 문�
   await page.getByRole("button", { name: "발송 접수", exact: true }).click();
   expect(mutations.at(-1)?.body).toMatchObject({ channelPolicy: "SMS_ONLY", templateId: 1203 });
 });
+
+for (const { width, height } of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
+  test(`${width}px 공통 값과 두 학생의 피드백을 함께 입력하고 알림톡과 대체 문자를 확인한다`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.unroute("**/api/v1/**");
+    await installAuthMock(page, { includeSecondStudent: true });
+    const mutations = await installMessages(page, {
+      content: "#{학생이름} 학생의 수업 안내입니다. 학습 내용 #{학습내용}, 다음 목표 #{다음목표}, 수업일 #{수업일}.",
+      fallbackContent: "#{학생이름} 학생 #{수업일}: #{학습내용} / #{다음목표}",
+      alimtalkSendable: true,
+    });
+    await page.goto("/messages");
+    await loginAs(page, "관리자");
+    await page.getByRole("combobox", { name: "템플릿", exact: true }).selectOption("1202");
+    await page.getByLabel("제목", { exact: true }).fill("수업 피드백");
+    const students = page.getByRole("list", { name: "발송 대상 학생" }).getByRole("checkbox");
+    await students.nth(0).check();
+    await students.nth(1).check();
+    await page.getByLabel("변수 수업일").fill("12월 14일");
+    await page.getByRole("checkbox", { name: "학습내용 학생별로 입력" }).check();
+    await page.getByRole("checkbox", { name: "다음목표 학생별로 입력" }).check();
+
+    const first = page.getByRole("group", { name: "샘플학생01", exact: true });
+    const second = page.getByRole("group", { name: "이서윤", exact: true });
+    await first.getByLabel("학습내용").fill("반복문");
+    await first.getByLabel("다음목표").fill("중첩 반복문");
+    await second.getByLabel("학습내용").fill("함수");
+    const confirm = page.getByRole("button", { name: "발송 내용 확인" });
+    await expect(confirm).toBeDisabled();
+    await expect(page.getByText(/학생별 변수\(1명\)/)).toBeVisible();
+    await second.getByLabel("다음목표").fill("반환값");
+    await confirm.click();
+
+    const preview = page.getByRole("region", { name: "발송 전 확인" });
+    const previewStudent = preview.getByLabel("미리 볼 학생");
+    await previewStudent.selectOption("4");
+    await expect(preview).toContainText("샘플학생01 학생의 수업 안내입니다. 학습 내용 반복문, 다음 목표 중첩 반복문");
+    await previewStudent.selectOption("5");
+    await expect(preview).toContainText("이서윤 학생의 수업 안내입니다. 학습 내용 함수, 다음 목표 반환값");
+    await expect(preview).toContainText("이서윤 학생 12월 14일: 함수 / 반환값");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await preview.getByRole("button", { name: "발송 접수" }).click();
+    await expect.poll(() => mutations.find(item => item.path.endsWith("/bulk"))?.body).toMatchObject({
+      channelPolicy: "ALIMTALK_FIRST",
+      variables: { 수업일: "12월 14일" },
+      studentVariables: {
+        4: { 학습내용: "반복문", 다음목표: "중첩 반복문" },
+        5: { 학습내용: "함수", 다음목표: "반환값" },
+      },
+    });
+  });
+}
 
 test("심사 기록과 승인 코드, 반려 및 수정본은 binding version을 보낸다", async ({ page }) => {
   const mutations = await installMessages(page);
