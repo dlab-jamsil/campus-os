@@ -69,6 +69,8 @@ export type AuthMockOptions = {
   messageTemplateFailure?: boolean;
   messageDeliveryStatus?: "FAILED" | "UNKNOWN";
   emptyExternalAccounts?: boolean;
+  /** 과정 71(Python C1)에 처음부터 연결해 둘 교안입니다. 기본은 연결 없음입니다. */
+  courseLessonLinks?: { collectionId: number; studentDefault: boolean }[];
   externalAccountHasSecret?: boolean;
   externalAccountFailureOnce?: 401 | 403 | 404 | 409 | 429 | 500;
   failInstructorClassesOnce?: boolean;
@@ -153,7 +155,7 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
   let curriculumMutationStatus = options.curriculumMutationStatusOnce;
   let curriculumBranchConflict = options.curriculumBranchConflictOnce ?? false;
   let curriculumRefetchFailure = false;
-  let courseLessonLinks: { collectionId: number; studentDefault: boolean }[] = [];
+  let courseLessonLinks: { collectionId: number; studentDefault: boolean }[] = options.courseLessonLinks ?? [];
   let curriculumCourse = { id: 71, code: "PY-C1", name: "Python C1", category: "PYTHON", target: "초등 고학년", description: "기본 문법", durationMinutes: 120, status: "ACTIVE", version: 3 };
   const secondCurriculumCourse = { id: 72, code: "PY-C2", name: "Python C2", category: "PYTHON", target: "초등 고학년", description: "응용 문법", durationMinutes: 120, status: "ACTIVE", version: 1 };
   let curriculumTracks = [
@@ -519,7 +521,11 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
         visibility: { studentDefaultLinkCount: courseLessonLinks.filter(link => link.collectionId === 601 && link.studentDefault).length, openedClassCount: 0, contradiction },
         learningStudentCount: 0, pendingReviewCount: 0 };
       const status = search.get("status") ?? "ALL"; const query = (search.get("query") ?? "").trim(); const courseId = search.get("courseId");
-      const matches = !lessonCollectionDeleted && (!query || item.title.includes(query)) && (!courseId || (linked && courseId === "71"))
+      // 실제 BE MINE 조건: 로그인 강사가 담당한 반의 과정에 연결된 교안만입니다. 강사의 기본 범위입니다.
+      const scope = search.get("scope") ?? (accountLoginId === "young" ? "MINE" : "ALL");
+      const actorAccountId = accountLoginId === "young" ? 2 : null;
+      const mine = linked && actorAccountId !== null && [scheduleClass, ...instructorClassCandidates].some(item => item.courseId === 71 && item.instructorId === actorAccountId);
+      const matches = !lessonCollectionDeleted && (scope !== "MINE" || mine) && (!query || item.title.includes(query)) && (!courseId || (linked && courseId === "71"))
         && (status === "ALL" || (status === "PUBLISHED" && item.published) || (status === "DRAFT" && !item.published) || (status === "ATTENTION" && (contradiction || item.chapterCount === 0)));
       const content = matches ? [item] : [];
       return route.fulfill({ json: { content, page: 0, size: Number(search.get("size") ?? 20), totalElements: content.length, totalPages: content.length ? 1 : 0,
