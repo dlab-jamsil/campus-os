@@ -100,3 +100,37 @@ test("외부 계정의 빈 상태와 서버 오류에서 다음 행동을 안내
   await page.getByRole("button", { name: "학습", exact: true }).click();
   await expect(page.getByRole("button", { name: "다시 불러오기" }).last()).toBeVisible();
 });
+
+for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
+  test(`외부 계정 행은 학생 상세 패널 폭 ${viewport.width}px에서도 동작과 ID가 겹치지 않는다`, async ({ page }) => {
+    await page.unroute("**/api/v1/**");
+    await installAuthMock(page, { externalAccountHasSecret: true });
+    await page.setViewportSize(viewport);
+    await page.goto("/students");
+    await loginAs(page, "관리자");
+    await page.getByRole("row", { name: /샘플학생01/ }).click();
+    await page.getByRole("button", { name: "학습", exact: true }).click();
+
+    const panel = page.getByRole("heading", { name: "외부 학습 계정" }).locator("xpath=../../..");
+    await expect(panel.getByRole("button", { name: "엔트리 삭제" })).toBeVisible();
+    const rows = panel.locator("section");
+    expect(await rows.count()).toBeGreaterThan(1);
+    for (const row of await rows.all()) {
+      const boxes = await row.evaluate((element) => {
+        const box = (node: Element) => { const rect = node.getBoundingClientRect(); return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, label: node.getAttribute("aria-label") || node.textContent?.trim() || node.tagName }; };
+        const items = [...element.querySelectorAll("strong, [class*='loginId'] > span, [class*='loginId'] > em, [class*='accountActions'] > *, [class*='verified']")].filter((node) => (node as HTMLElement).offsetParent !== null).map(box);
+        return { row: box(element), items, overflow: element.scrollWidth - element.clientWidth };
+      });
+      expect(boxes.overflow).toBeLessThanOrEqual(0);
+      for (const item of boxes.items) {
+        expect(item.left, `${item.label} 왼쪽`).toBeGreaterThanOrEqual(boxes.row.left - 0.5);
+        expect(item.right, `${item.label} 오른쪽`).toBeLessThanOrEqual(boxes.row.right + 0.5);
+      }
+      for (const [index, first] of boxes.items.entries()) for (const second of boxes.items.slice(index + 1)) {
+        const overlaps = first.left < second.right - 0.5 && second.left < first.right - 0.5 && first.top < second.bottom - 0.5 && second.top < first.bottom - 0.5;
+        expect(overlaps, `${first.label} ↔ ${second.label}`).toBe(false);
+      }
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+}
