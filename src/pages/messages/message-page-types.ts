@@ -17,6 +17,13 @@ export type MessagesPageProps = {
   onImportTemplate: (input: ImportAlimtalkInput) => Promise<unknown>;
   onLoadBindingEvents: (id: string) => Promise<MessageBindingEvent[]>;
   onReconcile: (input: ReconcileMessageInput) => Promise<unknown>;
-  onDeactivateTemplate: (input: { id: string; version: number }) => Promise<unknown>;
+  onCancelCampaign: (input: { campaignId: string }) => Promise<unknown>;
+  /** 보관: hide from lists and sending, keep history. */
+  onArchiveTemplate: (input: { id: string; version: number }) => Promise<unknown>;
+  onRestoreTemplate: (input: { id: string; version: number }) => Promise<unknown>;
+  /** 삭제: remove for good. Admin only (`canManageBindings`). */
+  onDeleteTemplate: (input: { id: string }) => Promise<unknown>;
+  /** Whether this account may open 재원생 목록, so failed recipients can link to the guardian. */
+  canOpenStudents: boolean;
 };
 

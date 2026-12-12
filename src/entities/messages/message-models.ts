@@ -1,7 +1,8 @@
+import type { SmsConsentStatus } from "../guardian/sms-consent";
 /** Server values this screen does not know yet. They are shown as "알 수 없음" without actions. */
 export type UnrecognizedValue = "UNRECOGNIZED";
-export type MessageDeliveryStatus = "PENDING" | "SENDING" | "SENT" | "FAILED" | "UNKNOWN" | UnrecognizedValue;
-export type MessageCampaignStatus = "DRAFT" | "SCHEDULED" | "SENDING" | "COMPLETED" | "PARTIALLY_FAILED" | "FAILED" | UnrecognizedValue;
+export type MessageDeliveryStatus = "PENDING" | "SENDING" | "SENT" | "FAILED" | "UNKNOWN" | "CANCELED" | UnrecognizedValue;
+export type MessageCampaignStatus = "DRAFT" | "SCHEDULED" | "SENDING" | "COMPLETED" | "PARTIALLY_FAILED" | "FAILED" | "CANCELED" | UnrecognizedValue;
 export type MessageTargetType = "STUDENT" | "CUSTOM" | "CLASS" | "ABSENT_STUDENTS" | "ALL";
 export type MessageTemplateChannel = "TEXT" | "ALIMTALK" | "FRIENDTALK" | "RCS_TEMPLATE";
 export type MessageTemplateChannelValue = MessageTemplateChannel | UnrecognizedValue;
@@ -47,6 +48,8 @@ export type MessageCampaign = {
   sentCount: number;
   sentAt: string | null;
   scheduledAt: string | null;
+  /** Set only when status is CANCELED. */
+  canceledAt: string | null;
   createdAt: string;
   version: number;
   recipients: MessageDelivery[];
@@ -113,3 +116,8 @@ export type TemplateBindingInput = { id: string; version: number } & (
 );
 export type MessageBindingEvent = { id: string; revision: number; action: string; status: MessageTemplateProviderStatus; providerTemplateId: string | null; content: string; fallbackContent: string | null; reason: string | null; createdAt: string };
 export type ReconcileMessageInput = { campaignId: string; deliveryId: string; result: "ACCEPTED" | "FAILED"; providerMessageKey?: string; note: string };
+export type MessageCancelRejection = "MESSAGE_CANCEL_NOT_SCHEDULED" | "MESSAGE_CANCEL_SCHEDULE_PASSED" | "MESSAGE_CANCEL_DISPATCH_STARTED";
+/** A campaign can be canceled only while it is scheduled and its send time is still ahead. */
+export const isCancelableCampaign = (campaign: Pick<MessageCampaign, "status" | "scheduledAt">, now = Date.now()) =>
+  campaign.status === "SCHEDULED" && campaign.scheduledAt !== null && new Date(campaign.scheduledAt).getTime() > now;
+export type SmsConsentChange = { guardianRelationId: string; status: SmsConsentStatus; reason?: string };

@@ -47,7 +47,7 @@ test("문자 화면 상단 오류 안내도 응답 위치와 기대 형식을 �
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await installProductionShapedMessages(page);
   // A templates response that is not a list still fails the contract; the banner must say where.
-  await page.route("**/api/v1/messages/templates", route => route.fulfill({ contentType: "application/json", body: JSON.stringify({ items: [{ name: "샘플학생01" }] }) }));
+  await page.route(url => url.pathname === "/api/v1/messages/templates", route => route.fulfill({ contentType: "application/json", body: JSON.stringify({ items: [{ name: "샘플학생01" }] }) }));
   await page.goto("/messages?tab=history"); await loginAs(page, "관리자");
   const banner = page.getByRole("alert").filter({ hasText: "처리 결과를 확인하지 못했어요." });
   await expect(banner).toBeVisible();
@@ -64,7 +64,7 @@ test("390px 상단 오류 안내의 직접 복사 영역은 화면 폭 안에 �
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => { Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined }); });
   await installProductionShapedMessages(page);
-  await page.route("**/api/v1/messages/templates", route => route.fulfill({ contentType: "application/json", body: "{}" }));
+  await page.route(url => url.pathname === "/api/v1/messages/templates", route => route.fulfill({ contentType: "application/json", body: "{}" }));
   await page.goto("/messages"); await loginAs(page, "관리자");
   const banner = page.getByRole("alert").filter({ hasText: "처리 결과를 확인하지 못했어요." });
   await banner.getByRole("button", { name: "오류 정보 복사", exact: true }).click();

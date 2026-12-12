@@ -2,7 +2,11 @@
 .toolbar, .actions { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .toolbar h3 { margin: 0; }
 .toolbar p { margin: 6px 0 0; color: var(--muted); font-size: .875rem; }
+.filters { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; }
 .filter { display: flex; gap: 12px; align-items: center; }
+.list > button > :global(.status-badge) { justify-self: start; }
+.archived { display: grid; gap: 12px; padding-top: 20px; border-top: 1px solid var(--line); }
+.archived .actions { justify-content: flex-start; }
 .split { display: grid; grid-template-columns: minmax(200px, .7fr) minmax(0, 1.8fr); gap: 24px; align-items: start; }
 .list { display: grid; min-width: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .list > button { display: grid; gap: 8px; padding: 18px; min-width: 0; border: 0; border-bottom: 1px solid var(--line); background: var(--surface); text-align: left; color: var(--ink); overflow-wrap: anywhere; }

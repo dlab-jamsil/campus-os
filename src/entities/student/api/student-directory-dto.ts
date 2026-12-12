@@ -1,3 +1,4 @@
+import { parseSmsConsentStatus, type SmsConsentStatus } from "../../guardian/sms-consent";
 import {
   asArray,
   asBoolean,
@@ -79,6 +80,8 @@ export type StudentGuardianDto = {
   contactMemo: string | null;
   relationship: GuardianRelationshipDto;
   primary: boolean;
+  /** null when the server omits it or sends a value this screen does not know. */
+  smsConsentStatus: SmsConsentStatus | null;
 };
 
 export type StudentDetailDto = {
@@ -196,6 +199,7 @@ export const parseStudentDetailDto = (value: unknown): StudentDetailDto => {
         contactMemo: asNullableString(guardian.contactMemo, `response.guardians[${index}].contactMemo`),
         relationship: asEnum(guardian.relationship, guardianRelationshipDtoValues, `response.guardians[${index}].relationship`),
         primary: asBoolean(guardian.primary, `response.guardians[${index}].primary`),
+        smsConsentStatus: parseSmsConsentStatus(guardian.smsConsentStatus),
       };
     }),
     activeEnrollments: asArray(record.activeEnrollments, "response.activeEnrollments").map((item, index) => enrollment(item, `response.activeEnrollments[${index}]`)),

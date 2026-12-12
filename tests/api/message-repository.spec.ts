@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { changeTemplateBinding, importAlimtalkTemplate, getTemplateBindingEvents, reconcileMessageDelivery, createMessageTemplate, getMessageCampaignPages, getMessageCampaigns, getRecentMessageCampaigns, getMessageTemplates, retryMessageDelivery, sendMessageCampaign, updateMessageTemplate, type MessageRequester } from "../../src/entities/messages/api/message-repository";
+import { archiveMessageTemplate, cancelMessageCampaign, deleteMessageTemplate, restoreMessageTemplate, updateSmsConsent, changeTemplateBinding, importAlimtalkTemplate, getTemplateBindingEvents, reconcileMessageDelivery, createMessageTemplate, getMessageCampaignPages, getMessageCampaigns, getRecentMessageCampaigns, getMessageTemplates, retryMessageDelivery, sendMessageCampaign, updateMessageTemplate, type MessageRequester } from "../../src/entities/messages/api/message-repository";
 import type { ApiResponse } from "../../src/shared/api/api-client";
+import { ApiError } from "../../src/shared/api/api-error";
 
 const delivery = { id: 901, studentId: 301, studentName: "김학생", guardianRelationId: 701, guardianId: 601, guardianName: "김보호", guardianRelationship: "MOTHER", maskedPhone: "010-****-1234", content: "휴강 안내입니다.", status: "FAILED", failureReason: "공급자 거절", attemptCount: 1, retryable: true, sentAt: null, version: 2 };
 const campaign = { id: 801, idempotencyKey: "holiday-2026-09", title: "휴강 안내", targetType: "STUDENT", templateName: null, content: "휴강 안내입니다.", status: "PARTIALLY_FAILED", recipientCount: 1, sentCount: 0, sentAt: null, scheduledAt: null, createdAt: "2026-08-25T08:00:00Z", version: 3, recipients: [delivery] };
@@ -90,4 +91,61 @@ test("알림톡 binding version·가져오기·확인 기록과 대체 연결을
     { path: "/v1/messages/templates/1201/provider-binding/events", body: undefined },
     { path: "/v1/messages/deliveries/901/reconciliation", body: { result: "FAILED", note: "사용내역 확인" } },
   ]);
+});
+
+type Call = { path: string; method?: string; body?: unknown };
+const recording = (respond: (call: Call) => unknown) => {
+  const calls: Call[] = [];
+  const requester: MessageRequester = { async request<T>(path: string, options?: { method?: string; body?: unknown }): Promise<ApiResponse<T>> { const call = { path, method: options?.method, body: options?.body }; calls.push(call); return { data: respond(call) as T, status: 200, requestId: "test", headers: new Headers() }; } };
+  return { calls, requester };
+};
+const conflict = (code: string) => new ApiError({ kind: "http", status: 409, message: "server text", details: { code, message: "server text" } });
+
+test("예약 취소는 캠페인 ID만 보내고 CANCELED 캠페인과 수신자, 취소 시각을 읽는다", async () => {
+  const canceled = { ...campaign, status: "CANCELED", canceledAt: "2026-12-12T02:00:00Z", canceledByAccountId: 7, recipients: [{ ...delivery, status: "CANCELED", retryable: false }] };
+  const { calls, requester } = recording(() => canceled);
+  await expect(cancelMessageCampaign(requester, "801")).resolves.toMatchObject({ status: "CANCELED", canceledAt: "2026-12-12T02:00:00Z", recipients: [{ status: "CANCELED" }] });
+  expect(calls).toEqual([{ path: "/v1/messages/801/cancel", method: "POST", body: undefined }]);
+  const legacy = recording(() => ({ ...campaign, status: "LATER_STATUS" }));
+  await expect(cancelMessageCampaign(legacy.requester, "801")).resolves.toMatchObject({ status: "UNRECOGNIZED", canceledAt: null });
+});
+
+test("예약 취소 409는 코드별 문장으로 바꾸고 서버 문구를 보여 주지 않는다", async () => {
+  const cases: [string, string][] = [
+    ["MESSAGE_CANCEL_NOT_SCHEDULED", "예약 발송이 아니거나 이미 발송이 시작되어 취소할 수 없습니다."],
+    ["MESSAGE_CANCEL_SCHEDULE_PASSED", "예약 시각이 지나 곧 발송됩니다."],
+    ["MESSAGE_CANCEL_DISPATCH_STARTED", "일부 수신자에게 발송이 시작되어 아무것도 취소하지 않았습니다."],
+    ["SOMETHING_NEW", "예약을 취소할 수 없는 상태입니다."],
+  ];
+  for (const [code, message] of cases) {
+    const requester: MessageRequester = { async request() { throw conflict(code); } };
+    await expect(cancelMessageCampaign(requester, "801")).rejects.toThrow(message);
+  }
+  const forbidden: MessageRequester = { async request() { throw new ApiError({ kind: "forbidden", status: 403, message: "권한이 없습니다." }); } };
+  await expect(cancelMessageCampaign(forbidden, "801")).rejects.toThrow("권한이 없습니다.");
+});
+
+test("템플릿은 보관 포함 조회, 보관, 다시 사용, 삭제 경로를 나누고 발송 기록이 있으면 보관을 안내한다", async () => {
+  const { calls, requester } = recording(call => call.path.endsWith("/restore?version=2") ? { ...template, version: 5 } : call.method ? undefined : [template, { ...template, id: 1202, active: false }]);
+  await expect(getMessageTemplates(requester, undefined, true)).resolves.toMatchObject([{ active: true }, { id: "1202", active: false }]);
+  await archiveMessageTemplate(requester, "1201", 4);
+  await expect(restoreMessageTemplate(requester, "1201", 2)).resolves.toMatchObject({ active: true, version: 5 });
+  await deleteMessageTemplate(requester, "1202");
+  expect(calls.map(({ path, method }) => `${method ?? "GET"} ${path}`)).toEqual(["GET /v1/messages/templates?includeInactive=true", "DELETE /v1/messages/templates/1201?version=4", "POST /v1/messages/templates/1201/restore?version=2", "DELETE /v1/messages/templates/1202/permanent"]);
+  const blocked: MessageRequester = { async request() { throw conflict("DELETE_HISTORY_EXISTS"); } };
+  const error = await deleteMessageTemplate(blocked, "1202").catch((cause: unknown) => cause);
+  expect(error).toBeInstanceOf(ApiError);
+  expect((error as ApiError).message).toBe("발송 기록이 있어 삭제할 수 없습니다. 보관해 두면 목록과 새 발송에서 숨겨집니다.");
+  expect((error as ApiError).details).toBeUndefined();
+});
+
+test("수신 동의 변경은 보호자 관계 ID와 상태만 보내고 모르는 응답 상태는 null로 읽는다", async () => {
+  const { calls, requester } = recording(call => ({ guardianRelationId: 31, status: (call.body as { status: string }).status, changedAt: "2026-12-12T02:00:00Z" }));
+  await expect(updateSmsConsent(requester, { guardianRelationId: "31", status: "OPTED_OUT", reason: " 보호자 요청 " })).resolves.toEqual({ guardianRelationId: "31", status: "OPTED_OUT" });
+  expect(calls[0]).toEqual({ path: "/v1/messages/consents/31", method: "PUT", body: { status: "OPTED_OUT", reason: "보호자 요청" } });
+  await updateSmsConsent(requester, { guardianRelationId: "31", status: "UNKNOWN" });
+  expect(calls[1].body).toEqual({ status: "UNKNOWN" });
+  const odd = recording(() => ({ guardianRelationId: 31, status: "LATER", changedAt: "2026-12-12T02:00:00Z" }));
+  await expect(updateSmsConsent(odd.requester, { guardianRelationId: "31", status: "OPTED_IN" })).resolves.toEqual({ guardianRelationId: "31", status: null });
+  await expect(updateSmsConsent(requester, { guardianRelationId: "abc", status: "OPTED_IN" })).rejects.toThrow("보호자 관계 식별자가 올바르지 않습니다.");
 });

@@ -54,7 +54,7 @@ export const mapStudentDetail = (dto: StudentDetailDto) => ({
     displayName: guardianDisplayName({ name: guardian.name, relationship: guardian.relationship }),
     phone: guardian.phone, contactMemo: guardian.contactMemo,
     relationship: relationshipMap[guardian.relationship].value, relationshipLabel: relationshipMap[guardian.relationship].label,
-    primary: guardian.primary,
+    primary: guardian.primary, smsConsentStatus: guardian.smsConsentStatus,
   })),
   enrollments: dto.activeEnrollments.map(mapEnrollment), progresses: dto.progressSummaries.map(mapProgress), tabCounts: dto.tabCounts,
 });

@@ -1,8 +1,9 @@
+import { parseSmsConsentStatus } from "../../guardian/sms-consent";
 import { asArray, asBoolean, asEnumOr, asId, asNullableId, asIsoInstant, asNullableIsoInstant, asNullableString, asNonNegativeInteger, asRecord, asString, WireContractError } from "../../../shared/api/wire-contract";
 import type { MessageCampaign, MessageCampaignPage, MessageDelivery, MessageTemplate, MessageTemplateProviderBinding, MessageBindingEvent } from "../message-models";
 
-const campaignStatuses = ["DRAFT", "SCHEDULED", "SENDING", "COMPLETED", "PARTIALLY_FAILED", "FAILED"] as const;
-const deliveryStatuses = ["PENDING", "SENDING", "SENT", "FAILED", "UNKNOWN"] as const;
+const campaignStatuses = ["DRAFT", "SCHEDULED", "SENDING", "COMPLETED", "PARTIALLY_FAILED", "FAILED", "CANCELED"] as const;
+const deliveryStatuses = ["PENDING", "SENDING", "SENT", "FAILED", "UNKNOWN", "CANCELED"] as const;
 const targetTypes = ["STUDENT", "CUSTOM", "CLASS", "ABSENT_STUDENTS", "ALL"] as const;
 const templateChannels = ["TEXT", "ALIMTALK", "FRIENDTALK", "RCS_TEMPLATE"] as const;
 const templateProviderStatuses = ["UNLINKED", "PENDING", "APPROVED", "REJECTED", "SUSPENDED", "UNKNOWN"] as const;
@@ -33,7 +34,7 @@ export const parseMessageCampaign = (value: unknown, path = "response"): Message
     unusualRecipientCount: row.unusualRecipientCount === undefined ? undefined : asBoolean(row.unusualRecipientCount, `${path}.unusualRecipientCount`),
     recipientCountAverage: row.recipientCountAverage == null ? null : parseAverage(row.recipientCountAverage),
     recipientCountSampleSize: row.recipientCountSampleSize === undefined ? undefined : asNonNegativeInteger(row.recipientCountSampleSize, `${path}.recipientCountSampleSize`),
-    recipientCount: asNonNegativeInteger(row.recipientCount, `${path}.recipientCount`), sentCount: asNonNegativeInteger(row.sentCount, `${path}.sentCount`), sentAt: asNullableIsoInstant(row.sentAt ?? null, `${path}.sentAt`), scheduledAt: asNullableIsoInstant(row.scheduledAt ?? null, `${path}.scheduledAt`), createdAt: asIsoInstant(row.createdAt, `${path}.createdAt`), version: asNonNegativeInteger(row.version, `${path}.version`), recipients: asArray(row.recipients, `${path}.recipients`).map((item, index) => parseMessageDelivery(item, `${path}.recipients[${index}]`)),
+    recipientCount: asNonNegativeInteger(row.recipientCount, `${path}.recipientCount`), sentCount: asNonNegativeInteger(row.sentCount, `${path}.sentCount`), sentAt: asNullableIsoInstant(row.sentAt ?? null, `${path}.sentAt`), scheduledAt: asNullableIsoInstant(row.scheduledAt ?? null, `${path}.scheduledAt`), canceledAt: asNullableIsoInstant(row.canceledAt ?? null, `${path}.canceledAt`), createdAt: asIsoInstant(row.createdAt, `${path}.createdAt`), version: asNonNegativeInteger(row.version, `${path}.version`), recipients: asArray(row.recipients, `${path}.recipients`).map((item, index) => parseMessageDelivery(item, `${path}.recipients[${index}]`)),
   };
 };
 export const parseMessageCampaignPage = (value: unknown): MessageCampaignPage => {
@@ -94,3 +95,8 @@ function parseAverage(value: unknown): number {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0) throw new Error("발송 평균 인원 응답이 올바르지 않습니다.");
   return value;
 }
+
+export const parseSmsConsentChange = (value: unknown) => {
+  const row = asRecord(value, "response");
+  return { guardianRelationId: String(asId(row.guardianRelationId, "response.guardianRelationId")), status: parseSmsConsentStatus(row.status) };
+};
