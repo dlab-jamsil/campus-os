@@ -46,3 +46,11 @@ export function formatKoreaShortDate(value: string | null | undefined, now = new
   const day = koreaDayFormatter.format(date);
   return koreaYearFormatter.format(date) === koreaYearFormatter.format(now) ? day : `${koreaYearFormatter.format(date)} ${day}`;
 }
+
+const koreaTimeFormatter = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", hour: "numeric", minute: "2-digit", hour12: true });
+
+/** 목록용 짧은 날짜와 시각입니다. 올해는 `12월 4일 오전 10:00`, 다른 해는 연도를 붙입니다. 값이 없거나 잘못되면 null입니다. */
+export function formatKoreaShortDateTime(value: string | null | undefined, now = new Date()) {
+  const day = formatKoreaShortDate(value, now);
+  return day && value ? `${day} ${koreaTimeFormatter.format(new Date(value))}` : null;
+}
