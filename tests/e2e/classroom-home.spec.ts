@@ -127,11 +127,12 @@ test("학생 홈 위치 조회가 거부되면 오류와 다시 불러오기를 
   await expect(page.getByRole("button", { name: "다시 불러오기" }).first()).toBeVisible();
 });
 
-test("커리큘럼이 게시 전이면 학생 홈은 기존 학습 경로를 그대로 보여 준다", async ({ page }) => {
+test("커리큘럼이 게시 전이면 학생 홈은 미게시 안내를 보여 준다", async ({ page }) => {
   await installCurriculumBoardMock(page, { unpublished: true });
   await page.goto("/dashboard");
   await loginAs(page, "샘플학생01");
   await expect(page.getByRole("heading", { name: "내 커리큘럼" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Python C1 for와 while 교안 열기", exact: true })).toHaveAttribute("aria-current", "step");
+  await expect(page.getByText("아직 게시된 커리큘럼이 없습니다.")).toBeVisible();
+  await expect(page.getByRole("list", { name: "학습 위치" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "커리큘럼 전체 보기" })).toHaveCount(0);
 });

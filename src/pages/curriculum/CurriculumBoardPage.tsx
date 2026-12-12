@@ -1,6 +1,6 @@
 import { LevelUpConditionEditor } from "../../features/curriculum-board/LevelUpConditionEditor";
 import { RefreshCw } from "lucide-react";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { CourseDefinition } from "../../entities/models";
 import type { CurriculumDraft, CurriculumNodeId, CurriculumPlacement } from "../../entities/curriculum/models";
@@ -19,8 +19,8 @@ import { useCommandFeedback } from "../../shared/lib/command-feedback";
 import { isApiError } from "../../shared/api/api-error";
 import styles from "./CurriculumBoardPage.module.css";
 
-type Props = { stageNames?: Record<string, string>; publicPath?: string; canReadCatalog?: boolean; workspace: CurriculumWorkspace; courses: CourseDefinition[]; coursesError: Error | null; onRetryCourses: () => void; directory: PlacementDirectory; legacy?: ReactNode; onNotify: (text: string) => void };
-export function CurriculumBoardPage({ workspace: w, courses, coursesError, onRetryCourses, directory, legacy, onNotify, canReadCatalog, publicPath, stageNames }: Props) {
+type Props = { stageNames?: Record<string, string>; publicPath?: string; canReadCatalog?: boolean; workspace: CurriculumWorkspace; courses: CourseDefinition[]; coursesError: Error | null; onRetryCourses: () => void; directory: PlacementDirectory; onNotify: (text: string) => void };
+export function CurriculumBoardPage({ workspace: w, courses, coursesError, onRetryCourses, directory, onNotify, canReadCatalog, publicPath, stageNames }: Props) {
   const [params, setParams] = useSearchParams(); const confirm = useConfirmation(); const feedback = useCommandFeedback();
   const [localDraft, setLocalDraft] = useState<CurriculumDraft | null>(null);
   const [error, setError] = useState(""); const [conflict, setConflict] = useState(false);
@@ -89,7 +89,6 @@ export function CurriculumBoardPage({ workspace: w, courses, coursesError, onRet
       {nodeId && (!editing || preview) && <CurriculumDetail conditionEditor={draftMode && !preview ? <LevelUpConditionEditor board={board} nodeId={nodeId} workspace={w} /> : undefined} key={`${nodeId}:${preview}`} board={board} nodeId={nodeId} timetable={w.timetableQuery.data ?? []} timetableLoading={w.timetableQuery.isLoading} contestsLoading={draftMode && w.contestsQuery.isLoading} contestsError={draftMode ? w.contestsQuery.error : undefined} timetableError={w.timetableQuery.error} timetableNotice={draftMode ? "현재 게시본의 시간표입니다. 연결을 바꾼 초안을 게시하면 반영됩니다." : undefined} linkedContests={linkedContests} initialSection={params.get("section") === "timetable" ? "timetable" : params.get("section") === "contests" ? "contests" : "content"} onClose={preview ? () => setPreview(false) : close} onEdit={draftMode && !preview ? edit : undefined} />}
     </>}
     {draftMode && <details className={styles.history}><summary>저장·게시 이력</summary><AsyncStateNotice error={w.historyQuery.error} isLoading={w.historyQuery.isLoading} isPending={false} onRetry={w.historyQuery.retry} /><ul>{w.historyQuery.data?.map(a => <li key={a.id}>{a.action === "PUBLISHED" ? "게시" : "초안 저장"} {a.revision} · {new Date(a.changedAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}</li>)}</ul>{w.historyQuery.data?.length === 0 && <p>저장·게시 이력이 없습니다.</p>}</details>}
-    {legacy && <details className={styles.history}><summary>기존 학습 이력</summary>{legacy}</details>}
     {inspected && <Modal title="학생 위치·이력" onClose={() => setInspected(null)}><p>현재 {w.publishedQuery.data?.content.courses.find(c => c.id === inspected.currentNodeId)?.title ?? "미배치"}</p>{inspected.legacyCurrentStageId && <p>기존 학습 단계와 이력을 유지하고 있습니다.</p>}<ul>{inspected.history.map(h => <li key={h.revision}>{new Date(h.changedAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })} · {w.publishedQuery.data?.content.courses.find(c => c.id === h.previous.currentNodeId)?.title ?? "미배치"} → {w.publishedQuery.data?.content.courses.find(c => c.id === h.current.currentNodeId)?.title ?? "미배치"}</li>)}</ul>{inspected.history.length === 0 && <p>새 보드의 배치 변경 이력이 없습니다.</p>}</Modal>}
   </section>;
 }
