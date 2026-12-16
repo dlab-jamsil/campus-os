@@ -2,7 +2,6 @@
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, .32fr); gap: 18px; align-items: start; }
 .main,
 .side { display: grid; gap: 16px; }
-.roadmap,
 .attendance,
 .summary { display: grid; gap: 18px; }
 .sectionHeader { display: flex; align-items: center; justify-content: space-between; gap: 14px; }

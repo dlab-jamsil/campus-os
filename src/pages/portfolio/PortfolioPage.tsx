@@ -6,8 +6,8 @@ import { PortfolioDetail } from "../../features/portfolio/PortfolioDetail";
 import { PortfolioEditor } from "../../features/portfolio/PortfolioEditor";
 import { PortfolioFilters, PortfolioSummary } from "../../features/portfolio/PortfolioFilters";
 import { filterPortfolioWorks, type PortfolioFilter } from "../../entities/portfolio/run-guide";
-export function PortfolioPage({ studentId, studentName, courses, currentCourseId, query, commands, page, onPage }: {
-  studentId: string | null; studentName: string; courses: PortfolioCourse[]; currentCourseId?: string;
+export function PortfolioPage({ studentId, studentName, courses, query, commands, page, onPage }: {
+  studentId: string | null; studentName: string; courses: PortfolioCourse[];
   query: PortfolioQuery; commands: PortfolioCommands; page: number; onPage: (page: number) => void;
 }) {
   const [selected, setSelected] = useState<PortfolioWork | null>(null);
@@ -22,6 +22,6 @@ export function PortfolioPage({ studentId, studentName, courses, currentCourseId
     <StudentProfilePortfolio query={query} summary={<PortfolioSummary works={query.data.items} />} toolbar={<PortfolioFilters works={query.data.items} filter={filter} onChange={setFilter} />} works={filterPortfolioWorks(query.data.items, filter)}
       emptyFiltered={<div><p role="status">고른 조건에 맞는 작품이 없어요.</p><button className="ghost-button" type="button" onClick={() => setFilter({ status: null, media: null })}>필터 모두 해제</button></div>} onOpen={work => { setSelected(work); setEditing(false); }} onCreate={() => { setSelected(null); setEditing(true); }} />
     {query.data.total > query.data.size && <nav aria-label="작품 목록 페이지"><button className="ghost-button" type="button" disabled={page === 0 || query.isLoading} onClick={() => onPage(page - 1)}>이전</button><span> {page + 1}페이지 </span><button className="ghost-button" type="button" disabled={(page + 1) * query.data.size >= query.data.total || query.isLoading} onClick={() => onPage(page + 1)}>다음</button></nav>}
-    {editing ? <PortfolioEditor studentId={studentId} studentName={studentName} courses={courses} currentCourseId={currentCourseId} work={selected ?? undefined} commands={commands} onClose={() => setEditing(false)} onSaved={work => { setSelected(work); setEditing(false); }} /> : current && <PortfolioDetail onRefresh={query.retry} work={current} commands={commands} onEdit={() => { setSelected(current); setEditing(true); }} onClose={() => setSelected(null)} onUpdated={setSelected} />}
+    {editing ? <PortfolioEditor studentId={studentId} studentName={studentName} courses={courses} work={selected ?? undefined} commands={commands} onClose={() => setEditing(false)} onSaved={work => { setSelected(work); setEditing(false); }} /> : current && <PortfolioDetail onRefresh={query.retry} work={current} commands={commands} onEdit={() => { setSelected(current); setEditing(true); }} onClose={() => setSelected(null)} onUpdated={setSelected} />}
   </>;
 }

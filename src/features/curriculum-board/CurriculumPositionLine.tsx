@@ -1,5 +1,5 @@
 import { LevelUpProgress } from "./LevelUpProgress";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import type { CurriculumBoard, CurriculumPlacementState, CurriculumPlacement } from "../../entities/curriculum/models";
 import { buildPositionLine, type PositionStationState } from "../../entities/curriculum/position-line";
 import { LoadingSkeleton } from "../../shared/ui/LoadingSkeleton";
@@ -10,18 +10,18 @@ const stateLabel: Record<PositionStationState, string> = { done: "완료", curre
 
 /**
  * s-home 내 커리큘럼: 게시된 보드와 본인 배치로 만든 선형 위치.
- * 게시본이 없으면(404) 기존 학습 경로를 그대로 보여 주고, 미배치는 성공처럼 꾸미지 않는다.
+ * 미게시와 미배치 상태를 구분한다.
  */
-export function CurriculumPositionLine({ board, placement, fallback, onOpenCurriculum }: { board: Query<CurriculumBoard>; placement: Query<CurriculumPlacementState & Pick<CurriculumPlacement, "levelUp">>; fallback: ReactNode; onOpenCurriculum: () => void }) {
-  const loading = board.isLoading || (placement.isLoading && !placement.data);
-  const error = board.error ?? placement.error;
+export function CurriculumPositionLine({ board, placement, onOpenCurriculum }: { board: Query<CurriculumBoard>; placement: Query<CurriculumPlacementState & Pick<CurriculumPlacement, "levelUp">>; onOpenCurriculum: () => void }) {
+  const loading = board.isLoading || (board.data !== null && placement.isLoading && !placement.data);
+  const error = board.error ?? (board.data ? placement.error : null);
   const line = board.data && placement.data ? buildPositionLine(board.data, placement.data) : null;
   const unpublished = !loading && !board.error && board.data === null;
   return <article className={`section-panel ${styles.panel}`} aria-labelledby="student-position-heading">
     <header className={styles.header}><h2 id="student-position-heading">내 커리큘럼</h2>{!unpublished && <button className={styles.textLink} onClick={onOpenCurriculum} type="button">커리큘럼 전체 보기</button>}</header>
     {loading ? <LoadingSkeleton label="내 커리큘럼 위치를 불러오는 중" rows={2} />
       : error ? <div className={styles.state} role="alert"><p>커리큘럼 위치를 불러오지 못했습니다.</p><button className="ghost-button" onClick={() => { if (board.error) board.retry(); if (placement.error) placement.retry(); }} type="button">다시 불러오기</button></div>
-      : unpublished ? fallback
+      : unpublished ? <p className={styles.empty}>아직 게시된 커리큘럼이 없습니다.</p>
       : !line ? <p className={styles.empty}>아직 커리큘럼 위치가 정해지지 않았습니다. 선생님이 배치하면 여기에 표시됩니다.</p>
       : <>
         <p className={styles.summary}><strong>{line.current.title}</strong>{line.stageName ? <span>{line.stageName} 단계</span> : line.current.subtitle && <span>{line.current.subtitle}</span>}</p>

@@ -100,6 +100,7 @@ export type SendMessageCampaignInput = {
   targetType: MessageTargetType;
   templateId: string | null;
   variables?: Record<string, string>;
+  studentVariables?: Record<string, Record<string, string>>;
   content: string | null;
   scheduledAt: string | null;
   classId: string | null;

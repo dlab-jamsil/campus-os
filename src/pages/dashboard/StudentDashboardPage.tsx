@@ -2,11 +2,8 @@ import { useLessonProgressOverview } from "../../features/lessons/useLessonProgr
 import type { LoadProgressSummary } from "../../entities/lesson/progress-summary";
 import { CalendarClock } from "lucide-react";
 import type { ReactNode } from "react";
-import type { LearningProgress } from "../../entities/course/api/course-roadmap-mapper";
 import type { StudentDashboard } from "../../entities/dashboard/api/dashboard-repository";
 import type { Lesson, LessonCollection, PageId } from "../../entities/models";
-import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
-import { studentStageLinks, StudentStageRoadmap, unassignedRoadmapMessage } from "../../features/students/StudentStageRoadmap";
 import { StudentLearningPanel } from "../../features/dashboard/learning/StudentLearningPanel";
 import { CurriculumPositionLine } from "../../features/curriculum-board/CurriculumPositionLine";
 import type { CurriculumBoard, CurriculumPlacementState } from "../../entities/curriculum/models";
@@ -18,22 +15,15 @@ const makeupLabel: Record<string, string> = { REQUESTED: "보강 일정 확인 �
 
 type BoardQuery<T> = { data: T | null; error: Error | null; isLoading: boolean; retry: () => void };
 
-export function StudentDashboardPage({ curriculumBoard, curriculumPlacement, portfolioPanel, announcementPanel, dashboardError, dashboard, learningProgress, onNavigate, lessons, collections, lessonsLoading, lessonsError, onRetryLessons, onLoadProgressSummary }: { curriculumBoard: BoardQuery<CurriculumBoard>; curriculumPlacement: BoardQuery<CurriculumPlacementState>; portfolioPanel?: ReactNode; lessons: Lesson[]; collections: LessonCollection[]; lessonsLoading: boolean; lessonsError: Error | null; onRetryLessons: () => void; onLoadProgressSummary: LoadProgressSummary; announcementPanel: ReactNode; dashboardError: ReactNode; dashboard: StudentDashboard | null; learningProgress: { data: LearningProgress | null; error: Error | null; isLoading: boolean; retry: () => void }; onNavigate: Navigate }) {
+export function StudentDashboardPage({ curriculumBoard, curriculumPlacement, portfolioPanel, announcementPanel, dashboardError, dashboard, onNavigate, lessons, collections, lessonsLoading, lessonsError, onRetryLessons, onLoadProgressSummary }: { curriculumBoard: BoardQuery<CurriculumBoard>; curriculumPlacement: BoardQuery<CurriculumPlacementState>; portfolioPanel?: ReactNode; lessons: Lesson[]; collections: LessonCollection[]; lessonsLoading: boolean; lessonsError: Error | null; onRetryLessons: () => void; onLoadProgressSummary: LoadProgressSummary; announcementPanel: ReactNode; dashboardError: ReactNode; dashboard: StudentDashboard | null; onNavigate: Navigate }) {
   const assigned = new Set(collections.flatMap(collection => collection.lessonIds));
   const progress = useLessonProgressOverview(lessons.filter(lesson => assigned.has(lesson.id)), Boolean(dashboard) && !lessonsLoading && !lessonsError, onLoadProgressSummary);
   if (!dashboard) return <section className={styles.home}>{dashboardError ?? <div role="status">내 학습 정보를 불러오는 중입니다.</div>}{announcementPanel}</section>;
-  const programs = learningProgress.data?.programs ?? [];
-  const stageLinks = studentStageLinks(dashboard.enrolledCourses, id => onNavigate("lessons", { search: `?collection=${id}` }));
   return <section className={styles.home}>
     <StudentLearningPanel contexts={Object.fromEntries(collections.map((collection) => [collection.id, [...new Set(dashboard.enrolledCourses.filter((course) => String(course.lessonCollectionId) === collection.id).map((course) => `${course.courseName} · ${course.className}`))].join(" / ") || collection.course || collection.summary]))} lessons={lessons} collections={collections} isLoading={lessonsLoading || progress.loading} error={lessonsError?.message || progress.error} onRetry={lessonsError ? onRetryLessons : progress.retry} progress={progress.data} onOpen={(search) => onNavigate("lessons", { search })} />
     <section className={styles.layout}>
       <div className={styles.main}>
-        <CurriculumPositionLine board={curriculumBoard} placement={curriculumPlacement} onOpenCurriculum={() => onNavigate("progress")} fallback={<div className={styles.roadmap}>
-          <AsyncStateNotice error={learningProgress.error} isLoading={learningProgress.isLoading} isPending={false} onRetry={learningProgress.retry} />
-          {!learningProgress.isLoading && !learningProgress.error && learningProgress.data && (programs.length
-            ? <><StudentStageRoadmap programs={programs} stageLinks={stageLinks} /><button className="ghost-button" onClick={() => onNavigate("progress")} type="button">전체 로드맵</button></>
-            : <p className={styles.empty}>{unassignedRoadmapMessage}</p>)}
-        </div>} />
+        <CurriculumPositionLine board={curriculumBoard} placement={curriculumPlacement} onOpenCurriculum={() => onNavigate("progress")} />
       </div>
       <aside className={styles.side}>
         <article className={`section-panel ${styles.attendance}`} aria-labelledby="attendance-notices-heading">
