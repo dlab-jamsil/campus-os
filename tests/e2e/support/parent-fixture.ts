@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { curriculumSeed } from "./curriculum-board-fixture";
 
 // Synthetic records using BE f29cfba ParentProjection and approved Portfolio projection.
@@ -40,7 +40,7 @@ export async function installParentMock(page: Page, options: { showMakeupGuidanc
 }
 export async function enterParent(page: Page, path = "/parent") {
   await page.goto(`${path}#key=${parentTestKey}`);
-  await page.getByLabel("학생 이름", { exact: true }).fill("테스트학생");
+  await expect(page.getByLabel("학생 이름", { exact: true })).toHaveCount(0);
   await page.getByLabel("보호자 휴대폰 번호 끝 4자리", { exact: true }).fill("5678");
   await page.getByRole("button", { name: "확인하고 들어가기" }).click();
 }

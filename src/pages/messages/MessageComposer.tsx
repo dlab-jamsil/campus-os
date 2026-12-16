@@ -46,9 +46,10 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
   const recipientsReady = !isStudentTarget || Boolean(guardianPlan && guardianPlan.recipients.length > 0 && recipientsWithinLimit);
 
   const selectedTemplate = templates.find((template) => template.id === templateId) ?? null;
+  const withCode = selectedTemplate?.channel === "ALIMTALK" && selectedTemplate.content.includes("#{parentCode}");
   const [policy, setPolicy] = useState<MessageChannelPolicy>("SMS_ONLY");
   const [fallback, setFallback] = useState("");
-  useEffect(() => { setPolicy(selectedTemplate?.channel === "ALIMTALK" && selectedTemplate.alimtalkSendable ? selectedTemplate.defaultChannelPolicy ?? "ALIMTALK_FIRST" : "SMS_ONLY"); setFallback(selectedTemplate?.fallbackContent ?? ""); }, [selectedTemplate]);
+  useEffect(() => { setPolicy(withCode ? "ALIMTALK_ONLY" : selectedTemplate?.channel === "ALIMTALK" && selectedTemplate.alimtalkSendable ? selectedTemplate.defaultChannelPolicy ?? "ALIMTALK_FIRST" : "SMS_ONLY"); setFallback(selectedTemplate?.fallbackContent ?? ""); }, [selectedTemplate, withCode]);
   const hasClassContext = targetType === "CLASS" || targetType === "ABSENT_STUDENTS";
   const requiresClassContext = Object.values(selectedTemplate?.variableBindings ?? {}).some(field => field === "SEMESTER_NAME" || field === "CLASS_NAME");
   const selectedCount = isStudentTarget ? studentIds.length : null;
@@ -57,7 +58,7 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
   const variableNames = templateVariableNames(alimtalk,
     !alimtalk || templateUsesAlimtalk ? selectedTemplate?.content ?? "" : "",
     alimtalk && policy !== "ALIMTALK_ONLY" ? fallback : "",
-  ).filter(name => !Object.prototype.hasOwnProperty.call(selectedTemplate?.variableBindings ?? {}, name) && !automaticVariableNames.includes(name));
+  ).filter(name => !(withCode && name === "parentCode") && !Object.prototype.hasOwnProperty.call(selectedTemplate?.variableBindings ?? {}, name) && !automaticVariableNames.includes(name));
   const individualNames = variableNames.filter(name => studentVariableNames.includes(name));
   const commonNames = variableNames.filter(name => !studentVariableNames.includes(name));
   const personalized = individualNames.length > 0;
@@ -70,6 +71,7 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
   const missingStudentCount = personalized ? selectedStudents.filter(student =>
     individualNames.some(name => !variableValue(studentValues[student.id], name).trim())).length : 0;
   const previewText = (source: string) => source.replace(templateVariablePattern(alimtalk), (match, name: string) => {
+    if (withCode && name === "parentCode") return "******";
     if (personalized && previewStudent && (["student", "학생이름"].includes(name) || selectedTemplate?.variableBindings?.[name] === "STUDENT_NAME")) return previewStudent.name;
     return (individualNames.includes(name) && previewStudent
       ? variableValue(studentValues[previewStudent.id], name)
@@ -90,7 +92,7 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
     requiresClassContext && !hasClassContext && "대상(수업 전체 또는 결석 학생)",
     !templateId && !content.trim() && "발송 내용",
     alimtalk && policy !== "ALIMTALK_ONLY" && !fallback.trim() && "대체 문자",
-    selectedTemplate?.channel === "ALIMTALK" && policy !== "SMS_ONLY" && !selectedTemplate.alimtalkSendable && "보내는 방법(문자만)",
+    selectedTemplate?.channel === "ALIMTALK" && policy !== "SMS_ONLY" && !selectedTemplate.alimtalkSendable && (withCode ? "알림톡 템플릿 승인" : "보내는 방법(문자만)"),
     ...commonNames.filter(name => !variableValue(variables, name).trim()).map(name => `변수 ${name}`),
     personalized && !isStudentTarget && "대상(학생 선택)",
     missingStudentCount > 0 && `학생별 변수(${missingStudentCount}명)`,
@@ -142,11 +144,12 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
         <label><span>템플릿</span><select onChange={(event) => { setTemplateId(event.target.value); resetVariables(); }} value={templateId}><option value="">직접 작성</option>{templates.filter((template) => template.active && ["TEXT", "ALIMTALK"].includes(template.channel)).map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}</select></label>
         <label><span>예약 시각</span><input onChange={(event) => setScheduledAt(event.target.value)} type="datetime-local" value={scheduledAt} /></label>
       </div>
-      <fieldset className={styles.policies}><legend>보내는 방법</legend>{(["ALIMTALK_FIRST", "ALIMTALK_ONLY", "SMS_ONLY"] as const).map(value => <label key={value}><input type="radio" name="channelPolicy" value={value} checked={policy === value} disabled={value !== "SMS_ONLY" && !selectedTemplate?.alimtalkSendable} onChange={() => setPolicy(value)} /><span><strong>{policyLabels[value]}</strong><small>{policyDescriptions[value]}</small></span></label>)}</fieldset>
-      {selectedTemplate?.channel === "ALIMTALK" && !selectedTemplate.alimtalkSendable && <p className={styles.help}>아직 알림톡으로 보낼 수 없습니다. 대체 문자를 확인하고 문자만 보낼 수 있어요.</p>}
+      <fieldset className={styles.policies}><legend>보내는 방법</legend>{(["ALIMTALK_FIRST", "ALIMTALK_ONLY", "SMS_ONLY"] as const).map(value => <label key={value}><input type="radio" name="channelPolicy" value={value} checked={policy === value} disabled={withCode || (value !== "SMS_ONLY" && !selectedTemplate?.alimtalkSendable)} onChange={() => setPolicy(value)} /><span><strong>{policyLabels[value]}</strong><small>{policyDescriptions[value]}</small></span></label>)}</fieldset>
+      {withCode && <p className={styles.help}>{selectedTemplate.alimtalkSendable ? "학생별 보호자 링크가 유효한 경우에만 보낼 수 있어요. 확인번호는 발송할 때 자동으로 입력됩니다." : "승인된 알림톡 템플릿을 선택해 주세요."}</p>}
+      {!withCode && selectedTemplate?.channel === "ALIMTALK" && !selectedTemplate.alimtalkSendable && <p className={styles.help}>아직 알림톡으로 보낼 수 없습니다. 대체 문자를 확인하고 문자만 보낼 수 있어요.</p>}
       {!templateId && <label className={styles.wideField}><span>발송 내용</span><textarea maxLength={2000} onChange={(event) => setContent(event.target.value)} rows={5} value={content} /></label>}
       {templateId && <div className={styles.templatePreview}><MessageSquareText size={18} /><p>{selectedTemplate?.content}</p></div>}
-      {selectedTemplate?.channel === "ALIMTALK" && <label className={styles.wideField}><span>대체 문자</span><textarea maxLength={2000} value={fallback} onChange={event => setFallback(event.target.value)} /><small>알림톡이 확정 실패했을 때 보낼 문자입니다. 문자만 선택해도 이 내용을 보냅니다.</small></label>}
+      {!withCode && selectedTemplate?.channel === "ALIMTALK" && <label className={styles.wideField}><span>대체 문자</span><textarea maxLength={2000} value={fallback} onChange={event => setFallback(event.target.value)} /><small>알림톡이 확정 실패했을 때 보낼 문자입니다. 문자만 선택해도 이 내용을 보냅니다.</small></label>}
       {variableNames.length > 0 && <section className={styles.variableGroup} aria-label="템플릿 변수">
         <h4>템플릿 변수</h4>
         <div className={styles.formGrid}>{variableNames.map(name => <div className={styles.variableField} key={name}>

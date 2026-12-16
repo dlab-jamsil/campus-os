@@ -21,7 +21,7 @@ export type ParentStudentLink = { studentId: string; studentName: string; link: 
 export type ParentLinkIssue = { studentId: string; guardianRelationId: string; expiresAt: string };
 export type ParentLinkIssued = { link: ParentLink; linkToken: string };
 export type ParentLinkAudit = { id: string; actorAccountId: string | null; action: string; occurredAt: string };
-export type ParentCredentials = { studentName: string; phoneLast4: string };
+export type ParentCredentials = { code?: string; phoneLast4: string; remember?: boolean; deviceId?: string };
 export type ParentChallenge = { challengeToken: string; expiresAt: string };
 export type ParentSession = { sessionToken: string; expiresAt: string };
 

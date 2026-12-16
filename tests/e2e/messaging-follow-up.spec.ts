@@ -133,9 +133,9 @@ test("강사는 템플릿 조회 없이 기존 링크 문자만 보내고 새 �
   await expect(page.getByRole("button", { name: "리포트 발송 내용 확인" })).toBeDisabled();
 });
 
-test("관리자는 리포트 알림톡을 선택하고 불확실한 접수 재요청에 같은 키를 사용한다", async ({ page }) => {
+for (const field of ["link", "parentCode"]) test(`관리자는 리포트 알림톡 ${field} 선택 후 불확실한 접수 재요청에 같은 키를 사용한다`, async ({ page }) => {
   await reportMock(page, true);
-  await page.route(url => url.pathname === "/api/v1/messages/templates", route => route.fulfill({ json: [{ id: 1202, code: "REPORT", name: "리포트 알림", content: "#{이름} #{link}", fallbackContent: "#{이름} #{link}", channel: "ALIMTALK", active: true, version: 1, variables: ["이름", "link"], variableBindings: { 이름: "STUDENT_NAME" }, alimtalkSendable: true, defaultChannelPolicy: "ALIMTALK_FIRST", purpose: "INFORMATIONAL", providerBinding: null }] }));
+  await page.route(url => url.pathname === "/api/v1/messages/templates", route => route.fulfill({ json: [{ id: 1202, code: "REPORT", name: "리포트 알림", content: `#{이름} #{${field}}`, fallbackContent: "#{이름} #{link}", channel: "ALIMTALK", active: true, version: 1, variables: ["이름", field], variableBindings: { 이름: "STUDENT_NAME" }, alimtalkSendable: true, defaultChannelPolicy: "ALIMTALK_FIRST", purpose: "INFORMATIONAL", providerBinding: null }] }));
   const bodies: Record<string, unknown>[] = [];
   await page.route(/\/link-messages$/, route => {
     if (route.request().method() !== "POST") return route.fallback();
@@ -150,7 +150,7 @@ test("관리자는 리포트 알림톡을 선택하고 불확실한 접수 재�
   await expect(page.getByRole("alert")).toContainText("지금은 작업을 마칠 수 없어요");
   await page.getByRole("button", { name: "리포트 발송 접수" }).click();
   await expect.poll(() => bodies.length).toBe(2);
-  expect(bodies[0]).toMatchObject({ templateId: 1202, channelPolicy: "ALIMTALK_FIRST" });
+  expect(bodies[0]).toMatchObject({ templateId: 1202, channelPolicy: field === "parentCode" ? "ALIMTALK_ONLY" : "ALIMTALK_FIRST" });
   expect(bodies[1].idempotencyKey).toBe(bodies[0].idempotencyKey);
   await expect(page.getByText(/리포트 안내를 접수했습니다/)).toHaveCount(0);
 });

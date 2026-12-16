@@ -6,7 +6,7 @@ import { parseParentWork, parseParentReport, parseParentSummary } from "../../sr
 
 const token = "p".repeat(43);
 const expiry = () => new Date(Date.now() + 60_000).toISOString();
-const credentials = { studentName: "테스트학생", phoneLast4: "5678" };
+const credentials = { phoneLast4: "5678" };
 function setup() {
   const calls: { path: string; init: RequestInit }[] = [];
   let fail = 0;
@@ -25,6 +25,7 @@ test("개인 키는 fragment에서만 읽고 URL의 키와 query를 즉시 지�
   expect(readParentEntry(new URL(`https://example.test/parent/curriculum?student=7#key=${token}`), history)).toBe(token);
   expect(replaced).toEqual(["/parent/curriculum"]);
   expect(readParentEntry(new URL(`https://example.test/parent?key=${token}`), history)).toBeNull();
+  expect(readParentEntry(new URL("https://example.test/parent"), history)).toBeNull();
   expect(readParentEntry(new URL(`https://example.test/dashboard#key=${token}`), history)).toBeNull();
 });
 test("확인과 조회는 운영 JWT·쿠키·referrer와 격리되고 읽기 경로만 허용한다", async () => {

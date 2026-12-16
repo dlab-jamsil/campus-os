@@ -186,3 +186,24 @@ for (const width of [1280, 768, 390]) {
     await page.getByRole("tab", { name: "템플릿", exact: true }).click(); await capture("templates");
   });
 }
+
+test("보호자 확인번호는 직접 입력하지 않고 알림톡으로만 보낸다", async ({ page }) => {
+  const mutations = await installMessages(page, {
+    content: "#{학생이름} 학생의 피드백입니다. #{내용} 확인번호 #{parentCode}",
+    fallbackContent: "대체 문자",
+    alimtalkSendable: true,
+  });
+  await page.goto("/messages");
+  await loginAs(page, "관리자");
+  await page.getByRole("combobox", { name: "템플릿", exact: true }).selectOption("1202");
+  await expect(page.getByRole("radio", { name: /^알림톡만/ })).toBeChecked();
+  await expect(page.getByRole("radio", { name: /^문자만/ })).toBeDisabled();
+  await expect(page.getByLabel("변수 parentCode")).toHaveCount(0);
+  await page.getByLabel("제목", { exact: true }).fill("피드백");
+  await page.getByLabel("변수 내용").fill("잘했습니다");
+  await page.getByRole("list", { name: "발송 대상 학생" }).getByRole("checkbox").first().check();
+  await page.getByRole("button", { name: "발송 내용 확인" }).click();
+  await page.getByRole("button", { name: "발송 접수", exact: true }).click();
+  expect(mutations.at(-1)?.body).toMatchObject({ channelPolicy: "ALIMTALK_ONLY", variables: { 내용: "잘했습니다" } });
+  expect(JSON.stringify(mutations.at(-1)?.body)).not.toContain("parentCode");
+});
