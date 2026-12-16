@@ -43,3 +43,13 @@ test("미배치·빈 시간표·UTC 감사와 기존 stage ID를 보존한다", 
   expect(parsePlacement({ studentId: 4, revision: 0, currentNodeId: null, currentStageIndex: null, nextNodeId: null, completedNodeIds: [], legacyCurrentStageId: 91, history: [] })).toMatchObject({ studentId: "4", legacyCurrentStageId: "91", currentNodeId: null });
   expect(parseAudits([{ id: 1, action: "SAVED", revision: 1, previousPublishedRevision: null, actorAccountId: 2, changedAt: "2026-12-02T08:00:00Z" }])[0]).toMatchObject({ action: "SAVED", changedAt: "2026-12-02T08:00:00Z" });
 });
+
+test("이전 배치 이력의 빈 완료 목록 때문에 현재 학생 위치를 잃지 않는다", () => {
+  const state = { currentNodeId: null, currentStageIndex: null, nextNodeId: null, completedNodeIds: null };
+  const item = { ...state, studentId: 4, revision: 1, legacyCurrentStageId: null,
+    history: [{ revision: 1, previous: state, current: state, changedAt: "2026-12-16T01:00:00Z" }] };
+  expect(parsePlacement({ ...item, completedNodeIds: ["ais1"] })).toMatchObject({
+    completedNodeIds: ["ais1"], history: [{ previous: { completedNodeIds: [] }, current: { completedNodeIds: [] } }],
+  });
+  expect(() => parsePlacement(item)).toThrow();
+});

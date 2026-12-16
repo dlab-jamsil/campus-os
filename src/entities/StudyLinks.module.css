@@ -1,0 +1,4 @@
+.link { padding: 0; border: 0; background: transparent; font: inherit; text-align: inherit; color: var(--brand-strong); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; cursor: pointer; overflow-wrap: anywhere; }
+.link:hover, .link:focus-visible { text-decoration-color: currentColor; }
+.content { display: grid; gap: 14px; overflow-wrap: anywhere; }
+.names { display: flex; flex-wrap: wrap; gap: 12px; }

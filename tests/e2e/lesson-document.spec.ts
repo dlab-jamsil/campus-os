@@ -168,19 +168,19 @@ test("미완성 문제가 있어도 준비된 채점 문제를 모두 맞힌 때
   const pane = page.getByRole("complementary", { name: "문제 풀이" });
   await pane.getByRole("radio", { name: "계속 반복하기" }).check(); await pane.getByRole("button", { name: "채점하기" }).click();
   await expect(pane.getByRole("status").filter({ hasText: "정답" })).toBeVisible();
-  await expect(page.getByRole("dialog", { name: "이 페이지의 실습을 통과했어요!" })).toHaveCount(0);
+  await expect(page.getByRole("status", { name: "이 페이지의 실습을 통과했어요!" })).toHaveCount(0);
   await pane.getByRole("tab", { name: "직접 계산" }).click(); await pane.getByRole("textbox", { name: "답안" }).fill("19"); await pane.getByRole("button", { name: "채점하기" }).click();
   await expect(pane.getByRole("status").filter({ hasText: "다시 풀기" })).toBeVisible();
-  await expect(page.getByRole("dialog", { name: "이 페이지의 실습을 통과했어요!" })).toHaveCount(0);
+  await expect(page.getByRole("status", { name: "이 페이지의 실습을 통과했어요!" })).toHaveCount(0);
   await pane.getByRole("textbox", { name: "답안" }).fill("20"); await pane.getByRole("button", { name: "채점하기" }).click();
-  const celebration = page.getByRole("dialog", { name: "이 페이지의 실습을 통과했어요!" });
-  // The celebration is the dialog, its message and its action; the picture is an optional brand asset (absent without VITE_BRAND_ASSET_BASE_URL).
+  const celebration = page.getByRole("status", { name: "이 페이지의 실습을 통과했어요!" });
   await expect(celebration).toBeVisible();
   await expect(celebration.getByText(/문제를 모두 해결했어요\./)).toBeVisible();
-  await expect(celebration.getByRole("button", { name: "계속 공부하기" })).toBeVisible();
+  await expect(celebration.getByRole("button")).toHaveCount(0);
+  await expect(celebration).toHaveCSS("pointer-events", "none");
   await expect(celebration.locator("img")).toHaveCount(0);
   if (process.env.CAPTURE_LESSON_DOCUMENT) { await page.setViewportSize({ width: 390, height: 844 }); await page.screenshot({ path: ".impeccable/review/document-celebration-390.png", animations: "disabled" }); }
-  await celebration.getByRole("button", { name: "계속 공부하기" }).click();
+  await expect(celebration).toHaveCount(0, { timeout: 2500 });
   await page.getByRole("tab", { name: "준비 중", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "선생님이 준비 중인 문제예요. 다른 문제를 풀어 보세요." })).toBeVisible();
   await expect(page.getByRole("button", { name: "채점하기", exact: true })).toBeDisabled();
@@ -261,6 +261,6 @@ test("채점 가능한 문제가 없으면 준비 중 안내를 하고 축하하
   await page.goto("/lessons?collection=601&chapter=201&page=401"); await loginAs(page, "샘플학생01");
   await expect(page.getByRole("status").filter({ hasText: "선생님이 준비 중인 문제예요. 다른 문제를 풀어 보세요." })).toBeVisible();
   await expect(page.getByRole("button", { name: "채점하기", exact: true })).toBeDisabled();
-  await expect(page.getByRole("dialog", { name: "이 페이지의 실습을 통과했어요!" })).toHaveCount(0);
+  await expect(page.getByRole("status", { name: "이 페이지의 실습을 통과했어요!" })).toHaveCount(0);
   expect(submissions).toBe(0);
 });

@@ -1,3 +1,5 @@
+import { Pencil } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import { useState } from "react";
 import { statusLabels, toolLabels, type PortfolioWork } from "../../entities/portfolio/model";
 import type { PortfolioCommands } from "../../entities/portfolio/ports";
@@ -20,7 +22,7 @@ export function PortfolioDetail({ work, commands, onEdit, onClose, onUpdated, on
       {work.reviewNote && <section className={styles.notice}><h3>선생님의 수정 요청</h3><p>{work.reviewNote}</p></section>}
       {work.publicComment && <section><h3>선생님의 한마디</h3><p>{work.publicComment}</p></section>}
       <PortfolioViewer key={`${work.id}:${work.mediaUploadId ?? "legacy"}`} work={work} onRefresh={onRefresh} />
-      <div className={styles.actions}><button type="button" className="primary-button" onClick={onEdit} disabled={pending}>작품 수정</button>
+      <div className={styles.actions}><IconButton tone="primary" label="작품 수정" type="button" onClick={onEdit} disabled={pending}><Pencil aria-hidden="true" size={18} /></IconButton>
         {["DRAFT", "CHANGES_REQUESTED", "WITHDRAWN"].includes(work.status) && <button type="button" className="ghost-button" disabled={pending} onClick={() => void act("submit")}>선생님께 제출</button>}
         {work.status === "APPROVED" && <button type="button" className="ghost-button" disabled={pending} onClick={() => void act("featured")}>{work.featured ? "대표 작품 해제" : "대표 작품으로 지정"}</button>}
         {work.status !== "WITHDRAWN" && <button type="button" className="ghost-button" disabled={pending} onClick={() => setWithdraw(true)}>작품 내리기</button>}

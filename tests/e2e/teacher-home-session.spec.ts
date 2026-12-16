@@ -30,6 +30,7 @@ test("열려 있는 피드백 창을 자동 시작 창이 가로막지 않는다
   await page.clock.install({ time: new Date("2026-08-22T00:59:00Z") });
   await installTeacherHomeMock(page, { auto: true });
   await page.goto("/dashboard"); await loginAs(page, "Young 강사");
+  await page.getByRole("tab", { name: /담당 학생 피드백/ }).click();
   await page.getByRole("button", { name: /샘플학생01.*Python C1/ }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
@@ -156,12 +157,12 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
   await page.setViewportSize(viewport); await installTeacherHomeMock(page, { longName: true });
   await page.goto("/dashboard"); await loginAs(page, "Young 강사");
   await expect(page.getByRole("button", { name: "출결 확인", exact: true })).toBeVisible();
-  await expect(page.getByRole("tab", { name: /담당 학생 피드백/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: /확인할 기록/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("button", { name: "출결 확인", exact: true })).toHaveCSS("background-color", "rgb(20, 24, 31)");
   await page.screenshot({ path: testInfo.outputPath(`t-home-${viewport.width}.png`), fullPage: true });
-  const handoff = await page.getByRole("region", { name: "나에게 온 전달" }).boundingBox();
-  const agenda = await page.getByRole("heading", { name: "내 수업", exact: true }).boundingBox();
-  expect(handoff!.y + handoff!.height).toBeLessThan(agenda!.y);
+  await page.getByRole("tab", { name: /확인할 기록/ }).click();
+  await expect(page.getByRole("region", { name: "나에게 온 전달" })).toHaveCount(1);
+  await page.getByRole("tab", { name: /담당 학생 피드백/ }).click();
   await page.getByRole("button", { name: "출결 확인", exact: true }).click();
   let dialog = page.getByRole("dialog"); await expect(dialog.getByText(/휴원 중/)).toBeVisible();
   await expect(dialog.getByRole("button", { name: "출결 저장", exact: true })).toHaveCSS("background-color", "rgb(20, 24, 31)");

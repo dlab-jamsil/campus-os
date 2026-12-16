@@ -1,3 +1,4 @@
+import { StudentLink } from "../../entities/StudyLinks";
 import { Search } from "lucide-react";
 import type { StudentDetail, StudentDirectoryItem } from "../../entities/student/api/student-directory-mapper";
 import { IconButton } from "../../shared/ui/IconButton";
@@ -25,7 +26,7 @@ export function StudentSpreadsheetView({ details, error, isLoading, onRetry, onS
     <div className={styles.shell} tabIndex={0} aria-describedby="spreadsheet-copy-guide">
       <table className={styles.table} aria-label="학생 정보 엑셀 모드">
         <thead><tr>
-          <th scope="col">학생 ID</th><th scope="col">학생명</th><th scope="col">생년월일</th><th scope="col">학교</th><th scope="col">학년</th>
+          <th scope="col">학생명</th><th scope="col">생년월일</th><th scope="col">학교</th><th scope="col">학년</th>
           <th scope="col">학생 연락처</th><th scope="col">학생 이메일</th><th scope="col">주소</th><th scope="col">보호자</th><th scope="col">보호자 연락처</th>
           <th scope="col">수강 반</th><th scope="col">과정</th><th scope="col">담당</th><th scope="col">현재 단계</th><th scope="col">상태</th><th scope="col">피드백</th><th scope="col">메모</th><th scope="col">열기</th>
         </tr></thead>
@@ -33,7 +34,7 @@ export function StudentSpreadsheetView({ details, error, isLoading, onRetry, onS
           const detail = details[student.id];
           const guardians = detail?.guardians ?? [];
           return <tr key={student.id}>
-            <td>{student.id}</td><th scope="row">{student.name}</th><td>{detail?.birthDate ?? "-"}</td><td>{detail?.schoolName ?? "-"}</td><td>{detail?.grade ?? student.grade}</td>
+            <th scope="row"><StudentLink id={student.id} name={student.name}/></th><td>{detail?.birthDate ?? "-"}</td><td>{detail?.schoolName ?? "-"}</td><td>{detail?.grade ?? student.grade}</td>
             <td>{detail?.phone ?? "-"}</td><td>{detail?.email ?? "-"}</td><td>{detail?.address ?? "-"}</td>
             <td>{detail ? join(guardians.map((item) => `${guardianRealName(item.name) ? `${item.relationshipLabel} ` : ""}${item.displayName}${item.primary ? " (대표)" : ""}`), "보호자 미연결") : student.primaryGuardian?.displayName ?? "보호자 미연결"}</td>
             <td>{detail ? join(guardians.map((item) => item.phone), "-") : student.primaryGuardian?.phone ?? "-"}</td>

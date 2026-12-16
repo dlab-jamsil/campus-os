@@ -164,7 +164,7 @@ test("관리자는 공지를 등록하고 모든 역할은 대시보드에서 �
 test("상담 화면은 동명이인을 leadId로 구분하고 메모·연락·상태·담당자를 서버에 저장한다", async ({ page }) => {
   await page.goto("/"); await loginAs(page, "관리자");
   await page.getByRole("link", { name: "상담 관리", exact: true }).click();
-  await expect(page.getByRole("button", { name: /상담학생/ }).filter({ hasNotText: "삭제" })).toHaveCount(2);
+  await expect(page.getByRole("button", { name: /상담학생/ }).filter({ hasText: "상담학생" })).toHaveCount(2);
   await page.getByRole("button", { name: "상담 편집", exact: true }).click();
   await page.getByLabel("상담 메모 입력").fill("체험 시간을 확정했습니다.");
   await page.getByRole("button", { name: "메모 저장" }).click();
@@ -195,7 +195,7 @@ test("관리자는 목록에서 새 상담 등록 모달을 열고 최초 문의
   await dialog.getByLabel("수업 적합도").selectOption("MEDIUM");
   await dialog.getByRole("button", { name: "상담 등록", exact: true }).click();
   await expect(page.getByText("새 상담을 등록했습니다.")).toBeVisible();
-  await expect(page.getByRole("button", { name: /신규학생/ }).filter({ hasNotText: "삭제" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /신규학생/ }).filter({ hasText: "신규학생" })).toBeVisible();
   expect(mock.getCounselingMutations()).toEqual([expect.objectContaining({ studentName: "신규학생", guardianPhone: "010-0000-9999", fit: "MEDIUM" })]);
 });
 
@@ -213,7 +213,7 @@ test("상담 검색과 상태 필터는 결과가 없을 때 복구 가능한 �
   await page.getByLabel("상담 검색").fill("없는 학생");
   await expect(page.getByText("조건에 맞는 상담이 없습니다.")).toBeVisible();
   await page.getByRole("button", { name: "필터 초기화" }).click();
-  await expect(page.getByRole("button", { name: /상담학생/ }).filter({ hasNotText: "삭제" })).toHaveCount(2);
+  await expect(page.getByRole("button", { name: /상담학생/ }).filter({ hasText: "상담학생" })).toHaveCount(2);
 
   await page.getByLabel("상담 상태", { exact: true }).getByRole("button", { name: "체험 예정 0" }).click();
   await expect(page.getByText("조건에 맞는 상담이 없습니다.")).toBeVisible();
@@ -354,4 +354,47 @@ test("홈 지표 조회에 실패해도 공지를 표시하고 지표만 다시 
   await page.getByRole("alert").getByRole("button", { name: "다시 불러오기" }).click();
   await expect(page.getByRole("button", { name: /출결 확인/ })).toBeVisible();
   expect(announcementRequests).toBe(before);
+});
+
+test("강사는 공지 제목에서 전문을 읽고 관리 버튼은 보지 않는다", async ({ page }) => {
+  await page.goto("/dashboard"); await loginAs(page, "Young 강사");
+  await page.getByRole("button", { name: /가을학기 안내/ }).click();
+  const dialog = page.getByRole("dialog", { name: "가을학기 안내" });
+  await expect(dialog.getByText("토요일 수업은 10시에 시작합니다.")).toBeVisible();
+  await dialog.getByRole("button", { name: "닫기" }).click();
+  await expect(page.getByRole("button", { name: /가을학기 안내 (편집|삭제)|공지 등록/ })).toHaveCount(0);
+});
+
+test("관리자는 공지 편집에서만 삭제를 시작하고 변경한 제목을 저장한다", async ({ page }) => {
+  await page.route("**/api/v1/announcements/901", route => {
+    expect(route.request().method()).toBe("PUT");
+    return route.fulfill({ json: { ...route.request().postDataJSON(), id: 901, publishedAt: "2026-08-25T01:00:00Z", authorAccountId: 1, authorName: "캠퍼스 관리자" } });
+  });
+  await page.goto("/dashboard"); await loginAs(page, "관리자");
+  await expect(page.getByRole("button", { name: "가을학기 안내 삭제" })).toHaveCount(0);
+  await page.getByRole("button", { name: "가을학기 안내 편집" }).click();
+  const dialog = page.getByRole("dialog", { name: "공지 편집" });
+  await dialog.getByRole("button", { name: "가을학기 안내 삭제" }).click();
+  await page.getByRole("dialog", { name: "가을학기 안내 삭제" }).getByRole("button", { name: "취소" }).click();
+  await dialog.getByLabel("제목").fill("변경된 학기 안내");
+  await dialog.getByRole("button", { name: "저장", exact: true }).click();
+  await expect(page.getByText("변경된 학기 안내", { exact: true })).toBeVisible();
+  await expect(page.getByText("가을학기 안내", { exact: true })).toHaveCount(0);
+});
+
+test("모바일 공지 목록은 최초 게시 후 7일 미만인 글에만 NEW를 표시한다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date("2026-09-01T01:00:00Z"));
+  const notice = { content: "안내 내용", audience: "ALL", expiresAt: null, authorAccountId: 1, authorName: "관리자" };
+  await page.route("**/api/v1/announcements", route => route.fulfill({ json: [
+    { ...notice, id: 1, title: "지난 공지", pinned: true, publishedAt: "2026-08-25T01:00:00Z" },
+    { ...notice, id: 2, title: "최근 공지", pinned: false, publishedAt: "2026-08-25T01:00:01Z" },
+  ] }));
+  await page.goto("/dashboard"); await loginAs(page, "Young 강사");
+  const recent = page.getByRole("button", { name: /최근 공지/ });
+  await expect(recent.getByText("NEW")).toBeVisible();
+  await expect(page.getByRole("button", { name: /지난 공지/ }).getByText("NEW")).toHaveCount(0);
+  await expect(recent).toHaveAccessibleName(/새 공지/);
+  await recent.click();
+  await expect(page.getByRole("dialog", { name: "최근 공지" })).toBeVisible();
 });

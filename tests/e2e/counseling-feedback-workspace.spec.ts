@@ -109,7 +109,7 @@ for (const width of [1280, 768, 390]) {
     await expect(detail).toContainText("긴 한국어 피드백:");
     await page.getByLabel("피드백 대상 검색").fill("담당학생12");
     await expect(detail).toContainText("Python 프로젝트와 데이터 분석 심화 과정");
-    await page.getByRole("button", { name: "피드백 편집" }).click();
+    await page.getByRole("button", { name: "피드백 작성" }).click();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     const boxes = await detail.locator('textarea, button').evaluateAll(elements => elements.map(element => { const r = element.getBoundingClientRect(); return { left: r.left, right: r.right, width: r.width }; }));
     expect(boxes.every(box => box.width > 0 && box.left >= 0 && box.right <= width)).toBe(true);

@@ -1,3 +1,5 @@
+import { StudentLink } from "../../entities/StudyLinks";
+import { useConfirmation } from "../../shared/ui/useConfirmation";
 import { DeleteAccountAction } from "./DeleteAccountAction";
 import type { AccountDeletionTarget } from "../../entities/account/api/account-deletion-repository";
 import { useEffect, useState } from "react";
@@ -46,7 +48,9 @@ export function StudentAccountModal({ account, isPending, onClose, onReissueTemp
     }
   };
 
+  const confirm = useConfirmation();
   const resetPassword = async () => {
+    if (!await confirm({ title: "임시 비밀번호를 재발급할까요?", description: `${account.studentName}님의 기존 비밀번호를 더 이상 사용할 수 없고 모든 기기에서 로그아웃됩니다.`, confirmLabel: "재발급" })) return;
     setError("");
     try {
       await onReissueTemporaryPassword({ accountId: account.id, loginId: account.loginId, version });
@@ -60,8 +64,8 @@ export function StudentAccountModal({ account, isPending, onClose, onReissueTemp
   return (
     <Modal className={styles.modal} dismissible={!isPending} eyebrow="학생 계정" onClose={onClose} title={account.studentName}>
       <div className={styles.summary}>
-        <div><span>학생</span><strong>{account.studentName} · {account.grade ?? "학년 미등록"}</strong><small>학생 ID {account.studentId}</small></div>
-        <div><span>담당 강사</span><strong>{account.instructorName ?? "담당 강사 미배정"}</strong><small>계정 ID {account.id}</small></div>
+        <div><span>학생</span><strong><StudentLink id={account.studentId} name={account.studentName}/> · {account.grade ?? "학년 미등록"}</strong></div>
+        <div><span>담당 강사</span><strong>{account.instructorName ?? "담당 강사 미배정"}</strong></div>
       </div>
       <div className={styles.formGrid}>
         <label><span>로그인 아이디</span><input autoComplete="off" disabled={isPending} maxLength={100} onChange={(event) => setLoginId(event.target.value)} value={loginId} /></label>
@@ -71,10 +75,10 @@ export function StudentAccountModal({ account, isPending, onClose, onReissueTemp
         ? <p className={styles.pendingNotice}>미발급 계정은 목록의 ‘미발급 계정 발급’에서 임시 비밀번호와 함께 활성화합니다.</p>
         : <section className={styles.passwordReset}>
           <div><strong>임시 비밀번호 재발급</strong><span>기존 비밀번호와 로그인 세션을 즉시 폐기합니다.</span></div>
-          <button className="ghost-button" disabled={isPending} onClick={() => void resetPassword()} type="button">임시 비밀번호 발급</button>
+          <button className="ghost-button" disabled={isPending} onClick={() => void resetPassword()} type="button">임시 비밀번호 재발급</button>
         </section>}
       {error && <p className={styles.error} role="alert">{error}</p>}
-      <div className={styles.actions}><button className="ghost-button" disabled={isPending} onClick={onClose} type="button">닫기</button><button className="primary-button" disabled={isPending || !loginId.trim()} onClick={() => void save()} type="button">{isPending ? "처리 중" : "저장"}</button></div>
+      <div className={styles.actions}><button className="ghost-button" disabled={isPending} onClick={onClose} type="button">취소</button><button className="primary-button" disabled={isPending || !loginId.trim()} onClick={() => void save()} type="button">{isPending ? "처리 중" : "저장"}</button></div>
       <DeleteAccountAction accountId={account.id} version={version} name={account.studentName} loginId={account.loginId} isStudent disabled={isPending} onDelete={onDelete} onDeleted={onClose} />
     </Modal>
   );

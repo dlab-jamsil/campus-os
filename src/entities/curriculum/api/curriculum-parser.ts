@@ -27,13 +27,13 @@ export const parsePublished = (v: unknown): CurriculumPublished => {
   const d = asRecord(v);
   return { ...board(d), linkedContests: list(d.linkedContests, "response.linkedContests", (value, path) => { const c = asRecord(value, path); return { nodeId: nodeId(c.nodeId, path + ".nodeId"), contestId: id(c.contestId, path + ".contestId"), name: asString(c.name, path + ".name"), summary: asString(c.summary, path + ".summary"), officialUrl: asString(c.officialUrl, path + ".officialUrl") }; }) };
 };
-const placementState = (v: unknown, p: string): CurriculumPlacementState => {
+const placementState = (v: unknown, p: string, historical = false): CurriculumPlacementState => {
   const s = asRecord(v, p);
-  return { currentNodeId: nullable(s.currentNodeId, p + ".currentNodeId", nodeId), currentStageIndex: nullable(s.currentStageIndex, p + ".currentStageIndex", asNonNegativeInteger), nextNodeId: nullable(s.nextNodeId, p + ".nextNodeId", nodeId), completedNodeIds: list(s.completedNodeIds, p + ".completedNodeIds", nodeId) };
+  return { currentNodeId: nullable(s.currentNodeId, p + ".currentNodeId", nodeId), currentStageIndex: nullable(s.currentStageIndex, p + ".currentStageIndex", asNonNegativeInteger), nextNodeId: nullable(s.nextNodeId, p + ".nextNodeId", nodeId), completedNodeIds: historical && s.completedNodeIds === null ? [] : list(s.completedNodeIds, p + ".completedNodeIds", nodeId) };
 };
 export const parsePlacement = (v: unknown, p = "response"): CurriculumPlacement => {
   const s = asRecord(v, p);
-  return { ...placementState(s, p), levelUp: parseLevelUpProgress(s.levelUp), studentId: id(s.studentId, p + ".studentId"), revision: revision(s.revision, p + ".revision"), legacyCurrentStageId: nullable(s.legacyCurrentStageId, p + ".legacyCurrentStageId", id), history: list(s.history, p + ".history", (value, path) => { const h = asRecord(value, path); return { revision: revision(h.revision, path + ".revision"), previous: placementState(h.previous, path + ".previous"), current: placementState(h.current, path + ".current"), changedAt: asIsoInstant(h.changedAt, path + ".changedAt") }; }) };
+  return { ...placementState(s, p), levelUp: parseLevelUpProgress(s.levelUp), studentId: id(s.studentId, p + ".studentId"), revision: revision(s.revision, p + ".revision"), legacyCurrentStageId: nullable(s.legacyCurrentStageId, p + ".legacyCurrentStageId", id), history: list(s.history, p + ".history", (value, path) => { const h = asRecord(value, path); return { revision: revision(h.revision, path + ".revision"), previous: placementState(h.previous, path + ".previous", true), current: placementState(h.current, path + ".current", true), changedAt: asIsoInstant(h.changedAt, path + ".changedAt") }; }) };
 };
 export const parseAudits = (v: unknown): CurriculumAudit[] => list(v, "response", (value, path) => { const a = asRecord(value, path); return { id: id(a.id, path + ".id"), action: asEnum(a.action, ["SAVED", "PUBLISHED"], path + ".action"), revision: revision(a.revision, path + ".revision"), previousPublishedRevision: nullable(a.previousPublishedRevision, path + ".previousPublishedRevision", revision), actorAccountId: id(a.actorAccountId, path + ".actorAccountId"), changedAt: asIsoInstant(a.changedAt, path + ".changedAt") }; });
 export const parseTimetable = (v: unknown): CurriculumSchedule[] => list(v, "response", (value, path) => {

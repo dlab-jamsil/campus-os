@@ -9,10 +9,18 @@
 .pane [role="tabpanel"][hidden] { display: none; }
 .pane [role="tabpanel"] { min-width: 0; }
 .pane [role="tabpanel"]:focus-visible { outline: 2px solid #23643b; outline-offset: 4px; }
-.celebration { text-align: center; }
-.celebration img { display: block; width: min(100%, 560px); height: auto; margin: 0 auto 16px; border-radius: 8px; }
-.celebration strong { display: block; font-size: clamp(24px, 6vw, 36px); color: #23643b; }
-.celebration p { margin: 12px 0 24px; }
+.celebration {
+  position: fixed; z-index: 100; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  pointer-events: none; user-select: none; text-align: center; width: max-content; max-width: calc(100vw - 32px);
+  padding: 16px 20px; border-radius: 16px; background: white; color: #23643b;
+  box-shadow: 0 6px 32px rgb(20 24 31 / 18%);
+}
+.celebration img { display: block; width: min(200px, 50vw); height: auto; margin: 0 auto 12px; }
+.celebration strong { display: flex; align-items: center; gap: 8px; font-size: 18px; }
+@media (prefers-reduced-motion: no-preference) {
+  .celebration { animation: celebrate 1.5s ease both; }
+  @keyframes celebrate { 0%, 100% { opacity: 0; } 10%, 85% { opacity: 1; } }
+}
 @media (max-width: 640px) { .pane { padding: 16px 12px; } }
 
 .editorPane { padding: 0; display: flex; min-height: 0; flex-direction: column; }

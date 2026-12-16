@@ -1,3 +1,5 @@
+import { RefreshCw } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import type { LifecycleInput, SeatHoldLoader, StudentLifecycle, StudentStatusPeriod } from "../../entities/student/api/student-lifecycle-repository";
@@ -25,7 +27,7 @@ export function StudentLifecyclePanel({ control, name, classes, actionsOnly = fa
     {!actionsOnly && <><div className={styles.heading}><h3>재원 상태</h3>{data && <StatusBadge status={lifecycleStatusLabels[data.status]} />}</div>
     {query.isLoading && <p role="status">재원 상태를 확인하고 있습니다.</p>}
     {query.error && <p role="alert">재원 상태를 불러오지 못했습니다.</p>}
-    <button className="ghost-button" disabled={query.isLoading || change.isPending} onClick={query.retry} type="button">상태 새로고침</button></>}
+    <IconButton label="상태 새로고침" disabled={query.isLoading || change.isPending} onClick={query.retry} type="button"><RefreshCw aria-hidden="true" size={18} /></IconButton></>}
     {data && <>
       {canManage && !hideActions && <div className={styles.actions}>
         {data.status === "ACTIVE" && !openPeriod && <button className={`ghost-button ${styles.actionButton}`} disabled={disabled} onClick={() => setAction({ kind: "pauses" })} type="button">휴원 등록</button>}
@@ -40,7 +42,7 @@ export function StudentLifecyclePanel({ control, name, classes, actionsOnly = fa
         {canManage && period.state === "SCHEDULED" && <button className="ghost-button" disabled={disabled} onClick={() => setAction({ kind: "status-cancellations", period })} type="button">예약 취소</button>}
         {canManage && ["ACTIVE", "BLOCKED"].includes(period.state) && <button className={`ghost-button ${styles.actionButton}`} disabled={disabled} onClick={() => setAction({ kind: "returns", period })} type="button">{period.kind === "WITHDRAWAL" ? "재등록" : "복귀 처리"}</button>}
       </li>)}</ul>}
-      <details className={styles.history}><summary>상태 이력 {data.history.length}건 · 수강 이력 {data.enrollments.length}건</summary>
+      <details className={styles.history}><summary data-disclosure="">상태 이력 {data.history.length}건 · 수강 이력 {data.enrollments.length}건</summary>
         <ul>{[...data.history].reverse().map((event) => <li key={event.id}><strong>{lifecycleActionLabels[event.action]}</strong><span>{event.effectiveDate} 적용 · {formatKoreaDateTime(event.occurredAt)}</span>{event.failureCode && <span>{lifecycleFailureLabels[event.failureCode]}</span>}</li>)}</ul>
         <ul>{data.enrollments.map((enrollment) => <li key={enrollment.id}><strong>{enrollment.className}</strong><span>{enrollment.effectiveFrom}부터 {enrollment.effectiveTo ? `${enrollment.effectiveTo} 전까지` : "수강 중"}</span><span>{({ ENROLLED: "재원", PAUSED: "휴원", WITHDRAWN: "수강 종료", COMPLETED: "수료" })[enrollment.status]}</span></li>)}</ul>
       </details>

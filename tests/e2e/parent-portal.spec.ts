@@ -189,7 +189,7 @@ test("조회 중 세션 401과 종료 실패 뒤에도 공유 자료를 숨긴�
   await page.getByRole("button", { name: "확인하고 들어가기" }).click();
   await expect(page.getByRole("heading", { name: "내가 만든 미로 게임" })).toBeVisible();
   state.logoutStatus = 503; await page.getByRole("button", { name: "확인 마치기" }).click();
-  await expect(page.getByRole("status")).toContainText("서버의 세션 종료 여부를 확인하지 못했어요");
+  await expect(page.getByRole("status")).toContainText("로그아웃 여부를 확인하지 못했어요");
   await expect(page.getByRole("heading", { name: "내가 만든 미로 게임" })).toHaveCount(0);
 });
 test("미게시·미배치·빈 공유 기록과 학습 요약 실패를 구별한다", async ({ page }) => {

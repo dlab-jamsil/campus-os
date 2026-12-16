@@ -12,17 +12,17 @@ type Props = {
   onUnlink: (collectionId: string) => void;
 };
 
-/** 선택한 연결의 기본 공개·반 공개·학생에게 보이는 순서. */
+/** 선택한 연결의 과정 수강생 공개·반 공개·학생에게 보이는 순서. */
 export function CourseLinkDetail({ links, selected, classes, classesLoading, classesError, retryClasses, canEdit, disabled, previewClass, onPreviewClass, onToggleDefault, onOpenClass, onUnlink }: Props) {
   const preview = classes.find(item => item.id === previewClass) ?? classes[0];
   if (!selected) return <aside className={styles.detail} aria-label="선택 연결 상세"><p>연결한 교안을 선택하면 공개 범위를 설정할 수 있습니다.</p></aside>;
   const visible = preview ? visibleClassLinks(links, preview.id) : [];
   return <aside className={styles.detail} aria-label="선택 연결 상세">
     <small>{links.indexOf(selected) + 1}번째 연결</small><h3>{selected.title}</h3>
-    <div className={styles.defaultSetting}><strong>학생 기본 공개</strong><LinkSwitch label="선택 연결 학생 기본 공개" checked={selected.studentDefault} disabled={disabled || !canEdit} onChange={checked => onToggleDefault(selected.collectionId, checked)} /></div>
-    <p>켜면 이 과정을 수강하는 반에 기본으로 공개합니다. 여러 교안을 함께 공개할 수 있습니다.</p>
+    <div className={styles.defaultSetting}><strong>과정 수강생 공개</strong><LinkSwitch label="선택 연결 과정 수강생 공개" checked={selected.studentDefault} disabled={disabled || !canEdit} onChange={checked => onToggleDefault(selected.collectionId, checked)} /></div>
+    <p>{selected.allStudents && selected.published ? "전체 학생 공개 중입니다. 교안 설정에서 전체 공개를 끄면 아래 범위가 적용됩니다." : "이 과정을 수강하는 학생에게 공개합니다."}</p>
     {!selected.published && <p className={styles.warning}>게시 전 교안은 공개 설정을 켜도 학생에게 보이지 않습니다.</p>}
-    <h4>이 반에 공개</h4><p>기본 공개가 꺼져 있어도 체크한 반에서는 볼 수 있습니다. 체크를 해제해도 기본 공개가 켜져 있으면 보입니다.</p>
+    <h4>이 반에 공개</h4><p>{selected.studentDefault ? "이 과정의 수강생이 볼 수 있습니다. 일부 반만 선택하려면 과정 수강생 공개를 꺼 주세요." : "이 과정에서 공개할 반을 선택하세요."}</p>
     {classesLoading ? <p>반 목록을 불러오는 중…</p> : classesError ? <div role="alert">반 목록을 불러오지 못했습니다.<button type="button" className="ghost-button" onClick={retryClasses}>반 다시 불러오기</button></div>
       : classes.length ? classes.map(item => <label className={styles.classChoice} key={item.id}><input type="checkbox" checked={selected.openedClassIds.includes(item.id)} disabled={disabled || !item.canOpen} onChange={event => onOpenClass(item.id, selected.collectionId, event.target.checked)} /><span>{item.name}</span><small>{item.studentCount}명</small></label>)
       : <p>현재 학기에 표시할 반이 없습니다.</p>}

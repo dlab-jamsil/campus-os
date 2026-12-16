@@ -7,7 +7,8 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 820, height: 1180
     await page.setViewportSize(viewport); await page.goto("/schedule"); await loginAs(page, "관리자");
     const selector = page.getByLabel("조회할 시간표 선택", { exact: true });
     const manage = page.getByRole("button", { name: "학기 관리", exact: true });
-    await expect(manage).toContainText("학기 관리");
+    await expect(manage).toHaveAccessibleName("학기 관리");
+    await expect(manage.locator("svg")).toBeVisible();
     const selectBox = (await selector.boundingBox())!; const buttonBox = (await manage.boundingBox())!;
     expect(Math.abs(selectBox.y - buttonBox.y)).toBeLessThanOrEqual(2);
     expect(Math.abs(selectBox.height - buttonBox.height)).toBeLessThanOrEqual(2);

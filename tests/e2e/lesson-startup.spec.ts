@@ -72,16 +72,18 @@ test("실행 환경 준비가 실패해도 교안을 읽고 실행 영역에서 
   await expect(page.getByRole("button", { name: "실행", exact: true })).toBeEnabled(); expect(calls).toBe(2);
 });
 
-test("교안 권한이 없는 계정에는 로그인 준비 요청을 보내지 않는다", async ({ page }) => {
-  // 강사는 수정 권한이 없어도 교안을 읽으므로(#310) 교안 메뉴가 없는 직원 계정으로 확인한다.
+test("편집 권한 없는 직원도 교안을 열 수 있고 로그인 시 실행 환경을 준비하지 않는다", async ({ page }) => {
   await page.unroute("**/api/v1/**"); await installAuthMock(page, { capabilities: [] });
   let calls = 0;
   await page.route("**/api/v1/lesson-code-runtimes", route => { calls++; return route.fulfill({ json: runtime() }); });
   await page.goto("/dashboard"); await loginWithCredentials(page, "staff");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "페이지 탐색" }).getByRole("link", { name: "교안/자료" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "페이지 탐색" }).getByRole("link", { name: "교안/자료" })).toBeVisible();
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   expect(calls).toBe(0);
+  await page.getByRole("navigation", { name: "페이지 탐색" }).getByRole("link", { name: "교안/자료" }).click();
+  await expect(page).toHaveURL(/\/lessons/);
+  await expect(page.getByRole("button", { name: "교안 추가" })).toHaveCount(0);
 });
 
 test("로그아웃 전 늦은 준비 응답이 다음 계정의 실행 상태를 덮어쓰지 않는다", async ({ page }) => {

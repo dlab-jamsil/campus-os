@@ -1,5 +1,5 @@
+import { PowerOff, AlertCircle, ChevronLeft, ListChecks, ListPlus, Plus, Trash2, UserRoundPlus } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { AlertCircle, ChevronLeft, ListChecks, Plus, Trash2, UserPlus } from "lucide-react";
 import type { CourseDefinition } from "../../entities/models";
 import type { AssessmentDraftInput, AssessmentQuestion } from "../../entities/testing/assessment-models";
 import { IconButton } from "../../shared/ui/IconButton";
@@ -71,7 +71,7 @@ export function AssessmentEditor({ draft, statusLabel, courses, stages, dirty, i
         <p>{statusLabel} · {questions.length}문항 · 총 {totalPoints}점 · {draft.durationMinutes || 0}분{dirty && <strong> · 저장하지 않은 변경</strong>}</p>
       </div>
       <div className={styles.actions}>
-        {canAssign && <button className="ghost-button" disabled={isPending} onClick={onAssign} type="button"><UserPlus aria-hidden="true" size={15} /> 학생 배정</button>}
+        {canAssign && <IconButton label="학생 배정" disabled={isPending} onClick={onAssign} type="button"><UserRoundPlus aria-hidden="true" size={17} /></IconButton>}
         {canPublish && <button className="ghost-button" disabled={dirty || isPending} onClick={onPublish} title={dirty ? "초안을 먼저 저장해 주세요." : undefined} type="button">게시</button>}
         <button className="primary-button" disabled={blockers.length > 0 || isPending || !dirty} onClick={onSave} type="button">초안 저장</button>
       </div>
@@ -101,7 +101,7 @@ export function AssessmentEditor({ draft, statusLabel, courses, stages, dirty, i
             </li>;
           })}
         </ol>
-        <button className={["ghost-button", styles.addQuestion].join(" ")} onClick={() => setQuestions([...questions, defaultQuestion(questions.length + 1)], questions.length)} type="button"><Plus aria-hidden="true" size={15} /> 문항 추가</button>
+        <IconButton label="문항 추가" onClick={() => setQuestions([...questions, defaultQuestion(questions.length + 1)], questions.length)} type="button"><ListPlus aria-hidden="true" size={17} /></IconButton>
         <button aria-current={section.kind === "bands" ? "step" : undefined} className={[styles.bandsLink, "selected-row"].join(" ")} data-incomplete={bandsMissing} onClick={() => setSection({ kind: "bands" })} type="button"><ListChecks aria-hidden="true" size={16} /> 점수대별 추천 수업 <span>{draft.bands.length}</span></button>
       </nav>
 
@@ -112,7 +112,7 @@ export function AssessmentEditor({ draft, statusLabel, courses, stages, dirty, i
           onMove={(direction) => move(activeIndex, direction)} onTogglePreview={() => setPreview(!preview)} preview={preview} question={questions[activeIndex]} total={questions.length} />}
         {section.kind === "bands" && <section aria-labelledby="assessment-bands-title" className={styles.bands}>
           <header className={styles.questionHeader}><h3 id="assessment-bands-title">점수대별 추천 수업</h3>
-            <button className={["ghost-button", styles.toolButton].join(" ")} disabled={stages.length === 0} onClick={() => { const stage = courseStages[0] ?? stages[0]; if (stage) onChange({ ...draft, bands: [...draft.bands, { id: null, minimumPercentage: 0, recommendedStageId: stage.id }] }); }} type="button"><Plus aria-hidden="true" size={15} /> 점수대 추가</button>
+            <IconButton label="점수대 추가" disabled={stages.length === 0} onClick={() => { const stage = courseStages[0] ?? stages[0]; if (stage) onChange({ ...draft, bands: [...draft.bands, { id: null, minimumPercentage: 0, recommendedStageId: stage.id }] }); }} type="button"><Plus aria-hidden="true" size={17} /></IconButton>
           </header>
           <p className={styles.help}>학생의 정답률이 기준 이상이면 해당 수업을 추천합니다. 높은 기준부터 차례로 확인합니다.</p>
           {draft.bands.length === 0 && <div className="empty-state">추천 점수대가 없습니다.</div>}
@@ -125,6 +125,6 @@ export function AssessmentEditor({ draft, statusLabel, courses, stages, dirty, i
       </div>
     </div>
 
-    {canDeactivate && <footer className={styles.danger}><div><strong>테스트 보관</strong><p>학생에게 더 이상 배정하지 않습니다. 지난 응시 기록은 남습니다.</p></div><button className="ghost-button" disabled={isPending} onClick={onDeactivate} type="button">테스트 보관</button></footer>}
+    {canDeactivate && <footer className={styles.danger}><div><strong>테스트 사용 안 함</strong><p>학생에게 더 이상 배정하지 않습니다. 지난 응시 기록은 남습니다.</p></div><IconButton label="테스트 사용 안 함" disabled={isPending} onClick={onDeactivate}><PowerOff size={17} aria-hidden="true" /></IconButton></footer>}
   </section>;
 }

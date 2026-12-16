@@ -198,7 +198,8 @@ test("관리자는 실패 수신자를 명시적으로 재시도하고 템플릿
   await expect(page.getByRole("heading", { name: "문자 작성" })).toBeVisible();
   await page.getByRole("tab", { name: "문자 기록" }).click();
   await page.getByLabel("발송 선택").selectOption("801");
-  await page.getByRole("button", { name: "재시도", exact: true }).click();
+  await page.getByRole("button", { name: "다시 보내기", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "다시 보내기" }).click();
   await expect(page.getByText("실패한 문자 재시도를 접수했습니다.")).toBeVisible();
   await page.getByRole("tab", { name: "템플릿", exact: true }).click();
   await expect(page.getByRole("tabpanel", { name: "템플릿" })).toBeVisible();

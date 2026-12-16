@@ -47,7 +47,7 @@ export type LessonDto = {
 };
 export type LessonPageDto = { content: LessonDto[]; page: number; size: number; totalElements: number; totalPages: number };
 export type LessonCollectionDto = {
-  published: boolean;
+  published: boolean; allStudents?: boolean;
   id: number; courseId: number | null; title: string; summary: string | null; displayOrder: number; version: number;
   items: { id: number; sequence: number; lessonId: number; title: string; audience: LessonAudienceDto }[];
 };
@@ -209,7 +209,7 @@ export const parseLessonPageDto = (value: unknown): LessonPageDto => {
 export const parseLessonCollectionDto = (value: unknown, path = "response"): LessonCollectionDto => {
   const item = asRecord(value, path);
   return {
-    published: item.published === undefined ? true : asBoolean(item.published, `${path}.published`),
+    allStudents: item.allStudents === true, published: item.published === undefined ? true : asBoolean(item.published, `${path}.published`),
     id: asId(item.id, `${path}.id`), courseId: asNullableId(item.courseId, `${path}.courseId`), title: asString(item.title, `${path}.title`),
     summary: asNullableString(item.summary, `${path}.summary`), displayOrder: asNonNegativeInteger(item.displayOrder, `${path}.displayOrder`),
     version: asNonNegativeInteger(item.version, `${path}.version`),

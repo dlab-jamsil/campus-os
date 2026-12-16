@@ -1,12 +1,11 @@
 .page { display: grid; gap: 18px; }
 .intro, .studentHero { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
 .intro { align-items: center; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
-.intro > p { max-width: 680px; }
 .intro h2, .studentHero h2, .modal h2 { margin: 2px 0 6px; }
-.intro p, .studentHero p, .modal p { margin: 0; color: var(--muted); }
+.studentHero p, .modal p { margin: 0; color: var(--muted); }
 .studentGrid { display: grid; gap: 12px; }
 .managementTable { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--panel); }
-.tableHeader, .managementRow { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 96px minmax(0, 1.2fr) 80px 76px 360px; gap: 12px; align-items: center; }
+.tableHeader, .managementRow { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 96px minmax(0, 1.2fr) 80px 76px 194px; gap: 12px; align-items: center; }
 .tableHeader { min-height: 42px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--soft); color: var(--muted); font-size: 12px; font-weight: 700; }
 .managementRow { min-height: 76px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .managementRow:last-child { border-bottom: 0; }
@@ -19,11 +18,7 @@
 .descriptionCell p { display: -webkit-box; overflow: hidden; margin: 0; line-height: 1.55; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .cell a { display: inline-flex; align-items: center; gap: 4px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; font-weight: 700; }
 .muted { color: var(--muted); }
-/* '관리' 헤더와 첫 동작 버튼의 왼쪽 끝을 맞춘다. 데스크톱은 네 동작을 한 줄에 둔다: Linux CJK 글꼴은 한글이 1em이라 macOS보다 넓으므로 열 폭에 여유를 두고, 열이 비좁아지는 1180px 이하에서는 카드로 바꾼다. */
-.rowActions > div { flex-wrap: nowrap; display: flex; align-items: center; gap: 6px; justify-content: flex-start; }
-.actionsHeader { justify-self: start; }
-/* 뜻이 아이콘만으로 분명하지 않은 행 동작은 작은 텍스트 버튼으로 둔다. */
-.rowTextAction { min-height: var(--control-height); padding-inline: 10px; white-space: nowrap; }
+.rowActions > div { flex-wrap: wrap; display: flex; gap: 6px; justify-content: flex-start; }
 .mobileLabel { display: none; color: var(--muted); font-size: 11px; font-weight: 700; }
 .icon, .heroIcon { display: grid; place-items: center; border-radius: var(--radius-panel); background: var(--soft); color: var(--brand); }
 .icon { width: 42px; height: 42px; }

@@ -135,7 +135,7 @@ test("관리자는 마스킹 발신번호를 유지·교체·해제한다", asyn
   await login(page);
 
   await expect(page.getByText("010-****-5678", { exact: true })).toBeVisible();
-  await expect(page.getByText("아직 미설정입니다. 11주는 입력 제안일 뿐 저장된 값이 아닙니다.")).toBeVisible();
+  await expect(page.getByText("아직 저장하지 않았습니다. 11주는 추천 기간입니다.")).toBeVisible();
   await expect(page.getByText("아직 변경 이력이 없습니다.")).toHaveCount(0);
 
   await page.getByLabel("캠퍼스명").fill("새 예시 캠퍼스");
@@ -167,7 +167,7 @@ test("revision 충돌은 성공으로 보이지 않고 canonical 설정을 다�
 
   await expect(page.getByText(/다른 관리자가 먼저 변경했습니다/)).toBeVisible();
   await expect(page.getByLabel("캠퍼스명")).toHaveValue("다른 관리자의 최신 이름");
-  await expect(page.getByText("revision 7")).toBeVisible();
+  await expect(page.getByText(/revision/i)).toHaveCount(0);
   await expect(page.getByText("캠퍼스 설정을 저장했습니다.")).toHaveCount(0);
 });
 
@@ -225,7 +225,7 @@ test("validation, 403, 404 상태는 성공과 구분하고 다시 불러올 수
   await login(page);
   await page.getByLabel("발신번호 변경").fill("02-123-4567");
   await page.getByRole("button", { name: "설정 저장" }).click();
-  await expect(page.getByText("입력한 운영값을 확인해 주세요.", { exact: true })).toBeVisible();
+  await expect(page.getByText("입력한 설정을 확인해 주세요.", { exact: true })).toBeVisible();
   await expect(page.getByText("캠퍼스 설정을 저장했습니다.")).toHaveCount(0);
 });
 
@@ -373,4 +373,74 @@ for (const digits of [4, 8]) test(`임시 비밀번호 접두어와 ${digits}자
   await page.getByRole("button", { name: "설정 저장" }).click();
   await expect.poll(() => api.getUpdates().length).toBe(2);
   expect(api.getUpdates()[1]).toMatchObject({ temporaryPasswordPrefix: "", temporaryPasswordDigitCount: Math.max(5, digits) });
+});
+
+for (const channel of ["SMS", "ALIMTALK"]) {
+  test(channel + " 테스트만 켜진 상태에서 취소하면 요청하지 않고 확인하면 한 건만 보낸다", async ({ page }) => {
+    await installSettingsApi(page);
+    const sent: unknown[] = [];
+    await page.route("**/api/v1/messages/integration**", route => {
+      if (route.request().method() === "POST") {
+        sent.push(route.request().postDataJSON());
+        return route.fulfill({ json: { status: channel === "SMS" ? "ACCEPTED" : "UNKNOWN" } });
+      }
+      return route.fulfill({ json: {
+        smsLive: false, alimtalkLive: false, smsTest: true, alimtalkTest: true,
+        smsContent: "테스트 문자입니다.", sender: "***-1234",
+        templates: [{ id: 23, revision: "r1", name: "출결", content: "테스트님 등원" }],
+      } });
+    });
+    await page.setViewportSize({ width: channel === "SMS" ? 1280 : 390, height: 844 });
+    await page.goto("/settings");
+    await login(page);
+    await expect(page.getByText("테스트만 가능")).toHaveCount(2);
+    await page.getByText("테스트 발송", { exact: true }).click();
+    await page.getByLabel("발송 방식").selectOption(channel);
+    const preview = page.getByRole("button", { name: "발송 내용 확인" });
+    await expect(preview).toBeDisabled();
+    await page.getByLabel("받을 휴대전화 번호").fill("010-0000-0000");
+    if (channel === "ALIMTALK") {
+      await expect(preview).toBeDisabled();
+      await page.getByLabel("승인 양식").selectOption("23");
+    }
+    await preview.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText(channel === "SMS" ? "테스트 문자입니다." : "테스트님 등원");
+    await dialog.getByText("취소").click();
+    expect(sent).toHaveLength(0);
+    await preview.click();
+    await dialog.getByText("1건 보내기").click();
+    await expect(page.getByText(channel === "SMS" ? /1건을 접수/ : /접수 여부를 알 수/)).toBeVisible();
+    expect(sent).toEqual([{ channel, phone: "01000000000", requestId: expect.any(String),
+      ...(channel === "SMS" ? {} : { templateId: 23, revision: "r1" }) }]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  });
+}
+
+test("연동 조회 실패 후 새로고침하면 미설정 채널과 승인 양식이 없는 상태를 구분한다", async ({ page }) => {
+  await installSettingsApi(page);
+  let state = "failed";
+  await page.route("**/api/v1/messages/integration**", route => {
+    if (state === "failed") return route.fulfill({ status: 503 });
+    return route.fulfill({ json: {
+      smsLive: false, alimtalkLive: false, smsTest: state === "test", alimtalkTest: state === "test",
+      smsContent: "테스트 문자입니다.", templates: [],
+    } });
+  });
+  await page.goto("/settings");
+  await login(page);
+  const panel = page.getByRole("region", { name: "뿌리오 연동" });
+  const refresh = panel.getByRole("button", { name: "연동 상태 새로고침" });
+  await expect(panel).toContainText("연동 상태를 불러오지 못했습니다.");
+  state = "disabled";
+  await refresh.click();
+  await expect(panel.getByText("미설정")).toHaveCount(2);
+  await expect(panel.getByText("테스트 발송")).toHaveCount(0);
+  state = "test";
+  await refresh.click();
+  await expect(panel).toContainText("승인 양식 필요");
+  await panel.getByText("테스트 발송").click();
+  await panel.getByLabel("발송 방식").selectOption("ALIMTALK");
+  await panel.getByLabel("받을 휴대전화 번호").fill("01000000000");
+  await expect(panel.getByRole("button", { name: "발송 내용 확인" })).toBeDisabled();
 });

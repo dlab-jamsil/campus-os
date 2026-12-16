@@ -49,11 +49,13 @@ test("교안 수정 권한이 있는 강사는 기존처럼 교안을 만들고 
   await expect(page.getByRole("button", { name: "교안 만들기", exact: true })).toBeVisible();
 });
 
-test("교안 권한이 없는 직원의 직접 URL 접근은 계속 제한한다", async ({ page }) => {
+test("수정 권한이 없는 직원도 직접 URL로 교안을 읽을 수 있다", async ({ page }) => {
   await page.unroute("**/api/v1/**");
   await installAuthMock(page, { capabilities: [] });
   await page.goto("/lessons");
   await loginWithCredentials(page, "staff");
-  await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole("navigation", { name: "페이지 탐색" }).getByRole("link", { name: "교안/자료" })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/lessons$/);
+  await expect(page.getByRole("navigation", { name: "페이지 탐색" }).getByRole("link", { name: "교안/자료" })).toBeVisible();
+  await page.getByRole("button", { name: /파이썬 기초 학습 순서/ }).click();
+  await expect(page.getByRole("button", { name: /챕터 추가|교안 관리|내보내기|가져오기/ })).toHaveCount(0);
 });

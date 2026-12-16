@@ -1,5 +1,5 @@
+import { useState } from "react";
 import { useActionFeedback } from "../../shared/ui/useActionFeedback";
-import { useEffect, useRef } from "react";
 import { CheckCircle2 } from "lucide-react";
 import type { OperationLog } from "../../entities/operation/api/operation-log-mapper";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
@@ -14,22 +14,16 @@ export function OperationRows({
   currentAccountId: string;
   onConfirm: (log: OperationLog) => Promise<void>;
 }) {
+  const [limit, setLimit] = useState(1);
   const feedback = useActionFeedback();
-  const feedRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const feed = feedRef.current;
-    if (feed) feed.scrollTop = feed.scrollHeight;
-  }, [rows.length]);
-
   if (rows.length === 0) {
     return <div className="empty-state">해당 날짜의 기록이 없습니다.</div>;
   }
 
   return (
-    <div className={styles.feed} ref={feedRef}>
+    <div className={styles.feed}>
       {feedback.notice}
-      {[...rows].reverse().map((row) => {
+      {rows.slice(0, limit).map((row) => {
         const isConfirmed = row.mentions.length > 0 && row.mentions.every((account) => account.confirmedAt !== null);
         const isOwn = row.author.id === currentAccountId;
         const occurred = new Date(row.occurredAt);
@@ -40,12 +34,12 @@ export function OperationRows({
               <div className={styles.messageHeader}>
                 <strong>{row.author.name}</strong>
                 <time dateTime={row.occurredAt}>{occurred.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}</time>
-                <span>{occurred.toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" })}</span>
+                <span className={styles.kind}>{row.typeLabel}</span>
+                {row.canConfirm && <StatusBadge status="확인 필요" />}
               </div>
               <div className={styles.bubble}>
-                <div><span className={styles.kind}>{row.typeLabel}</span>{row.canConfirm && <StatusBadge status="확인 필요" />}</div>
                 <p>{row.content}</p>
-                <span className={styles.context}>{row.student ? `${row.student.name} · ${row.categoryLabel}` : row.categoryLabel}</span>
+                {(row.student || row.categoryLabel !== row.typeLabel) && <span className={styles.context}>{row.student ? `${row.student.name} · ${row.categoryLabel}` : row.categoryLabel}</span>}
               </div>
               <div className={styles.messageFooter}>
                 <div className={styles.mentions}>
@@ -59,6 +53,7 @@ export function OperationRows({
           </article>
         );
       })}
+      {rows.length > limit && <button className={styles.moreRows} type="button" onClick={() => setLimit((count) => count + 3)}>공유 내용 더보기 ({rows.length - limit})</button>}
     </div>
   );
 }

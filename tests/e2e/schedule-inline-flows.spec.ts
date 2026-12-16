@@ -38,7 +38,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     const card = page.getByRole("button", { name: /토요 파이썬/ });
     await expect(card).toHaveCount(1);
     await expect(card).toContainText("LAB 1");
-    await card.click();
+    await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: "수업 수정", exact: true }).click();
     await page.getByRole("button", { name: "학기 수업 편집", exact: true }).click();
     const term = page.getByRole("form", { name: "학기 수업 편집" });
     await expect(term.getByLabel("반 이름")).toBeFocused();
@@ -51,7 +51,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     await term.getByLabel("반 이름").press("Escape");
     await page.getByRole("button", { name: "변경 내용 버리기" }).click();
     await page.getByRole("complementary", { name: "학기 수업 패널" }).getByRole("button", { name: "닫기" }).click();
-    await expect(card).toBeFocused();
+    await expect(page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: "수업 수정", exact: true })).toBeFocused();
     await page.getByRole("button", { name: "월간 달력" }).click();
     await expect(page.getByRole("button", { name: "11:00 토요 파이썬 정규 수업 예정" })).toBeVisible();
     await expect(page.getByRole("button", { name: "10:00 토요 파이썬 정규 수업 휴강" })).toBeVisible();
@@ -86,7 +86,8 @@ test("강사의 오늘 시간표는 현재 담당 범위로 조회한다", async
   const today = page.getByRole("article", { name: "오늘 회차 시간표" });
   await expect(today.getByText("토요 파이썬")).toBeVisible();
   await expect(today.getByText("스크래치 프로젝트")).toHaveCount(0);
-  await expect(today.getByRole("button")).toHaveCount(0);
+  await expect(today.getByRole("button", { name: /수정|편집/ })).toHaveCount(0);
+  await expect(today.getByRole("button", { name: "토요 파이썬", exact: true })).toBeVisible();
 });
 
 test("같은 요일과 시간의 두 수업은 각자 학생 이름표를 담고 선택한 수업에서만 명단을 연다", async ({ page }) => {
@@ -103,12 +104,12 @@ test("같은 요일과 시간의 두 수업은 각자 학생 이름표를 담고
     await expect(python.getByText("정서윤", { exact: true })).toHaveCount(0);
     await expect(scratch.getByText("샘플학생01", { exact: true })).toHaveCount(0);
     const name = scratch.getByText("정서윤", { exact: true });
-    await expect(name).toHaveCSS("border-left-style", "solid");
+    await expect(name.locator("..")).toHaveCSS("border-left-style", "solid");
     await expect(scratch).toHaveCSS("border-bottom-style", "solid");
     if (view === "요일 시간표") {
       expect((await python.boundingBox())!.x).toBe((await scratch.boundingBox())!.x);
     }
-    await name.click();
+    await scratch.getByRole("button", { name: "학생 명단 편집" }).click();
     await expect(scratch.getByRole("combobox")).toBeFocused();
     await expect(python.getByRole("combobox")).toHaveCount(0);
     await scratch.getByRole("combobox").press("Escape");
@@ -132,7 +133,7 @@ test("학생 칸에서 한글 조합, 동명이인 선택, 미등록 이름의 E
   await page.goto("/schedule");
   await loginAs(page, "관리자");
   await page.getByRole("button", { name: "오늘 수업" }).click();
-  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByText("샘플학생01", { exact: true }).click();
+  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: "학생 명단 편집" }).click();
   const editor = page.getByRole("group", { name: "토요 파이썬 학생 편집" });
   const input = editor.getByRole("combobox");
   await expect(input).toBeFocused();

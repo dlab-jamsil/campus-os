@@ -159,11 +159,11 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     await expect(list.getByRole("button")).toHaveCount(3);
     await list.getByRole("button", { name: /휴강 안내/ }).click();
     await expect(list.getByRole("button", { name: /휴강 안내/ })).toContainText("보관됨");
-    await expect(page.getByRole("button", { name: "이 템플릿으로 발송" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "이 템플릿으로 작성" })).toHaveCount(0);
     await capture(page, "templates-archived", viewport.width);
     await page.getByRole("button", { name: "다시 사용", exact: true }).click();
     await expect.poll(() => calls).toContain("POST /api/v1/messages/templates/1201/restore?version=2");
-    await expect(page.getByRole("button", { name: "이 템플릿으로 발송" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "이 템플릿으로 작성" })).toBeVisible();
 
     await list.getByRole("button", { name: /지난 학기 안내/ }).click();
     await page.getByRole("button", { name: "삭제", exact: true }).click();

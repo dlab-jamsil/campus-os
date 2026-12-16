@@ -7,12 +7,21 @@ import type { ParentLink, ParentLinkIssue } from "../../entities/parent/models";
 import type { ParentLinksWorkspace } from "../../entities/parent/view-state";
 import { guardianRealName } from "../../entities/guardian/guardian-display";
 import { useCurriculumQuery } from "./useCurriculumQuery";
-export function useParentLinksState(client: ApiClient | null, accountScope: string | null): ParentLinksWorkspace {
-  const [enabled, setEnabled] = useState(false), [page, changePage] = useState(0), [selectedId, select] = useState<string | null>(null), [pending, setPending] = useState(false);
-  const scope = client && enabled ? accountScope : null;
+export function useParentLinksState(client: ApiClient | null, accountScope: string | null, studentId: string | null): ParentLinksWorkspace {
+  const [selectedId, select] = useState<string | null>(null), [pending, setPending] = useState(false);
+  const scope = client && accountScope && selectedId && selectedId === studentId ? `${accountScope}:${studentId}` : null;
   const currentScope = useRef(scope); currentScope.current = scope;
-  const query = useCurriculumQuery(scope ? `${scope}:${page}` : null, useCallback((signal: AbortSignal) => getParentLinks(client!, page, signal), [client, page]));
-  const selected = query.data?.items.find(item => item.studentId === selectedId) ?? null;
+  const query = useCurriculumQuery(scope, useCallback(async (signal: AbortSignal) => {
+    for (let page = 0; ; page++) {
+      const result = await getParentLinks(client!, page, signal);
+      const student = result.items.find(item => item.studentId === selectedId);
+      if (student) return student;
+      if (!result.items.length || !result.size || (page + 1) * result.size >= result.total) {
+        throw new Error("이 학생의 보호자 링크를 찾을 수 없습니다.");
+      }
+    }
+  }, [client, selectedId]));
+  const selected = scope && query.data?.studentId === selectedId ? query.data : null;
   const guardians = useCurriculumQuery(scope && selected ? `${scope}:${selected.studentId}` : null, useCallback(async (signal: AbortSignal) => {
     const detail = await getStudentDetail(client!, selectedId!, signal);
     return detail.guardians.map(g => ({ relationId: g.relationId, label: guardianRealName(g.name) ? `${g.displayName} · ${g.relationshipLabel}` : g.displayName, primary: g.primary, phoneLast4: g.phone.replace(/[^0-9]/g, "").slice(-4) }));
@@ -21,7 +30,7 @@ export function useParentLinksState(client: ApiClient | null, accountScope: stri
   const history = useCurriculumQuery(scope && linkId ? `${scope}:${linkId}` : null, useCallback((signal: AbortSignal) => getParentLinkHistory(client!, linkId!, signal), [client, linkId]));
   const latest = useRef(query); latest.current = query;
   const assertScope = (captured: string | null) => { if (!client || !captured || captured !== currentScope.current) throw new ApiError({ kind: "aborted", message: "관리 화면을 다시 열어 주세요." }); };
-  const update = (link: ParentLink) => { const q = latest.current; if (q.data) q.apply({ ...q.data, items: q.data.items.map(item => item.studentId === link.studentId ? { ...item, link } : item) }); history.retry(); };
+  const update = (link: ParentLink) => { const q = latest.current; if (q.data) q.apply({ ...q.data, link }); history.retry(); };
   const running = useRef(false);
   const run = async <T,>(action: () => Promise<T>) => {
     if (running.current) throw new Error("처리 중입니다.");
@@ -30,7 +39,7 @@ export function useParentLinksState(client: ApiClient | null, accountScope: stri
     catch (cause) { if (captured === currentScope.current) { latest.current.retry(); history.retry(); } throw cause; }
     finally { running.current = false; setPending(false); }
   };
-  return { query: { ...query, page, setPage: next => { select(null); changePage(next); } }, selected, select, setEnabled, guardians, history, pending,
+  return { query, selected, select, guardians, history, pending,
     issue: (input: ParentLinkIssue) => run(async () => { const result = await issueParentLink(client!, input); assertScope(scope); update(result.link); return result; }),
     change: (action, link) => run(async () => { const result = await changeParentLink(client!, action, link); assertScope(scope); update(result); }),
   };

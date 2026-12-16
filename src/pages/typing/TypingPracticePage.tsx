@@ -1,4 +1,5 @@
 import { Code2, Keyboard, RotateCcw } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "./TypingPracticePage.module.css";
 
@@ -74,7 +75,7 @@ export function TypingPracticePage() {
   const nextStroke = complete ? undefined : targetStrokes[keyProgress];
   const correct = useMemo(() => Array.from(typed).filter((character, characterIndex) => character === target[characterIndex]).length, [target, typed]);
   const elapsedSeconds = startedAt ? Math.max((now - startedAt) / 1000, 1) : 0;
-  const accuracy = typed.length === 0 ? 100 : Math.round((correct / typed.length) * 100);
+  const accuracy = typed.length === 0 ? null : Math.round((correct / typed.length) * 100);
   const cpm = startedAt ? Math.round(correct / (elapsedSeconds / 60)) : 0;
   const best = Math.max(0, cpm, ...completedSpeeds);
   const average = completedSpeeds.length === 0 ? cpm : Math.round([...completedSpeeds, ...(typed.length > 0 ? [cpm] : [])].reduce((sum, value) => sum + value, 0) / (completedSpeeds.length + (typed.length > 0 ? 1 : 0)));
@@ -110,12 +111,12 @@ export function TypingPracticePage() {
       <button aria-pressed={mode === "coding"} onClick={() => reset("coding", 0)} type="button"><Code2 aria-hidden="true" size={16} /> 코딩 타자</button>
     </div>
     <section aria-label="현재 타자 기록" className={styles.metrics}>
-      <div className={styles.metricsHeading}><h3>이번 연습 기록</h3><p>이 화면에서 연습한 기록입니다. 새로고침하면 초기화됩니다.</p></div>
+      <small>기록은 새로고침하면 초기화됩니다.</small>
       <dl className={styles.metricList}>
-        <div><dt>현재 속도</dt><dd>{cpm}<small>타/분</small></dd></div>
-        <div><dt>정확도</dt><dd>{accuracy}<small>%</small></dd></div>
-        <div><dt>최고 속도</dt><dd>{best}<small>타/분</small></dd></div>
-        <div><dt>평균 속도</dt><dd>{average}<small>타/분</small></dd></div>
+        <div><dt>현재 속도</dt><dd>{typed ? <>{cpm}<small>타/분</small></> : "—"}</dd></div>
+        <div><dt>정확도</dt><dd>{accuracy === null ? "—" : `${accuracy}%`}</dd></div>
+        {(complete || completedSpeeds.length > 0) && <><div><dt>최고 속도</dt><dd>{best}<small>타/분</small></dd></div>
+        <div><dt>평균 속도</dt><dd>{average}<small>타/분</small></dd></div></>}
       </dl>
     </section>
     <section className={styles.practice} data-mode={mode}>
@@ -124,7 +125,7 @@ export function TypingPracticePage() {
       <label><span>{mode === "coding" ? "코드를 그대로 입력하세요" : "문장을 입력하세요"}</span><textarea autoCapitalize="off" autoCorrect="off" onChange={(event) => update(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && complete) { event.preventDefault(); next(); return; } handleKeyDown(event.code); }} placeholder="여기에 입력을 시작하세요" spellCheck={false} value={typed} /></label>
       <div className={styles.nextGuide}><span>다음 키</span><strong>{nextStroke?.shift ? "Shift + " : ""}{nextStroke?.label ?? "Enter"}</strong><small>{nextStroke ? "키보드의 강조 위치를 확인하세요" : "Enter를 눌러 다음 문장으로 이동하세요"}</small></div>
       <div className={styles.keyboardWrap}><div aria-label="가상 키보드" className={styles.keyboard}>{keyboardRows.map((row, rowIndex) => <div className={styles.keyboardRow} key={rowIndex}>{row.map((key) => <span className={styles.key} data-active={nextStroke?.code === key.code || Boolean(nextStroke?.shift && key.code.startsWith("Shift"))} data-space={"space" in key && key.space} data-wide={"wide" in key && key.wide} key={key.code}><small>{"sub" in key ? key.sub : undefined}</small><b>{mode === "general" && koreanLabels[key.code] ? koreanLabels[key.code] : key.main}</b>{mode === "general" && koreanLabels[key.code] && <em>{key.main}</em>}</span>)}</div>)}</div></div>
-      <div className={styles.actions}><button className="ghost-button" onClick={() => reset()} type="button"><RotateCcw aria-hidden="true" size={15} /> 다시 시작</button><button className="primary-button button-brand" disabled={!complete} onClick={next} type="button">다음 문장</button></div>
+      <div className={styles.actions}><IconButton label="다시 시작" onClick={() => reset()} type="button"><RotateCcw aria-hidden="true" size={18} /></IconButton><button className="primary-button button-brand" disabled={!complete} onClick={next} type="button">다음 문장</button></div>
     </section>
   </section>;
 }

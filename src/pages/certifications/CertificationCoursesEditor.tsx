@@ -1,3 +1,5 @@
+import { RefreshCw } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import { useEffect, useState } from "react";
 import type { CertificationLearningData, ReplaceCertificationCourses } from "../../entities/student/api/certification-learning-data";
 import { Modal } from "../../shared/ui/Modal";
@@ -24,7 +26,7 @@ export function CertificationCoursesEditor({ name, initial, courses, coursesErro
       {coursesError && <div role="alert">과정 목록을 불러오지 못했습니다. <button className="ghost-button" onClick={onRetryCourses} type="button">과정 다시 불러오기</button></div>}
       <fieldset disabled={replacingCourses || coursesLoading || !!coursesError}><legend>연결할 과정 ({selected.length}/100)</legend>{options.map((course) => <label key={course.id}><input type="checkbox" checked={selected.includes(course.id)} onChange={(event) => setSelected((current) => event.target.checked ? [...current, course.id] : current.filter((id) => id !== course.id))} />{course.name}</label>)}{!options.length && !coursesLoading && <p>등록된 과정이 없습니다.</p>}</fieldset>
       {error && <div role="alert"><p>{error}</p><button className="ghost-button" disabled={coursesLoading || replacingCourses} onClick={onRetryCourses} type="button">과정 목록 새로고침</button></div>}
-      <footer><button className="ghost-button" disabled={replacingCourses} onClick={onClose} type="button">닫기</button><button className="primary-button" disabled={replacingCourses || coursesLoading || !!coursesError || selected.length > 100} onClick={() => void save()} type="button">{replacingCourses ? "저장 중…" : "연결 과정 저장"}</button></footer>
+      <footer><button className="ghost-button" disabled={replacingCourses} onClick={onClose} type="button">취소</button><button className="primary-button" disabled={replacingCourses || coursesLoading || !!coursesError || selected.length > 100} onClick={() => void save()} type="button">{replacingCourses ? "저장 중…" : "연결 과정 저장"}</button></footer>
     </div>
   </Modal>;
 }

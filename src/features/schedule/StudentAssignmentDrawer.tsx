@@ -126,7 +126,7 @@ export function StudentAssignmentDrawer({ classes, commands, initialClassId, onC
           {commands.searchEnrollmentCandidates.isPending && !candidates ? <p role="status">학생을 검색하는 중입니다.</p> : candidates?.items.length === 0 ? <p>검색 결과가 없습니다.</p> : <ul>{candidates?.items.map((student) => <CandidateRow disabled={pending} key={student.studentId} onAdd={() => addStudent(student)} onSourceChange={(sourceId) => setSourceByStudent((current) => ({ ...current, [student.studentId]: sourceId }))} onTransfer={() => transferStudent(student)} sourceId={sourceByStudent[student.studentId] ?? ""} student={student} />)}</ul>}
         </section>
       </div>
-      <footer><span>학생 추가는 기존 수강을 유지합니다. 이동은 선택한 기존 수강을 종료하고 이 수업으로 옮깁니다.</span><button className="ghost-button" onClick={onClose} type="button">닫기</button></footer>
+      <footer><span>학생 추가는 기존 수강을 유지합니다. 이동은 선택한 기존 수강을 종료하고 이 수업으로 옮깁니다.</span></footer>
     </div>
   </Modal>;
 }

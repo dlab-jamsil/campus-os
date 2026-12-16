@@ -1,3 +1,5 @@
+import { Pencil } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import { ScheduleSessionEditor } from "./ScheduleSessionEditor";
 import { useEffect, useRef, useState } from "react";
 import type { ScheduleSession } from "../../entities/schedule/api/schedule-mapper";
@@ -39,7 +41,7 @@ export function ScheduleBoardPanel({ commands, preset, session, sessions, onClos
         ? <RosterNames roster={session.roster.filter((student) => !student.sessionOnly)} />
         : <p>등록된 수강생이 없습니다.</p>}</div></section>
       <p className={styles.help}>반 이름·과정·강사 등 기본 정보를 편집할 수 있습니다.</p>
-      <button className="primary-button" type="button" disabled={pending} onClick={() => confirmDiscard(() => setEditing(true))}>학기 수업 편집</button>
+      <IconButton tone="primary" label="학기 수업 편집" type="button" disabled={pending} onClick={() => confirmDiscard(() => setEditing(true))}><Pencil aria-hidden="true" size={18} /></IconButton>
     </>}
     {session && !editing && <ScheduleSessionEditor commands={commands} session={session} sessions={sessions} />}
     {session && session.type === "regular" && commands.closure && <ScheduleClassClosure classId={session.classId} commands={commands.closure}

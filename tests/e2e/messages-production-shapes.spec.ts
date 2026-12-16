@@ -25,7 +25,7 @@ test("운영 형태의 null·모르는 상태 응답에서도 문자 화면이 �
   await expect(list.getByRole("button", { name: /심사 안내.*알림톡 · 확인 필요/ })).toBeVisible();
   await list.getByRole("button", { name: /새 채널 안내.*알 수 없음 · 사용 중/ }).click();
   await expect(page.getByText("알 수 없음 템플릿", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "이 템플릿으로 발송" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "이 템플릿으로 작성" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "내용 수정" })).toHaveCount(0);
 
   await page.getByRole("tab", { name: "자동 알림", exact: true }).click();

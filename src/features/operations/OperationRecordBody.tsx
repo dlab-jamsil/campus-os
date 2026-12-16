@@ -1,3 +1,5 @@
+import { History, Pencil } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import { useEffect, useRef, useState } from "react";
 import { OperationConflictError, type OperationEditInput, type OperationHistoryPage } from "../../entities/operation/api/operation-log-edit";
 import type { OperationLog } from "../../entities/operation/api/operation-log-mapper";
@@ -48,8 +50,8 @@ export function OperationRecordBody({ row, currentAccountId, onEditOperationLog,
       <div className={styles.actions}><button className="primary-button" type="button" disabled={pending || !draft.trim() || !!conflict || !row.canEdit} onClick={() => void save()}>{pending ? "저장 중…" : "본문 저장"}</button><button className="ghost-button" type="button" disabled={pending} onClick={() => { setDraft(null); setConflict(null); feedback.clear(); }}>취소</button></div>
     </>}
     <div className={styles.actions}>
-      {draft === null && row.canEdit && <button className="ghost-button" type="button" onClick={() => { setDraft(row.content); setVersion(row.version); feedback.clear(); }}>본문 수정</button>}
-      {(isAdmin || row.author.id === currentAccountId) && <button className="ghost-button" type="button" aria-expanded={historyOpen} onClick={() => setHistoryOpen((open) => !open)}>수정 이력</button>}
+      {draft === null && row.canEdit && <IconButton label="본문 수정" type="button" onClick={() => { setDraft(row.content); setVersion(row.version); feedback.clear(); }}><Pencil aria-hidden="true" size={18} /></IconButton>}
+      {(isAdmin || row.author.id === currentAccountId) && <IconButton label="수정 이력" type="button" aria-expanded={historyOpen} onClick={() => setHistoryOpen((open) => !open)}><History aria-hidden="true" size={18} /></IconButton>}
     </div>
     {historyOpen && <section className={styles.history} aria-label="수정 이력">
       <h4>수정 이력</h4>

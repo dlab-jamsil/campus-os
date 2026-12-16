@@ -29,7 +29,7 @@ test("실행은 채점하지 않고 직접 제출한 결과와 진도를 새로�
   await expect(runner.getByRole("button", { name: "채점하기", exact: true })).toBeEnabled();
   await runner.getByRole("button", { name: "채점하기", exact: true }).click();
   await expect(runner.getByLabel("제출 결과")).toContainText("정답입니다.");
-  await page.getByRole("dialog", { name: "이 페이지의 실습을 통과했어요!" }).getByRole("button", { name: "계속 공부하기" }).click();
+  await expect(page.getByRole("status", { name: "이 페이지의 실습을 통과했어요!" })).toBeVisible();
   await page.goto("/lessons");
   await expect(card).toContainText("25%");
   const resume = page.getByRole("region", { name: "이어서 학습" });

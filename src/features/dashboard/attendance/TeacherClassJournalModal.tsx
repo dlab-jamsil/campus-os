@@ -1,3 +1,4 @@
+import { IconButton } from "../../../shared/ui/IconButton";
 import { useEffect, useRef, useState } from "react";
 import { Pencil } from "lucide-react";
 import type { AttendanceRow, ClassStudentMemo, ClassStudentMemoInput } from "../../../entities/models";
@@ -95,7 +96,7 @@ export function TeacherClassJournalModal({ attendanceError, attendanceLoading, a
                   <div><strong>{student.name}</strong><span>{student.grade}학년</span></div>
                   <p>{weekMemo?.body ?? "아직 기록이 없습니다."}</p>
                   <div>{previousMemo ? <><time>{previousMemo.date}</time><p>{previousMemo.body}</p></> : <span>이전 기록 없음</span>}</div>
-                  <button disabled={!row?.enrollmentId} onClick={() => { setSelectedStudent(student); setDraft(weekMemo?.body ?? ""); }} type="button"><Pencil size={14} /> {weekMemo ? "수정" : "메모"}</button>
+                  <IconButton label={weekMemo ? "수정" : "메모"} disabled={!row?.enrollmentId} onClick={() => { setSelectedStudent(student); setDraft(weekMemo?.body ?? ""); }} type="button"><Pencil aria-hidden="true" size={17} /></IconButton>
                 </div>
               );
             })}

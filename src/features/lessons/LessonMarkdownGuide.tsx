@@ -1,11 +1,12 @@
 import { Download } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import { LESSON_MARKDOWN_TEMPLATE } from "../../entities/lesson/markdown-format";
 import { downloadFile } from "../../shared/lib/download-file";
 import styles from "./LessonMarkdownGuide.module.css";
 
 export function LessonMarkdownGuide() {
   return <section className={styles.guide} aria-label="Markdown 작성 양식">
-    <div className={styles.heading}><h3>파일은 챕터로, 제목은 페이지로</h3><button className="ghost-button" type="button" onClick={() => downloadFile(new Blob([LESSON_MARKDOWN_TEMPLATE], { type: "text/markdown;charset=utf-8" }), "교안-작성-양식.md")}><Download size={16} aria-hidden="true" />양식 다운로드</button></div>
+    <div className={styles.heading}><h3>파일은 챕터로, 제목은 페이지로</h3><IconButton label="양식 다운로드" type="button" onClick={() => downloadFile(new Blob([LESSON_MARKDOWN_TEMPLATE], { type: "text/markdown;charset=utf-8" }), "교안-작성-양식.md")}><Download aria-hidden="true" size={18} /></IconButton></div>
     <dl className={styles.rules}>
       <div><dt>파일 1개</dt><dd>챕터 1개로 등록</dd></div>
       <div><dt><code># 제목</code></dt><dd>챕터 이름</dd></div>

@@ -1,9 +1,10 @@
+import { StudentEnrollments } from "./StudentEnrollments";
+import { ChevronLeft, Pencil } from "lucide-react";
 import { GuardianContactList, type GuardianConsentControl } from "./GuardianContactList";
 import { StudentProfileSummary } from "./StudentProfileSummary";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { useSearchParams } from "react-router-dom";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronLeft, Pencil } from "lucide-react";
 import type { StudentDetail } from "../../entities/student/api/student-directory-mapper";
 import type { GuardianRelationInput, StudentProfileInput } from "../../entities/student/api/student-directory-repository";
 import { StudentEditPanel } from "./StudentEditPanel";
@@ -53,16 +54,16 @@ export function StudentFullProfile({ summaryPanel, editControl, lifecycleActions
   }, [editing, student]);
   useEffect(() => { if (heading.current && !focused.current) { heading.current.focus({ preventScroll: true }); focused.current = true; } }, [student]);
   return <section ref={root} className={styles.page}>
-    <button className="back-button" onClick={() => confirmDiscard(onBack)} type="button"><ChevronLeft size={16} /> 학생 목록</button>
+    <IconButton label="학생 목록" onClick={() => confirmDiscard(onBack)} type="button"><ChevronLeft aria-hidden="true" size={18} /></IconButton>
     <AsyncStateNotice error={error} isLoading={isLoading} isPending={profilePending || guardiansPending} onRetry={onRetry} />
     {student && <>
-      <header className={styles.header}><div><div className={styles.title}><h2 ref={heading} tabIndex={-1}>{student.name}</h2><StatusBadge status={student.statusLabel} /></div><span>{student.grade ?? "학년 미등록"} · {student.schoolName ?? "학교 미등록"} · 담당 {Array.from(new Set(student.enrollments.map(item => item.instructor?.name).filter(Boolean))).join(", ") || "미배정"}</span></div><div className={styles.headerActions}>{canManage && !editing && <button className="primary-button" type="button" onClick={() => startEditing("profile")}>편집</button>}{!editing && lifecycleActions}</div>{!canManage && <p>담당 학생의 연락처는 마스킹되며 기본정보는 읽기만 가능합니다.</p>}</header>
+      <header className={styles.header}><div><div className={styles.title}><h2 ref={heading} tabIndex={-1}>{student.name}</h2><StatusBadge status={student.statusLabel} /></div><span>{student.grade ?? "학년 미등록"} · {student.schoolName ?? "학교 미등록"} · 담당 {Array.from(new Set(student.enrollments.map(item => item.instructor?.name).filter(Boolean))).join(", ") || "미배정"}</span></div><div className={styles.headerActions}>{canManage && !editing && <IconButton tone="primary" label="편집" type="button" onClick={() => startEditing("profile")}><Pencil aria-hidden="true" size={18} /></IconButton>}{!editing && lifecycleActions}</div>{!canManage && <p>담당 학생의 연락처는 마스킹되며 기본정보는 읽기만 가능합니다.</p>}</header>
       {!editing && prominentAccount && accountPanel}
       {!editing && canManage && (student.status === "temporary" || (canManageStatus && student.status === "waiting")) && <StudentRegistrationStatusAction student={student} pending={profilePending} onSave={onSaveProfile} />}
       {!editing && <nav className={styles.tabs} aria-label="학생 프로필 탭">{tabs.map(([id, label]) => <button aria-pressed={tab === id} key={id} onClick={() => confirmDiscard(() => setTab(id))} type="button">{label}</button>)}</nav>}
       <div className={styles.layout} data-editing={Boolean(editing)}><div className={styles.content}>
       {editing ? <StudentEditPanel student={student} control={editControl} onClose={stopEditing} onSaveProfile={onSaveProfile} onSaveGuardians={onSaveGuardians} /> : <>
-        {tab === "overview" && <>{summaryPanel}      <article className={`section-panel ${styles.panel}`}><div className="section-heading"><div><h3>현재 수강과 단계</h3></div></div><div className={styles.enrollments}>{student.enrollments.length === 0 ? <span>현재 수강 중인 반이 없습니다.</span> : student.enrollments.map((item) => <div key={item.id}><strong>{item.courseName}</strong><span>{item.className} · {item.instructor?.name ?? "강사 미배정"}</span></div>)}</div></article>
+        {tab === "overview" && <>{summaryPanel}      <StudentEnrollments student={student}/>
 {lifecyclePanel}{!prominentAccount && accountPanel}</>}
         {tab === "overview" && <>{progressPanel}{externalAccountPanel}{certificationPanel}{contestPanel}</>}
         {tab === "records" && <>

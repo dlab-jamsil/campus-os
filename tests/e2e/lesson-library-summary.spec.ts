@@ -74,7 +74,7 @@ test("관리자는 처리할 것과 교안 20개 단위 목록을 첫 화면에�
   await expect(first.locator(".status-badge")).toHaveCount(0);
   const contradiction = table.locator("tbody tr", { hasText: "교안 04" });
   await expect(contradiction.getByText("게시 전").filter({ visible: true })).toHaveCount(1);
-  await expect(contradiction).toContainText("기본 공개 켜짐");
+  await expect(contradiction).toContainText("과정 수강생 공개 켜짐");
 
   // 1440 첫 화면에 처리할 것과 교안 10개 이상이 보입니다.
   const fold = 900;
@@ -138,16 +138,22 @@ test("관리자는 처리할 것과 교안 20개 단위 목록을 첫 화면에�
   await expect(page).toHaveURL(new RegExp(`collection=${id}`));
 });
 
-test("강사는 내 반 과정이 기본이고 비어 있으면 과정 전체로 넓힌다", async ({ page }) => {
+test("담당 교안이 없는 강사도 전체 교안부터 보고 내 반 과정만 선택할 수 있다", async ({ page }) => {
   await page.setViewportSize(viewport(1440));
   const requests = await installLibrary(page, { mineEmpty: true });
   await page.goto("/lessons"); await loginAs(page, "Young 강사");
-  await expect(page.getByText("내 반 과정에 연결된 교안이 없습니다.")).toBeVisible();
-  expect(requests[0].get("scope")).toBe("MINE");
   const course = page.getByRole("combobox", { name: "과정 선택" });
+  await expect(course).toHaveValue("과정 전체");
+  await expect(page.getByRole("table", { name: "교안 목록", exact: true }).locator("tbody tr")).toHaveCount(20);
+  expect(requests[0].get("scope")).toBe("ALL");
+  await course.click();
+  await page.getByRole("option", { name: /내 반 과정/ }).click();
+  await expect(page).toHaveURL(/course=mine/);
+  await expect(page.getByText("내 반 과정에 연결된 교안이 없습니다.")).toBeVisible();
+  expect(requests.at(-1)?.get("scope")).toBe("MINE");
   await expect(course).toHaveValue("내 반 과정");
   await page.getByRole("button", { name: "과정 전체 보기" }).click();
-  await expect(page).toHaveURL(/course=all/);
+  await expect(page).not.toHaveURL(/course=/);
   await expect.poll(() => requests.at(-1)?.get("scope")).toBe("ALL");
   await expect(page.getByRole("table", { name: "교안 목록", exact: true }).locator("tbody tr")).toHaveCount(20);
   await expect(course).toHaveValue("과정 전체");
@@ -173,7 +179,7 @@ test("390px에서는 처리할 것 1개와 두 줄 카드로 교안을 보여 �
   await expect(table.locator("tbody tr")).toHaveCount(20);
   const attentionArea = page.getByRole("region", { name: "처리할 것" });
   await expect(attentionArea.getByRole("button", { name: "답안 확인" })).toBeVisible();
-  await expect(attentionArea.getByRole("button", { name: "정리하기" })).toBeHidden();
+  await expect(attentionArea.getByRole("button", { name: "공개 설정 보기" })).toBeHidden();
   await expect(attentionArea).toContainText("처리할 것 3개 중 1");
   await expect(table.locator("thead")).toBeHidden();
   const first = table.locator("tbody tr").first();
@@ -218,7 +224,7 @@ test("연결 없는 교안은 학생 공개 칸을 비우고 공개 설정 확�
   await expect(unlinked).toContainText("연결 없음");
   await expect(unlinked.locator("td").nth(1)).toHaveText("—");
   await expect(table).not.toContainText("공개한 반 없음");
-  await page.getByRole("region", { name: "처리할 것" }).getByRole("button", { name: "정리하기" }).click();
+  await page.getByRole("region", { name: "처리할 것" }).getByRole("button", { name: "공개 설정 보기" }).click();
   await expect(page).toHaveURL(/view=links&links=attention/);
   await expect(page.getByRole("region", { name: "교안 연결 관리", exact: true })).toBeVisible();
 });

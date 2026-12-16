@@ -137,8 +137,7 @@ export function CampusSettingsForm({
     <form className={styles.form} onSubmit={(event) => void submit(event)}>
       <section aria-labelledby="campus-basic-heading" className={styles.section}>
         <div className={styles.heading}>
-          <h2 id="campus-basic-heading">기본 운영값</h2>
-          <span>현재 revision {settings.version}</span>
+          <h2 id="campus-basic-heading">기본 설정</h2>
         </div>
         <div className={styles.fieldGrid}>
           <label>
@@ -152,7 +151,7 @@ export function CampusSettingsForm({
           <label>
             <span>기본 학기 주수</span>
             <input max={52} min={1} onChange={(event) => setDefaultWeeks(event.target.value)} placeholder={`제안 ${settings.semesterDefaults.suggestedDefaultWeeks}주`} type="number" value={defaultWeeks} />
-            <small>{settings.semesterDefaults.configured ? "저장된 운영값입니다." : `아직 미설정입니다. ${settings.semesterDefaults.suggestedDefaultWeeks}주는 입력 제안일 뿐 저장된 값이 아닙니다.`}</small>
+            {!settings.semesterDefaults.configured && <small>아직 저장하지 않았습니다. {settings.semesterDefaults.suggestedDefaultWeeks}주는 추천 기간입니다.</small>}
           </label>
         </div>
       </section>
@@ -170,14 +169,10 @@ export function CampusSettingsForm({
 
       <section aria-labelledby="sms-heading" className={styles.section}>
         <div className={styles.heading}>
-          <h2 id="sms-heading">문자 발송 준비</h2>
-          <strong data-ready={settings.sms.ready}>{settings.sms.ready ? "발송 준비됨" : "확인 필요"}</strong>
+          <h2 id="sms-heading">캠퍼스 발신번호</h2>
+          <span>{settings.sms.senderNumberMasked ?? "미설정"}</span>
         </div>
-        <dl className={styles.readiness}>
-          <div><dt>발신번호</dt><dd>{settings.sms.senderNumberMasked ?? "미설정"}</dd></div>
-          <div><dt>발신번호 등록</dt><dd>{settings.sms.senderConfigured ? "완료" : "필요"}</dd></div>
-          <div><dt>문자 제공자 연결</dt><dd>{settings.sms.providerConfigured ? "완료" : "필요"}</dd></div>
-        </dl>
+        <p>이 번호를 바꿔도 뿌리오에 등록한 실제 발신번호는 변경되지 않습니다.</p>
         <label>
           <span>{settings.sms.senderConfigured ? "발신번호 변경" : "문자 발신번호"}</span>
           <input

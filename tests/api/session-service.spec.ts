@@ -391,7 +391,7 @@ test("비밀번호 변경 403 뒤 재검증은 임시 비밀번호 계정 상태
   expect(memory.value()).toBe("refresh-temp");
 });
 
-test("직원은 capability 없이 운영기록·자격증·대회·문자 발송에 접근한다", () => {
+test("직원은 capability 없이 운영기록·교안·자격증·대회·문자 발송에 접근한다", () => {
   const noPermissions = {
     attendanceManage: false,
     studentRecords: false,
@@ -400,8 +400,8 @@ test("직원은 capability 없이 운영기록·자격증·대회·문자 발송
     materialsEdit: false,
   };
 
-  expect(getAvailablePages("staff", noPermissions)).toEqual(["dashboard", "operations", "certifications", "contests", "messages"]);
-  // 시간표 편집 직원은 과정-교안 연결과 열람을 위해 lessons에 접근하되 진단은 materialsEdit이 필요하다.
+  expect(getAvailablePages("staff", noPermissions)).toEqual(["dashboard", "operations", "lessons", "certifications", "contests", "messages"]);
+  // 시간표 편집 직원은 과정에도 접근하며 진단은 materialsEdit이 필요하다.
   expect(getAvailablePages("staff", {
     ...noPermissions,
     attendanceManage: true,

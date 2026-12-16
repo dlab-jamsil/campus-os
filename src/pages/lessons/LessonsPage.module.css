@@ -33,3 +33,6 @@
 
 @media(max-width:640px){.commandRow{flex-wrap:wrap;justify-content:flex-start;gap:4px 8px;}}
 .moveError { margin:0; padding:6px 16px; color:var(--error); }
+
+.progressChoices { display: grid; gap: 8px; margin-top: 16px; }
+.progressChoices button { min-height: 44px; height: auto; justify-content: flex-start; white-space: normal; overflow-wrap: anywhere; text-align: left; }

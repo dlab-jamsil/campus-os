@@ -1,8 +1,7 @@
+import { SessionLink } from "../../entities/StudyLinks";
 import { Link } from "react-router-dom";
 import { Fragment, useState } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
 import type { AttendanceRow } from "../../entities/models";
-import { IconButton } from "../../shared/ui/IconButton";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { AttendanceStatusButtons } from "./AttendanceStatusButtons";
 import { SelectionCheckbox } from "./SelectionCheckbox";
@@ -58,7 +57,7 @@ export function AttendanceTable({ canReadStudents, rows, pendingKeys, selectedId
         <tr className={styles.groupRow}>
           <td className={styles.select}><SelectionCheckbox checked={groupSelected === ids.length} indeterminate={groupSelected > 0} label={`${groupLabel} 학생 모두 선택`} onChange={(next) => onSelect(ids, next)} /></td>
           <th colSpan={5} scope="rowgroup"><div className={styles.groupHeader}>
-            <strong>{group.scheduledAt}</strong><span className={styles.groupCourse}>{group.course}</span><span className={styles.groupTeacher}>{group.teacher}</span>
+            <strong>{group.scheduledAt}</strong><span className={styles.groupCourse}><SessionLink id={group.rows[0].sessionId}>{group.course}</SessionLink></span><span className={styles.groupTeacher}>{group.teacher}</span>
             <span className={styles.groupCount}>출석 {checked}/{group.rows.length}명{waiting.length > 0 && <> · 미도착 {waiting.length}명</>}</span>
             {waiting.length > 0 && <button className={styles.groupAction} onClick={() => onSelect(waiting.map(attendanceSelectionKey), true)} type="button">미도착 {waiting.length}명 선택</button>}
           </div></th>
@@ -69,7 +68,7 @@ export function AttendanceTable({ canReadStudents, rows, pendingKeys, selectedId
           const selected = selectedIds.has(attendanceSelectionKey(row));
           return <Fragment key={row.id}><tr className={styles.row} data-selected={selected || undefined}>
             <td className={styles.select}><SelectionCheckbox checked={selected} label={`${row.student} 선택`} onChange={(next) => onSelect([attendanceSelectionKey(row)], next)} /></td>
-            <th scope="row" className={styles.student}><div><strong>{canReadStudents && row.studentId ? <Link className={styles.profileLink} to={`/students?student=${encodeURIComponent(row.studentId)}&view=profile`}>{row.student}</Link> : row.student}</strong><span>{row.grade}</span></div><IconButton className={styles.expand} aria-expanded={expanded} aria-controls={`attendance-detail-${row.id}`} label={`${row.student} 출결 상세`} onClick={() => setExpandedId(expanded ? null : row.id)}>{expanded ? <ChevronUp aria-hidden="true" size={16} /> : <ChevronDown aria-hidden="true" size={16} />}</IconButton></th>
+            <th scope="row" className={styles.student}><div><strong>{canReadStudents && row.studentId ? <Link className={styles.profileLink} to={`/students?student=${encodeURIComponent(row.studentId)}&view=profile`}>{row.student}</Link> : row.student}</strong><span>{row.grade}</span></div><button type="button" className={styles.expand} aria-expanded={expanded} aria-controls={`attendance-detail-${row.id}`} aria-label={`${row.student} 출결 상세`} onClick={() => setExpandedId(expanded ? null : row.id)}>{expanded ? "접기" : "자세히 보기"}</button></th>
 
             <td className={styles.status}><AttendanceStatusButtons disabled={pending} label={`${row.student} 출결 상태`} onChange={(status) => void onChange(row.id, status)} value={row.status} /></td>
             <td><time>{row.checkedAt}</time><br /><span>{inputSourceLabel(row)}</span></td><td>{row.guardian}</td><td><StatusBadge status={row.smsStatus} /></td>

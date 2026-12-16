@@ -1,6 +1,7 @@
+import { IconButton } from "../../shared/ui/IconButton";
 import { useCommandFeedback } from "../../shared/lib/command-feedback";
 import { useEffect, useRef, useState } from "react";
-import { Send } from "lucide-react";
+import { RotateCcw, Send } from "lucide-react";
 import type { OperationFilters, OperationStudentCandidate, WriteOperationInput } from "../../entities/operation/api/operation-log-repository";
 import type { MentionableAccount, OperationCategory, OperationLog, OperationType } from "../../entities/operation/api/operation-log-mapper";
 import { getKoreaDateTimeParts } from "../../shared/lib/korea-date";
@@ -43,6 +44,7 @@ export function OperationLogPanel({ currentAccountId, error, filters, isLoading,
   const [recordType, setRecordType] = useState<OperationType>("class-note");
   const [recordCategory, setRecordCategory] = useState<OperationCategory>("class");
   const [relatedStudentId, setRelatedStudentId] = useState("");
+  const [expanded, setExpanded] = useState(false);
   const [message, setMessage] = useState("");
   const [mentions, setMentions] = useState<string[]>([]);
   const [mentionOpen, setMentionOpen] = useState(false);
@@ -58,6 +60,7 @@ export function OperationLogPanel({ currentAccountId, error, filters, isLoading,
     savingRef.current = true; setSaveError("");
     const selected = records.find((item) => item.type === recordType) ?? records[0];
     try { await onAddOperationLog({ category: selected.category, type: selected.type, content: message.trim(), relatedStudentId: relatedStudentId || undefined, mentionedAccountIds: mentions, occurredAt: occurredAtForDate(selectedDate) }); } catch (cause) { feedback?.handled(cause); setSaveError(cause instanceof Error ? cause.message : "저장하지 못했습니다. 다시 시도해 주세요."); return; } finally { savingRef.current = false; }
+    setExpanded(false);
     setMessage("");
     setRelatedStudentId("");
     setMentions([]);
@@ -70,6 +73,8 @@ export function OperationLogPanel({ currentAccountId, error, filters, isLoading,
       <AsyncStateNotice className={styles.notice} error={error} isLoading={isLoading} isPending={isPending} onRetry={onRetry} />
       <div className={todayOnly ? undefined : layout.layout}>
       {!todayOnly && <aside className={layout.filters}><h3>찾기</h3>
+          {(filters.category || filters.studentId || filters.type || filters.unconfirmedOnly || selectedDate !== currentDate) &&
+            <IconButton label="필터 초기화" type="button" onClick={() => onUpdateFilters({ from: currentDate, to: currentDate, category: undefined, studentId: undefined, type: undefined, unconfirmedOnly: false, page: 0 })}><RotateCcw aria-hidden="true" size={17} /></IconButton>}
           <div className={styles.dateBar}>
             <button className={selectedDate === currentDate ? styles.active : ""} onClick={() => onUpdateFilters({ from: currentDate, to: currentDate })} type="button">오늘</button>
             <button className={selectedDate === shiftDate(currentDate, -1) ? styles.active : ""} onClick={() => { const date = shiftDate(currentDate, -1); onUpdateFilters({ from: date, to: date }); }} type="button">어제</button>
@@ -92,6 +97,7 @@ export function OperationLogPanel({ currentAccountId, error, filters, isLoading,
       <div className={todayOnly ? undefined : layout.main}>
       {todayOnly && !isLoading && !error && <OperationRows currentAccountId={currentAccountId} onConfirm={onConfirmOperationLog} rows={visibleRows} />}
       <fieldset disabled={isPending} className={styles.composer}>
+        {expanded && <>
         <div className={styles.composerCategories} aria-label="공유 내용 카테고리">
           {composerCategories.map((item) => <button
             aria-pressed={recordCategory === item.value}
@@ -113,8 +119,9 @@ export function OperationLogPanel({ currentAccountId, error, filters, isLoading,
         {requiresStudent && !relatedStudentId && <span className={styles.composerHint} role="status">이 유형은 관련 학생을 선택해야 합니다.</span>}
         {saveError && <p role="alert">{saveError} 입력 내용은 유지했습니다. 저장 버튼으로 다시 시도해 주세요.</p>}
         <span className={styles.composerHint} id="operation-save-help">Enter 줄바꿈 · Ctrl/Cmd+Enter 저장</span>
+        </>}
         <div className={styles.composerInput}>
-          <textarea aria-describedby="operation-save-help" disabled={isPending} maxLength={2000} aria-label="공유할 내용" onChange={(event) => setMessage(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) { event.preventDefault(); void submitMessage(); } }} placeholder="공유할 내용을 입력하세요." rows={2} value={message} />
+          <textarea onFocus={() => setExpanded(true)} aria-describedby={expanded ? "operation-save-help" : undefined} disabled={isPending} maxLength={2000} aria-label="공유할 내용" onChange={(event) => { setExpanded(true); setMessage(event.target.value); }} onKeyDown={(event) => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) { event.preventDefault(); void submitMessage(); } }} placeholder="공유할 내용을 입력하세요." rows={expanded ? 3 : 1} value={message} />
           <button aria-label="공유 내용 저장" disabled={!message.trim() || isPending || (requiresStudent && !relatedStudentId)} onClick={submitMessage} title="저장" type="button"><Send aria-hidden="true" size={18} />{isPending ? "저장 중…" : "저장"}</button>
         </div>
       </fieldset>

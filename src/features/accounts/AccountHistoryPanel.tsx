@@ -1,3 +1,5 @@
+import { RefreshCw } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import type { AccountChange, AccountHistoryPage } from "../../entities/account/api/account-history-repository";
 import { Pagination } from "../../shared/ui/Pagination";
 import styles from "./AccountHistoryPanel.module.css";
@@ -7,8 +9,7 @@ const labels: Record<AccountChange["action"], string> = { CREATED: "계정 추�
 export function AccountHistoryPanel({ history }: { history: AccountHistory }) {
   const { data, error, isLoading } = history;
   return <section className={styles.panel} aria-label="계정 변경 이력">
-    <div className={styles.heading}><h2>계정 변경 이력</h2><button className="ghost-button" disabled={isLoading} onClick={history.retry} type="button">새로고침</button></div>
-    <p>관리자가 수행한 계정 추가·발급·삭제·로그인 정보 변경을 확인합니다.</p>
+    <div className={styles.heading}><h2>계정 변경 이력</h2><IconButton label="새로고침" disabled={isLoading} onClick={history.retry} type="button"><RefreshCw aria-hidden="true" size={17} /></IconButton></div>
     {isLoading && <p role="status">변경 이력을 불러오고 있습니다.</p>}
     {error && <p role="alert">{error.message} <button className="ghost-button" onClick={history.retry} type="button">다시 불러오기</button></p>}
     {!isLoading && !error && data.items.length === 0 && <p>기록된 변경 이력이 없습니다.</p>}

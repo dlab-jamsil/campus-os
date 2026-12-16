@@ -1,3 +1,5 @@
+import { Copy, Pencil } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import { useState } from "react";
 import type { StudioApi, UnitGuide } from "../../entities/lesson/classroom-studio";
 import { Modal } from "../../shared/ui/Modal";
@@ -111,8 +113,8 @@ export function ClassroomGuide({
                       <pre>
                         <HighlightedLessonCode code={guide.sampleCode} language="python" />
                       </pre>
-                      <button
-                        className="ghost-button"
+                      <IconButton label="예시 코드 복사"
+
                         onClick={async () => {
                           try {
                             await navigator.clipboard.writeText(guide.sampleCode);
@@ -121,22 +123,18 @@ export function ClassroomGuide({
                             setError("코드를 선택해 복사해 주세요.");
                           }
                         }}
-                      >
-                        예시 코드 복사
-                      </button>
+                      ><Copy aria-hidden="true" size={18} /></IconButton>
                     </>
                   )}
                   {!guide.explanation && !guide.sampleCode && <p>등록된 해설이 없습니다.</p>}
                   {editable && guide.instructorNote && (
                     <details>
-                      <summary>강사 전용 메모</summary>
+                      <summary data-disclosure="">강사 전용 메모</summary>
                       <p>{guide.instructorNote}</p>
                     </details>
                   )}
                   {editable && (
-                    <button className="ghost-button" onClick={() => setEditing(true)}>
-                      해설 편집
-                    </button>
+                    <IconButton label="해설 편집" onClick={() => setEditing(true)}><Pencil aria-hidden="true" size={18} /></IconButton>
                   )}
                 </>
               ))}

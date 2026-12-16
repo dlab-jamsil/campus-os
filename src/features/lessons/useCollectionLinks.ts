@@ -29,6 +29,6 @@ export function collectionLinkSummary(links: CollectionCourseLink[], published: 
   if (!links.length) return "연결 과정 없음";
   const courses = links.length > 1 ? `${links[0].courseName} 외 ${links.length - 1}개 과정` : links[0].courseName;
   const classes = new Set(links.flatMap(link => link.openedClasses.map(item => item.classId))).size;
-  const scope = !published ? "학생에게 안 보임" : links.some(link => link.studentDefault) ? "기본 공개" : classes ? `${classes}개 반에만 공개` : "공개한 반 없음";
+  const scope = !published ? "학생에게 안 보임" : links.some(link => link.studentDefault) ? "과정 수강생 공개" : classes ? `${classes}개 반에만 공개` : "공개한 반 없음";
   return `${courses} · ${scope}`;
 }

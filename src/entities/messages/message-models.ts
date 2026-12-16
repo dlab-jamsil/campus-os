@@ -73,7 +73,7 @@ export type MessageTemplateProviderBinding = {
   failureCode: string | null;
   version: number;
 };
-export type MessageVariableField = "STUDENT_NAME" | "GUARDIAN_NAME" | "SEMESTER_NAME" | "CLASS_NAME";
+export type MessageVariableField = "STUDENT_NAME" | "GUARDIAN_NAME" | "SEMESTER_NAME" | "CLASS_NAME" | "PARENT_CODE" | "FEEDBACK_PREVIEW" | "REPORT_LINK";
 export type MessageTemplate = {
   variableBindings?: Record<string, MessageVariableField>;
   fallbackContent?: string | null;
@@ -110,7 +110,7 @@ export type SendMessageCampaignInput = {
 
 export type MessageTemplateInput = { variableBindings?: Record<string, MessageVariableField>; name: string; content: string; channel: MessageTemplateChannel; fallbackContent?: string; defaultChannelPolicy?: MessageChannelPolicy; purpose?: "INFORMATIONAL" };
 export type UpdateMessageTemplateInput = MessageTemplateInput & { id: string; active: boolean; version: number };
-export type ImportAlimtalkInput = { name: string; content: string; fallbackContent: string; providerTemplateId: string; defaultChannelPolicy: MessageChannelPolicy };
+export type ImportAlimtalkInput = { variableBindings?: Record<string, MessageVariableField>; name: string; content: string; fallbackContent?: string; providerTemplateId: string; defaultChannelPolicy: MessageChannelPolicy };
 export type TemplateBindingInput = { id: string; version: number } & (
   { action: "review-request" | "revisions" } |
   { action: "status"; status: "APPROVED" | "REJECTED" | "SUSPENDED"; providerTemplateId?: string; reason?: string }

@@ -10,7 +10,7 @@ export function AddCourseLessonsModal({ courseName, collections, links, pending,
   const [error, setError] = useState("");
   const filtered = collections.filter(item => item.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   return <Modal ariaLabel="교안 연결 추가" title="교안 연결 추가" className={styles.modal} onClose={onClose} dismissible={!pending}>
-    <p>{courseName} 과정의 목록 끝에 추가합니다. 학생 기본 공개는 꺼진 상태로 시작합니다.</p>
+    <p>{courseName} 과정의 목록 끝에 추가합니다. 과정 수강생 공개는 꺼진 상태로 시작합니다.</p>
     <label className={styles.search}>교안 검색<input autoFocus type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="교안 이름 검색" /></label>
     <div className={styles.choices}>{filtered.map(item => { const linked = links.find(link => link.collectionId === item.id); return <label key={item.id} className={styles.choice} data-disabled={Boolean(linked)}><input type="checkbox" disabled={pending || Boolean(linked)} checked={Boolean(linked) || selected.includes(item.id)} onChange={event => { const checked = event.target.checked; setSelected(previous => checked ? [...previous, item.id] : previous.filter(id => id !== item.id)); }} /><span><strong>{item.title}</strong><small>{item.lessonIds.length}개 챕터{linked ? ` · ${linked.sequence}번째 연결됨` : ""}</small></span>{item.published === false && <span className={styles.badge}>게시 전</span>}</label>; })}{!filtered.length && <p>검색 조건에 맞는 교안이 없습니다.</p>}</div>
     {error && <p role="alert">{error}</p>}

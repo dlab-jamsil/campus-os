@@ -138,3 +138,17 @@ textarea:focus-visible {
 @media (prefers-reduced-motion: no-preference) {
   input, select, textarea { transition: border-color var(--motion-fast) var(--ease-settle), background-color var(--motion-fast) var(--ease-settle); }
 }
+
+details > summary[data-disclosure] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+summary[data-disclosure]::-webkit-details-marker { display: none; }
+summary[data-disclosure]::after { content: "자세히 보기"; color: var(--muted); font-size: 13px; font-weight: 600; }
+details[open] > summary[data-disclosure]::after { content: "접기"; }

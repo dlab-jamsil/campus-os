@@ -1,3 +1,5 @@
+import { Eye } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import { useState } from "react";
 import type { CourseDefinition } from "../../entities/models";
 import type { ContestGuide } from "../../entities/contest/contest-guides";
@@ -38,6 +40,6 @@ export function CurriculumEditor({ draft, nodeId, courses, contests, optionsErro
       {tab === "대회" && <><p>게시되었거나 종료된 대회를 연결합니다. 대회 안내와 일정은 대회 관리의 공개 내용을 사용합니다.</p>{optionsError && <p role="alert">연결 후보 일부를 불러오지 못했습니다. 보드에서 다시 불러와 주세요.</p>}<fieldset className={styles.choices}><legend>공개 대회 연결</legend>{publicContests.map(c => <label key={c.id}><input type="checkbox" checked={binding.contestIds.includes(c.id)} onChange={() => toggle("contestIds", c.id)} /><span>{c.name}</span></label>)}{publicContests.length === 0 && <p>연결할 공개 대회가 없습니다.</p>}</fieldset>{binding.contestIds.filter(id => !publicContests.some(c => c.id === id)).map(id => <label key={id}><input type="checkbox" checked onChange={() => toggle("contestIds", id)} /> 공개 상태를 확인할 수 없는 기존 대회 연결 해제</label>)}</>}
       {tab === "연결" && <><p>보드 위치와 화살표는 원본 구조를 유지합니다.</p><h3>앞 과정</h3><ul>{draft.layout.arrows.filter(a => a.to === nodeId).map(a => <li key={a.from}>{draft.content.courses.find(c => c.id === a.from)?.title}{a.dashed ? " · 점선 연결" : ""}</li>)}</ul><h3>다음 과정</h3><ul>{draft.layout.arrows.filter(a => a.from === nodeId).map(a => <li key={a.to}>{draft.content.courses.find(c => c.id === a.to)?.title}{a.dashed ? " · 점선 연결" : ""}{a.label ? ` · ${a.label}` : ""}</li>)}</ul><p>LMS 수업은 시간표 탭, 공개 대회는 대회 탭에서 연결합니다. 학생의 현재·다음·완료 과정은 학생 배치에서 기록합니다.</p><TextField label="트랙 이름" value={draft.content.lanes[node.lane].name} required maxLength={200} onChange={name => onChange({ ...draft, content: { ...draft.content, lanes: { ...draft.content.lanes, [node.lane]: { ...draft.content.lanes[node.lane], name } } } })} /><TextField label="트랙 설명" value={draft.content.lanes[node.lane].desc} maxLength={500} onChange={desc => onChange({ ...draft, content: { ...draft.content, lanes: { ...draft.content.lanes, [node.lane]: { ...draft.content.lanes[node.lane], desc } } } })} /><TextField label="보드 하단 안내" value={draft.content.footnote} multiline maxLength={2000} onChange={footnote => onChange({ ...draft, content: { ...draft.content, footnote } })} /></>}
     </fieldset>
-    <footer><button className="ghost-button" type="button" onClick={onPreview}>상세 미리보기</button><span>고친 내용은 초안 저장 후 게시합니다.</span></footer>
+    <footer><IconButton label="상세 미리보기" type="button" onClick={onPreview}><Eye aria-hidden="true" size={18} /></IconButton><span>고친 내용은 초안 저장 후 게시합니다.</span></footer>
   </aside>;
 }

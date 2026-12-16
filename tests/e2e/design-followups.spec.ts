@@ -151,6 +151,8 @@ for (const hasTouch of [false, true]) {
       await expect(link).toHaveCSS("color", "rgb(20, 24, 31)");
       await expect(link).toHaveCSS("text-decoration-line", "underline");
       const categories = page.locator('[aria-label="공유 내용 카테고리"]');
+      await expect(categories).toHaveCount(0);
+      await page.getByLabel("공유할 내용").focus();
       await expect(categories).toHaveCSS("border-radius", "6px");
       await expect(categories.locator('[aria-pressed="true"]')).toHaveCSS("background-color", "rgb(255, 244, 239)");
       for (const button of await categories.getByRole("button").all()) await expect(button).toHaveCSS("border-radius", "6px");

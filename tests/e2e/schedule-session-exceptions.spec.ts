@@ -30,7 +30,7 @@ async function openPanel(page: Page) {
   await page.goto("/schedule");
   await loginAs(page, "관리자");
   await page.getByRole("button", { name: "토요일", exact: true }).click();
-  await page.getByRole("button", { name: /토요 파이썬/ }).first().click();
+  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: "수업 수정", exact: true }).click();
   const panel = page.getByRole("complementary", { name: "학기 수업 패널" });
   await expect(panel.getByRole("button", { name: "시간·강의실 변경" })).toBeVisible();
   return panel;
@@ -145,7 +145,7 @@ test("직원은 지난 회차 변경 없이 연결 없는 보강을 등록한다
   const mock = await exceptionsMock(page);
   await page.goto("/schedule"); await loginWithCredentials(page, "staff");
   await page.getByRole("button", { name: "토요일", exact: true }).click();
-  await page.getByRole("button", { name: /토요 파이썬/ }).first().click();
+  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: "수업 수정", exact: true }).click();
   const panel = page.getByRole("complementary", { name: "학기 수업 패널" });
   await panel.getByLabel("대상 회차", { exact: true }).selectOption("46009");
   await expect(panel.getByRole("button", { name: "회차 휴강", exact: true })).toHaveCount(0);

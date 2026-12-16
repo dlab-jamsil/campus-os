@@ -134,10 +134,10 @@ test("연결 과정은 교안 기준 한 번의 조회로 받고 세 이름까�
   // 과정 수만큼 연결을 따로 부르지 않습니다(운영 34과정 → 1요청).
   expect(perCourse).toEqual([]);
   await page.getByRole("button", { name: "목차", exact: true }).click();
-  await expect(page.getByTestId("collection-summary")).toContainText("파이썬 과정 1 외 3개 과정 · 기본 공개");
+  await expect(page.getByTestId("collection-summary")).toContainText("파이썬 과정 1 외 3개 과정 · 과정 수강생 공개");
 });
 
-for (const role of ["관리자", "Young 강사"]) test(`${role}의 목록 학습 현황은 첫 교안 탭으로 열리고 편집 탭을 유지한다`, async ({ page }) => {
+for (const role of ["관리자", "Young 강사"]) test(`${role}의 교안이 하나일 때 학습 현황은 바로 열리고 편집 탭을 유지한다`, async ({ page }) => {
   await page.unroute("**/api/v1/**");
   await installAuthMock(page, { capabilities: ["MATERIALS_EDIT"] });
   await page.goto("/lessons"); await loginAs(page, role);
@@ -148,4 +148,22 @@ for (const role of ["관리자", "Young 강사"]) test(`${role}의 목록 학습
   await expect(page.getByLabel("교안 제목", { exact: true })).toBeEditable();
   await page.getByRole("button", { name: "목차", exact: true }).click();
   await expect(page.getByRole("button", { name: "챕터 추가", exact: true })).toBeEnabled();
+});
+
+test("교안이 여러 개면 학습 현황을 볼 교안을 직접 선택한다", async ({ page }) => {
+  await page.unroute("**/api/v1/**");
+  await installAuthMock(page, { capabilities: ["MATERIALS_EDIT"] });
+  await page.route("**/api/v1/lesson-collections?*", route => route.fulfill({ json: {
+    content: [602, 601].map((id, displayOrder) => ({
+      id, courseId: 71, title: id === 601 ? collection : "다른 교안", summary: "", displayOrder,
+      published: true, version: 2, items: [],
+    })), page: 0, size: 100, totalElements: 2, totalPages: 1,
+  } }));
+  await page.goto("/lessons");
+  await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "학습 현황", exact: true }).click();
+  const picker = page.getByRole("dialog", { name: "학습 현황을 볼 교안 선택" });
+  await expect(picker.getByRole("button", { name: "다른 교안" })).toBeVisible();
+  await picker.getByRole("button", { name: collection, exact: true }).click();
+  await expect(page).toHaveURL(/collection=601&tab=learning/);
 });

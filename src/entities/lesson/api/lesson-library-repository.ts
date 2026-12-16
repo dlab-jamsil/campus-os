@@ -12,7 +12,7 @@ const parseItem = (raw: unknown, path: string): LessonLibraryItem => {
   return {
     collectionId: String(asId(item.collectionId, `${path}.collectionId`)),
     title: asString(item.title, `${path}.title`),
-    published: asBoolean(item.published, `${path}.published`),
+    allStudents: item.allStudents === true, published: asBoolean(item.published, `${path}.published`),
     chapterCount: count(item, "chapterCount", path),
     unitCount: count(item, "unitCount", path),
     updatedAt: asNullableIsoInstant(item.updatedAt ?? null, `${path}.updatedAt`),

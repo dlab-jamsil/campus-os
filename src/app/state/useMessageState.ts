@@ -134,7 +134,7 @@ export function useMessageState(onNotify: (message: string) => void, requester: 
   const importTemplate = useAsyncCommand(async (input: ImportAlimtalkInput) => {
     if (!requester || !canManageBindings) throw new Error("관리자만 승인된 템플릿을 가져올 수 있습니다.");
     const saved = await importAlimtalkTemplate(requester, input);
-    setTemplates(current => [...current, saved]); onNotify("승인된 템플릿을 가져왔습니다."); return saved;
+    setTemplates(current => [...current, saved]); onNotify("승인 템플릿을 연결했습니다."); return saved;
   });
   const loadBindingEvents = useCallback(async (id: string) => {
     if (!requester) throw new Error("이력 조회 권한이 없습니다.");

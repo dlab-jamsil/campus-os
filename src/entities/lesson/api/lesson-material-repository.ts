@@ -357,10 +357,10 @@ export const addLessonCollectionChapter = async (requester: LessonRequester, inp
   return { lesson: mapLesson(parseLessonDto(data.lesson)), collection: mapLessonCollection(parseLessonCollectionDto(data.collection)) };
 };
 
-export const setLessonPublication = async (requester: LessonRequester, input: { collectionId: string; published: boolean; version: number }) => {
+export const setLessonPublication = async (requester: LessonRequester, input: { collectionId: string; published: boolean; allStudents?: boolean; version: number }) => {
   const id = numericId(input.collectionId, "교안");
   return mapLessonCollection(parseLessonCollectionDto((await requester.request(`/v1/lesson-collections/${id}/publication`, {
-    method: "PUT", body: { published: input.published, version: input.version },
+    method: "PUT", body: { allStudents: input.allStudents, published: input.published, version: input.version },
   })).data));
 };
 

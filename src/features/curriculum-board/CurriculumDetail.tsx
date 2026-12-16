@@ -1,3 +1,5 @@
+import { Pencil } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import { useState, type ReactNode } from "react";
 import type { CurriculumBoard, CurriculumLinkedContest, CurriculumNodeId, CurriculumSchedule } from "../../entities/curriculum/models";
 import { Modal } from "../../shared/ui/Modal";
@@ -21,7 +23,7 @@ export function CurriculumDetail({ conditionEditor, board, nodeId, showTimetable
   const schedules = timetable.filter(row => row.nodeId === nodeId), contests = linkedContests.filter(c => c.nodeId === nodeId);
   const educationContests = course.competitions.flatMap(key => board.content.competitions[key] ? [{ key, ...board.content.competitions[key] }] : []);
   return <Modal className={styles.modal} title={course.title} onClose={onClose}>
-    <div className={styles.toolbar}><nav aria-label="과정 상세 보기">{(["content", "timetable", "contests"] as const).filter(tab => showTimetable || tab !== "timetable").map(tab => <button aria-pressed={section === tab} onClick={() => setSection(tab)} type="button" key={tab}>{{ content: "배우는 내용", timetable: "시간표", contests: "연계 대회" }[tab]}</button>)}</nav>{onEdit && <button className="primary-button" type="button" onClick={onEdit}>과정 편집</button>}</div>
+    <div className={styles.toolbar}><nav aria-label="과정 상세 보기">{(["content", "timetable", "contests"] as const).filter(tab => showTimetable || tab !== "timetable").map(tab => <button aria-pressed={section === tab} onClick={() => setSection(tab)} type="button" key={tab}>{{ content: "배우는 내용", timetable: "시간표", contests: "연계 대회" }[tab]}</button>)}</nav>{onEdit && <IconButton tone="primary" label="과정 편집" type="button" onClick={onEdit}><Pencil aria-hidden="true" size={18} /></IconButton>}</div>
     {conditionEditor}
     {section === "content" && <div className={styles.content}>
       {course.subtitle && <p className={styles.subtitle}>{course.subtitle}</p>}<p>{course.summary}</p>

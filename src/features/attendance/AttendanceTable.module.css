@@ -38,7 +38,7 @@
   .row > td:nth-child(n+4) { display: none; }
   .table .student { display: flex; grid-area: student; gap: 2px; align-items: center; padding-top: 6px; padding-bottom: 6px; }
   .student div { min-width: 0; }
-  .expand { display: inline-flex; flex: 0 0 44px; margin-left: auto; }
+  .expand { display: inline-flex; align-items: center; flex: none; min-height: 44px; color: var(--muted); background: transparent; border: 0; font: inherit; font-size: 13px; margin-left: auto; }
   .row > td.status { grid-area: status; width: auto; padding-top: 0; white-space: normal; }
   .detailRow:not([hidden]) { display: block; background: var(--soft); }
   .detailRow td { display: block; }

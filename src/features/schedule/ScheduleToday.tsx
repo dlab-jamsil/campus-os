@@ -1,3 +1,4 @@
+import { ClassLink, InstructorLink } from "../../entities/StudyLinks";
 import { useRef, useState } from "react";
 import type { ScheduleSession } from "../../entities/schedule/api/schedule-mapper";
 import type { UpdateTodaySessionInput } from "../../entities/schedule/api/schedule-repository";
@@ -40,7 +41,7 @@ function TodayRowEditor({ session, field, onClose, onSave, pending, onReload }: 
   return <form className={styles.row} aria-label={session.className + " 오늘 회차 편집"}
     onSubmit={(event) => { event.preventDefault(); save(); }}
     onKeyDown={(event) => { if (event.key === "Escape" && !pending) onClose(); }}>
-    <div className={styles.identity}><strong>{session.className}</strong><span>{session.instructor?.name ?? "강사 미배정"}</span></div>
+    <div className={styles.identity}><strong><ClassLink session={session}/></strong><span>{session.instructor ? <InstructorLink {...session.instructor}/> : "강사 미배정"}</span></div>
     {fields.map(([key, label]) => <label key={key}><span>{label}</span><input autoFocus={field === key}
       disabled={pending} type={key === "room" ? "text" : "time"} required={key !== "room"}
       aria-invalid={key === "endsAt" && !validTime || undefined}
@@ -82,7 +83,7 @@ export function ScheduleToday({ sessions, onSave, pending, onReload, assignment,
         const editable = onSave && session.type === "regular" && session.status === "scheduled" && session.version !== undefined && session.classSlot;
         const current = values(session);
         return <div className={styles.row} key={session.id} role="group" aria-label={session.className + " 수업"}>
-          <div className={styles.identity}><strong>{session.className}</strong><span>{session.instructor?.name ?? "강사 미배정"}</span></div>
+          <div className={styles.identity}><strong><ClassLink session={session}/></strong><span>{session.instructor ? <InstructorLink {...session.instructor}/> : "강사 미배정"}</span></div>
           {fields.map(([key, label]) => <div className={styles.cell} key={key}><small>{label}</small>{editable
             ? <button data-field={session.id + "-" + key} disabled={pending} aria-label={session.className + " " + label + " 수정"} onClick={() => confirmDiscard(() => { setRosterId(null); setActive({ session, field: key }); })} type="button">{current[key] || "미정"}</button>
             : <span>{current[key] || "미정"}</span>}</div>)}

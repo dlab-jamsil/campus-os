@@ -38,6 +38,9 @@ export function StudentLessonPreview({ activeUnitId, lesson, onActiveUnitChange,
   onProgressChangeRef.current = onProgressChange;
   activeUnitIdRef.current = activeUnitId;
   useEffect(() => {
+    if (progress) onProgressChangeRef.current?.(progress);
+  }, [progress]);
+  useEffect(() => {
     const requested = activeUnitId ? units.findIndex((unit) => unit.id === activeUnitId) : -1;
     if (requested >= 0) setActiveUnitIndex(requested);
     else if (!onLoadProgress) setActiveUnitIndex(0);
@@ -51,7 +54,6 @@ export function StudentLessonPreview({ activeUnitId, lesson, onActiveUnitChange,
       const next = await onLoadProgress(lesson.id);
       if (request !== progressRequest.current) return;
       setProgress(next);
-      onProgressChangeRef.current?.(next);
       const requested = activeUnitIdRef.current ? units.findIndex((unit) => unit.id === activeUnitIdRef.current) : -1;
       const requestedProgress = requested >= 0 ? next.units.find((unit) => unit.unitId === units[requested]?.id) : undefined;
       const requestedIsAvailable = Boolean(requestedProgress);
@@ -81,14 +83,13 @@ export function StudentLessonPreview({ activeUnitId, lesson, onActiveUnitChange,
         ? { ...unit, latestCorrectSubmissionBlockIds: [...latestPassedCodes(unit).filter(id => id !== blockId), ...(result.correct ? [blockId] : [])], lastSubmission:{message:result.message,submittedAt:result.submittedAt}, attemptCount: result.attemptCount, finalResult, completedAt: result.completedAt }
         : result.nextUnitAvailable && index === activeUnitIndex + 1 ? { ...unit, canProceed: true } : unit),
     };
-    onProgressChangeRef.current?.(next);
     return next;
   }); void loadProgress(); };
   const continueLearning = async () => {
     if (!activeUnit?.id || !activeProgress || !onCompleteUnit) return;
     if (!activeProgress.completedAt && activeProgress.completionType === "READING") {
       setIsCompleting(true); setProgressError("");
-      try { const nextProgress = await onCompleteUnit({ lessonId: lesson.id, unitId: activeUnit.id }); setProgress(nextProgress); onProgressChangeRef.current?.(nextProgress); }
+      try { const nextProgress = await onCompleteUnit({ lessonId: lesson.id, unitId: activeUnit.id }); setProgress(nextProgress); }
       catch (cause) { setProgressError(cause instanceof Error ? cause.message : "페이지 완료를 저장하지 못했습니다."); return; }
       finally { setIsCompleting(false); }
     }
@@ -138,7 +139,7 @@ function StudentLessonUnit({ courseId, index, lessonId, onRunCode, onSubmitCode,
   return <section aria-label={`${unit.title} 학습`} className={styles.unit}>
     <LessonStudyWorkspace unit={unit} allowResubmit={Boolean(unit.settings)} key={unit.id ?? unit.sequence}  blocks={getLessonReadingBlocks({...unit,blocks:visibleLessonBlocks(unit)})} courseId={courseId} lessonId={lessonId} onRunCode={onRunCode} onSubmitCode={onSubmitCode} onSubmitted={onSubmitted} pageLabel={`페이지 ${index + 1} / ${total}`} pageTitle={unit.title} runtimeQuery={runtimeQuery} correctSubmissionBlockIds={latestPassedCodes(progress)} submissionBlockIds={progress?.submissionBlockIds} readyQuestionBlockIds={progress?.readyQuestionBlockIds} tutoring={tutoring} unitId={unit.id}>
     {progress?.graded && progress.score != null && <p role="status">페이지 점수 {progress.score}점</p>}
-    {progress?.lastSubmission && <details><summary>최근 코드 제출</summary><p>{progress.lastSubmission.message}</p><time dateTime={progress.lastSubmission.submittedAt}>{new Date(progress.lastSubmission.submittedAt).toLocaleString("ko-KR")}</time></details>}
+    {progress?.lastSubmission && <details><summary data-disclosure="">최근 코드 제출</summary><p>{progress.lastSubmission.message}</p><time dateTime={progress.lastSubmission.submittedAt}>{new Date(progress.lastSubmission.submittedAt).toLocaleString("ko-KR")}</time></details>}
     {publicResources.length > 0 && <section className="preview-section student-lesson-resources">
       <h3>첨부 자료</h3>
       {publicResources.map((resource) => <div className="student-resource-row" key={resource.id}>

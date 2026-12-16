@@ -30,7 +30,6 @@ export function StudentAccountSecretModal({ secret, onClose }: {
       {accounts.map((account) => <div className={styles.row} key={account.accountId}>
         <div>
           <strong>{account.loginId}</strong>
-          <span>{"studentId" in account ? `학생 ID ${account.studentId} · ` : ""}계정 ID {account.accountId}</span>
         </div>
         <code aria-label={`${account.loginId} 임시 비밀번호`}>{account.temporaryPassword}</code>
         <button aria-label={`${account.loginId} 로그인 안내 복사`} className={`ghost-button ${styles.copy}`} onClick={() => void copyGuide(account.loginId, account.temporaryPassword)} type="button">로그인 안내 복사</button>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createAnnouncement, getAnnouncements, getDashboard, getNotifications, markNotificationRead, type Announcement, type CreateAnnouncementInput, type Dashboard, type NotificationPage } from "../../entities/dashboard/api/dashboard-repository";
+import { createAnnouncement, updateAnnouncement, getAnnouncements, getDashboard, getNotifications, markNotificationRead, type Announcement, type CreateAnnouncementInput, type Dashboard, type NotificationPage } from "../../entities/dashboard/api/dashboard-repository";
 import type { AuthenticatedRequester } from "../../entities/schedule/api/schedule-repository";
 
 import { useDashboardToday } from "./useDashboardToday";
@@ -86,19 +86,19 @@ export function useDashboardState({ includeAnnouncements, pageRequester, notific
     finally { setPendingId(null); }
   }, [notificationRequester, unreadOnly]);
 
-  const addAnnouncement = useCallback(async (input: CreateAnnouncementInput) => {
+  const saveAnnouncement = useCallback(async (input: CreateAnnouncementInput, id?: number) => {
     const request = announcementRequest.current;
     if (!pageRequester || !request) throw new Error("로그인이 필요합니다.");
     setAnnouncementPending(true);
     try {
-      const saved = await createAnnouncement(pageRequester, input);
-      if (!request.signal.aborted) setAnnouncements((current) => [saved, ...current].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.publishedAt.localeCompare(a.publishedAt)));
+      const saved = id === undefined ? await createAnnouncement(pageRequester, input) : await updateAnnouncement(pageRequester, id, input);
+      if (!request.signal.aborted) setAnnouncements((current) => [saved, ...current.filter(item => item.id !== saved.id)].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.publishedAt.localeCompare(a.publishedAt)));
       return saved;
     } finally { if (!request.signal.aborted) setAnnouncementPending(false); }
   }, [pageRequester]);
 
   return { query: { today, data: dashboard, announcements, announcementError, announcementLoading, retryAnnouncements, notifications, notificationError, unreadOnly, isLoading, error, retry, setUnreadOnly }, commands: {
-    addAnnouncement: { execute: addAnnouncement, isPending: announcementPending, error: null },
+    saveAnnouncement: { execute: saveAnnouncement, isPending: announcementPending, error: null },
     markRead: { execute: markRead, isPending: pendingId !== null, pendingId, error: null },
   } };
 }

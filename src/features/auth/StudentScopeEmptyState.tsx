@@ -2,7 +2,7 @@ export function StudentScopeEmptyState() {
   return (
     <section className="section-panel" role="status">
       <strong>학생 정보를 연결하고 있습니다.</strong>
-      <p>학생 API 연결이 완료되면 계정에 연결된 학생 ID 기준으로 수업과 자료를 표시합니다.</p>
+      <p>수업이나 자료가 보이지 않으면 담당 선생님에게 계정 확인을 요청해 주세요.</p>
     </section>
   );
 }
@@ -10,8 +10,8 @@ export function StudentScopeEmptyState() {
 export function StaffScopeEmptyState() {
   return (
     <section className="section-panel" role="status">
-      <strong>직원 업무 정보를 연결하고 있습니다.</strong>
-      <p>권한에 맞는 캠퍼스 업무 API가 연결되면 허용된 요약과 작업만 표시합니다.</p>
+      <strong>표시할 업무 정보가 없습니다.</strong>
+      <p>필요한 메뉴가 보이지 않으면 관리자에게 권한 확인을 요청해 주세요.</p>
     </section>
   );
 }

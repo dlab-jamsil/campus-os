@@ -69,6 +69,7 @@ export function getDataRequirements(
 
   if (role === "student" && (page === "portfolio" || page === "dashboard")) Object.assign(required, { portfolio: true, curriculum: true, dashboard: true });
 
+  if ((page === "curriculum" || page === "attendance") && (role === "admin" || role === "teacher" || permissions.scheduleEdit)) required.schedule = true;
   if (page === "schedule") Object.assign(required, { schedule: true, curriculum: true, teachers: true });
   if (page === "attendance") Object.assign(required, { attendance: true, curriculum: true, teachers: true });
   if (page === "operations") required.operations = true;

@@ -6,7 +6,7 @@
 }
 
 .table thead th {
-  padding: 10px 14px;
+  padding: 10px 9px;
   border-bottom: 1px solid var(--line);
   background: var(--soft);
   color: var(--muted);
@@ -15,16 +15,17 @@
   text-align: left;
 }
 
-.table thead th:nth-child(1) { width: 26%; }
+.table thead th:nth-child(1) { width: 23%; }
 .table thead th:nth-child(2) { width: 18%; }
 .table thead th:nth-child(3) { width: 20%; }
-.table thead th:nth-child(4) { width: 12%; }
+.table thead th:nth-child(4) { width: 15%; }
 .table thead th:nth-child(5) { width: 14%; }
 .table thead th:nth-child(6) { width: 10%; }
 
 .table tbody th,
 .table tbody td {
-  padding: 2px 14px;
+  padding: 1px 9px;
+  word-break: keep-all;
   border-bottom: 1px solid var(--line);
   color: var(--ink);
   font-weight: 400;
@@ -49,7 +50,7 @@
   cursor: pointer;
 }
 
-.muted { white-space: nowrap; }
+.structure, .visibility { font-variant-numeric: tabular-nums; }
 .title button:hover { text-decoration: underline; text-underline-offset: 3px; }
 .title button:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); }
 .mobileBadge { display: none; }

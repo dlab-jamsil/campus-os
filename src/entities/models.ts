@@ -408,7 +408,7 @@ export type Lesson = {
 };
 
 export type LessonCollection = {
-  published?: boolean;
+  published?: boolean; allStudents?: boolean;
   id: string;
   courseId?: string;
   version?: number;

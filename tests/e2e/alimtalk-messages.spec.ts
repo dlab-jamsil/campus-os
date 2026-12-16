@@ -2,28 +2,34 @@ import { installMessages } from "./support/messaging-follow-up-fixture";
 import { expect, installAuthMock, loginAs, loginWithCredentials, test } from "./support/core-flow-fixture";
 
 
-test("알림톡 원문에는 대체 문자가 필수이고 승인 전에는 문자만 접수한다", async ({ page }) => {
+test("대체 문자는 선택한 경우만 필수이고 승인 전에는 문자만 접수한다", async ({ page }) => {
   const mutations = await installMessages(page);
   await page.goto("/messages"); await loginAs(page, "관리자");
   await page.getByRole("tab", { name: "템플릿", exact: true }).click();
   await page.getByRole("button", { name: "템플릿 추가" }).click();
   await page.getByLabel("이름", { exact: true }).fill("새 수업 알림");
-  await page.getByLabel("발송 채널").selectOption("ALIMTALK");
+  await page.getByLabel("템플릿 종류").selectOption("ALIMTALK");
   await page.getByLabel("알림톡 원문").fill("#{학생이름} 학생 수업 안내");
-  await expect(page.getByRole("button", { name: "새 템플릿 저장" })).toBeDisabled();
-  await page.getByLabel("대체 문자 원문 (필수)").fill("#{학생이름} 학생 문자 안내");
-  await page.getByRole("button", { name: "새 템플릿 저장" }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  expect(mutations[0].body).toMatchObject({ channel: "ALIMTALK", fallbackContent: "#{학생이름} 학생 문자 안내" });
+  await expect(page.getByRole("button", { name: "초안 저장" })).toHaveCount(0);
+  await page.getByLabel("승인 코드").fill("APPROVED");
+  await page.getByRole("checkbox", { name: /승인된 코드/ }).check();
+  const sms = page.getByLabel("알림톡 발송 실패 시 문자로 보내기");
+  await expect(sms).not.toBeChecked();
+  await expect(page.getByLabel("대체 문자 원문 (필수)")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "연결 저장" })).toBeEnabled();
+  await sms.check();
+  await expect(page.getByRole("button", { name: "연결 저장" })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  expect(mutations).toHaveLength(0);
   await page.getByRole("tab", { name: "새 발송", exact: true }).click();
-  await page.getByRole("combobox", { name: "템플릿", exact: true }).selectOption("1203");
+  await page.getByRole("combobox", { name: "템플릿", exact: true }).selectOption("1202");
   await expect(page.getByRole("radio", { name: /^알림톡 우선/ })).toBeDisabled();
   await expect(page.getByRole("radio", { name: /^문자만/ })).toBeChecked();
   await page.getByLabel("제목", { exact: true }).fill("문자 안내");
   await page.getByRole("list", { name: "발송 대상 학생" }).getByRole("checkbox").first().check();
   await page.getByRole("button", { name: "발송 내용 확인" }).click();
   await page.getByRole("button", { name: "발송 접수", exact: true }).click();
-  expect(mutations.at(-1)?.body).toMatchObject({ channelPolicy: "SMS_ONLY", templateId: 1203 });
+  expect(mutations.at(-1)?.body).toMatchObject({ channelPolicy: "SMS_ONLY", templateId: 1202 });
 });
 
 for (const { width, height } of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
@@ -98,7 +104,7 @@ test("심사 기록과 승인 코드, 반려 및 수정본은 binding version을
   expect(mutations.map(item => item.body.version)).toEqual([0, 1, 2, 3, 4]);
   await page.getByText("심사 이력", { exact: true }).click();
   await expect(page.getByText("2차 · 승인됨", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "이 템플릿으로 발송" }).click();
+  await page.getByRole("button", { name: "이 템플릿으로 작성" }).click();
   await expect(page.getByRole("radio", { name: /^알림톡 우선/ })).toBeChecked();
 });
 
@@ -123,7 +129,7 @@ test("직원은 알림톡을 읽고 사용할 수 있지만 심사와 가져오�
   await installMessages(page);
   await page.goto("/messages"); await loginWithCredentials(page, "staff");
   await page.getByRole("tab", { name: "템플릿", exact: true }).click();
-  await expect(page.getByRole("button", { name: "승인된 템플릿 가져오기" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "뿌리오 승인 템플릿 연결" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "심사 요청 기록" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "내용 수정" })).toHaveCount(0);
   await expect(page.getByText("심사 기록과 승인 코드 연결은 관리자만 변경할 수 있습니다.")).toBeVisible();
@@ -133,16 +139,24 @@ test("승인 템플릿 가져오기는 코드와 원문 확인 후 저장한다"
   const mutations = await installMessages(page);
   await page.goto("/messages"); await loginAs(page, "관리자");
   await page.getByRole("tab", { name: "템플릿", exact: true }).click();
-  await page.getByRole("button", { name: "승인된 템플릿 가져오기" }).click();
+  await expect(page.getByRole("button", { name: "뿌리오 승인 템플릿 연결" })).toHaveCount(0);
+  await page.getByRole("button", { name: "템플릿 추가" }).click();
+  await page.getByLabel("템플릿 종류").selectOption("ALIMTALK");
   await page.getByLabel("이름", { exact: true }).fill("가져온 안내");
-  await page.getByLabel("알림톡 원문").fill("수업 안내");
+  await page.getByLabel("알림톡 원문").fill("[*9*]");
+  await expect(page.getByText(/변수 표기를 확인/)).toBeVisible();
+  await page.getByLabel("알림톡 원문").fill("[*8*] [*이름*] [*8*]");
+  await page.getByRole("combobox", { name: "[*이름*]" }).selectOption("STUDENT_NAME");
+  await expect(page.getByRole("combobox", { name: "[*8*]" })).toHaveCount(1);
+  await page.getByLabel("알림톡 발송 실패 시 문자로 보내기").check();
   await page.getByLabel("대체 문자 원문 (필수)").fill("수업 문자 안내");
   await page.getByLabel("승인 코드", { exact: true }).fill("MOCK-IMPORT");
-  await expect(page.getByRole("button", { name: "가져오기", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "연결 저장", exact: true })).toBeDisabled();
   await page.getByLabel("뿌리오에서 승인된 코드와 원문을 그대로 옮겼습니다.").check();
-  await page.getByRole("button", { name: "가져오기", exact: true }).click();
+  await page.getByRole("button", { name: "연결 저장", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  expect(mutations[0]).toMatchObject({ path: "/api/v1/messages/templates/alimtalk-imports", body: { providerTemplateId: "MOCK-IMPORT", fallbackContent: "수업 문자 안내" } });
+  expect(mutations).toHaveLength(1);
+  expect(mutations[0]).toMatchObject({ path: "/api/v1/messages/templates/alimtalk-imports", body: { variableBindings: { "[*이름*]": "STUDENT_NAME" }, providerTemplateId: "MOCK-IMPORT", defaultChannelPolicy: "ALIMTALK_FIRST", fallbackContent: "수업 문자 안내" } });
 });
 
 test("확인 기록 실패 후 입력을 유지하고 다시 기록할 수 있다", async ({ page }) => {
@@ -187,6 +201,29 @@ for (const width of [1280, 768, 390]) {
   });
 }
 
+test("피드백 미리보기에는 알림톡과 대체 문자 모두 보호자 링크가 필요하다", async ({page}) => {
+  const mutations = await installMessages(page);
+  await page.goto("/messages"); await loginAs(page, "관리자");
+  await page.getByRole("tab", { name: "템플릿", exact: true }).click();
+  await page.getByRole("button", { name: "템플릿 추가" }).click();
+  await page.getByLabel("템플릿 종류").selectOption("ALIMTALK");
+  await page.getByLabel("이름", {exact:true}).fill("학습 안내");
+  await page.getByLabel("승인 코드").fill("REPORT_01");
+  await page.getByLabel("알림톡 원문").fill("이번 학습 [*2*] [*1*]");
+  await page.getByLabel("알림톡 발송 실패 시 문자로 보내기").check();
+  await page.getByLabel("대체 문자 원문 (필수)").fill("학습 [*2*]");
+  await page.getByRole("combobox", { name: "[*2*]" }).selectOption("FEEDBACK_PREVIEW");
+  await page.getByRole("combobox", { name: "[*1*]" }).selectOption("REPORT_LINK");
+  await expect(page.getByText(/모두 보호자 리포트 링크/)).toBeVisible();
+  await page.getByRole("checkbox", { name: /승인된 코드/ }).check();
+  await expect(page.getByRole("button", { name: "연결 저장" })).toBeDisabled();
+  await page.getByLabel("대체 문자 원문 (필수)").fill("학습 [*2*] [*1*]");
+  await page.getByRole("button", { name: "연결 저장" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(mutations).toHaveLength(1);
+  expect(mutations[0].body).toMatchObject({ variableBindings: { "[*1*]":"REPORT_LINK", "[*2*]":"FEEDBACK_PREVIEW" } });
+});
+
 test("보호자 확인번호는 직접 입력하지 않고 알림톡으로만 보낸다", async ({ page }) => {
   const mutations = await installMessages(page, {
     content: "#{학생이름} 학생의 피드백입니다. #{내용} 확인번호 #{parentCode}",
@@ -206,4 +243,45 @@ test("보호자 확인번호는 직접 입력하지 않고 알림톡으로만 �
   await page.getByRole("button", { name: "발송 접수", exact: true }).click();
   expect(mutations.at(-1)?.body).toMatchObject({ channelPolicy: "ALIMTALK_ONLY", variables: { 내용: "잘했습니다" } });
   expect(JSON.stringify(mutations.at(-1)?.body)).not.toContain("parentCode");
+});
+
+test("공통 버튼용 알림톡은 개인 주소와 대체 문자 없이 피드백과 확인번호를 연결한다", async ({ page }) => {
+  const mutations = await installMessages(page);
+  await page.goto("/messages"); await loginAs(page, "관리자");
+  await page.getByRole("tab", { name: "템플릿", exact: true }).click();
+  await page.getByRole("button", { name: "템플릿 추가" }).click();
+  await page.getByLabel("템플릿 종류").selectOption("ALIMTALK");
+  await page.getByLabel("이름", { exact: true }).fill("학습 피드백");
+  await page.getByLabel("승인 코드").fill("REPORT_CODE");
+  await page.getByLabel("알림톡 원문").fill("이번 학습 [*2*] 확인번호 [*6*]");
+  await page.getByRole("combobox", { name: "[*2*]" }).selectOption("FEEDBACK_PREVIEW");
+  await page.getByRole("combobox", { name: "[*6*]" }).selectOption("PARENT_CODE");
+  await expect(page.getByLabel("대체 문자 원문 (필수)")).toHaveCount(0);
+  await page.getByRole("checkbox", { name: /승인된 코드/ }).check();
+  await page.getByRole("button", { name: "연결 저장" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(mutations[0].body).toMatchObject({ defaultChannelPolicy: "ALIMTALK_ONLY", variableBindings: { "[*6*]": "PARENT_CODE", "[*2*]": "FEEDBACK_PREVIEW" } });
+});
+
+
+test("대체 문자를 해제하면 문자 전용 변수와 원문 없이 알림톡만 저장한다", async ({ page }) => {
+  const mutations = await installMessages(page);
+  await page.goto("/messages"); await loginAs(page, "관리자");
+  await page.getByRole("tab", { name: "템플릿", exact: true }).click();
+  await page.getByRole("button", { name: "템플릿 추가" }).click();
+  await page.getByLabel("템플릿 종류").selectOption("ALIMTALK");
+  await page.getByLabel("이름", { exact: true }).fill("새 안내");
+  await page.getByLabel("승인 코드").fill("MOCK-ONLY");
+  await page.getByLabel("알림톡 원문").fill("수업 안내입니다.");
+  const sms = page.getByLabel("알림톡 발송 실패 시 문자로 보내기");
+  await sms.check();
+  await page.getByLabel("대체 문자 원문 (필수)").fill("[*3*] 안내");
+  await page.getByRole("combobox", { name: "[*3*]" }).selectOption("STUDENT_NAME");
+  await sms.uncheck();
+  await expect(page.getByRole("combobox", { name: "[*3*]" })).toHaveCount(0);
+  await page.getByRole("checkbox", { name: /승인된 코드/ }).check();
+  await page.getByRole("button", { name: "연결 저장" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(mutations[0].body).toMatchObject({ defaultChannelPolicy: "ALIMTALK_ONLY", variableBindings: {} });
+  expect(mutations[0].body).not.toHaveProperty("fallbackContent");
 });

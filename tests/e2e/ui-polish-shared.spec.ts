@@ -51,10 +51,9 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
   await expect(page.getByRole("button", { name: "다시 불러오기", exact: true })).toHaveCount(1);
   const bannerBox = (await banner.boundingBox())!;
   const cardBox = (await page.getByRole("article", { name: "발송 대상" }).boundingBox())!;
-  const notice = (await page.getByRole("status").filter({ hasText: "연습 모드" }).boundingBox())!;
+  const tabs = (await page.getByRole("tablist", { name: "문자 관리 보기" }).boundingBox())!;
   expect(Math.round(bannerBox.x)).toBe(Math.round(cardBox.x));
-  expect(Math.round(bannerBox.width)).toBe(Math.round(notice.width));
-  expect(notice.height).toBeLessThanOrEqual(40);
+  expect(Math.round(bannerBox.width)).toBe(Math.round(tabs.width));
   if (viewport.width >= 1280) {
     const retry = (await banner.getByRole("button", { name: "다시 불러오기", exact: true }).boundingBox())!;
     expect(retry.x).toBeGreaterThan(bannerBox.x + bannerBox.width / 2);

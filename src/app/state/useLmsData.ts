@@ -114,7 +114,7 @@ export function useLmsData(
     studentId: studentDirectory.query.data.selectedId,
     canManage: externalAccounts?.canManage ?? false,
   });
-  const progressStudentId = curriculumSession?.canUpdateProgress ? studentDirectory.query.data.selectedId : null;
+  const progressStudentId = null;
   const curriculum = useCurriculumState(curriculumSession?.requester ?? null, {
     scopeKey: curriculumSession?.scopeKey ?? null,
     includeInactive: curriculumSession?.includeInactive ?? false,
@@ -157,7 +157,7 @@ export function useLmsData(
     schedule: scheduleState,
     studentAccounts,
     studentAccountHandoff,
-    parentLinks: useParentLinksState(accountRequester, access.accountScopeKey),
+    parentLinks: useParentLinksState(access.handoffRequester, access.accountScopeKey, studentDirectory.query.data.selectedId),
     accountHistory: useAccountHistory(accountRequester, access.accountScopeKey),
     managedAccounts: useManagedAccountState(onNotify, accountRequester, access.accountScopeKey, teachers.query.retry),
     studentDirectory,

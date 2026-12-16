@@ -1,4 +1,4 @@
-.panel { display: grid; gap: var(--space-3); padding: var(--space-5); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-panel); }
+.panel { display: grid; gap: var(--space-3); padding: var(--space-4); overflow-wrap: anywhere; }
 .panel h2 { margin: 0; font-size: var(--text-title-sm); }
 .panel h2 span { color: var(--muted); }
 .panel > p { margin: 0; font-size: var(--text-body-sm); color: var(--muted); }

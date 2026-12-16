@@ -1,8 +1,9 @@
+import { StudentEnrollments } from "./StudentEnrollments";
 import { GuardianContactList, type GuardianConsentControl } from "./GuardianContactList";
 import { PermanentDeleteButton } from "../../entities/deletion/ui/PermanentDeleteButton";
 import { Link, useSearchParams } from "react-router-dom";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronLeft, Pencil, Phone } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil, Phone } from "lucide-react";
 import type { StudentDetail } from "../../entities/student/api/student-directory-mapper";
 import type { GuardianRelationInput, StudentProfileInput } from "../../entities/student/api/student-directory-repository";
 import { StudentEditPanel } from "./StudentEditPanel";
@@ -51,11 +52,23 @@ export function StudentDirectoryDetail({ editControl, lifecycleActions, prominen
   useEffect(() => { if (heading.current && !focused.current) { heading.current.focus({ preventScroll: true }); focused.current = true; } }, [student]);
   const primaryGuardian = student?.guardians.find(guardian => guardian.primary) ?? null;
   return <section ref={root} className={styles.page}>
-    <button className="back-button" onClick={() => confirmDiscard(onBack)} type="button"><ChevronLeft size={16} /> 학생 목록</button>
+    <header className={styles.header}>
+      <IconButton label="학생 목록" onClick={() => confirmDiscard(onBack)}><ChevronLeft aria-hidden="true" size={19} /></IconButton>
+      {student && <>
+        <div className={styles.identity}>
+          <div className={styles.nameRow}>
+            <h2 ref={heading} tabIndex={-1}>{student.name}</h2>
+            {!editing && <Link className={styles.profileLink} to={`?${profileParams}`}>프로필<ChevronRight aria-hidden="true" size={15} /></Link>}
+          </div>
+          <span>{student.grade ?? "학년 미등록"} · {student.statusLabel}</span>
+        </div>
+        {canManage && !editing && <IconButton label="편집" onClick={() => startEditing("profile")}><Pencil aria-hidden="true" size={17} /></IconButton>}
+        {!editing && lifecycleActions}
+      </>}
+    </header>
     <AsyncStateNotice error={error} isLoading={isLoading} isPending={profilePending || guardiansPending} onRetry={onRetry} />
     {student && <>
-      <header className={styles.header}><div><h2 ref={heading} tabIndex={-1}>{student.name}</h2><span>{student.grade ?? "학년 미등록"} · {student.statusLabel}</span></div>{canManage && !editing && <button className="primary-button" type="button" onClick={() => startEditing("profile")}>편집</button>}{!editing && <PermanentDeleteButton input={{ target: "student", id: student.id }} name={student.name} impact="학생과 보호자 연결을 삭제합니다. 다른 학생의 보호자 정보는 유지됩니다. 출결·수강·상담·발송·작품 등 이력이 하나라도 있으면 삭제할 수 없습니다." onDeleted={onBack} />}{!editing && lifecycleActions}{!canManage && <p>담당 학생의 연락처는 마스킹되며 기본정보는 읽기만 가능합니다.</p>}</header>
-      {!editing && <Link className={styles.profileLink} to={`?${profileParams}`}>프로필</Link>}
+      {!canManage && <p className={styles.readOnly}>담당 학생의 연락처는 마스킹되며 기본정보는 읽기만 가능합니다.</p>}
       {!editing && prominentAccount && accountPanel}
       {!editing && canManage && (student.status === "temporary" || (canManageStatus && student.status === "waiting")) && <StudentRegistrationStatusAction student={student} pending={profilePending} onSave={onSaveProfile} />}
       {!editing && <section className={styles.primaryGuardian} aria-label="대표 보호자 정보">
@@ -64,7 +77,7 @@ export function StudentDirectoryDetail({ editControl, lifecycleActions, prominen
       </section>}
       {!editing && <nav className={styles.tabs} aria-label="학생 상세 영역">{([ ["records", "수업·기록"], ["contacts", "보호자 연락"], ["learning", "학습"], ["info", "기본정보"] ] as const).map(([id, label]) => <button aria-pressed={tab === id} key={id} onClick={() => confirmDiscard(() => setTab(id))} type="button">{label}</button>)}</nav>}
       {editing ? <StudentEditPanel student={student} control={editControl} onClose={stopEditing} onSaveProfile={onSaveProfile} onSaveGuardians={onSaveGuardians} /> : <>
-        {tab === "records" && <>      <article className={`section-panel ${styles.panel}`}><div className="section-heading"><div><h3>현재 수강과 단계</h3></div></div><div className={styles.enrollments}>{student.enrollments.length === 0 ? <span>현재 수강 중인 반이 없습니다.</span> : student.enrollments.map((item) => <div key={item.id}><strong>{item.courseName}</strong><span>{item.className} · {item.instructor?.name ?? "강사 미배정"}</span></div>)}</div></article>
+        {tab === "records" && <>      <StudentEnrollments student={student}/>
 {lifecyclePanel}{operationPanel}</>}
         {tab === "learning" && <>{progressPanel}{externalAccountPanel}{certificationPanel}{contestPanel}</>}
         {tab === "contacts" && <>
@@ -78,6 +91,9 @@ export function StudentDirectoryDetail({ editControl, lifecycleActions, prominen
       </>}
     </>}
     {!editing && !prominentAccount && student && accountPanel}
+    {!editing && student && <footer className={styles.deleteRow}>
+      <PermanentDeleteButton input={{ target: "student", id: student.id }} name={student.name} impact="학생과 보호자 연결을 삭제합니다. 다른 학생의 보호자 정보는 유지됩니다. 출결·수강·상담·발송·작품 등 이력이 하나라도 있으면 삭제할 수 없습니다." onDeleted={onBack} />
+    </footer>}
     {guard}
   </section>;
 }

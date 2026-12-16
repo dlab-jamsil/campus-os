@@ -1,3 +1,7 @@
+import { UserRoundPlus } from "lucide-react";
+import { BookPlus } from "lucide-react";
+import { CalendarPlus, Plus, Settings2 } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import type { SessionExceptionInput } from "../../entities/schedule/api/session-exception-repository";
 import type { DeleteSemesterInput, SemesterDeletionPreview } from "../../entities/schedule/api/semester-deletion-repository";
 import { SemesterDeleteModal } from "../../features/schedule/SemesterDeleteModal";
@@ -20,7 +24,6 @@ import type { ScheduleBoardGrouping } from "../../entities/schedule/schedule-boa
 import { ScheduleMonthCalendar } from "../../features/schedule/ScheduleMonthCalendar";
 import { ScheduleClassCreateModal, ScheduleClassEditModal, ScheduleDuplicateModal, ScheduleSemesterCreateModal } from "../../features/schedule/ScheduleManagementModals";
 import { StudentAssignmentDrawer, type StudentAssignmentCommands } from "../../features/schedule/StudentAssignmentDrawer";
-import { CalendarPlus, Plus, Settings2 } from "lucide-react";
 import type { ClassClosureImpact } from "../../features/schedule/ScheduleClassClosure";
 import { SemesterSettingsModal } from "../../features/schedule/SemesterSettingsModal";
 import { LoadingSkeleton } from "../../shared/ui/LoadingSkeleton";
@@ -115,13 +118,13 @@ export function SchedulePage({ account, canManage, canSetDefault, commands, cour
   useEffect(() => { setAssignmentMode(false); setAssignmentClassId(null); setEditingClass(null); }, [selectedSemesterId]);
   return <section className={styles.page}>
     <div className={styles.toolbar} aria-label="학기 시간표 선택 및 편집">
-      <div className={styles.semesterControls}><label className={styles.semesterSelect}><span className="sr-only">조회할 시간표</span><select aria-label="조회할 시간표 선택" disabled={semesters.length === 0 || saving} onChange={(event) => { const id = event.target.value; confirmDiscard(() => onSemesterChange(id)); }} value={selectedSemesterId}>{semesters.length === 0 ? <option value="">등록된 학기 없음</option> : semesters.map((semester) => <option key={semester.id} value={semester.id}>{semester.name}{semester.id === defaultSemesterId ? " · 현재" : ""}</option>)}</select></label>{canEditClasses && <button className="ghost-button" disabled={saving} onClick={() => confirmDiscard(() => setSettingsOpen(true))} type="button"><Settings2 aria-hidden="true" size={16} /> 학기 관리</button>}</div>
+      <div className={styles.semesterControls}><label className={styles.semesterSelect}><span className="sr-only">조회할 시간표</span><select aria-label="조회할 시간표 선택" disabled={semesters.length === 0 || saving} onChange={(event) => { const id = event.target.value; confirmDiscard(() => onSemesterChange(id)); }} value={selectedSemesterId}>{semesters.length === 0 ? <option value="">등록된 학기 없음</option> : semesters.map((semester) => <option key={semester.id} value={semester.id}>{semester.name}{semester.id === defaultSemesterId ? " · 현재" : ""}</option>)}</select></label>{canEditClasses && <IconButton label="학기 관리" disabled={saving} onClick={() => confirmDiscard(() => setSettingsOpen(true))} type="button"><Settings2 aria-hidden="true" size={18} /></IconButton>}</div>
       {mode === "teacher" && <div className={styles.scopeTabs} aria-label="강사 시간표 범위"><button aria-pressed={scope === "mine"} onClick={() => onScopeChange("mine")} type="button">내 시간표</button><button aria-pressed={scope === "campus"} onClick={() => { setAssignmentMode(false); onScopeChange("campus"); }} type="button">전체 시간표</button></div>}
       <div className={styles.viewSwitch} aria-label="시간표 화면 방식"><button aria-pressed={scheduleView === "today"} disabled={assignmentMode || saving} onClick={() => switchView("today")} type="button">오늘 수업</button><button aria-pressed={scheduleView === "board"} disabled={saving} onClick={() => switchView("board")} type="button">요일 시간표</button><button aria-pressed={scheduleView === "month"} disabled={assignmentMode || saving} onClick={() => switchView("month")} type="button">월간 달력</button></div>
       <div className={styles.managementActions} aria-label="시간표 관리">
-        {canEditEvents && !assignmentMode && <button className="ghost-button" type="button" disabled={!selectedSemester || saving}
-          onClick={() => editEvent(scheduleView === "month" ? calendarDate : today >= window.from && today <= window.to ? today : calendarDate)}><CalendarPlus size={16} aria-hidden="true" /> 일정 등록</button>}
-        {canAssign && <><button aria-pressed={assignmentMode} className="ghost-button" disabled={assignmentClasses.length === 0 || saving} onClick={() => confirmDiscard(() => { setScheduleView("board"); setAssignmentMode(!assignmentMode); })} type="button">{assignmentMode ? "학생 배정 종료" : "학생 배정"}</button>{canEditClasses && scheduleView !== "today" && <button className="primary-button" disabled={!selectedSemester || saving} onClick={() => setCreateOpen(true)} type="button"><Plus aria-hidden="true" size={16} /> 수업 추가</button>}</>}
+        {canEditEvents && !assignmentMode && <IconButton label="일정 등록" type="button" disabled={!selectedSemester || saving}
+          onClick={() => editEvent(scheduleView === "month" ? calendarDate : today>= window.from && today <= window.to ? today : calendarDate)}><CalendarPlus aria-hidden="true" size={17} /></IconButton>}
+        {canAssign && <><IconButton label={assignmentMode ? "학생 배정 종료" : "학생 배정"} aria-pressed={assignmentMode} disabled={assignmentClasses.length === 0 || saving} onClick={() => confirmDiscard(() => { setScheduleView("board"); setAssignmentMode(!assignmentMode); })} type="button"><UserRoundPlus size={17} /></IconButton>{canEditClasses && scheduleView !== "today" && <IconButton label="수업 추가" tone="primary" disabled={!selectedSemester || saving} onClick={() => setCreateOpen(true)} type="button"><BookPlus aria-hidden="true" size={17} /></IconButton>}</>}
       </div>
     </div>
     {feedback.notice}

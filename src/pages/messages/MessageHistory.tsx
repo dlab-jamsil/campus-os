@@ -1,3 +1,5 @@
+import { RefreshCw } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { isCancelableCampaign, type MessageCampaign, type MessageDelivery } from "../../entities/messages/message-models";
@@ -43,12 +45,12 @@ export function MessageHistory(props: MessagesPageProps) {
       {final.providerResendAllowed && <small>문자 대체가 허용된 알림톡 요청입니다. 실제 전달 채널은 확인할 수 없습니다.</small>}
       {final.status === "UNKNOWN" && <><p>이미 발송됐을 수 있어 재시도할 수 없습니다. 뿌리오 사용내역에서 확인해 주세요.</p><button className="ghost-button" disabled={isPending} onClick={() => setReconciling(group)} type="button">뿌리오에서 확인 후 기록</button></>}
       {final.status === "FAILED" && props.canOpenStudents && final.studentId && final.guardianRelationId && <Link className={styles.guardianLink} to={`/students?student=${encodeURIComponent(final.studentId)}&guardian=${encodeURIComponent(final.guardianRelationId)}`}>보호자 정보 보기</Link>}
-      {final.status === "FAILED" && final.retryable && !final.fallbackDeliveryId && <button className="ghost-button" disabled={isPending} onClick={() => void feedback.run(() => onRetryDelivery({ campaignId: campaign.id, deliveryId: final.id }))} type="button">재시도</button>}
+      {final.status === "FAILED" && final.retryable && !final.fallbackDeliveryId && <button className="ghost-button" disabled={isPending} onClick={async () => { if (await confirm({ title: "다시 보낼까요?", description: "이 수신자에게 다시 발송하며 비용이 발생할 수 있습니다.", confirmLabel: "다시 보내기", destructive: false })) void feedback.run(() => onRetryDelivery({ campaignId: campaign.id, deliveryId: final.id })); }} type="button">다시 보내기</button>}
     </article>;
   };
   return <section className={styles.history}>
     {feedback.notice}
-    <div className={styles.toolbar}><h3 ref={heading} tabIndex={-1}>발송 기록</h3><button className="ghost-button" disabled={isLoading || detailLoading} onClick={() => { onRetry(); props.onRefreshSummary(); }} type="button">발송 상태 새로고침</button></div>
+    <div className={styles.toolbar}><h3 ref={heading} tabIndex={-1}>발송 기록</h3><IconButton label="발송 상태 새로고침" disabled={isLoading || detailLoading} onClick={() => { onRetry(); props.onRefreshSummary(); }} type="button"><RefreshCw aria-hidden="true" size={18} /></IconButton></div>
     <div className={styles.filters}><label>발송 선택<select value={selectedId ?? ""} onChange={event => { feedback.clear(); onSelect(event.target.value || null); }}><option value="">전체 발송 기록</option>{hydrated.map(item => <option key={item.id} value={item.id}>{item.title} · {targetSummary(item.targetType)} · {new Date(item.createdAt).toLocaleDateString("ko-KR")}{item.status === "SCHEDULED" || item.status === "CANCELED" ? ` · ${labelOf(campaignStatusLabels, item.status)}` : ""}</option>)}</select></label><label><span>기록 학생 <small>불러온 기록 중</small></span><select value={studentId} onChange={event => setStudentId(event.target.value)}><option value="">전체 학생</option>{props.students.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label></div>
     {!selectedId && <ScheduledCampaigns campaigns={hydrated} hasOlder={hasOlderCampaigns} isPending={isPending} onCancel={campaign => void cancelSchedule(campaign)} onSelect={onSelect} />}
     {selectedId && visible[0] && <div className={styles.selected}><p className={styles.help} role="status">대상: {targetSummary(visible[0].targetType)}{visible[0].status === "CANCELED" && <> · <strong>{labelOf(campaignStatusLabels, "CANCELED")}</strong>{visible[0].canceledAt && ` (${formatKoreaDateTime(visible[0].canceledAt)})`}</>}</p>{isCancelableCampaign(visible[0]) && <button className="ghost-button" disabled={isPending} onClick={() => void cancelSchedule(visible[0])} type="button">예약 취소</button>}</div>}

@@ -1,3 +1,5 @@
+import { Pencil } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import { useRef, useState } from "react";
 import type { AcademicSemester } from "../../entities/schedule/api/schedule-repository";
 import { calendarEntries, entryKey, eventLabels, type CalendarEntry } from "../../entities/schedule/semester-calendar";
@@ -5,8 +7,6 @@ import { Modal } from "../../shared/ui/Modal";
 import { useActionFeedback } from "../../shared/ui/useActionFeedback";
 import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
 import styles from "./ScheduleDateEvent.module.css";
-import { Pencil } from "lucide-react";
-import { IconButton } from "../../shared/ui/IconButton";
 
 export function DateEventList({ entries, onEdit }: { entries: CalendarEntry[]; onEdit?: (entry: CalendarEntry) => void }) {
   if (!entries.length) return null;

@@ -1,3 +1,5 @@
+import { MessageSquarePlus } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import { useEffect, useId } from "react";
 import type { AttendanceRow } from "../../entities/models";
 import type { ClassMessageCommands } from "../../entities/messages/teacher-class-message-models";
@@ -12,7 +14,7 @@ export function ClassMessageBoundary({ sessionId, scope, rows, commands, onState
   const contentId = useId();
   const state = useClassMessages(sessionId, scope, commands);
   useEffect(() => onState({ dirty: state.dirty, pending: state.pending }), [onState, state.dirty, state.pending]);
-  const name = (studentId: string) => rows.find(row => row.studentId === studentId)?.student ?? `학생 ${studentId}`;
+  const name = (studentId: string) => rows.find(row => row.studentId === studentId)?.student ?? "학생 이름 미확인";
   const label = (row: typeof state.recipients[number]) => studentGuardianLabel(name(row.studentId), { relationship: row.relationship });
   const chosen = state.recipients.filter(row => row.receivable && state.selected.includes(row.guardianRelationId));
   return <section aria-label="보호자 문자" className={styles.boundary}>
@@ -36,7 +38,7 @@ export function ClassMessageBoundary({ sessionId, scope, rows, commands, onState
       <div className={styles.actions}>
         <button className="ghost-button" disabled={state.pending} onClick={() => void state.refresh()} type="button">문자 상태 다시 조회</button>
         {state.canResubmit && <button className="ghost-button" disabled={state.pending} onClick={() => void state.resubmit()} type="button">같은 요청 다시 접수</button>}
-        {state.campaign && state.campaign.recipients.length > 0 && state.campaign.recipients.every(row => row.status === "SENT") && <button className="ghost-button" disabled={state.pending} onClick={() => void state.newMessage()} type="button">새 문자 작성</button>}
+        {state.campaign && state.campaign.recipients.length > 0 && state.campaign.recipients.every(row => row.status === "SENT") && <IconButton label="새 문자 작성" disabled={state.pending} onClick={() => void state.newMessage()} type="button"><MessageSquarePlus aria-hidden="true" size={17} /></IconButton>}
       </div>
     </> : <>
       {state.recipientError && <p role="alert">{state.recipientError}</p>}

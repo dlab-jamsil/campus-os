@@ -1,3 +1,5 @@
+import { ChevronDown, RotateCcw, Settings2 } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import type { LessonUnit } from "../../entities/models";
 import {
   pageSettings,
@@ -6,7 +8,6 @@ import {
   type LessonPageSettings,
 } from "../../entities/lesson/page-settings";
 import { useId, useState } from "react";
-import { ChevronDown, Settings2 } from "lucide-react";
 import styles from "./LessonPageSettingsFields.module.css";
 
 export function LessonPageSettingsFields({
@@ -73,14 +74,11 @@ export function LessonPageSettingsFields({
           성적 반영
         </label>
       )}
-      <button
+      <IconButton label="되돌리기"
         type="button"
-        className="ghost-button"
         disabled={restoring}
         onClick={onRestore}
-      >
-        되돌리기
-      </button>
+><RotateCcw aria-hidden="true" size={17} /></IconButton>
     </div>}
   </>);
 }

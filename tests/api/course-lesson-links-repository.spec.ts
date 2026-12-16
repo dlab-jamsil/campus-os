@@ -1,3 +1,4 @@
+import { lessonLibraryVisibility } from "../../src/entities/lesson/library-summary";
 import { expect, test } from "@playwright/test";
 import { getCollectionCourseLinks, getCourseLessonLinks, getLessonLinkOverview, parseCourseLessonLinks, saveCourseLessonLinks, setClassLessonOpening } from "../../src/entities/course/api/course-lesson-links-repository";
 import { isContradictoryLink, linkReachesStudents, visibleClassLinks } from "../../src/entities/course/model/lesson-links";
@@ -25,7 +26,7 @@ test("새 계약의 필수 필드 누락은 조용히 보정하지 않는다", (
   }
 });
 
-test("미리보기는 다중 기본 공개와 반 공개를 순서대로 보존하고 게시 전은 제외한다", () => {
+test("미리보기는 다중 과정 수강생 공개와 반 공개를 순서대로 보존하고 게시 전은 제외한다", () => {
   const { links } = parseCourseLessonLinks({ ...payload, links: [...payload.links, { ...link, collectionId: 603, sequence: 3, studentDefault: true, published: false }] });
   expect(visibleClassLinks(links, "21").map(item => item.collectionId)).toEqual(["602", "601"]);
   expect(visibleClassLinks(links, "99").map(item => item.collectionId)).toEqual(["601"]);
@@ -49,4 +50,12 @@ test("학생에게 보임과 공개 설정 모순을 연결 단위로 판정한�
   expect(linkReachesStudents({ published: false, studentDefault: true, openedClassIds: [] })).toBe(false);
   expect(isContradictoryLink({ published: false, studentDefault: true })).toBe(true);
   expect(isContradictoryLink({ published: false, studentDefault: false })).toBe(false);
+});
+
+test("과정 연결 없는 전체 학생 공개를 과정별 공개와 구분한다", () => {
+  const book = { published: true, allStudents: true, courseLinks: { count: 0, first: null },
+    visibility: { studentDefaultLinkCount: 0, openedClassCount: 0, contradiction: false } };
+  expect(lessonLibraryVisibility(book).label).toBe("전체 학생 공개");
+  expect(lessonLibraryVisibility({ ...book, published: false }).label).not.toBe("전체 학생 공개");
+  expect(lessonLibraryVisibility({ ...book, allStudents: false }).label).toBe("—");
 });

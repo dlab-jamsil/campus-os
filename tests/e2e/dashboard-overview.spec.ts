@@ -44,14 +44,14 @@ test("오늘 공유된 내용은 입력창을 유지하고 확인을 기다리�
   await expect(panel.getByPlaceholder("공유할 내용을 입력하세요.")).toBeVisible();
 });
 
-test("390px 운영 홈은 연락할 학생, 공유 내용, 시간표 순으로 쌓이고 가로로 넘치지 않는다", async ({ page }) => {
+test("390px 운영 홈은 공유 내용, 연락할 학생, 시간표 순으로 쌓이고 가로로 넘치지 않는다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dashboard");
   await loginAs(page, "관리자");
   const top = async (name: string) => (await page.getByRole("heading", { name, exact: true }).boundingBox())!.y;
   await expect(page.getByRole("heading", { name: "연락할 학생" })).toBeVisible();
-  expect(await top("연락할 학생")).toBeLessThan(await top("오늘 공유된 내용"));
-  expect(await top("오늘 공유된 내용")).toBeLessThan(await top("오늘 시간표"));
+  expect(await top("오늘 공유된 내용")).toBeLessThan(await top("연락할 학생"));
+  expect(await top("연락할 학생")).toBeLessThan(await top("오늘 시간표"));
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
