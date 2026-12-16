@@ -1,0 +1,72 @@
+import { expect, loginWithCredentials, test } from "./support/core-flow-fixture";
+import { installDocumentLesson } from "./support/lesson-document-fixture";
+import { showReaderPane } from "./support/lesson-reader-pane";
+
+const calculator = `<input id="a" type="number" value="9"><input id="b" type="number" value="3"><br><button>+</button><button>-</button><button>*</button><button>/</button>
+<p id="out" aria-live="polite"></p>
+<script>
+const el=id=>document.getElementById(id);
+const out=el("out");
+function calc(a,op,b){
+  if(op==="+") return a+b
+  if(op==="-") return a-b
+  if(op==="*") return a*b
+  return b===0?"0으로 나눌 수 없어요":a/b
+}
+for(const btn of document.querySelectorAll("button")) btn.onclick=()=>{
+ const a=el("a").value,b=el("b").value;
+out.textContent=a && b ? calc(Number(a),btn.textContent,Number(b)):"두 수를 입력하세요"
+}
+</script>`;
+
+for (const [width, height] of [[1280,720], [768,1024], [390,844]]) {
+  test("웹 실습 계산기 편집과 격리 " + width, async ({page}) => {
+    await page.setViewportSize({ width, height });
+    const mock = await installDocumentLesson(page);
+    const unit = mock.getLesson().units[0];
+    unit.contentBlocks = [
+      { id: "web", type: "code", purpose: "example", language: "html", code: calculator },
+      { id: "coding", type: "code", purpose: "practice", language: "javascript", code: "console.log(9/3)" }
+    ];
+    unit.answerRules = [];
+    await page.goto("/lessons?collection=601&chapter=201&page=401");
+    await loginWithCredentials(page, "admin");
+    await showReaderPane(page);
+    const screen = page.getByRole("region", {name:"웹 화면"});
+    const editor = page.getByRole("textbox", {name:"웹 화면 JavaScript 코드"});
+    const a = screen.getByLabel("a", {exact:true}), b = screen.getByLabel("b", {exact:true});
+    const divide = screen.getByRole("button", {name:"/"});
+    await expect(a).toHaveValue("9");
+    await a.fill("");
+    await a.pressSequentially("12345");
+    await expect(a).toHaveValue("12345");
+    await a.fill("8");
+    await b.fill("0");
+    await divide.click();
+    await expect(screen.getByText("0으로 나눌 수 없어요")).toBeVisible();
+    await b.fill("2");
+    await divide.click();
+    await expect(screen.getByText("4", {exact:true})).toBeVisible();
+    await page.getByRole("button",{name:"다시 시작",exact:true}).click();
+    await expect(a).toHaveValue("9");
+    expect(await screen.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    expect((await screen.boundingBox())!.y).toBeGreaterThan((await editor.boundingBox())!.y);
+    await editor.fill('document.getElementById("out").textContent = [typeof fetch, typeof window, typeof postMessage, typeof location, typeof importScripts].join(",")');
+    await expect(screen.getByText("undefined,undefined,undefined,undefined,undefined")).toBeVisible();
+    await editor.fill("while (true) {}");
+    await expect(screen.getByRole("alert")).toContainText("실행 시간");
+    await editor.fill("");
+    await expect(screen.getByRole("status").first()).toContainText("JavaScript 코드를 입력하세요");
+    await editor.fill("let = ;");
+    await expect(screen.getByRole("alert")).toContainText("SyntaxError");
+    await editor.fill('document.getElementById("out").textContent = "바뀐 화면"');
+    await expect(screen.getByText("바뀐 화면")).toBeVisible();
+    await page.getByRole("button",{name:"중지",exact:true}).click();
+    await expect(a).toHaveCount(0);
+    await page.getByRole("button",{name:"원래 코드"}).click();
+    await expect(a).toHaveValue("9");
+    await page.getByRole("tab",{name:"웹 실습"}).press("ArrowRight");
+    await expect(page.getByRole("tab",{name:"콘솔 실습"})).toBeFocused();
+    await expect(page.getByLabel("실행할 JavaScript 코드")).toContainText("console.log");
+  });
+}
