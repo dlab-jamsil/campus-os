@@ -72,13 +72,20 @@ for (const width of [1280, 768, 390]) {
       const box = await panel.boundingBox();
       expect(box).not.toBeNull();
       expect(box!.x).toBeGreaterThanOrEqual(0); expect(box!.x + box!.width).toBeLessThanOrEqual(width);
-      const previous = await panel.evaluate(element => {
-        const rect = element.previousElementSibling?.getBoundingClientRect();
-        return rect ? { bottom: rect.bottom, x: rect.x, width: rect.width } : null;
+      const neighbors = await panel.evaluate(element => {
+        const slot = element.parentElement!;
+        return Array.from(slot.parentElement!.children)
+          .filter(other => other !== slot)
+          .map(other => other.getBoundingClientRect())
+          .filter(rect => rect.height > 0)
+          .map(rect => ({ bottom: rect.bottom, x: rect.x, width: rect.width }));
       });
-      expect(previous).not.toBeNull(); expect(previous!.bottom).toBeLessThanOrEqual(box!.y);
-      expect(Math.abs(previous!.x - box!.x)).toBeLessThanOrEqual(1);
-      expect(Math.abs(previous!.width - box!.width)).toBeLessThanOrEqual(1);
+      expect(neighbors.length).toBeGreaterThan(0);
+      for (const neighbor of neighbors) {
+        expect(neighbor.bottom).toBeLessThanOrEqual(box!.y);
+        expect(Math.abs(neighbor.x - box!.x)).toBeLessThanOrEqual(1);
+        expect(Math.abs(neighbor.width - box!.width)).toBeLessThanOrEqual(1);
+      }
       for (const button of await panel.getByRole("button").all()) {
         const rect = await button.boundingBox();
         expect(rect!.height).toBeGreaterThanOrEqual(width < 1280 ? 44 : 40);
