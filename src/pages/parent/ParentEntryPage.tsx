@@ -17,7 +17,7 @@ export function ParentEntryPage({ hasLink, expired, ended, endingNotice, onForge
   const saved = hasLink ? [] : rememberedChildren();
   const needsCode = adding || (!hasLink && !saved.length);
   const children = needsCode ? [] : saved;
-  const deviceId = children.length === 1 ? children[0].id : selected || undefined;
+  const deviceId = needsCode ? undefined : children.length === 1 ? children[0].id : selected || undefined;
   const [pending, setPending] = useState(false), [error, setError] = useState("");
   const submit = async (event: FormEvent) => {
     event.preventDefault(); if (pending) return;

@@ -215,7 +215,10 @@ for (const width of [390, 1280]) {
     await page.route("**/api/v1/parent/verify", route => route.request().headers()["x-parent-device"] === "remember"
       ? route.fulfill({ headers: { "X-Parent-Device": id }, json: { sessionToken: "parent-test-session", expiresAt: new Date(Date.now() + 60000).toISOString() } })
       : route.fallback());
+    let exchanges = 0;
+    await page.route("**/api/v1/parent/challenges", route => route.fulfill({ status: 503, json: {} }), { times: 1 });
     await page.route("**/api/v1/parent/code", route => {
+      exchanges++;
       expect(route.request().postDataJSON()).toEqual({ phoneLast4: "0123", code: "001234" });
       return route.fulfill({ json: { linkToken: parentTestKey } });
     });
@@ -228,7 +231,10 @@ for (const width of [390, 1280]) {
     await page.getByLabel("이 기기에서 기억하기").check();
     await page.getByLabel("보호자 휴대폰 번호 끝 4자리").fill("0123");
     await page.getByRole("button", { name: "확인하고 들어가기" }).click();
+    await expect(page.getByRole("alert")).toContainText("연결하지 못했어요");
+    await page.getByRole("button", { name: "확인하고 들어가기" }).click();
     await expect(page.getByText("테스트학생의 학습 기록")).toBeVisible();
+    expect(exchanges).toBe(1);
     await page.getByRole("button", { name: "확인 마치기" }).click();
     await page.goto("/parent");
     await expect(page.getByLabel("보호자 휴대폰 번호 끝 4자리")).toBeVisible();

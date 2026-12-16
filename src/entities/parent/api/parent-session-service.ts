@@ -16,12 +16,16 @@ export function createParentSessionService(transport: ApiClient, entryToken: str
   let rememberedId: string | null = null;
   let state: ParentSessionState = { phase: "entry", generation: 0, expiresAt: null, hasLink: !!linkToken };
   let controller = new AbortController(), timer: ReturnType<typeof setTimeout> | undefined, verifying = false;
+  let retry: { code: string; phoneLast4: string; token: string; until: number } | undefined;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
+  const clearRetry = () => { clearTimeout(retryTimer); retry = undefined; };
   const listeners = new Set<() => void>();
   const publish = (phase: ParentSessionState["phase"], expiresAt: string | null = null) => {
     state = { phase, expiresAt, generation: state.generation + 1, hasLink: !!linkToken };
     listeners.forEach(listener => listener());
   };
   const reset = (phase: "entry" | "expired" | "ended", clearLink = false) => {
+    if (phase !== "entry") clearRetry();
     clearTimeout(timer); controller.abort(); controller = new AbortController(); verifying = false;
     sessionToken = null; activeDeviceId = null; rememberedId = null;
     if (clearLink) { linkToken = null; storeParentLink(null); }
@@ -61,15 +65,20 @@ export function createParentSessionService(transport: ApiClient, entryToken: str
     },
     async verify({ code, phoneLast4, deviceId, remember }: ParentCredentials) {
       if ((!linkToken && !deviceId && !code) || verifying) throw aborted();
+      if (retry && (!code || deviceId || retry.code !== code || retry.phoneLast4 !== phoneLast4 || retry.until <= Date.now())) clearRetry();
       reset("entry"); verifying = true;
       const generation = state.generation, signal = controller.signal;
       let token = deviceId ? null : linkToken;
       try {
-        if (code) {
+        // A successful exchange consumes the code. Retry only the remaining steps in this tab.
+        if (code && retry) token = retry.token;
+        else if (code) {
           const result = await secureRequest<{ linkToken: string }>("/v1/parent/code", { method: "POST", body: { phoneLast4, code }, signal });
           if (signal.aborted || generation !== state.generation) throw aborted();
           if (!/^[A-Za-z0-9_-]{43}$/.test(result.data.linkToken)) throw invalidSession();
           token = result.data.linkToken;
+          retry = { code, phoneLast4, token, until: Date.now() + 120000 };
+          retryTimer = setTimeout(clearRetry, 120000);
         }
         const challenge = parseParentChallenge((await secureRequest("/v1/parent/challenges", { method: "POST", body: { linkToken: token }, signal }, null, deviceId)).data);
         if (signal.aborted || generation !== state.generation) throw aborted();
@@ -80,6 +89,7 @@ export function createParentSessionService(transport: ApiClient, entryToken: str
         const session = parseParentSession(response.data);
         if (signal.aborted || generation !== state.generation) throw aborted();
         if (!session.sessionToken || Date.parse(session.expiresAt) <= Date.now()) throw invalidSession();
+        clearRetry();
         activeDeviceId = deviceId ?? null;
         rememberedId = response.headers.get("X-Parent-Device");
         if (code) linkToken = null;
@@ -89,7 +99,7 @@ export function createParentSessionService(transport: ApiClient, entryToken: str
       } catch (cause) {
         // Entry 401 also covers invalid links. Keep inputs/retry in memory, but do
         // not restore a potentially expired, revoked or locked link on reload.
-        if (generation === state.generation && isApiError(cause) && cause.status === 401) storeParentLink(null);
+        if (generation === state.generation && isApiError(cause) && cause.status === 401) { clearRetry(); storeParentLink(null); }
         throw cause;
       } finally { if (generation === state.generation || state.phase === "active") verifying = false; }
     },

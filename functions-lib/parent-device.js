@@ -24,7 +24,11 @@ export async function parentDevice(request) {
   const verify = url.pathname === path + "/verify";
   if (!verify && url.pathname !== path + "/challenges") return reject(400);
   const raw = request.headers.get("Cookie")?.split(/;\s*/).find(pair => pair.startsWith(cookie + "="));
-  const keys = raw?.slice(cookie.length + 1).split(".").filter(key => keyPattern.test(key)).slice(0, 6) ?? [];
+  const keys = [];
+  for (const item of raw?.slice(cookie.length + 1).split(".").slice(0, 6) ?? []) {
+    if (keyPattern.test(item)) keys.push({ id: await idFor(item), key: item });
+    else if (/^[a-f0-9]{64}~[A-Za-z0-9_-]{43}$/.test(item)) keys.push({ id: item.slice(0, 64), key: item.slice(65) });
+  }
   const headers = new Headers(request.headers);
   headers.delete("X-Parent-Device");
   headers.delete("Content-Length");
@@ -35,9 +39,14 @@ export async function parentDevice(request) {
   if (action === "remember") {
     if (!verify || typeof input.linkToken !== "string" || !keyPattern.test(input.linkToken)) return reject(400);
     linkToken = input.linkToken;
-    remember = { id: await idFor(linkToken), value: serialize([linkToken, ...keys.filter(key => key !== linkToken)].slice(0, 6)) };
+    const fallback = await idFor(linkToken);
+    remember = alias => {
+      const id = /^[a-f0-9]{64}$/.test(alias) ? alias : fallback;
+      const other = keys.filter(entry => entry.id !== id && entry.key !== linkToken);
+      return { id, value: serialize([{ id, key: linkToken }, ...other].slice(0, 6).map(entry => entry.id + "~" + entry.key)) };
+    };
   } else {
-    for (const key of keys) if (await idFor(key) === action) linkToken = key;
+    linkToken = keys.find(entry => entry.id === action)?.key;
     if (!linkToken) return reject(401);
   }
   const body = verify ? { linkToken, challengeToken: input.challengeToken, phoneLast4: input.phoneLast4 } : { linkToken };
