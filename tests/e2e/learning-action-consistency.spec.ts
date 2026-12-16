@@ -97,6 +97,35 @@ for (const viewport of viewports) {
     await expect(publish).toBeDisabled();
   });
 
+  test(`${viewport.width}px 커리큘럼 보기가 하나뿐인 학생에게는 보기 탭 없이 다시 불러오기만 오른쪽에 둔다`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await installCurriculumBoardMock(page);
+    await page.goto("/progress"); await loginAs(page, "샘플학생01");
+    await expect(page.getByText("지금 배우는 과정", { exact: true })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "커리큘럼 보기" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "과정 보드", exact: true })).toHaveCount(0);
+    const reload = page.getByRole("button", { name: "다시 불러오기" });
+    const toolbarRight = await reload.evaluate((element) => element.closest("[class*='toolbarActions']")!.parentElement!.getBoundingClientRect().right);
+    const reloadBox = (await reload.boundingBox())!;
+    expect(reloadBox.width).toBe(40);
+    expect(reloadBox.x + reloadBox.width).toBeCloseTo(toolbarRight, 0);
+    expect(await noPageOverflow(page)).toBe(true);
+    await reload.click();
+    await expect(page.getByText("지금 배우는 과정", { exact: true })).toBeVisible();
+  });
+
+  test(`${viewport.width}px 학생 배치 권한 강사는 과정 보드와 학생 배치 보기를 오간다`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await installCurriculumBoardMock(page);
+    await page.goto("/curriculum"); await loginAs(page, "Young 강사");
+    const tabs = page.getByRole("navigation", { name: "커리큘럼 보기" }).getByRole("button");
+    await expect(tabs).toHaveText(["과정 보드", "학생 배치"]);
+    await tabs.nth(1).click();
+    await expect(page).toHaveURL(/view=placements/);
+    await expect(tabs.nth(1)).toHaveAttribute("aria-pressed", "true");
+    expect(await noPageOverflow(page)).toBe(true);
+  });
+
   test(`${viewport.width}px 학생 진단 테스트는 남은 개수 배지가 내용 폭만 차지하고 응시 가능한 카드에 시작 동작을 보인다`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await installAuthMock(page);

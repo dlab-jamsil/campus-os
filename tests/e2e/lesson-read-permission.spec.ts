@@ -2,7 +2,8 @@ import { expect, installAuthMock, loginAs, loginWithCredentials, test } from "./
 
 test("교안 수정 권한이 없는 강사는 메뉴에서 교안 본문과 목차를 읽고 아무것도 바꾸지 않는다", async ({ page }) => {
   await page.unroute("**/api/v1/**");
-  const mock = await installAuthMock(page, { capabilities: [], includeSecondLessonChapter: true });
+  // 강사 내 반 과정은 담당 반 과정(Python C1)에 연결된 교안만 보입니다(실제 BE MINE 조건).
+  const mock = await installAuthMock(page, { capabilities: [], includeSecondLessonChapter: true, courseLessonLinks: [{ collectionId: 601, studentDefault: false }] });
   const writes: string[] = [];
   page.on("request", request => {
     const path = new URL(request.url()).pathname;

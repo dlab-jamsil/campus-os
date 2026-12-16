@@ -46,6 +46,25 @@ for (const width of [1440, 1280, 768, 390]) test(`${width}px 다중 연결과 �
   await expect(list.getByRole("listitem")).toHaveCount(2);
 });
 
+test("강사의 내 반 과정은 담당 반 과정에 연결된 교안만 보이고 연결 없는 교안은 과정 전체에서만 보인다", async ({ page }) => {
+  await page.goto("/lessons"); await loginAs(page, "Young 강사");
+  // 실제 BE MINE 조건과 같게, 어느 과정에도 연결되지 않은 교안은 내 반 과정에 섞이지 않습니다.
+  await expect(page.getByText("내 반 과정에 연결된 교안이 없습니다.")).toBeVisible();
+  await expect(page.getByRole("table", { name: "교안 목록", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "과정 전체 보기" }).click();
+  const row = page.getByRole("table", { name: "교안 목록", exact: true }).locator("tbody tr").filter({ hasText: "파이썬 기초 학습 순서" });
+  await expect(row).toContainText("연결 없음");
+});
+
+test("강사의 내 반 과정에는 담당 반 과정(Python C1)에 연결된 교안이 보인다", async ({ page }) => {
+  await page.unroute("**/api/v1/**"); await installAuthMock(page, { courseLessonLinks: [{ collectionId: 601, studentDefault: false }] });
+  await page.goto("/lessons"); await loginAs(page, "Young 강사");
+  await expect(page.getByRole("combobox", { name: "과정 선택" })).toHaveValue("내 반 과정");
+  const row = page.getByRole("table", { name: "교안 목록", exact: true }).locator("tbody tr").filter({ hasText: "파이썬 기초 학습 순서" });
+  await expect(row).toContainText("Python C1");
+  await expect(row).not.toContainText("연결 없음");
+});
+
 test("강사는 과정 연결은 읽기 전용이고 담당 반 공개만 바꾼다", async ({ page }) => {
   await page.unroute("**/api/v1/**"); await installAuthMock(page, { capabilities: ["MATERIALS_EDIT"] }); const mock = await installCourseLinksMock(page);
   await page.goto("/lessons?view=links&course=71"); await loginAs(page, "Young 강사");
