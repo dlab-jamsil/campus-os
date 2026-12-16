@@ -57,13 +57,11 @@ test("실행은 채점하지 않고 직접 제출한 결과와 진도를 새로�
   }
 });
 
-test("로드맵의 교안 홈에서 이어서 학습하면 완료한 페이지를 건너뛴다", async ({ page }) => {
+test("교안 홈에서 이어서 학습하면 완료한 페이지를 건너뛴다", async ({ page }) => {
   await page.unroute("**/api/v1/**");
   await installAuthMock(page, { lastLessonPageSubmissionPending: true });
-  await page.goto("/progress");
+  await page.goto("/lessons?collection=601");
   await loginAs(page, "샘플학생01");
-  await page.getByText("기존 학습 이력", { exact: true }).click();
-  await page.getByRole("button", { name: /교안 열기/ }).first().click();
   await page.getByRole("button",{name:"이어서 학습",exact:true}).click();
   await expect(page).toHaveURL(/chapter=201&page=404/);
   await expect(page.getByRole("region", { name: "교안 설명" }).getByRole("heading", { name: "학생 관리 프로젝트", exact: true })).toBeVisible();
