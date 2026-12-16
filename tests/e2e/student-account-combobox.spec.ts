@@ -143,7 +143,7 @@ test("불러오는 중·결과 없음·실패와 다시 불러오기를 목록 �
   await expect(combobox).toHaveAttribute("aria-busy", "true");
   releaseLoading();
   const list = dialog.getByRole("listbox", { name: "학생 검색" });
-  await expect(list).toContainText("조건에 맞는 학생이 없습니다. 재원생 관리에서 학생 등록 여부를 확인해 주세요.");
+  await expect(list).toContainText("조건에 맞는 학생이 없습니다. 학생 관리에서 등록 여부를 확인해 주세요.");
   await expect(createButton).toBeDisabled();
 
   failNext = true;

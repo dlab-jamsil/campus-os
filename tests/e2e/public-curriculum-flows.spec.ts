@@ -60,5 +60,9 @@ test("관리자는 게시 전 공개 주소를 열고 복사할 수 있으며 �
   const link = share.getByRole("link", { name: "공개 페이지 열기" }); await expect(link).toHaveAttribute("href", publicPath); await expect(link).toHaveAttribute("target", "_blank");
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await share.getByRole("button", { name: "주소 복사" }).click(); await expect(share.getByRole("status")).toHaveText("공개 페이지 주소를 복사했습니다.");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL(publicPath, page.url()).href);
+  await expect(share.getByRole("textbox", { name: "공개 페이지 주소" })).toHaveCount(0);
+  await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error("denied"); }; });
+  await share.getByRole("button", { name: "주소 복사" }).click();
   await expect(share.getByRole("textbox", { name: "공개 페이지 주소" })).toHaveValue(new URL(publicPath, page.url()).href);
 });

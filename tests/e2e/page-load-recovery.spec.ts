@@ -126,7 +126,7 @@ test("파일이 계속 없어도 자동 새로고침 없이 지속 실패 안내
   await page.getByRole("link", { name: "대시보드", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(title).toHaveCount(0);
-  await expect(page.getByRole("heading", { level: 1, name: "오늘 운영" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "대시보드" })).toBeVisible();
 });
 
 test("작은 화면에서 글자를 확대해도 복구 안내와 키보드 동작을 사용할 수 있다", async ({ page }) => {

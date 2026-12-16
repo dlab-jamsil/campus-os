@@ -44,7 +44,8 @@ export function OperationLogPanel({ currentAccountId, error, filters, isLoading,
   const [recordType, setRecordType] = useState<OperationType>("class-note");
   const [recordCategory, setRecordCategory] = useState<OperationCategory>("class");
   const [relatedStudentId, setRelatedStudentId] = useState("");
-  const [expanded, setExpanded] = useState(false);
+  const [composing, setComposing] = useState(false);
+  const expanded = !todayOnly || composing;
   const [message, setMessage] = useState("");
   const [mentions, setMentions] = useState<string[]>([]);
   const [mentionOpen, setMentionOpen] = useState(false);
@@ -60,7 +61,7 @@ export function OperationLogPanel({ currentAccountId, error, filters, isLoading,
     savingRef.current = true; setSaveError("");
     const selected = records.find((item) => item.type === recordType) ?? records[0];
     try { await onAddOperationLog({ category: selected.category, type: selected.type, content: message.trim(), relatedStudentId: relatedStudentId || undefined, mentionedAccountIds: mentions, occurredAt: occurredAtForDate(selectedDate) }); } catch (cause) { feedback?.handled(cause); setSaveError(cause instanceof Error ? cause.message : "저장하지 못했습니다. 다시 시도해 주세요."); return; } finally { savingRef.current = false; }
-    setExpanded(false);
+    setComposing(false);
     setMessage("");
     setRelatedStudentId("");
     setMentions([]);
@@ -121,7 +122,7 @@ export function OperationLogPanel({ currentAccountId, error, filters, isLoading,
         <span className={styles.composerHint} id="operation-save-help">Enter 줄바꿈 · Ctrl/Cmd+Enter 저장</span>
         </>}
         <div className={styles.composerInput}>
-          <textarea onFocus={() => setExpanded(true)} aria-describedby={expanded ? "operation-save-help" : undefined} disabled={isPending} maxLength={2000} aria-label="공유할 내용" onChange={(event) => { setExpanded(true); setMessage(event.target.value); }} onKeyDown={(event) => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) { event.preventDefault(); void submitMessage(); } }} placeholder="공유할 내용을 입력하세요." rows={expanded ? 3 : 1} value={message} />
+          <textarea onFocus={() => setComposing(true)} aria-describedby={expanded ? "operation-save-help" : undefined} disabled={isPending} maxLength={2000} aria-label="공유할 내용" onChange={(event) => { setComposing(true); setMessage(event.target.value); }} onKeyDown={(event) => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) { event.preventDefault(); void submitMessage(); } }} placeholder="공유할 내용을 입력하세요." rows={expanded ? 3 : 1} value={message} />
           <button aria-label="공유 내용 저장" disabled={!message.trim() || isPending || (requiresStudent && !relatedStudentId)} onClick={submitMessage} title="저장" type="button"><Send aria-hidden="true" size={18} />{isPending ? "저장 중…" : "저장"}</button>
         </div>
       </fieldset>
