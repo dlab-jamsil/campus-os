@@ -1,3 +1,5 @@
+import { parentDevice } from "../../functions-lib/parent-device.js";
+
 const REQUEST_HEADERS_NOT_FORWARDED = [
   "cf-access-jwt-assertion",
   "cf-connecting-ip",
@@ -79,6 +81,9 @@ export const proxyCloudRunRequest = async (request, rawOrigin, requestFetch = fe
   if (isParent && ((origin && origin !== incoming.origin) || request.headers.get("Sec-Fetch-Site") === "cross-site")) {
     return Response.json({ message: "Origin is not allowed." }, { status: 403, headers: { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
   }
+  const device = isParent ? await parentDevice(request) : { request };
+  if (device instanceof Response) return device;
+  request = device.request;
   const isAttachmentDownload = request.method === "GET" && /^\/api\/v1\/lesson-attachment-files\/[1-9][0-9]{0,17}\/content$/.test(new URL(request.url).pathname);
   const upstreamRequest = createCloudRunRequest(request, rawOrigin, proxySharedSecret);
   let upstreamResponse = await requestFetch(isAttachmentDownload || isParent ? new Request(upstreamRequest, { redirect: "manual" }) : upstreamRequest);
@@ -106,6 +111,14 @@ export const proxyCloudRunRequest = async (request, rawOrigin, requestFetch = fe
   if (isParent) {
     responseHeaders.set("Referrer-Policy", "no-referrer");
     responseHeaders.delete("Set-Cookie");
+    responseHeaders.delete("X-Parent-Device");
+    const alias = responseHeaders.get("X-Parent-Child");
+    responseHeaders.delete("X-Parent-Child");
+    if (device.remember && upstreamResponse.status === 200) {
+      const saved = device.remember(alias);
+      responseHeaders.set("Set-Cookie", saved.value);
+      responseHeaders.set("X-Parent-Device", saved.id);
+    }
     for (const name of [...responseHeaders.keys()]) if (name.startsWith("access-control-")) responseHeaders.delete(name);
   }
 

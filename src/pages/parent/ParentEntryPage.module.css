@@ -11,3 +11,6 @@
 .notice { padding: 20px 0; margin-bottom: 20px; line-height: 1.6; }
 .notice h2 { font-size: var(--text-title-sm); margin: 0; }
 @media (min-width: 700px) { .page { margin-top: 40px; min-height: auto; } }
+.page fieldset { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+.page fieldset label, .page .remember { display: flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
+.page input:is([type="checkbox"], [type="radio"]) { width: 20px; min-height: 20px; accent-color: var(--ink); }

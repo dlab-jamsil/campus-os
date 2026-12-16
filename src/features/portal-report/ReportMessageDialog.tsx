@@ -6,6 +6,13 @@ import { studentGuardianLabel } from "../../entities/guardian/guardian-display";
 import { isApiError } from "../../shared/api/api-error";
 import { Modal } from "../../shared/ui/Modal";
 import styles from "./ReportMessageDialog.module.css";
+const isReportTemplate = (item: MessageTemplate) => {
+  if (!item.active || item.channel !== "ALIMTALK" || item.purpose === "ADVERTISING") return false;
+  if (!item.content.includes("#{parentCode}")) return item.content.includes("#{link}") && item.fallbackContent?.includes("#{link}");
+  const fields = new Set(["student", "guardian", "학생이름", "보호자이름", "학기", "수업명", "campus", "parentCode"]);
+  return !item.variableBindings?.parentCode && !item.content.includes("#{link}") &&
+    Array.from(item.content.matchAll(/#\{([^}]+)\}/g)).every(([, name]) => fields.has(name) || !!item.variableBindings?.[name]);
+};
 const statusLabels = { PENDING: "대기", SENDING: "처리 중", SENT: "접수 완료", FAILED: "실패", UNKNOWN: "확인 필요" };
 const errorMessage = (cause: unknown) => {
   if (isApiError(cause) && cause.details && typeof cause.details === "object" && "code" in cause.details && cause.details.code === "PORTAL_REPORT_LINK_ISSUE_REQUIRES_ADMIN") return "이 보호자에게 새 링크 발급이 필요합니다. 관리자에게 새 링크 발급을 요청해 주세요.";
@@ -29,7 +36,7 @@ export function ReportMessageDialog({ scope, studentName, access, canIssue, onCl
   useEffect(() => {
     let alive = true;
     if (!canIssue) return;
-    void access.templates().then(items => { if (alive) { setTemplates(items.filter(item => item.active && item.channel === "ALIMTALK" && item.purpose !== "ADVERTISING" && item.content.includes("#{link}") && item.fallbackContent?.includes("#{link}"))); setTemplateError(false); } }).catch(() => { if (alive) setTemplateError(true); });
+    void access.templates().then(items => { if (alive) { setTemplates(items.filter(isReportTemplate)); setTemplateError(false); } }).catch(() => { if (alive) setTemplateError(true); });
     return () => { alive = false; };
   }, [access, revision, canIssue]);
   const recipient = recipients.find(item => item.guardianRelationId === recipientId);
@@ -64,12 +71,12 @@ export function ReportMessageDialog({ scope, studentName, access, canIssue, onCl
         {canIssue && recipient && <label className={styles.check}><input type="checkbox" checked={reissue} onChange={event => setReissue(event.target.checked)} />새 링크로 다시 보내기</label>}
         {needsLink && !canIssue && <p role="status">관리자에게 새 링크 발급을 요청해 주세요. 강사는 유효한 기존 링크 안내만 보낼 수 있습니다.</p>}
         {needsLink && canIssue && <><p>새 링크를 발급하면 이 학생의 기존 링크와 접속 중인 보호자 세션이 모두 종료됩니다. 다른 보호자의 링크도 사용할 수 없게 됩니다.</p><label>새 링크 만료 일시<input type="datetime-local" value={expiry} onChange={event => setExpiry(event.target.value)} /><small>현재 이후 180일 이내, 현재 기기 시간대 기준</small></label></>}
-        {canIssue && <label>리포트 안내 템플릿<select value={templateId} onChange={event => { const next = templates.find(item => item.id === event.target.value); setTemplateId(event.target.value); setPolicy(next?.alimtalkSendable ? next.defaultChannelPolicy ?? "ALIMTALK_FIRST" : "SMS_ONLY"); }}><option value="">기본 문자 안내</option>{templates.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
+        {canIssue && <label>리포트 안내 템플릿<select value={templateId} onChange={event => { const next = templates.find(item => item.id === event.target.value); setTemplateId(event.target.value); setPolicy(next?.content.includes("#{parentCode}") ? "ALIMTALK_ONLY" : next?.alimtalkSendable ? next.defaultChannelPolicy ?? "ALIMTALK_FIRST" : "SMS_ONLY"); }}><option value="">기본 문자 안내</option>{templates.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
         {templateError && <p>알림톡 템플릿을 불러오지 못했습니다. 기본 문자 안내를 사용하거나 새로고침해 주세요.</p>}
-        {template && <label>발송 방법<select value={policy} onChange={event => setPolicy(event.target.value as MessageChannelPolicy)}><option value="SMS_ONLY">문자만</option><option value="ALIMTALK_FIRST" disabled={!template.alimtalkSendable}>알림톡 우선 · 확정 실패 시 문자</option><option value="ALIMTALK_ONLY" disabled={!template.alimtalkSendable}>알림톡만</option></select></label>}
+        {template?.content.includes("#{parentCode}") ? <p>알림톡으로만 보내요. 보호자가 공통 링크에서 사용할 확인번호는 발송할 때 자동으로 입력됩니다.{!template.alimtalkSendable && " 승인된 템플릿을 선택해 주세요."}</p> : template && <label>발송 방법<select value={policy} onChange={event => setPolicy(event.target.value as MessageChannelPolicy)}><option value="SMS_ONLY">문자만</option><option value="ALIMTALK_FIRST" disabled={!template.alimtalkSendable}>알림톡 우선 · 확정 실패 시 문자</option><option value="ALIMTALK_ONLY" disabled={!template.alimtalkSendable}>알림톡만</option></select></label>}
       </fieldset>
       <button type="button" className="ghost-button" disabled={!valid || busy} onClick={() => setConfirm(true)}>리포트 발송 내용 확인</button>
-      {confirm && <section className={styles.confirm} aria-label="리포트 발송 전 확인"><strong>{recipient && studentGuardianLabel(studentName, { name: recipient.guardianName, relationship: recipient.guardianRelationship })}</strong><p>{needsLink ? "새 링크 발급 · 기존 링크와 보호자 세션 종료" : "기존 링크로 확인 안내"} · {policy === "SMS_ONLY" ? "문자" : policy === "ALIMTALK_FIRST" ? "알림톡 우선" : "알림톡만"}</p><button type="button" className="primary-button" disabled={!valid || busy} onClick={() => void run(send)}>{busy ? "접수 중…" : "리포트 발송 접수"}</button></section>}
+      {confirm && <section className={styles.confirm} aria-label="리포트 발송 전 확인"><strong>{recipient && studentGuardianLabel(studentName, { name: recipient.guardianName, relationship: recipient.guardianRelationship })}</strong><p>{template?.content.includes("#{parentCode}") ? (needsLink ? "새 확인번호 발급 · 기존 링크와 보호자 세션 종료" : "새 확인번호 발급") : needsLink ? "새 링크 발급 · 기존 링크와 보호자 세션 종료" : "기존 링크로 확인 안내"} · {policy === "SMS_ONLY" ? "문자" : policy === "ALIMTALK_FIRST" ? "알림톡 우선" : "알림톡만"}</p><button type="button" className="primary-button" disabled={!valid || busy} onClick={() => void run(send)}>{busy ? "접수 중…" : "리포트 발송 접수"}</button></section>}
       <section className={styles.history} aria-label="리포트 발송 이력"><h3>발송 이력</h3>{loaded && history.length === 0 && <p>아직 발송한 안내가 없습니다.</p>}{history.map(item => <article key={item.id}><strong>{studentGuardianLabel(studentName, { name: item.guardianName, relationship: item.guardianRelationship })} · {statusLabels[item.status]}</strong><p>{item.channel === "ALIMTALK" ? "알림톡" : "문자"} · {new Date(item.createdAt).toLocaleString("ko-KR")} · {item.senderName}</p><p>{item.content}</p>{item.revokedOtherGuardianLink && <p>새 링크 발급으로 다른 보호자의 기존 링크가 종료되었습니다.</p>}{item.failureReason && <p>{item.failureReason}</p>}{item.status === "UNKNOWN" && <p>실제 접수 여부를 관리자에게 확인해 주세요. 중복 발송을 막기 위해 재시도하지 않습니다.</p>}{item.status === "FAILED" && item.retryable && <button className="ghost-button" type="button" disabled={busy} onClick={() => void run(async () => { const saved = await access.retry(scope, item.id); setHistory(current => current.map(row => row.id === saved.id ? saved : row)); setNotice("재시도를 접수했습니다."); })}>실패 안내 재시도</button>}</article>)}</section>
     </div>
   </Modal>;

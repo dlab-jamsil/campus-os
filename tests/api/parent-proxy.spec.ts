@@ -21,3 +21,40 @@ test("개인 세션과 발급 원문 응답은 캐시·쿠키·CORS 없이 전�
     await expect(proxyCloudRunRequest(request, "https://backend.test", async () => new Response(null, { status: 302, headers: { Location: "https://other.test" } }))).rejects.toThrow("Unexpected parent API redirect");
   }
 });
+
+test("기기 기억은 확인 성공 후에만 허용하며 저장된 키는 선택한 학생의 입장 확인에만 쓴다", async () => {
+  const origin = "https://campus.test";
+  let key = "q".repeat(43);
+  let status = 401, calls = 0;
+  async function send(path: string, action: string, cookie = "", from = origin) {
+    const headers = { Origin: from, Cookie: cookie, "X-Parent-Device": action };
+    const body = JSON.stringify({ linkToken: action === "remember" ? key : "x".repeat(43), challengeToken: "test", phoneLast4: "0123" });
+    return proxyCloudRunRequest(new Request(origin + "/api/v1/parent/" + path, { method: "POST", headers, body }), "https://backend.test", async (upstream: Request) => {
+      calls++;
+      expect(upstream.headers.has("cookie")).toBe(false);
+      expect(upstream.headers.has("x-parent-device")).toBe(false);
+      expect(await upstream.json()).toEqual(path === "challenges" ? { linkToken: key } : { linkToken: key, challengeToken: "test", phoneLast4: "0123" });
+      return Response.json({}, { status, headers: { "X-Parent-Child": "b".repeat(64) } });
+    });
+  }
+  expect((await send("verify", "remember")).headers.has("set-cookie")).toBe(false);
+  status = 200;
+  const registered = await send("verify", "remember");
+  const id = registered.headers.get("x-parent-device")!;
+  const cookie = registered.headers.get("set-cookie")!;
+  expect(id).toMatch(/^[a-f0-9]{64}$/);
+  expect(cookie).toContain("HttpOnly; Secure; SameSite=Strict");
+  expect((await send("challenges", id)).status).toBe(401);
+  expect((await send("challenges", id, cookie, "https://other.test")).status).toBe(403);
+  expect((await send("summary", id, cookie)).status).toBe(400);
+  expect((await send("challenges", id, cookie)).status).toBe(200);
+  expect((await send("verify", id, cookie)).status).toBe(200);
+  expect((await send("forget", "forget", cookie)).headers.get("set-cookie")).toContain("Max-Age=0");
+  expect(calls).toBe(4);
+  expect(registered.headers.has("X-Parent-Child")).toBe(false);
+  key = "v".repeat(43);
+  const renewed = await send("verify", "remember", cookie);
+  expect(renewed.headers.get("X-Parent-Device")).toBe(id);
+  expect(renewed.headers.get("set-cookie")).not.toContain("q".repeat(43));
+  expect((await send("challenges", id, renewed.headers.get("set-cookie")!)).status).toBe(200);
+});

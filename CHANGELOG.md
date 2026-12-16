@@ -2,6 +2,8 @@
 
 ## 미출시
 
+- 보호자는 공통 주소에서 휴대폰 번호 끝 4자리와 알림톡 확인번호 6자리로 입장한다. 확인번호는 최대 48시간 동안 한 번만 쓸 수 있다. 기기를 기억하면 다음 방문부터 끝 4자리로 확인한다. 리포트와 학생별 피드백 알림톡에 확인번호를 자동으로 넣을 수 있다. ([#46](https://github.com/dlab-jamsil/campus-os/issues/46))
+
 - JavaScript 웹 실습에서 흰 배경 위의 버튼 이름과 입력값이 선명하게 보인다. ([#66](https://github.com/dlab-jamsil/campus-os/issues/66))
 
 - JavaScript 교안에서 웹 예제 코드를 고치면 입력창과 버튼을 포함한 화면이 자동으로 갱신된다. ([#63](https://github.com/dlab-jamsil/campus-os/issues/63))

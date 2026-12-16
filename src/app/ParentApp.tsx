@@ -23,10 +23,10 @@ export function ParentApp({ service }: { service: ParentSessionService }) {
   const [endingNotice, setEndingNotice] = useState("");
   const close = async () => {
     setEndingNotice("이 기기에서 학습 기록을 닫았습니다. 서버에서도 세션을 종료하고 있어요.");
-    try { await service.logout(); setEndingNotice("학습 기록 확인을 마쳤습니다. 다시 보려면 받은 링크를 열어 주세요."); }
+    try { await service.logout(); setEndingNotice("학습 기록 확인을 마쳤습니다."); }
     catch { setEndingNotice("이 기기의 학습 기록은 닫았습니다. 연결 문제로 서버의 세션 종료 여부를 확인하지 못했어요. 세션은 만료 시 종료됩니다."); }
   };
-  return state.phase === "active" ? <VerifiedParent key={state.generation} service={service} onClose={() => void close()} /> : <ParentEntryPage hasLink={state.hasLink} expired={state.phase === "expired"} ended={state.phase === "ended"} endingNotice={endingNotice} onVerify={service.verify} />;
+  return state.phase === "active" ? <VerifiedParent key={state.generation} service={service} onClose={() => void close()} /> : <ParentEntryPage hasLink={state.hasLink} expired={state.phase === "expired"} ended={state.phase === "ended"} endingNotice={endingNotice} onVerify={service.verify} onForget={service.forget} />;
 }
 function VerifiedParent({ service, onClose }: { service: ParentSessionService; onClose: () => void }) {
   const [guidanceScope, setGuidanceScope] = useState<string | null>(null);
@@ -37,6 +37,7 @@ function VerifiedParent({ service, onClose }: { service: ParentSessionService; o
   const route = tab?.path.split("/")[2] ?? "home";
   const data = useParentPortalData(service, route);
   const summary = data.summary.data;
+  useEffect(() => { if (summary) service.saveName(summary.studentName); }, [service, summary]);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); window.scrollTo(0, 0); }, [location.pathname]);
   if (!tab && !makeupId) return <Navigate to="/parent/home" replace />;
   return <div className={styles.shell}><SkipToContent target="parent-content" />
