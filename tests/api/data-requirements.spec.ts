@@ -42,14 +42,17 @@ test.describe("경로별 데이터 활성화", () => {
     });
   }
 
-  test("운영 홈은 학기와 출결·보강 데이터를 함께 요청한다", () => {
-    expect(activeDomains(getDataRequirements("dashboard", "admin", noPermissions))).toEqual([
-      "attendance",
-      "dashboard",
-      "operations",
-      "schedule",
-    ]);
-  });
+  for (const role of ["admin", "staff"] as const) {
+    test(`운영 홈은 공통 데이터를 조회하고 작품 검토는 관리자에게만 활성화한다 (${role})`, () => {
+      expect(activeDomains(getDataRequirements("dashboard", role, noPermissions))).toEqual([
+        ...(role === "admin" ? ["portfolio"] : []),
+        "attendance",
+        "dashboard",
+        "operations",
+        "schedule",
+      ]);
+    });
+  }
 
   test("학생 진단 테스트는 작성자 전용 과정과 학생 목록을 요청하지 않는다", () => {
     expect(activeDomains(getDataRequirements("testing", "student", noPermissions))).toEqual([

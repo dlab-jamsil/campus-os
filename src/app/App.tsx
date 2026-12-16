@@ -54,7 +54,7 @@ export function App() {
   const data = useLmsData(notify, {
     permanentDeletionRequester: authenticated?.role === "admin" ? service : null,
     profilePortfolio: authenticated && directoryRequester && (authenticated.role === "admin" || authenticated.role === "teacher") ? { requester: directoryRequester, scopeKey: `${authenticated.id}:${authenticated.campusId}`, canReview: authenticated.role === "admin" || authenticated.role === "teacher" } : null,
-    portfolio: authenticated && requirements.portfolio && authenticated.role === "student" && authenticated.studentId ? { requester: service, scopeKey: `${authenticated.id}:${authenticated.campusId}`, studentId: authenticated.studentId, canReview: false } : authenticated && requirements.portfolio && authenticated.role === "teacher" && accountPermissions.studentRecords ? { requester: service, scopeKey: `${authenticated.id}:${authenticated.campusId}`, studentId: null, canReview: true } : null,
+    portfolio: authenticated && requirements.portfolio && authenticated.role === "student" && authenticated.studentId ? { requester: service, scopeKey: `${authenticated.id}:${authenticated.campusId}`, studentId: authenticated.studentId, canReview: false } : authenticated && requirements.portfolio && (authenticated.role === "admin" || (authenticated.role === "teacher" && accountPermissions.studentRecords)) ? { requester: service, scopeKey: `${authenticated.id}:${authenticated.campusId}`, studentId: null, canReview: true } : null,
     accountRequester,
     handoffRequester: authenticated?.role === "admin" ? (accountRequester ?? directoryRequester) : null,
     accountScopeKey: authenticated?.role === "admin" ? `${authenticated.id}:${authenticated.campusId}` : null,

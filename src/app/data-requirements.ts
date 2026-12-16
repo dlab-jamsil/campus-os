@@ -57,6 +57,8 @@ export function getDataRequirements(
     if (role === "admin" || role === "staff" || permissions.studentRecords) required.operations = true;
     // 운영 홈은 학기 노선 띠와 연락할 학생·보강 일정을 함께 보여준다.
     if (role === "admin" || role === "staff") Object.assign(required, { schedule: true, attendance: true });
+    // 관리자 운영 홈은 캠퍼스 전체 작품 확인 대기열을 함께 보여준다.
+    if (role === "admin") required.portfolio = true;
     if (role === "teacher") {
       required.schedule = true;
       required.attendance = permissions.attendanceManage;

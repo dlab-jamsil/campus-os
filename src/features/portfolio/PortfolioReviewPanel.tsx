@@ -1,11 +1,17 @@
 import { useRef, useState } from "react";
-import { safePortfolioUrl, type PortfolioReview, type PortfolioWork } from "../../entities/portfolio/model";
+import { Link } from "react-router-dom";
+import { safePortfolioUrl, statusLabels, type PortfolioReview, type PortfolioWork } from "../../entities/portfolio/model";
 import type { PortfolioQuery } from "../../entities/portfolio/ports";
+import { formatKoreaShortDateTime } from "../../shared/lib/korea-date";
 import { Modal } from "../../shared/ui/Modal";
+import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { PortfolioViewer } from "./PortfolioViewer";
 import styles from "./Portfolio.module.css";
-/** Composition owner supplies the assigned review queue and authenticated command. */
-export function PortfolioReviewPanel({ query, onReview, isPending, onPage }: { query: PortfolioQuery; onReview: (input: PortfolioReview) => Promise<PortfolioWork>; isPending: boolean; onPage?: (page: number) => void }) {
+/**
+ * Composition owner supplies the review queue (assigned students for instructors, the whole campus for admins)
+ * and the authenticated command. The waiting count is hidden at zero; `emptyAction` names the next step.
+ */
+export function PortfolioReviewPanel({ query, onReview, isPending, onPage, emptyAction }: { query: PortfolioQuery; onReview: (input: PortfolioReview) => Promise<PortfolioWork>; isPending: boolean; onPage?: (page: number) => void; emptyAction?: { label: string; to: string } }) {
   const [selected, setSelected] = useState<PortfolioWork | null>(null);
   const [note, setNote] = useState("");
   const [comment, setComment] = useState("");
@@ -21,8 +27,8 @@ export function PortfolioReviewPanel({ query, onReview, isPending, onPage }: { q
     try { await onReview({ work: current, decision, reviewNote: note.trim(), publicComment: comment.trim() }); setSelected(null); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "확인 결과를 저장하지 못했어요."); }
   };
-  return <section className={styles.panel}><header className={styles.header}><h2>작품 확인</h2><span>{query.data.total}개 대기</span></header>
-    {query.isLoading ? <p role="status">작품을 불러오는 중이에요.</p> : query.error ? <div role="alert"><p>{query.error.message}</p><button type="button" className="ghost-button" onClick={query.retry}>다시 불러오기</button></div> : query.data.items.length === 0 ? <p>확인할 작품이 없어요.</p> : <ul className={styles.reviewList}>{query.data.items.map(work => <li key={work.id}><div><strong>{work.studentName}</strong><p>{work.title} · {work.courseName}</p></div><div className={styles.actions}>{safePortfolioUrl(work.sourceUrl) && <a className={styles.reviewLink} href={safePortfolioUrl(work.sourceUrl)} target="_blank" rel="noopener noreferrer">작품 링크 열기 (새 창)</a>}<button className="primary-button" type="button" aria-label="작품 확인" onClick={() => openReview(work, "APPROVE")}>확인</button><button className="ghost-button" type="button" onClick={() => openReview(work, "REQUEST_CHANGES")}>고쳐 달라고 하기</button></div></li>)}</ul>}
+  return <section className={styles.panel}><header className={styles.header}><h2>작품 확인</h2>{!query.isLoading && !query.error && query.data.total > 0 && <span className={styles.count}>{query.data.total}개 대기</span>}</header>
+    {query.isLoading ? <p role="status">작품을 불러오는 중이에요.</p> : query.error ? <div role="alert"><p>{query.error.message}</p><button type="button" className="ghost-button" onClick={query.retry}>다시 불러오기</button></div> : query.data.items.length === 0 ? <div className={styles.empty}><p>확인할 작품이 없어요.</p><p>학생이 작품을 제출하면 오래 기다린 순서로 여기에 표시돼요.</p>{emptyAction && <Link className={styles.emptyLink} to={emptyAction.to}>{emptyAction.label}</Link>}</div> : <ul className={styles.reviewList}>{query.data.items.map(work => <li key={work.id}><ReviewRowSummary work={work} /><div className={styles.actions}>{safePortfolioUrl(work.sourceUrl) && <a className={styles.reviewLink} href={safePortfolioUrl(work.sourceUrl)} target="_blank" rel="noopener noreferrer">작품 링크 열기 (새 창)</a>}<button className="primary-button" type="button" aria-label="작품 확인" onClick={() => openReview(work, "APPROVE")}>확인</button><button className="ghost-button" type="button" onClick={() => openReview(work, "REQUEST_CHANGES")}>고쳐 달라고 하기</button></div></li>)}</ul>}
     {onPage && query.data.total > query.data.size && <nav aria-label="검토 대기 페이지"><button className="ghost-button" type="button" disabled={query.isLoading || query.data.page === 0} onClick={() => onPage(query.data.page - 1)}>이전</button><span> {query.data.page + 1}페이지 </span><button className="ghost-button" type="button" disabled={query.isLoading || (query.data.page + 1) * query.data.size >= query.data.total} onClick={() => onPage(query.data.page + 1)}>다음</button></nav>}
     {current && !query.error && <Modal initialFocusRef={inputRef} title={`${current.studentName} · ${requestingChanges ? "수정 요청" : "작품 확인"}`} onClose={() => setSelected(null)} dismissible={!isPending} placement="drawer"><div className={styles.form}>
       <h3>{current.title}</h3><p>{current.description}</p><p>{current.uploadedOnBehalf ? `${current.uploaderName} 대리 등록` : `${current.uploaderName} 등록`}</p>
@@ -35,4 +41,16 @@ export function PortfolioReviewPanel({ query, onReview, isPending, onPage }: { q
       <div className={styles.actions}><button className="primary-button" type="button" disabled={isPending || query.isLoading} onClick={() => void review()}>{requestingChanges ? "수정 요청" : "확인하고 공개"}</button></div>
     </div></Modal>}
   </section>;
+}
+
+function ReviewRowSummary({ work }: { work: PortfolioWork }) {
+  const submitted = formatKoreaShortDateTime(work.submittedAt);
+  return <div className={styles.reviewSummary}>
+    <div className={styles.reviewTitle}><strong>{work.studentName}</strong><StatusBadge status={statusLabels[work.status]} /></div>
+    <p>{work.title}</p>
+    <dl className={styles.reviewMeta}>
+      <div><dt>과정</dt><dd>{work.courseName}</dd></div>
+      <div><dt>제출</dt><dd>{submitted && work.submittedAt ? <time dateTime={work.submittedAt}>{submitted}</time> : "제출 시각 없음"}</dd></div>
+    </dl>
+  </div>;
 }

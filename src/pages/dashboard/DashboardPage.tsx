@@ -32,9 +32,11 @@ type DashboardPageProps = {
   operationPanel: ReactNode;
   semester?: AcademicSemester;
   todaySchedulePath?: string;
+  /** 관리자 작품 확인 대기 목록. 조립 화면이 권한을 확인한 뒤 전달한다. */
+  worksReview?: ReactNode;
 };
 
-export function DashboardPage({ announcementPanel, attendance, canManageAttendance, dashboard, dashboardError, now, onCompleteContact, onLoadContactHistory, onNavigate, onRevealGuardianPhone, operationPanel, semester, todaySchedulePath }: DashboardPageProps) {
+export function DashboardPage({ announcementPanel, attendance, canManageAttendance, dashboard, dashboardError, now, onCompleteContact, onLoadContactHistory, onNavigate, onRevealGuardianPhone, operationPanel, semester, todaySchedulePath, worksReview }: DashboardPageProps) {
   const sameDay = Boolean(dashboard && attendance.date === dashboard.date);
   const attendanceSearch = dashboard ? `?date=${encodeURIComponent(dashboard.date)}&status=${encodeURIComponent("미도착·지각")}` : "";
 
@@ -50,6 +52,7 @@ export function DashboardPage({ announcementPanel, attendance, canManageAttendan
         {dashboard && <ArrivalBand canManageAttendance={canManageAttendance} dashboard={dashboard} now={now} onNavigate={onNavigate} />}
         {dashboard && <ContactPanel canManageAttendance={canManageAttendance} error={attendance.error} isRefreshing={attendance.isRefreshing} onComplete={onCompleteContact} onLoadHistory={onLoadContactHistory} onRetry={attendance.retry} isLoading={attendance.isLoading || !sameDay} now={dashboard.date === now.date ? now.time : "23:59"} onOpenAttendance={() => onNavigate("attendance", { search: attendanceSearch })} onRevealPhone={onRevealGuardianPhone} rows={sameDay ? attendance.rows : []} />}
         {operationPanel}
+        {worksReview}
       </div>
       <div className={styles.railColumn}>
         {dashboard && (dashboard.classes || todaySchedulePath) && <TodaySchedule now={now} dashboard={dashboard} todaySchedulePath={todaySchedulePath} />}

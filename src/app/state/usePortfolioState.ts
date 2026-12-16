@@ -26,7 +26,15 @@ export function usePortfolioState(access: PortfolioAccess | null) {
     setResult(previous => ({ scope, data: previous.scope === scope && previous.data.page === page ? previous.data : empty, isLoading: true, error: null }));
     // 학생 범위는 전체 작품을 읽어 필터 건수를 정확히 보여 주고, 검토 대기열은 기존 페이지 단위를 유지한다.
     (studentId ? getAllStudentPortfolio(requester, studentId, abort.signal) : getPortfolio(requester, studentId, page, abort.signal)).then(data => {
-      if (!abort.signal.aborted) setResult({ scope, data, isLoading: false, error: null });
+      if (abort.signal.aborted) return;
+      if (!studentId) {
+        const lastPage = Math.max(0, Math.ceil(data.total / data.size) - 1);
+        if (page > lastPage) {
+          setPage(lastPage);
+          return;
+        }
+      }
+      setResult({ scope, data, isLoading: false, error: null });
     }).catch(cause => { if (!abort.signal.aborted) setResult({ scope, data: empty, isLoading: false, error: cause instanceof Error ? cause : new Error("작품을 불러오지 못했어요.") }); });
     const timer = window.setInterval(retry, 45_000);
     return () => { abort.abort(); window.clearInterval(timer); };

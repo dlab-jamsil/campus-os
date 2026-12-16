@@ -46,6 +46,10 @@ v14의 `s-home`, `s-works`, `a-profile`, `a-proxy`, `t-home`을 Orca 브라우�
 
 #495는 `PortfolioWork.mediaType/mediaUploadId/mediaUrl/mediaAltText/sourceUrl`을 받아 실행·영상 표시를 조립할 수 있다. 이 PR은 링크의 외부 열기, 이미지 미리보기, 파일 업로드와 데이터 연결까지 제공한다. 서명 URL은 목록을 45초마다 다시 조회해 교체하고 오류/조회 중에는 미리보기를 숨긴다. 업로드 후 연결하지 않은 파일은 서버 TTL 정리 대상이며 클라이언트가 삭제 성공을 가정하지 않는다.
 
+## 관리자 검토 대기열 (#34)
+
+관리자 운영 홈은 `오늘 공유된 내용` 아래에 `PortfolioReviewPanel`을 조립한다. `usePortfolioState`에 `studentId=null`, `canReview=true`를 주어 `GET /v1/portfolio/review-queue?page&size`를 읽으며, 서버가 관리자에게 캠퍼스 전체 제출 작품을 제출 오래된 순으로 준다. 서버 대기열은 `page`, `size`만 받으므로 강사·반 필터는 두지 않는다. 행은 학생·상태·제목·과정·제출 시각(Asia/Seoul)을 보이고, 대기 건수는 0건이면 숨긴다. 운영 직원(STAFF)은 대기열을 요청하지 않는다.
+
 ## 검증 경계
 
 브라우저/API 테스트는 명시적인 테스트 응답과 파일을 사용한다. 실제 DB 권한, 운영 계정, R2 CORS/서명 URL과 영상 재생은 이 검증으로 보장하지 않는다. BE PR388과 #384가 배포되어야 실제 저장과 파일 연결이 가능하다. 교직원 조립은 coordinator 합의에 따라 #490/#491 후속이며 이 PR에서 해당 소유 파일은 수정하지 않는다.
