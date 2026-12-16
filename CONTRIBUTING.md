@@ -246,7 +246,13 @@ build, UI·플로우·아키텍처·배포·개인정보 가드레일과 API/도
 별도 lint 명령은 없으며 기존 정적 검사는 가드레일이 담당한다. API 테스트는 브라우저를
 사용하지 않으므로 main push에서는 Playwright Chromium을 설치하지 않는다.
 
-PR `verify` job은 `scripts/ci/select-verify-scope.sh`로 실행 범위를 고른다. Actions API로
+GitHub 호스팅 PR 전체 검사에서는 `pr-checks`가 `verify:fast`를 실행한 뒤
+`browser` 네 그룹이 Playwright의 `--shard`로 전체 e2e를 나눠 실행한다.
+한 그룹이 실패해도 다른 그룹은 계속 실행하며 Actions에서 실패한 작업만 다시 실행할 수 있다.
+셀프호스티드 전체 검사는 `pr-checks`에서 기존 `npm run verify`를 실행한다.
+필수 검사 `verify`는 `pr-checks` 성공과 실행 범위에 맞는 브라우저 검사 결과를 확인한다.
+
+PR `pr-checks` job은 `scripts/ci/select-verify-scope.sh`로 실행 범위를 고른다. Actions API로
 같은 PR에서 `verify` job이 성공한 가장 최근 run의 head(현재 head 제외, fast 성공 포함)를
 찾고, 그 head와 현재 head 각각의 PR 고유 변경
 `git diff $(git merge-base origin/main <head>) <head> -- . ':(exclude)CHANGELOG.md'`의
@@ -255,7 +261,7 @@ PR `verify` job은 `scripts/ci/select-verify-scope.sh`로 실행 범위를 고�
 force push로 commit을 가져올 수 없거나, API·git 명령이 실패하면 전체 `verify`를 실행한다.
 선택한 범위와 비교한 이전 SHA는 job summary와 notice에 남는다. 판정 스크립트는
 `bash scripts/ci/select-verify-scope.test.sh`로 같음·다름·이전 없음을 확인하며 PR
-`verify` job도 판정 전에 이 테스트를 실행한다. fast로 끝난 PR의 e2e 공백은 main 야간
+`pr-checks` job도 판정 전에 이 테스트를 실행한다. fast로 끝난 PR의 e2e 공백은 main 야간
 전체 검증이 보완한다.
 
 야간 실행은 main 최신 커밋의 committer 시각으로 24시간을 판정하고, 판정한 SHA를 검증한다.
@@ -265,13 +271,13 @@ force push로 commit을 가져올 수 없거나, API·git 명령이 실패하면
 
 ## CI 러너 선택
 
-긴 `verify`는 기본적으로 조직의 ARM64 Docker 러너에서, 짧은 `pr-record`는
+비공개 저장소의 긴 `pr-checks`는 기본적으로 조직의 ARM64 Docker 러너에서, 짧은 `pr-record`는
 GitHub 호스티드 Ubuntu에서 실행합니다. PR 기록 검사가 브라우저 테스트 뒤에서 기다리지 않게 합니다.
 
 저장소의 Settings → Secrets and variables → Actions → Variables에 있는
 `CI_USE_GITHUB_HOSTED`로 다음 실행의 러너를 선택합니다.
 
-| 값 | verify / main-fast / nightly-changes / nightly-e2e / privacy-guard | pr-record |
+| 값 | pr-checks / main-fast / nightly-changes / nightly-e2e / privacy-guard | pr-record |
 | --- | --- | --- |
 | 미설정 | 셀프호스티드 ARM64 | GitHub Ubuntu |
 | `true` | GitHub Ubuntu | GitHub Ubuntu |
@@ -281,6 +287,8 @@ GitHub 호스티드 Ubuntu에서 실행합니다. PR 기록 검사가 브라우�
 Billing → Usage에서 Actions 무료 잔여량을 확인하고 `true`로 전환한 뒤 새 CI를 시작합니다.
 이미 큐에 들어간 작업의 러너가 자동으로 바뀐다고 가정하지 않습니다. 인프라가 복구되면
 변수를 삭제해 기본 분담으로 돌아갑니다. 제품·테스트 실패는 러너 전환으로 해결된 것으로 보지 않습니다.
+
+결과를 집계하는 `verify`는 GitHub Ubuntu에서 실행합니다.
 
 ### 공개 저장소와 포크 PR
 

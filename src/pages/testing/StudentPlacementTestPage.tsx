@@ -8,7 +8,6 @@ import { StatusBadge } from "../../shared/ui/StatusBadge";
 import styles from "./TestingPages.module.css";
 
 export type StudentPlacementTestPageProps = {
-  stageNames?: Record<string, string>;
   assignments: AssessmentAssignment[];
   detail: AssessmentDetail | null;
   attempt: AssessmentAttempt | null;
@@ -23,7 +22,7 @@ export type StudentPlacementTestPageProps = {
   onSubmit: (answers: AssessmentAnswerInput[]) => Promise<unknown>;
 };
 
-export function StudentPlacementTestPage({ stageNames = {}, assignments, detail, attempt, error, isLoading, isStarting, isSubmitting, onBack, onRetry, onStart, onSaveAnswer, onSubmit }: StudentPlacementTestPageProps) {
+export function StudentPlacementTestPage({ assignments, detail, attempt, error, isLoading, isStarting, isSubmitting, onBack, onRetry, onStart, onSaveAnswer, onSubmit }: StudentPlacementTestPageProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const startTarget = assignments.find((item) => item.id === selectedId && item.status === "ASSIGNED");
   const [now, setNow] = useState(Date.now);
@@ -62,7 +61,7 @@ export function StudentPlacementTestPage({ stageNames = {}, assignments, detail,
               <span>{upcoming ? "시작 전" : closed ? "응시 마감" : assignment.status === "IN_PROGRESS" ? "응시 중" : assignment.status === "ASSIGNED" ? "응시 가능" : assignment.status === "EXPIRED" ? "시간 종료" : "응시 완료"}</span>
               <strong>{assignment.assessmentTitle}</strong>
               {assignment.score != null && assignment.maximumScore != null && <span>점수 {assignment.score}/{assignment.maximumScore}</span>}
-              {assignment.recommendedNodeName ? <span>추천 과정: {assignment.recommendedNodeName}</span> : assignment.recommendedStageId && stageNames[assignment.recommendedStageId] && <span>추천 단계: {stageNames[assignment.recommendedStageId]}</span>}
+              {assignment.recommendedNodeName && <span>추천 과정: {assignment.recommendedNodeName}</span>}
               <em>{assignment.assessmentDescription ?? "설명이 없습니다."}</em><small>{canStart ? `${assignment.durationMinutes ?? "-"}분 · 시작 후 타이머가 진행됩니다.` : upcoming ? "예약된 시간에 응시할 수 있습니다." : closed ? "응시 기간이 끝났습니다." : "완료된 테스트입니다."}</small>
               {canStart && <span className={styles.startAction}>{assignment.status === "IN_PROGRESS" ? "이어서 풀기" : "시작하기"}<ArrowRight aria-hidden="true" size={16} /></span>}
             </button>;

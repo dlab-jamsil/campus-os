@@ -59,7 +59,7 @@ export function useLmsData(
     certification: { requester: AuthenticatedRequester; role: UserRole; canReadMasters: boolean } | null;
     contest: { requester: AuthenticatedRequester; scopeKey: string; canReview: boolean; canReadRegistrations: boolean; canManageRegistrations: boolean } | null;
     counselingRequester: AuthenticatedRequester | null;
-    curriculum: { requester: AuthenticatedRequester; scopeKey: string; includeInactive: boolean; canEdit: boolean; canEditLinks: boolean; ownStudentId: string | null; canUpdateProgress: boolean } | null;
+    curriculum: { requester: AuthenticatedRequester; scopeKey: string; includeInactive: boolean; canEdit: boolean; canEditLinks: boolean; isStudent: boolean; canUpdateProgress: boolean } | null;
     curriculumBoard: CurriculumBoardAccess | null;
     dashboard: { includeAnnouncements: boolean; pageRequester: AuthenticatedRequester | null; notificationRequester: AuthenticatedRequester | null; scopeKey: string | null };
     directoryRequester: AuthenticatedRequester | null;
@@ -114,13 +114,12 @@ export function useLmsData(
     studentId: studentDirectory.query.data.selectedId,
     canManage: externalAccounts?.canManage ?? false,
   });
-  const progressStudentId = curriculumSession?.ownStudentId
-    ?? (curriculumSession?.canUpdateProgress ? studentDirectory.query.data.selectedId : null);
+  const progressStudentId = curriculumSession?.canUpdateProgress ? studentDirectory.query.data.selectedId : null;
   const curriculum = useCurriculumState(curriculumSession?.requester ?? null, {
     scopeKey: curriculumSession?.scopeKey ?? null,
     includeInactive: curriculumSession?.includeInactive ?? false,
     canEdit: curriculumSession?.canEdit ?? false,
-    canReadPrograms: curriculumSession?.ownStudentId == null,
+    canReadPrograms: !curriculumSession?.isStudent,
     progressStudentId,
     canUpdateProgress: curriculumSession?.canUpdateProgress ?? false,
   });
@@ -144,7 +143,7 @@ export function useLmsData(
     contests: useContestState(onNotify, contest?.requester ?? null, contest?.scopeKey ?? null, contest?.canReview ?? false, contest?.canReadRegistrations ?? false, contest?.canManageRegistrations ?? false),
     campusSettings: useCampusSettingsState(onNotify, campusSettings?.requester ?? null, campusSettings?.scopeKey ?? null),
     curriculum,
-    courseLessonLinks: useCourseLessonLinks(curriculumSession?.ownStudentId == null ? curriculumSession?.requester ?? null : null, curriculumSession?.scopeKey ?? null, curriculumSession?.canEditLinks ?? false,
+    courseLessonLinks: useCourseLessonLinks(!curriculumSession?.isStudent ? curriculumSession?.requester ?? null : null, curriculumSession?.scopeKey ?? null, curriculumSession?.canEditLinks ?? false,
       [...new Map(scheduleState.query.data.defaultSessions.map(item => [item.classId, { id: item.classId, courseId: item.courseId, name: item.className, studentCount: item.roster.length, canOpen: Boolean(curriculumSession?.canEditLinks || schedule?.role === "teacher") }])).values()]),
     curriculumBoard: useCurriculumBoardState(access.curriculumBoard),
     dashboard: dashboardState,
