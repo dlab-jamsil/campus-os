@@ -37,6 +37,17 @@ for (const [width, height] of [[1280,720], [768,1024], [390,844]]) {
     const a = screen.getByLabel("a", {exact:true}), b = screen.getByLabel("b", {exact:true});
     const divide = screen.getByRole("button", {name:"/"});
     await expect(a).toHaveValue("9");
+    const tools = ["원래 코드", "다시 시작", "중지"].map(name => page.getByRole("button", {name, exact:true}));
+    for (const control of [...tools, a, b]) {
+      await expect(control).toHaveCSS("color", "rgb(20, 24, 31)");
+      await expect(control).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    }
+    await tools[0].hover();
+    await expect(tools[0]).toHaveCSS("background-color", "rgb(255, 244, 239)");
+    await expect(tools[0]).toHaveCSS("color", "rgb(20, 24, 31)");
+    await divide.hover();
+    await expect(divide).toHaveCSS("background-color", "rgb(169, 52, 25)");
+    await expect(divide).toHaveCSS("color", "rgb(255, 255, 255)");
     await a.fill("");
     await a.pressSequentially("12345");
     await expect(a).toHaveValue("12345");
