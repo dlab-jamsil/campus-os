@@ -132,17 +132,21 @@ export function StudentDirectoryPage({ assessment, stageNames, operationSummary,
   return <section className={styles.page} data-selected={Boolean(selectedId)}>
     <AsyncStateNotice error={query.error} isLoading={query.isLoading} isPending={false} onRetry={query.retry} />
     <article className={`section-panel ${styles.panel}`}>
+      <div className={styles.directoryActions}>
+        <div className={styles.viewSwitch} role="group" aria-label="학생 목록 보기 방식">
+          <button aria-pressed={viewMode === "list"} onClick={() => setViewMode("list")} type="button"><List aria-hidden="true" size={16} /> 목록</button>
+          <button aria-pressed={viewMode === "spreadsheet"} onClick={() => setViewMode("spreadsheet")} type="button"><Table2 aria-hidden="true" size={16} /> 전체 정보</button>
+        </div>
+        {canManage && <button className="primary-button" onClick={() => setRegistrationOpen(true)} type="button"><Plus aria-hidden="true" size={16} /> 학생 등록</button>}
+      </div>
       <div className={styles.toolbar}>
         <label><span>검색</span><input aria-label="학생 검색" onChange={(event) => query.setKeyword(event.target.value)} placeholder="학생명, 보호자, 과정 검색" value={filters.keyword} /></label>
         <div className={styles.filters}><label><span>학년</span><select aria-label="학년 필터" onChange={(event) => query.setGrade(event.target.value)} value={filters.grade}><option value="">전체 학년</option>{["초1", "초2", "초3", "초4", "초5", "초6", "중1", "중2", "중3", "고1", "고2", "고3"].map((grade) => <option key={grade}>{grade}</option>)}</select></label>
         <label><span>상태</span><select aria-label="학생 상태 필터" onChange={(event) => query.setStatus((event.target.value || undefined) as StudentStatusDto | undefined)} value={filters.status ?? ""}><option value="">전체 상태</option><option value="TEMPORARY">임시 원생</option><option value="ACTIVE">재원</option><option value="WAITING">대기</option><option value="PAUSED">휴원</option><option value="WITHDRAWN">퇴원</option></select></label></div>
-        <span>{totalElements}명</span>{canManage && <button className="primary-button" onClick={() => setRegistrationOpen(true)} type="button"><Plus size={16} /> 학생 등록</button>}
       </div>
-      </article><div className={styles.workspace}><article className={`section-panel ${styles.panel}`}><div className={styles.viewSwitch} aria-label="학생 목록 보기 방식">
-        <button aria-pressed={viewMode === "list"} onClick={() => setViewMode("list")} type="button"><List aria-hidden="true" size={16} /> 목록</button>
-        <button aria-pressed={viewMode === "spreadsheet"} onClick={() => setViewMode("spreadsheet")} type="button"><Table2 aria-hidden="true" size={16} /> 전체 정보</button>
-      </div>
-      {operationSummary.list.data?.scope === "ASSIGNED" && <p>담당 학생 기준</p>}
+    </article>
+    <div className={styles.workspace}><article className={`section-panel ${styles.panel}`}>
+      <p className={styles.resultsSummary}>{totalElements}명{operationSummary.list.data?.scope === "ASSIGNED" && " · 담당 학생 기준"}</p>
       {operationSummary.list.error && <OperationFailure error={operationSummary.list.error} onRetry={operationSummary.list.retry} />}
       {!query.isLoading && items.length === 0 ? <div className="empty-state">권한 범위와 조건에 맞는 학생이 없습니다.</div> : viewMode === "spreadsheet" ? <StudentSpreadsheetView details={query.spreadsheet.data.details} error={query.spreadsheet.error} isLoading={query.spreadsheet.isLoading} onRetry={() => query.spreadsheet.load(filters)} onSelect={selectStudent} rows={query.spreadsheet.data.items} /> : <div className={styles.table} role="table" aria-label="학생 목록">
         <div className={styles.head} role="row"><span>학생</span><span>보호자</span><span>수강 과정</span><span>단계</span><span>상태</span><span>최근 4주 출결</span><span>미작성 피드백</span></div>
