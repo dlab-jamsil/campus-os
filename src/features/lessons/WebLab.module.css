@@ -1,0 +1,13 @@
+.lab { display:flex; flex-direction:column; height:100%; min-height:0; overflow:auto; gap:8px; }
+.tools { display:flex; flex-wrap:wrap; gap:6px; }
+.lab button, .screen input { font:inherit; font-size:14px; padding:6px 10px; border:1px solid var(--code-action-line); border-radius:var(--radius-control); background:white; color:var(--code-action-ink); max-width:100%; }
+.lab button { cursor:pointer; min-height:36px; }
+.lab button:hover { background:var(--brand-soft); }
+.screen { flex:0 1 42%; min-height:140px; overflow:auto; padding:12px; background:white; color:#19304b; border:1px solid var(--code-action-line); border-radius:var(--radius-control); overflow-wrap:anywhere; contain:paint; }
+.screen small { display:block; margin-bottom:8px; }
+.screen button { background:var(--brand-strong); color:white; margin:2px; min-width:36px; }
+.screen button:hover { background:var(--brand); }
+.screen input { width:10em; margin:2px; }
+.screen p, .screen h4 { margin:6px 0; }
+.screen label { display:block; }
+@media(max-width:900px) { .lab { height:clamp(480px, 72dvh, 760px); } }
