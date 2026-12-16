@@ -67,7 +67,7 @@ test("403 뒤 현재 계정을 재검증해 회수된 학생 권한과 메뉴를
   await page.getByRole("row", { name: /샘플학생01/ }).click();
 
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole("link", { name: "재원생 관리", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "학생 관리", exact: true })).toHaveCount(0);
 });
 
 test("창으로 돌아오면 현재 계정을 재검증해 새로 부여된 학생 권한을 표시한다", async ({ page }) => {
@@ -75,12 +75,12 @@ test("창으로 돌아오면 현재 계정을 재검증해 새로 부여된 학�
   const mock = await installAuthMock(page, { capabilities: [] });
   await page.goto("/");
   await loginAs(page, "Young 강사");
-  await expect(page.getByRole("link", { name: "재원생 관리", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "학생 관리", exact: true })).toHaveCount(0);
   mock.setAccountCapabilities(["STUDENT_RECORDS"]);
 
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
 
-  await expect(page.getByRole("link", { name: "재원생 관리", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "학생 관리", exact: true })).toBeVisible();
 });
 
 test("결제 메뉴는 숨기고 관리자 직접 URL의 준비 상태 안내는 유지한다", async ({ page }) => {
@@ -88,9 +88,9 @@ test("결제 메뉴는 숨기고 관리자 직접 URL의 준비 상태 안내는
   await loginAs(page, "관리자");
 
   const navigation = page.getByLabel("주 메뉴");
-  await expect(navigation.getByText("학생 관리", { exact: true })).toBeVisible();
+  await expect(navigation.getByText("학생·상담", { exact: true })).toBeVisible();
   await expect(navigation.getByText("학습 관리", { exact: true })).toBeVisible();
-  await expect(navigation.getByRole("link", { name: "재원생 관리", exact: true })).toBeVisible();
+  await expect(navigation.getByRole("link", { name: "학생 관리", exact: true })).toBeVisible();
   await expect(navigation.getByRole("link", { name: "결제 관리", exact: true })).toHaveCount(0);
   await page.goto("/payments");
 
@@ -175,9 +175,10 @@ test("학생은 일반 문장과 Python 코드 타자를 정확도와 함께 연
   await expect(page.getByRole("heading", { level: 1, name: "타자 연습" })).toBeVisible();
   await expect(page.getByText(/강조된 키를 따라 입력하세요/)).toBeVisible();
   const metrics = page.getByLabel("현재 타자 기록");
-  await expect(metrics.getByText("최고 속도", { exact: true })).toBeVisible();
+  await expect(metrics.getByText("최고 속도", { exact: true })).toHaveCount(0);
+  await expect(metrics.getByText("—", { exact: true })).toHaveCount(2);
   await expect(metrics.getByText("현재 속도", { exact: true })).toBeVisible();
-  await expect(metrics.getByText("평균 속도", { exact: true })).toBeVisible();
+  await expect(metrics.getByText("평균 속도", { exact: true })).toHaveCount(0);
   await expect(metrics.getByText("정확도", { exact: true })).toBeVisible();
   await expect(page.getByLabel("가상 키보드")).toBeVisible();
   await expect(page.getByLabel("다음 키 손가락 그림")).toHaveCount(0);

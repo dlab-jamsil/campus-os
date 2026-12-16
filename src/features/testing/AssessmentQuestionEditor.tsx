@@ -78,7 +78,7 @@ export function AssessmentQuestionEditor({ question, index, total, preview, onCh
             <input aria-label={`보기 ${optionIndex + 1}`} onChange={(event) => updateOptions(question.options.map((item, itemIndex) => itemIndex === optionIndex ? { ...item, content: event.target.value } : item))} value={option.content} />
             <IconButton disabled={question.options.length <= 2} label={`보기 ${optionIndex + 1} 삭제`} onClick={() => updateOptions(question.options.filter((_, itemIndex) => itemIndex !== optionIndex))}><X aria-hidden="true" size={16} /></IconButton>
           </div>)}
-          <button className={["ghost-button", styles.toolButton].join(" ")} onClick={() => updateOptions([...question.options, { id: null, content: `보기 ${question.options.length + 1}`, order: question.options.length + 1, correct: false }])} type="button"><Plus aria-hidden="true" size={15} /> 보기 추가</button>
+          <IconButton label="보기 추가" onClick={() => updateOptions([...question.options, { id: null, content: `보기 ${question.options.length + 1}`, order: question.options.length + 1, correct: false }])} type="button"><Plus aria-hidden="true" size={17} /></IconButton>
         </fieldset>}
         {question.type === "SHORT_TEXT" && question.gradingMethod === "AUTOMATIC" && <label className={styles.field}><span>자동 채점 정답</span><textarea onChange={(event) => onChange({ referenceAnswer: event.target.value })} rows={2} value={question.referenceAnswer ?? ""} /></label>}
         {question.type === "CODE" && <label className={styles.field}><span>검토 참고 답안</span><textarea className={styles.code} onChange={(event) => onChange({ referenceAnswer: event.target.value || null })} rows={6} spellCheck={false} value={question.referenceAnswer ?? ""} /></label>}

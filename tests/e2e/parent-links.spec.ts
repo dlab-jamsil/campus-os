@@ -22,21 +22,18 @@ async function installLinks(page: Page) {
   return { state, writes };
 }
 async function openLinks(page: Page) {
-  await page.goto("/accounts?role=parent"); await loginWithCredentials(page, "admin");
-  await page.goto("/accounts?role=parent");
-  await page.getByRole("button", { name: /샘플학생01 학부모 링크/ }).click();
+  await page.goto("/students?student=4&view=profile"); await loginWithCredentials(page, "admin");
+  await page.goto("/students?student=4&view=profile");
+  await page.getByRole("button", { name: "보호자 링크 관리" }).click();
 }
 for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
   test(`${viewport.width}px 관리자는 영향 확인 후 발급하고 원문을 한 번만 본다`, async ({ page }) => {
     await page.setViewportSize(viewport); const { writes } = await installLinks(page); await openLinks(page);
-    const dialog = page.getByRole("region", { name: "샘플학생01 학부모 링크" });
-    await expect(page.getByRole("button", { name: /샘플학생01 학부모 링크/ })).toBeVisible();
-    if (viewport.width === 1280) {
-      const list = await page.getByRole("button", { name: /샘플학생01 학부모 링크/ }).boundingBox();
-      const detail = await dialog.boundingBox();
-      expect(detail!.x).toBeGreaterThan(list!.x + list!.width);
-    }
-    if (viewport.width === 390) await expect(dialog.getByRole("heading", { name: "샘플학생01 학부모 링크" })).toBeInViewport();
+    const dialog = page.getByRole("dialog", { name: "샘플학생01 보호자 링크" });
+    await expect(dialog).toBeVisible();
+    const detail = await dialog.boundingBox();
+    expect(detail!.x + detail!.width).toBeLessThanOrEqual(viewport.width);
+    if (viewport.width === 390) await expect(dialog.getByText("샘플학생01 보호자 링크", { exact: true })).toBeInViewport();
     await dialog.getByRole("combobox", { name: "보호자", exact: true }).selectOption("31");
     await dialog.getByLabel("만료 시각 (이 기기의 시간대)").fill("2030-12-31T18:00");
     await dialog.getByRole("button", { name: "발급 정보 확인" }).click();
@@ -48,20 +45,19 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     expect(writes[0].body).toMatchObject({ guardianRelationId: 31 });
     expect(Number.isFinite(Date.parse(String(writes[0].body.expiresAt)))).toBe(true);
     await dialog.getByRole("button", { name: "확인하고 닫기" }).click();
-    await page.getByRole("button", { name: "샘플학생01 학부모 링크 관리" }).click();
+    await page.getByRole("button", { name: "보호자 링크 관리" }).click();
     await expect(dialog.getByLabel("발급한 링크")).toHaveCount(0);
     await page.screenshot({ path: `docs/reviews/561-parent-guidance/a-links-${viewport.width}.png`, fullPage: true });
     await dialog.getByRole("button", { name: "링크 폐기", exact: true }).click();
     await expect(dialog).toContainText("학생의 기록은 삭제되지 않습니다"); expect(writes).toHaveLength(1);
     await dialog.getByRole("button", { name: "폐기", exact: true }).click();
     await expect(dialog.getByRole("status").filter({ hasText: "폐기했습니다" })).toBeVisible();
-    await dialog.getByRole("heading", { name: "샘플학생01 학부모 링크" }).focus();
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
-    await expect(page.getByText("폐기됨", { exact: true })).toBeVisible();
+    await expect(page.getByText("폐기", { exact: true })).toBeVisible();
     if (viewport.width === 390) {
-      await expect(page.getByRole("button", { name: "샘플학생01 학부모 링크 관리" })).toBeFocused();
-      await expect(page.getByRole("button", { name: "샘플학생01 학부모 링크 관리" })).toBeInViewport();
+      await expect(page.getByRole("button", { name: "보호자 링크 관리" })).toBeFocused();
+      await expect(page.getByRole("button", { name: "보호자 링크 관리" })).toBeInViewport();
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain("q".repeat(43));
@@ -71,9 +67,9 @@ test("잠금 복구는 version 충돌을 숨기지 않고 최신 상태에서 �
   const { state, writes } = await installLinks(page);
   state.link = { id: 10, studentId: 4, guardianRelationId: 31, status: "LOCKED", expiresAt: "2030-12-31T09:00:00Z", failedAttempts: 5, lastVerifiedAt: "2026-12-01T03:00:00Z", version: 2 };
   state.conflict = true; await openLinks(page);
-  await expect(page.getByRole("region", { name: "샘플학생01 학부모 링크", exact: true })).toContainText("최근 입장 확인 2026. 12. 1.");
-  await expect(page.getByRole("region", { name: "샘플학생01 학부모 링크", exact: true })).toContainText("인증 실패 5회");
-  const dialog = page.getByRole("region", { name: "샘플학생01 학부모 링크", exact: true });
+  await expect(page.getByRole("dialog", { name: "샘플학생01 보호자 링크", exact: true })).toContainText("최근 입장 확인 2026. 12. 1.");
+  await expect(page.getByRole("dialog", { name: "샘플학생01 보호자 링크", exact: true })).toContainText("인증 실패 5회");
+  const dialog = page.getByRole("dialog", { name: "샘플학생01 보호자 링크", exact: true });
   await dialog.getByRole("button", { name: "잠금 복구", exact: true }).click();
   await dialog.getByRole("button", { name: "잠금 복구", exact: true }).click();
   await expect(dialog.getByRole("alert")).toContainText("최신 목록을 다시 확인");
@@ -85,10 +81,10 @@ test("강사는 관리자 링크 직접 URL과 발급 API UI에 접근하지 못
   const { writes } = await installLinks(page);
   await page.goto("/"); await loginWithCredentials(page, "teacher");
   await page.goto("/accounts?role=parent"); await expect(page).not.toHaveURL(/\/accounts/);
-  await expect(page.getByRole("region", { name: "학부모 링크 관리" })).toHaveCount(0); expect(writes).toHaveLength(0);
+  await expect(page.getByRole("button", { name: "보호자 링크 관리" })).toHaveCount(0); expect(writes).toHaveLength(0);
 });
 
-test("390px 긴 목록 밖 상세로 이동하고 닫으면 원래 행으로 돌아간다", async ({ page }) => {
+test("390px 보호자 링크 창을 닫으면 학생 프로필의 관리 버튼으로 돌아간다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await installLinks(page);
@@ -96,10 +92,21 @@ test("390px 긴 목록 밖 상세로 이동하고 닫으면 원래 행으로 돌
     items: Array.from({ length: 20 }, (_, i) => ({ studentId: i + 4, studentName: i === 0 ? "샘플학생01" : `다른학생${i}`, link: null })), page: 0, size: 20, total: 20,
   } }));
   await openLinks(page);
-  const detail = page.getByRole("region", { name: "샘플학생01 학부모 링크", exact: true });
-  await expect(detail.getByRole("heading", { name: "샘플학생01 학부모 링크" })).toBeInViewport();
+  const detail = page.getByRole("dialog", { name: "샘플학생01 보호자 링크", exact: true });
+  await expect(detail.getByText("샘플학생01 보호자 링크", { exact: true })).toBeInViewport();
   await detail.getByRole("button", { name: "닫기", exact: true }).click();
-  const opener = page.getByRole("button", { name: "샘플학생01 학부모 링크 발급" });
+  const opener = page.getByRole("button", { name: "보호자 링크 관리" });
   await expect(opener).toBeFocused();
   await expect(opener).toBeInViewport();
+});
+
+test("계정 관리의 이전 링크 주소에서도 학생 계정 목록만 열린다", async ({ page }) => {
+  await installLinks(page);
+  await page.goto("/accounts");
+  await loginWithCredentials(page, "admin");
+  await page.goto("/accounts?role=parent");
+  const roles = page.getByRole("navigation", { name: "계정 역할 필터" });
+  await expect(roles.getByRole("button", { name: "학생" })).toHaveAttribute("aria-current", "page");
+  await expect(roles.getByRole("button")).toHaveCount(3);
+  await expect(page.getByText("학부모 링크")).toHaveCount(0);
 });

@@ -9,9 +9,6 @@
 .table { width: max-content; min-width: 100%; border-spacing: 0; border-collapse: separate; font-size: 12px; user-select: text; }
 .table th, .table td { min-width: 110px; max-width: 240px; height: 36px; padding: 7px 9px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #fff; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: text; }
 .table thead th { position: sticky; top: 0; z-index: 3; height: 38px; background: #2a2724; color: #fff; font-size: 11px; font-weight: 650; }
-.table th:nth-child(1), .table td:nth-child(1) { min-width: 76px; width: 76px; }
-.table th:nth-child(2) { position: sticky; left: 76px; z-index: 2; min-width: 100px; background: #faf9f7; }
-.table thead th:nth-child(2) { z-index: 4; background: #2a2724; }
 .table th:first-child, .table td:first-child { position: sticky; left: 0; z-index: 2; background: #faf9f7; }
 .table thead th:first-child { z-index: 4; background: #2a2724; }
 .table tbody tr:hover td, .table tbody tr:hover th { background: #fff8f4; }

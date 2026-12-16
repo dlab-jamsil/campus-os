@@ -38,8 +38,6 @@
 .wide { grid-column: 1 / -1; }
 .editorActions { display: flex; align-items: center; gap: 8px; margin-top: 18px; }
 .editorActions span { flex: 1; }
-.deactivate { border: 0; background: transparent; color: var(--rose-ink); cursor: pointer; font-weight: 700; }
-.deactivate:focus-visible { border-radius: 4px; outline: 3px solid #f0c8bd; outline-offset: 3px; }
 .validation { margin-top: -7px; color: var(--rose-ink); font-size: 12px; }
 @container (max-width: 640px) { .account { grid-template-columns: 42px minmax(0, 1fr); } .accountActions { grid-column: 2; justify-content: flex-start; } }
 @container (max-width: 460px) { .heading { align-items: stretch; flex-direction: column; } .search { max-width: none; } .account { grid-template-columns: 36px minmax(0, 1fr); align-items: start; gap: 11px; } .siteMark { width: 36px; height: 36px; border-radius: 8px; } .accountActions { grid-column: 1 / -1; justify-content: flex-start; } }

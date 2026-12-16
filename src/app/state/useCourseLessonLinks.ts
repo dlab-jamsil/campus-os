@@ -52,7 +52,7 @@ export function useCourseLessonLinks(requester: CourseRequester | null, scopeKey
   };
   return { byCourse, load, loadOverview, loadCollectionLinks, canEdit, classes,
     save: (courseId: string, links: CourseLessonLinkInput[]) => {
-      if (!requester || !canEdit) return Promise.reject(new Error("과정 연결과 기본 공개를 변경할 권한이 없습니다."));
+      if (!requester || !canEdit) return Promise.reject(new Error("과정 연결과 과정 수강생 공개를 변경할 권한이 없습니다."));
       return mutate(courseId, snapshot => saveCourseLessonLinks(requester, courseId, snapshot.version, links));
     },
     open: (courseId: string, classId: string, collectionId: string, opened: boolean) => {

@@ -1,3 +1,5 @@
+import { BookOpenText, Download, ExternalLink, FilePlus2, Link2, Paperclip, Trash2 } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import { DeletionContext } from "../../entities/deletion/model/deletion-context";
 import { ClassroomPanes } from "./ClassroomPanes";
 import type { LessonEditorProps } from "./lesson-editor-props";
@@ -25,7 +27,6 @@ import { isLessonMedia } from "../../entities/lesson/api/lesson-media-repository
 import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
 import { useToastNotice } from "../../shared/ui/ToastNotice";
 import { lazy, Suspense, useContext, useEffect, useRef, useState } from "react";
-import { BookOpenText, ExternalLink, Link2, Plus, Trash2 } from "lucide-react";
 import type { Lesson, LessonUnit } from "../../entities/models";
 import { getLessonUnits, lessonBlocksToMarkdown, lessonContentSchemaVersion } from "../../entities/lesson/lesson-content";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
@@ -34,9 +35,7 @@ import { LessonMarkdownEditor } from "./LessonMarkdownEditor";
 import { LessonResourceModal } from "./LessonModals";
 import { StudentLessonPreview } from "./LessonPreviews";
 import styles from "./LessonEditor.module.css";
-import { IconButton } from "../../shared/ui/IconButton";
 const LessonRichEditor = lazy(() => import("./LessonRichEditor").then(module => ({ default: module.LessonRichEditor })));
-
 export function LessonEditor({ previousChapter, nextChapter, moving, chapterAction, onChapterActionDone, headerHost, editing, canEdit, saveBeforeLeaving, onChangeEditing, onLoadSavedLesson, draftStore, onSaveDraft, activeUnitId, isPending, lesson, onActiveUnitChange, onNotify, onRunCode, onUploadAttachment, runtimeQuery, tutoring }: LessonEditorProps) {
   const canDelete = useContext(DeletionContext)?.canEditLessons === true;
   const confirm = useConfirmation();
@@ -50,7 +49,6 @@ export function LessonEditor({ previousChapter, nextChapter, moving, chapterActi
   const [focusBlockId, setFocusBlockId] = useState<string | null>(null);
   const [printOpen, setPrintOpen] = useState(false);
   const studentView = !editing;
-
   const initialUnitIndex = activeUnitId ? units.findIndex((unit) => unit.id === activeUnitId) : -1;
   const [selectedUnitIndex, setSelectedUnitIndex] = useState(initialUnitIndex >= 0 ? initialUnitIndex : 0);
   const saveFeedback = useToastNotice(lesson.id);
@@ -180,7 +178,7 @@ export function LessonEditor({ previousChapter, nextChapter, moving, chapterActi
           {canEdit && <button className="ghost-button" aria-pressed={!studentView} onClick={async () => {
             if (studentView || await guide.save()) onChangeEditing(studentView);
           }} type="button">{studentView ? "챕터 편집" : "보기 화면"}</button>}
-          <button className="ghost-button" onClick={() => setPrintOpen(true)} type="button">PDF 저장</button>
+          <IconButton label="PDF 저장" onClick={() => setPrintOpen(true)} type="button"><Download aria-hidden="true" size={17} /></IconButton>
           {editing && <button ref={saveButtonRef} className="primary-button" disabled={draft.saving} onClick={async () => { if (await guide.save() && await draft.save(selectedUnit?.id)) saveFeedback.notify("챕터를 저장했습니다."); }} type="button">{draft.saving ? "저장 중…" : saveError ? "다시 저장" : "저장"}</button>}
         </div>
       </div>
@@ -238,7 +236,7 @@ export function LessonEditor({ previousChapter, nextChapter, moving, chapterActi
         </div>
 
       {resourcesOpen && <section aria-label="첨부 자료" className="lesson-resource-section" key={selectedUnit.id ?? selectedUnit.sequence}>
-        <div className="editor-subheading"><div><strong>첨부 자료</strong><button className="ghost-button" type="button" onClick={()=>setResourcesOpen(false)}>본문으로 돌아가기</button><span>이미지와 영상은 본문에 바로 표시됩니다. 문서와 링크도 추가할 수 있습니다.</span></div><button className="ghost-button" onClick={() => { setMediaPosition(null); setResourceModalOpen(true); }} type="button"><Plus size={15} /> 자료 추가</button></div>
+        <div className="editor-subheading"><div><strong>첨부 자료</strong><button className="ghost-button" type="button" onClick={()=>setResourcesOpen(false)}>본문으로 돌아가기</button><span>이미지와 영상은 본문에 바로 표시됩니다. 문서와 링크도 추가할 수 있습니다.</span></div><IconButton label="자료 추가" onClick={() => { setMediaPosition(null); setResourceModalOpen(true); }} type="button"><Paperclip aria-hidden="true" size={17} /></IconButton></div>
         {selectedUnit.resources.length === 0 ? <div className="lesson-resource-empty">첨부된 자료가 없습니다.</div> : (
           <div className="lesson-resource-list">
             {selectedUnit.resources.map((resource) => (
@@ -275,7 +273,7 @@ export function LessonEditor({ previousChapter, nextChapter, moving, chapterActi
           position={<select className={styles.pageSelect} aria-label="페이지 선택" value={selectedUnitIndex} onChange={event => void selectUnit(Number(event.target.value))}>
             {units.map((unit,index) => <option key={unit.id ?? unit.sequence} value={index}>{index + 1}. {unit.title || "제목 없는 페이지"}{draft.pageDirty(unit) && " (작성 중)"}</option>)}
           </select>}/>
-      </> : <div className={styles.empty}><p>아직 페이지가 없습니다.</p><button className="primary-button" type="button" onClick={addUnit}>페이지 추가</button></div>}
+      </> : <div className={styles.empty}><p>아직 페이지가 없습니다.</p><IconButton label="페이지 추가" tone="primary" type="button" onClick={addUnit}><FilePlus2 aria-hidden="true" size={17} /></IconButton></div>}
       {chapterSettingsOpen && <Modal title="챕터 설정" onClose={() => setChapterSettingsOpen(false)}>
         <div className={`${styles.chapterSettings} ${controls.scope}`}>
       <button className="ghost-button" type="button" disabled={!dirty || draft.saving} onClick={() => void restoreSaved()}>서버 저장본으로 되돌리기</button>

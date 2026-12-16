@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createMessageIntegration } from "../../entities/campus-settings/api/message-integration";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CampusSettingAudit, CampusSettings } from "../../entities/campus-settings/models";
 import {
   getCampusSettingAudits,
@@ -212,8 +213,9 @@ export function useCampusSettingsState(
     }
   }, [finishRequest, isCurrentScope, onNotify, reloadCanonical, requester, scopeKey, startRequest]);
 
+  const integration = useMemo(() => requester && scopeKey ? createMessageIntegration(requester) : null, [requester, scopeKey]);
   return {
     query: { data, isLoading, error, reloadWarning, conflictUnresolved, retry },
-    commands: { update: { execute: executeUpdate, isPending: isUpdatePending, error: updateError } },
+    commands: { integration, update: { execute: executeUpdate, isPending: isUpdatePending, error: updateError } },
   };
 }

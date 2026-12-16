@@ -23,7 +23,7 @@ export function LessonGradingEditor({ blocks, onChange, rules }: {
 
   return <section tabIndex={-1} {...field("grading").props} aria-label="채점 테스트" className={styles.editor}>
     {field("grading").error}
-    {rules.filter((rule) => !pythonBlocks.some((block) => block.id === rule.blockId)).map((rule) => <div key={rule.blockId} role="alert"><p>연결된 코드가 없는 채점 규칙: {rule.blockId}</p><button className="ghost-button" onClick={() => onChange(rules.filter((item) => item.blockId !== rule.blockId))} type="button">연결이 끊긴 규칙 해제</button></div>)}
+    {rules.filter((rule) => !pythonBlocks.some((block) => block.id === rule.blockId)).map((rule, index) => <div key={rule.blockId} role="alert"><p>연결된 코드가 없는 채점 규칙 {index + 1} · 테스트 {rule.tests.length}개</p><button className="ghost-button" onClick={() => onChange(rules.filter((item) => item.blockId !== rule.blockId))} type="button">연결이 끊긴 규칙 해제</button></div>)}
     <div className={styles.blockList}>
       {pythonBlocks.map((block, index) => {
         const rule = rules.find((item) => item.blockId === block.id);

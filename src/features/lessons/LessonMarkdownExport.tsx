@@ -50,7 +50,7 @@ export function LessonMarkdownExport({ studio, collection, chapters, onDownloadA
         {result.plan && <span>{selected.length}개 챕터 · 첨부 원본 {result.plan.assets.length}개{result.plan.assets.length > 0 && ` · 약 ${(result.plan.assets.reduce((sum, asset) => sum + asset.sizeBytes, 0) / 1024 / 1024).toFixed(1)}MiB`}</span>}
       </div>
       <p className={styles.note}>저장된 내용과 첨부 원본을 포함합니다. 초안·강사 전용 자료도 포함하며, 정답·채점 설정과 학생 답안·학습 기록은 제외합니다.</p>
-      <details><summary>다시 가져오거나 외부에서 볼 때</summary><ul><li>ZIP을 푼 뒤 .md 파일을 선택하면 챕터와 페이지로 다시 가져올 수 있습니다. 이미지·영상은 원본 파일을 본문에서 다시 삽입하고, 정답은 다시 설정해 주세요.</li><li>영상은 HTML을 지원하는 Markdown 뷰어나 ‘영상 열기’ 링크로 볼 수 있습니다. MOV 등은 뷰어와 코덱에 따라 재생이 달라질 수 있습니다.</li><li>첨부 원본은 한 번에 250MiB까지 준비할 수 있습니다. 큰 교안은 챕터별로 내려받아 주세요.</li></ul></details>
+      <details><summary data-disclosure="">다시 가져오거나 외부에서 볼 때</summary><ul><li>ZIP을 푼 뒤 .md 파일을 선택하면 챕터와 페이지로 다시 가져올 수 있습니다. 이미지·영상은 원본 파일을 본문에서 다시 삽입하고, 정답은 다시 설정해 주세요.</li><li>영상은 HTML을 지원하는 Markdown 뷰어나 ‘영상 열기’ 링크로 볼 수 있습니다. MOV 등은 뷰어와 코덱에 따라 재생이 달라질 수 있습니다.</li><li>첨부 원본은 한 번에 250MiB까지 준비할 수 있습니다. 큰 교안은 챕터별로 내려받아 주세요.</li></ul></details>
       {(error || result.error) && <p className={styles.error} role="alert">{error || result.error}</p>}
       {!chapters.length && <p>아직 다운로드할 챕터가 없습니다.</p>}
       <div className={styles.actions}><button className="primary-button" type="button" disabled={busy || !selected.length || !result.plan} onClick={() => void start()}><Download aria-hidden="true" size={16} />{activeFormat === "markdown" ? "파일 준비 중…" : error ? "다시 다운로드" : archive ? "ZIP 다운로드" : "Markdown 파일 다운로드"}</button>{busy && <button className="ghost-button" type="button" onClick={() => controller.current?.abort()}>준비 취소</button>}</div>

@@ -1,3 +1,5 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import type { LearningChapterSummary, LearningSort, LearningStudentRow, LessonListPage } from "../../entities/lesson/learning-summary";
 import { cellLabel, chapterNumber, heatLevel, percent, riskLabel, riskTone } from "./learning-display";
 import styles from "./LearningProgressTable.module.css";
@@ -43,9 +45,9 @@ export function LearningProgressTable({ students, chapters, sort, onSort, onPage
       </div>
       <nav className={styles.pager} aria-label="진도표 페이지">
         <span role="status">{first}–{last} / {students.totalElements}명</span>
-        <button className="ghost-button" type="button" disabled={loading || students.page === 0} onClick={() => onPage(students.page - 1)}>이전</button>
+        <IconButton label="이전" type="button" disabled={loading || students.page === 0} onClick={() => onPage(students.page - 1)}><ChevronLeft aria-hidden="true" size={18} /></IconButton>
         <span>{students.page + 1} / {Math.max(1, students.totalPages)}</span>
-        <button className="ghost-button" type="button" disabled={loading || students.page + 1 >= students.totalPages} onClick={() => onPage(students.page + 1)}>다음</button>
+        <IconButton label="다음" type="button" disabled={loading || students.page + 1 >= students.totalPages} onClick={() => onPage(students.page + 1)}><ChevronRight aria-hidden="true" size={18} /></IconButton>
       </nav>
     </>}
   </section>;

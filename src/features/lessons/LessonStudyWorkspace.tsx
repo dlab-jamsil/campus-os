@@ -3,7 +3,7 @@ import { lazy, Suspense, useMemo, useContext, useEffect, useRef, useState } from
 import type { LessonCodeRunInput, LessonCodeRunResult, LessonCodeRuntimeQuery, LessonCodeSubmissionInput, LessonCodeSubmissionResult, LessonContentBlock, LessonUnit, LessonTutoringAccess } from "../../entities/models";
 import { ClassroomPanes } from "./ClassroomPanes";
 import { CircleCheck } from "lucide-react";
-import { Modal } from "../../shared/ui/Modal";
+import { createPortal } from "react-dom";
 import { ExecutableCodeBlock } from "./ExecutableCodeBlock";
 import { LessonInlineText } from "./LessonInlineText";
 import { LessonContentBlocks } from "./LessonContentBlocks";
@@ -56,6 +56,12 @@ export function LessonStudyWorkspace({ children, allowResubmit, unit, blocks, co
   const passedSubmission = useRef(false);
   const [celebrating, setCelebrating] = useState(false);
 
+  useEffect(() => {
+    if (!celebrating) return;
+    const timer = window.setTimeout(() => setCelebrating(false), 1500);
+    return () => window.clearTimeout(timer);
+  }, [celebrating]);
+
   const assessed = original.filter(block => (block.type === "question" ? readyQuestionBlockIds?.includes(block.id) ?? true : submissionBlockIds?.includes(block.id)));
   const solved = assessed.filter(block => block.type === "question" ? answers?.some(answer => answer.blockId === block.id && (answer.status === "CORRECT" || answer.status === "APPROVED")) : correctSubmissionBlockIds?.includes(block.id)).map(block => block.id);
   const allCorrect = assessed.length > 0 && solved.length === assessed.length;
@@ -86,8 +92,10 @@ export function LessonStudyWorkspace({ children, allowResubmit, unit, blocks, co
           : block.type === "question" ? <LessonQuestion onGraded={passed => { passedSubmission.current = passed; }} previewRule={isStudent ? undefined : unit.answerRules?.find(rule => rule.blockId === block.id)} allowResubmit={allowResubmit} block={block} lessonId={lessonId} unitId={unitId} ready={readyQuestionBlockIds?.includes(block.id)} /> : <ExecutableCodeBlock fillAvailableSpace blockId={block.id} courseId={courseId} initialCode={block.code} language={block.language} lessonId={lessonId} onRun={onRunCode} onSubmit={block.language === "python" && submissionBlockIds?.includes(block.id) ? onSubmitCode : undefined} onSubmitted={result => { passedSubmission.current = result.correct; onSubmitted?.(result, block.id); }} runtimeQuery={runtimeQuery} tutoring={tutoring} unitId={unitId} />}</LessonExerciseTabs>
       </aside>}
     </ClassroomPanes>
-    {celebrating && <Modal title={gradedProblems ? "이 페이지의 실습을 통과했어요!" : "이 페이지의 활동을 완료했어요!"} onClose={() => setCelebrating(false)}>
-      <div className={exerciseStyles.celebration}><OptionalImage src={celebrationImage} width={1536} height={1024} /><strong>{pageTitle}</strong><p>{assessed.length}개 {gradedProblems ? "문제를 모두 해결했어요." : "활동을 마쳤어요."}</p><button className="primary-button" onClick={() => setCelebrating(false)} type="button">계속 공부하기</button></div>
-    </Modal>}
+    {celebrating && createPortal(
+      <div className={exerciseStyles.celebration} role="status" aria-label={gradedProblems ? "이 페이지의 실습을 통과했어요!" : "이 페이지의 활동을 완료했어요!"}>
+        {celebrationImage ? <OptionalImage src={celebrationImage} width={1536} height={1024} /> : null}
+        <strong><CircleCheck aria-hidden="true" size={22} />{gradedProblems ? "문제를 모두 해결했어요." : "활동을 모두 마쳤어요."}</strong>
+      </div>, document.body)}
   </div>;
 }

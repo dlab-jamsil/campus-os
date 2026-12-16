@@ -8,7 +8,7 @@ const targetTypes = ["STUDENT", "CUSTOM", "CLASS", "ABSENT_STUDENTS", "ALL"] as 
 const templateChannels = ["TEXT", "ALIMTALK", "FRIENDTALK", "RCS_TEMPLATE"] as const;
 const templateProviderStatuses = ["UNLINKED", "PENDING", "APPROVED", "REJECTED", "SUSPENDED", "UNKNOWN"] as const;
 const deliveryChannels = ["SMS", "LMS", "ALIMTALK", "FRIENDTALK", "RCS_TEMPLATE"] as const;
-const variableFields = ["STUDENT_NAME", "GUARDIAN_NAME", "SEMESTER_NAME", "CLASS_NAME"] as const;
+const variableFields = ["STUDENT_NAME", "GUARDIAN_NAME", "SEMESTER_NAME", "CLASS_NAME", "PARENT_CODE", "FEEDBACK_PREVIEW", "REPORT_LINK"] as const;
 const nullableIdText = (value: unknown, path: string) => { const id = asNullableId(value ?? null, path); return id === null ? null : String(id); };
 // The server adds enum values before this screen learns them. Keep the row and show it as unknown.
 const providerStatus = (value: unknown) => asEnumOr(value, templateProviderStatuses, "UNKNOWN");

@@ -34,3 +34,5 @@
 .templates summary, .editor summary { min-height: 40px; align-content: center; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 1000px) { .split { grid-template-columns: minmax(0, 1fr); } .list { max-height: 280px; overflow: auto; } }
 @media (max-width: 680px) { .fields { grid-template-columns: minmax(0, 1fr); } .detail { padding: 16px; } .templates button, .templates select, .editor button, .editor input:not([type="checkbox"]), .editor select { min-height: 44px; } .actions { justify-content: flex-start; } }
+
+.buttonExample { display: block; padding: 10px; text-align: center; font-weight: 600; border: 1px solid var(--line); border-radius: 6px; }

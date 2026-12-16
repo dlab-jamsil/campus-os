@@ -51,7 +51,7 @@ export const mapLesson = (dto: LessonDto, courseName?: string): Lesson => {
 };
 
 export const mapLessonCollection = (dto: LessonCollectionDto, courseName?: string): LessonCollection => ({
-  published: dto.published,
+  allStudents: dto.allStudents, published: dto.published,
   id: String(dto.id), courseId: dto.courseId ? String(dto.courseId) : undefined, version: dto.version, displayOrder: dto.displayOrder,
   title: dto.title, course: courseName ?? "", summary: dto.summary ?? "",
   lessonIds: [...dto.items].sort((left, right) => left.sequence - right.sequence).map((item) => String(item.lessonId)),

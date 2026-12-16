@@ -62,7 +62,7 @@ test("비밀값 존재 여부만 표시하고 원문을 노출하지 않는다",
   await page.getByRole("button", { name: "학습", exact: true }).click();
 
   const panel = page.getByRole("heading", { name: "외부 학습 계정" }).locator("xpath=../../..");
-  await expect(panel.getByRole("button", { name: "열람 연동 준비 중" })).toBeDisabled();
+  await expect(panel.getByText("비밀번호 열람 준비 중")).toBeVisible();
   await expect(panel.getByRole("button", { name: /비밀번호 보기/ })).toHaveCount(0);
   await expect(panel).not.toContainText("password");
 });

@@ -1,18 +1,9 @@
+import { Archive } from "lucide-react";
+import { Check, Clipboard, ExternalLink, Globe2, KeyRound, LockKeyhole, Pencil, Search, UserPlus } from "lucide-react";
 import { PermanentDeleteButton } from "../../entities/deletion/ui/PermanentDeleteButton";
 import { useActionFeedback } from "../../shared/ui/useActionFeedback";
 import { useConfirmation } from "../../shared/ui/useConfirmation";
 import { useMemo, useState } from "react";
-import {
-  Check,
-  Clipboard,
-  ExternalLink,
-  Globe2,
-  KeyRound,
-  LockKeyhole,
-  Pencil,
-  Plus,
-  Search,
-} from "lucide-react";
 import type { StudentExternalAccount } from "../../entities/student/api/student-external-account-mapper";
 import type { StudentExternalAccountInput } from "../../entities/student/api/student-external-account-repository";
 import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
@@ -149,8 +140,8 @@ export function StudentExternalAccountPanel({
   return <article className={`section-panel ${styles.panel}`}>
     <span aria-live="polite" className="sr-only">{copyNotice}</span>
     <div className={styles.heading}>
-      <div><h3>외부 학습 계정</h3><span>학습 사이트 주소와 로그인 ID를 학생별로 관리합니다.</span></div>
-      {canManage && <button className="primary-button" onClick={() => { feedback.clear(); setDraft(emptyDraft()); }} type="button"><Plus size={16} /> 계정 추가</button>}
+      <div><h3>외부 학습 계정</h3></div>
+      {canManage && <IconButton label="계정 추가" tone="primary" onClick={() => { feedback.clear(); setDraft(emptyDraft()); }} type="button"><UserPlus aria-hidden="true" size={17} /></IconButton>}
     </div>
     <AsyncStateNotice error={error} isLoading={isLoading} isPending={isPending} onRetry={onRetry} />
     {!isLoading && !error && accounts.length > 0 && <label className={styles.search}>
@@ -179,7 +170,7 @@ export function StudentExternalAccountPanel({
         <div className={styles.accountActions}>
           <a className="ghost-button" href={account.loginUrl} rel="noreferrer" target="_blank">로그인 페이지 <ExternalLink aria-hidden="true" size={14} /></a>
           {account.passwordResetUrl && <a className={styles.resetLink} href={account.passwordResetUrl} rel="noreferrer" target="_blank"><KeyRound aria-hidden="true" size={14} /> 비밀번호 재설정</a>}
-          {account.hasSecret && <button className={styles.secretPending} disabled title="KMS 보관소 연동 후 사용할 수 있습니다." type="button"><LockKeyhole aria-hidden="true" size={14} /> 열람 연동 준비 중</button>}
+          {account.hasSecret && <span className={styles.secretPending}><LockKeyhole aria-hidden="true" size={14} /> 비밀번호 열람 준비 중</span>}
           {canManage && <IconButton label={`${account.siteName} 계정 수정`} onClick={() => { feedback.clear(); setDraft(toDraft(account)); }}><Pencil aria-hidden="true" size={16} /></IconButton>}
           <PermanentDeleteButton input={{ target: "externalAccount", id: account.id, studentId: account.studentId }} name={account.siteName} impact="캠퍼스에 저장된 계정 정보를 삭제합니다. 외부 서비스의 실제 계정은 유지되며 변경 감사 기록은 보존됩니다." />
         </div>
@@ -201,7 +192,7 @@ export function StudentExternalAccountPanel({
         <label className={styles.wide}><span>내부 메모</span><textarea maxLength={1000} onChange={(event) => setDraft({ ...draft, internalMemo: event.target.value || null })} rows={3} value={draft.internalMemo ?? ""} /></label>
       </div>
       {feedback.notice}<div className={styles.editorActions}>
-        {draft.accountId && draft.active && <button className={styles.deactivate} disabled={isPending} onClick={async () => { if (await confirm({ title: "계정을 보관할까요?", description: "학생에게 이 외부 학습 계정이 표시되지 않습니다. 계정 기록은 남습니다.", confirmLabel: "보관" })) void feedback.run(() => onDeactivate({ accountId: draft.accountId!, version: draft.version }).then(() => setDraft(null))); }} type="button">보관</button>}
+        {draft.accountId && draft.active && <IconButton label="보관" disabled={isPending} onClick={async () => { if (await confirm({ title: "계정을 보관할까요?", description: "학생에게 이 외부 학습 계정이 표시되지 않습니다. 계정 기록은 남습니다.", confirmLabel: "보관" })) void feedback.run(() => onDeactivate({ accountId: draft.accountId!, version: draft.version }).then(() => setDraft(null))); }} type="button"><Archive size={17} aria-hidden="true" /></IconButton>}
         <span />
         <button className="ghost-button" disabled={isPending} onClick={() => { feedback.clear(); setDraft(null); }} type="button">취소</button>
         <button className="primary-button" disabled={!valid || isPending} onClick={() => void feedback.run(save)} type="button">저장</button>

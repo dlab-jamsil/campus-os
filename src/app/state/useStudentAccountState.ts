@@ -200,6 +200,10 @@ export function useStudentAccountState(
 
   return {
     query: {
+      countPending: useCallback(async (signal: AbortSignal) => {
+        if (!requester) throw new Error("학생 계정을 조회할 수 없습니다.");
+        return (await getStudentAccounts(requester, { status: "issuance-pending", size: 1, signal })).totalElements;
+      }, [requester]),
       data: { ...pageResult, filters: { keyword, status } },
       isLoading,
       error,
@@ -208,7 +212,9 @@ export function useStudentAccountState(
       setStatus,
       setPage,
     },
-    commands: { issuePending, update, reissueTemporaryPassword, remove },
+    commands: {
+      issuePending, update, reissueTemporaryPassword, remove,
+    },
     secretDialog: { data: secretDialog, dismiss: dismissSecretDialog },
   };
 }

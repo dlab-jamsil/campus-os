@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 export async function installCourseLinksMock(page: Page, options: { conflict?: boolean; failLoad?: boolean; studentOrder?: boolean; contradiction?: boolean } = {}) {
   const first = { collectionId: 601, title: "파이썬 기초 학습 순서", published: true, sequence: 1, studentDefault: true, classOpened: false, openedClassIds: [], openedClasses: [], chapterCount: 1 };
-  // contradiction: 2번 연결이 게시 전인데 학생 기본 공개가 켜진 상태입니다.
+  // contradiction: 2번 연결이 게시 전인데 과정 수강생 공개가 켜진 상태입니다.
   let links = options.contradiction ? [first, { ...first, collectionId: 603, title: "게시 전 프로젝트", published: false, sequence: 2, studentDefault: true }] : [first];
   const published = new Set([601, 602]);
   const publications: { collectionId: number; body: any }[] = [];

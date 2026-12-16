@@ -31,8 +31,8 @@ for (const width of [1280, 768, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
     const mutations = await installMessages(page); const mock = await attendanceMock(page);
     await page.goto("/messages"); await loginAs(page, "관리자");
-    await expect(page.getByText("연습 모드: 실제로 보내지지 않습니다", { exact: true })).toBeVisible();
     await expect(page.getByRole("tab", { name: /문자 기록/ }).getByLabel("확인 필요 3건")).toBeVisible();
+    await expect(page.getByText("연습 모드: 실제로 보내지지 않습니다", { exact: true })).toHaveCount(0);
     await page.getByRole("tab", { name: "자동 알림" }).click();
     await page.getByLabel("출석 알림 사용").check();
     await expect(page.getByRole("button", { name: "출석 알림 저장" })).toBeDisabled();
@@ -51,7 +51,7 @@ for (const width of [1280, 768, 390]) {
     await capture(page, "history", width);
     await page.getByRole("tab", { name: "템플릿", exact: true }).click();
     await page.getByRole("button", { name: "내용 수정", exact: true }).click();
-    await page.getByRole("combobox", { name: "#{학생이름}", exact: true }).selectOption("STUDENT_NAME");
+    await page.getByRole("combobox", { name: "#{학생이름} → [*1*]", exact: true }).selectOption("STUDENT_NAME");
     await capture(page, "bindings", width);
     await page.getByRole("button", { name: "템플릿 저장", exact: true }).click();
     expect(mutations.at(-1)?.body).toMatchObject({ variableBindings: { 학생이름: "STUDENT_NAME" } });
@@ -106,7 +106,7 @@ for (const width of [1280, 768, 390]) {
     await expect(page.getByLabel("수신 보호자")).toHaveValue("31");
     await expect(page.getByRole("button", { name: "리포트 발송 내용 확인" })).toBeDisabled();
     await page.getByLabel("새 링크 만료 일시").fill(new Date(Date.now() + 86400000 * 3).toISOString().slice(0, 16));
-    await expect(page.getByText(/다른 보호자의 링크도 사용할 수 없게/)).toBeVisible();
+    await expect(page.getByText(/다른 보호자에게 보낸 링크를 포함해 이 학생의 기존 링크가 모두 만료됩니다/)).toBeVisible();
     await page.getByRole("button", { name: "리포트 발송 내용 확인" }).click();
     await capture(page, "report", width);
     await page.getByRole("button", { name: "리포트 발송 접수" }).click();
@@ -133,9 +133,9 @@ test("강사는 템플릿 조회 없이 기존 링크 문자만 보내고 새 �
   await expect(page.getByRole("button", { name: "리포트 발송 내용 확인" })).toBeDisabled();
 });
 
-for (const field of ["link", "parentCode"]) test(`관리자는 리포트 알림톡 ${field} 선택 후 불확실한 접수 재요청에 같은 키를 사용한다`, async ({ page }) => {
+for (const field of ["link", "parentCode", "numbered"]) test(`관리자는 리포트 알림톡 ${field} 선택 후 불확실한 접수 재요청에 같은 키를 사용한다`, async ({ page }) => {
   await reportMock(page, true);
-  await page.route(url => url.pathname === "/api/v1/messages/templates", route => route.fulfill({ json: [{ id: 1202, code: "REPORT", name: "리포트 알림", content: `#{이름} #{${field}}`, fallbackContent: "#{이름} #{link}", channel: "ALIMTALK", active: true, version: 1, variables: ["이름", field], variableBindings: { 이름: "STUDENT_NAME" }, alimtalkSendable: true, defaultChannelPolicy: "ALIMTALK_FIRST", purpose: "INFORMATIONAL", providerBinding: null }] }));
+  await page.route(url => url.pathname === "/api/v1/messages/templates", route => route.fulfill({ json: [{ id: 1202, code: "REPORT", name: "리포트 알림", content: field === "numbered" ? "[*2*] 확인번호 [*6*]" : `#{이름} #{${field}}`, fallbackContent: field === "numbered" ? "대체 발송 없음" : "#{이름} #{link}", channel: "ALIMTALK", active: true, version: 1, variables: field === "numbered" ? ["[*2*]", "[*6*]"] : ["이름", field], variableBindings: field === "numbered" ? { "[*2*]": "FEEDBACK_PREVIEW", "[*6*]": "PARENT_CODE" } : { 이름: "STUDENT_NAME" }, alimtalkSendable: true, defaultChannelPolicy: "ALIMTALK_FIRST", purpose: "INFORMATIONAL", providerBinding: null }] }));
   const bodies: Record<string, unknown>[] = [];
   await page.route(/\/link-messages$/, route => {
     if (route.request().method() !== "POST") return route.fallback();
@@ -150,7 +150,7 @@ for (const field of ["link", "parentCode"]) test(`관리자는 리포트 알림�
   await expect(page.getByRole("alert")).toContainText("지금은 작업을 마칠 수 없어요");
   await page.getByRole("button", { name: "리포트 발송 접수" }).click();
   await expect.poll(() => bodies.length).toBe(2);
-  expect(bodies[0]).toMatchObject({ templateId: 1202, channelPolicy: field === "parentCode" ? "ALIMTALK_ONLY" : "ALIMTALK_FIRST" });
+  expect(bodies[0]).toMatchObject({ templateId: 1202, channelPolicy: field !== "link" ? "ALIMTALK_ONLY" : "ALIMTALK_FIRST" });
   expect(bodies[1].idempotencyKey).toBe(bodies[0].idempotencyKey);
   await expect(page.getByText(/리포트 안내를 접수했습니다/)).toHaveCount(0);
 });

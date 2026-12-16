@@ -1,3 +1,7 @@
+import { IconButton } from "../../shared/ui/IconButton";
+import { Settings2 } from "lucide-react";
+import type { MessageIntegration } from "../../entities/campus-settings/api/message-integration";
+import { MessageIntegrationPanel } from "../../features/settings/MessageIntegrationPanel";
 import type { PageId } from "../../entities/models";
 import type { CampusSettingAudit, CampusSettings } from "../../entities/campus-settings/models";
 import type { UpdateCampusSettingsInput } from "../../entities/campus-settings/api/campus-settings-repository";
@@ -16,7 +20,7 @@ const changedFieldLabels: Record<string, string> = {
 const getErrorMessage = (error: Error | null, context: "load" | "save") => {
   if (!error) return null;
   if (isApiError(error)) {
-    if (error.status === 400) return "입력한 운영값을 확인해 주세요.";
+    if (error.status === 400) return "입력한 설정을 확인해 주세요.";
     if (error.status === 403) return "캠퍼스 설정은 관리자만 확인하고 변경할 수 있습니다.";
     if (error.status === 404) return "현재 캠퍼스에 사용할 운영 설정이 없습니다.";
     if (error.status === 409) return "다른 관리자가 먼저 변경했습니다. 최신 설정을 확인한 뒤 다시 저장해 주세요.";
@@ -32,15 +36,14 @@ function AuditList({ audits }: { audits: CampusSettingAudit[] }) {
     {audits.length === 0 ? <p className={styles.empty}>아직 변경 이력이 없습니다.</p> : <ol className={styles.auditList}>
       {audits.map((audit) => <li key={audit.id}>
         <div><strong>{audit.actorName}</strong><time dateTime={audit.changedAt}>{formatChangedAt(audit.changedAt)}</time></div>
-        <p>{audit.changedFields.map((field) => changedFieldLabels[field] ?? "기타 운영값").join(", ")}</p>
-        <span>revision {audit.fromVersion} → {audit.toVersion}</span>
+        <p>{audit.changedFields.map((field) => changedFieldLabels[field] ?? "기타 설정").join(", ")}</p>
       </li>)}
     </ol>}
   </section>;
 }
 
 export function SettingsPage({ commands, onNavigate, query }: {
-  commands: { update: { execute: (input: UpdateCampusSettingsInput) => Promise<unknown>; isPending: boolean; error: Error | null } };
+  commands: { integration: MessageIntegration | null; update: { execute: (input: UpdateCampusSettingsInput) => Promise<unknown>; isPending: boolean; error: Error | null } };
   onNavigate: (page: PageId) => void;
   query: {
     data: { settings: CampusSettings | null; audits: CampusSettingAudit[] };
@@ -67,11 +70,12 @@ export function SettingsPage({ commands, onNavigate, query }: {
     <div className={styles.layout}>
       <CampusSettingsForm error={getErrorMessage(commands.update.error, "save")} isLocked={query.conflictUnresolved} isPending={commands.update.isPending} onSave={commands.update.execute} settings={settings} />
       <aside className={styles.side}>
+        {commands.integration && <MessageIntegrationPanel api={commands.integration} />}
         <AuditList audits={audits} />
         <section className={styles.notePanel}><h2>결제 안내</h2><p>결제 내역과 상세 결제 관리는 기존 외부 문서에서 계속 관리합니다.</p></section>
         <section className={styles.accessPanel}>
-          <div><h2>강사별 권한</h2><p>출결, 학생 기록, 피드백과 시간표 권한을 강사마다 설정합니다.</p></div>
-          <button className="ghost-button" onClick={() => onNavigate("instructors")} type="button">강사 권한 관리</button>
+          <div><h2>강사별 권한</h2></div>
+          <IconButton label="강사 권한 관리" onClick={() => onNavigate("instructors")} type="button"><Settings2 aria-hidden="true" size={17} /></IconButton>
         </section>
       </aside>
     </div>

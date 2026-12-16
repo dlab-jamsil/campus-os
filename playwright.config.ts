@@ -18,6 +18,12 @@ export default defineConfig({
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
   ],
   webServer: {
+    env: {
+      VITE_BRAND_LEARNING_SITES: JSON.stringify([
+        { name: "코딩 실습", host: "code.example.test", icon: "/mark.svg" },
+        { name: "문제 풀이", host: "quiz.example.test" },
+      ]),
+    },
     command: `npm run ${process.env.PLAYWRIGHT_PREVIEW ? "preview" : "dev"} -- --port ${port} --strictPort`,
     reuseExistingServer: !process.env.CI && !process.env.PLAYWRIGHT_PORT,
     url: baseURL,

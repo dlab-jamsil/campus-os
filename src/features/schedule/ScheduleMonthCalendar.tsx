@@ -55,7 +55,6 @@ export function ScheduleMonthCalendar({ mode, onAssignClass, onEditSession, scop
     <header className={styles.toolbar}>
       <div>
         <strong>{visibleMonth.getFullYear()}년 {visibleMonth.getMonth() + 1}월</strong>
-        <span>날짜별 수업과 학기 일정을 확인합니다.</span>
       </div>
       <div className={styles.monthControls}>
         <button aria-label="이전 달" onClick={() => moveMonth(-1)} type="button"><ChevronLeft size={17} /></button>

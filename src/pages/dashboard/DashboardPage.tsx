@@ -1,3 +1,4 @@
+import { SessionLink } from "../../entities/StudyLinks";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { AdminDashboard } from "../../entities/dashboard/api/dashboard-repository";
@@ -19,6 +20,7 @@ const slotStatusLabels: Record<SlotStatus, string> = { ongoing: "진행 중", up
 const dayTimeSegment = /^[월화수목금토일]\s*\d{1,2}:\d{2}$/;
 
 type DashboardPageProps = {
+  secondaryPanel: ReactNode;
   announcementPanel: ReactNode;
   attendance: { date: string; isLoading: boolean; isRefreshing: boolean; error: Error | null; makeupError: Error | null; makeups: MakeupRow[]; rows: AttendanceRow[]; retry: () => void };
   canManageAttendance: boolean;
@@ -36,7 +38,7 @@ type DashboardPageProps = {
   worksReview?: ReactNode;
 };
 
-export function DashboardPage({ announcementPanel, attendance, canManageAttendance, dashboard, dashboardError, now, onCompleteContact, onLoadContactHistory, onNavigate, onRevealGuardianPhone, operationPanel, semester, todaySchedulePath, worksReview }: DashboardPageProps) {
+export function DashboardPage({ announcementPanel, secondaryPanel, attendance, canManageAttendance, dashboard, dashboardError, now, onCompleteContact, onLoadContactHistory, onNavigate, onRevealGuardianPhone, operationPanel, semester, todaySchedulePath, worksReview }: DashboardPageProps) {
   const sameDay = Boolean(dashboard && attendance.date === dashboard.date);
   const attendanceSearch = dashboard ? `?date=${encodeURIComponent(dashboard.date)}&status=${encodeURIComponent("미도착·지각")}` : "";
 
@@ -50,14 +52,15 @@ export function DashboardPage({ announcementPanel, attendance, canManageAttendan
     <section className={styles.workArea}>
       <div className={styles.mainColumn}>
         {dashboard && <ArrivalBand canManageAttendance={canManageAttendance} dashboard={dashboard} now={now} onNavigate={onNavigate} />}
-        {dashboard && <ContactPanel canManageAttendance={canManageAttendance} error={attendance.error} isRefreshing={attendance.isRefreshing} onComplete={onCompleteContact} onLoadHistory={onLoadContactHistory} onRetry={attendance.retry} isLoading={attendance.isLoading || !sameDay} now={dashboard.date === now.date ? now.time : "23:59"} onOpenAttendance={() => onNavigate("attendance", { search: attendanceSearch })} onRevealPhone={onRevealGuardianPhone} rows={sameDay ? attendance.rows : []} />}
         {operationPanel}
+        {dashboard && <ContactPanel canManageAttendance={canManageAttendance} error={attendance.error} isRefreshing={attendance.isRefreshing} onComplete={onCompleteContact} onLoadHistory={onLoadContactHistory} onRetry={attendance.retry} isLoading={attendance.isLoading || !sameDay} now={dashboard.date === now.date ? now.time : "23:59"} onOpenAttendance={() => onNavigate("attendance", { search: attendanceSearch })} onRevealPhone={onRevealGuardianPhone} rows={sameDay ? attendance.rows : []} />}
         {worksReview}
       </div>
       <div className={styles.railColumn}>
         {dashboard && (dashboard.classes || todaySchedulePath) && <TodaySchedule now={now} dashboard={dashboard} todaySchedulePath={todaySchedulePath} />}
-        {dashboard && <ScheduleChangePanel canManageAttendance={canManageAttendance} error={attendance.makeupError} onRetry={attendance.retry} isLoading={attendance.isLoading} makeups={attendance.makeups} onOpenMakeups={() => onNavigate("attendance", { search: "?view=makeup" })} today={dashboard.date} />}
         {announcementPanel}
+        {dashboard && <ScheduleChangePanel canManageAttendance={canManageAttendance} error={attendance.makeupError} onRetry={attendance.retry} isLoading={attendance.isLoading} makeups={attendance.makeups} onOpenMakeups={() => onNavigate("attendance", { search: "?view=makeup" })} today={dashboard.date} />}
+        {secondaryPanel}
       </div>
     </section>
   </section>;
@@ -133,7 +136,7 @@ function TodaySchedule({ dashboard, now, todaySchedulePath }: { dashboard: Admin
             {slot.classes.map((item) => {
               const { title, detail } = splitClassName(item.className);
               return <li key={item.sessionId}>
-                <span className={styles.classLabel}><b>{title}</b>{detail && <span>{detail}</span>}</span>
+                <span className={styles.classLabel}><SessionLink id={String(item.sessionId)}><b>{title}</b>{detail && <span>{detail}</span>}</SessionLink></span>
                 <span className={styles.room} data-empty={item.room ? undefined : "true"}><span className="sr-only">강의실 </span>{item.room || "미정"}</span>
               </li>;
             })}

@@ -1,7 +1,8 @@
+import { BadgePlus } from "lucide-react";
+import { Award, Pencil, Plus } from "lucide-react";
 import { useActionFeedback } from "../../shared/ui/useActionFeedback";
 import { useConfirmation } from "../../shared/ui/useConfirmation";
 import { useEffect, useMemo, useState } from "react";
-import { Award, Pencil, Plus } from "lucide-react";
 import type { CertificationMaster, StudentCertification } from "../../entities/student/api/student-certification-mapper";
 import type { CertificationStatusDto } from "../../entities/student/api/student-certification-dto";
 import type { StudentCertificationInput } from "../../entities/student/api/student-certification-repository";
@@ -59,8 +60,8 @@ export function StudentCertificationPanel({ canManage, records, masters, error, 
 
   return <article className={`section-panel ${styles.panel}`}>
     <div className={styles.heading}>
-      <div><h3>자격증</h3><span>준비 중인 시험과 취득 이력을 함께 관리합니다.</span></div>
-      {canManage && <div className={styles.headingActions}><button className="primary-button" disabled={selectableMasters.length === 0} onClick={() => { feedback.clear(); setDraft(emptyDraft()); }} type="button"><Plus size={15} /> 자격증 추가</button></div>}
+      <div><h3>자격증</h3></div>
+      {canManage && <div className={styles.headingActions}><IconButton label="자격증 추가" tone="primary" disabled={selectableMasters.length === 0} onClick={() => { feedback.clear(); setDraft(emptyDraft()); }} type="button"><BadgePlus aria-hidden="true" size={17} /></IconButton></div>}
     </div>
     <AsyncStateNotice error={error} isLoading={isLoading} isPending={isPending} onRetry={onRetry} />
     {!isLoading && records.length === 0 && <div className="empty-state">등록된 자격증 이력이 없습니다.</div>}

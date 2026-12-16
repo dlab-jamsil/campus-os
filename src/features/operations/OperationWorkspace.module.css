@@ -9,7 +9,8 @@
 .main fieldset { position: static; margin-top: 0; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-soft, #f7f7f7); }
 .main fieldset button, .filters button { min-height: 40px; font-size: .875rem; }
 .main fieldset select { font-size: .875rem; }
-.main fieldset textarea { min-height: 104px; max-height: none; resize: vertical; font-size: 1rem; }
+.main :global(.empty-state) { min-height: 0; border: 0; padding: 16px; }
+.main fieldset textarea { min-height: 48px; max-height: none; resize: vertical; font-size: 1rem; }
 .main fieldset textarea:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: none; }
 .main fieldset > span { color: var(--muted); font-size: .875rem; }
 .main fieldset button:not([aria-pressed="true"]):not(:disabled) { color: var(--ink); }

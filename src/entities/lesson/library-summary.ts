@@ -3,7 +3,7 @@ export const lessonLibraryStatuses = ["ALL", "PUBLISHED", "DRAFT", "ATTENTION"] 
 export const lessonLibrarySorts = ["UPDATED_DESC", "TITLE"] as const;
 export type LessonLibraryStatus = (typeof lessonLibraryStatuses)[number];
 export type LessonLibrarySort = (typeof lessonLibrarySorts)[number];
-/** MINE은 강사 본인 담당 반 과정에 연결된 교안만입니다. 강사의 기본값입니다. */
+/** MINE은 강사 본인 담당 반 과정에 연결된 교안만입니다. */
 export type LessonLibraryScope = "ALL" | "MINE";
 
 export const LESSON_LIBRARY_PAGE_SIZE = 20;
@@ -21,13 +21,13 @@ export type LessonLibraryQuery = {
 export type LessonLibraryItem = {
   collectionId: string;
   title: string;
-  published: boolean;
+  published: boolean; allStudents?: boolean;
   chapterCount: number;
   unitCount: number;
   /** 교안·챕터·페이지 수정 중 가장 최근 시각입니다. */
   updatedAt: string | null;
   courseLinks: { count: number; first: { courseId: string; courseName: string } | null };
-  /** contradiction은 게시 전인데 학생 기본 공개가 켜진 연결이 있다는 뜻입니다. */
+  /** contradiction은 게시 전인데 과정 수강생 공개가 켜진 연결이 있다는 뜻입니다. */
   visibility: { studentDefaultLinkCount: number; openedClassCount: number; contradiction: boolean };
   /** 최근 30일 안에 한 페이지 이상 방문한 학생 수입니다. */
   learningStudentCount: number;
@@ -63,14 +63,15 @@ export type LessonLibraryAccess = {
 
 export type LessonLibraryVisibility = { label: string; tone: "normal" | "muted" | "warn" };
 
-/** 학생 공개 열의 보조 문구. 모순(게시 전 + 기본 공개)은 경고로 보여 줍니다. 연결이 없으면 `—`입니다. */
-export function lessonLibraryVisibility(item: Pick<LessonLibraryItem, "published" | "visibility" | "courseLinks">): LessonLibraryVisibility {
+/** 학생 공개 열의 보조 문구. 모순(게시 전 + 과정 수강생 공개)은 경고로 보여 줍니다. 연결이 없으면 `—`입니다. */
+export function lessonLibraryVisibility(item: Pick<LessonLibraryItem, "published" | "allStudents" | "visibility" | "courseLinks">): LessonLibraryVisibility {
   const { studentDefaultLinkCount, openedClassCount, contradiction } = item.visibility;
+  if (item.published && item.allStudents) return { label: "전체 학생 공개", tone: "normal" };
   // 연결 과정이 없으면 공개할 반 자체가 없습니다. 연결 과정 칸의 `연결 없음`으로 충분하므로 비워 둡니다.
   if (item.courseLinks.count === 0 && !contradiction) return { label: "—", tone: "muted" };
-  if (contradiction) return { label: "기본 공개 켜짐", tone: "warn" };
+  if (contradiction) return { label: "과정 수강생 공개 켜짐", tone: "warn" };
   if (!item.published) return { label: "학생에게 안 보임", tone: "muted" };
-  if (studentDefaultLinkCount > 0) return { label: "기본 공개", tone: "normal" };
+  if (studentDefaultLinkCount > 0) return { label: "과정 수강생 공개", tone: "normal" };
   if (openedClassCount > 0) return { label: `${openedClassCount}개 반에만 공개`, tone: "normal" };
   return { label: "공개한 반 없음", tone: "muted" };
 }

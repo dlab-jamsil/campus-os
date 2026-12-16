@@ -1,6 +1,9 @@
+import { MessageSquarePlus } from "lucide-react";
+import { RotateCcw } from "lucide-react";
+import { Plus } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
 import { useState } from "react";
-import { ChevronDown, ChevronRight, Plus } from "lucide-react";
 import type { CounselingAssignee, CounselingDetail, CounselingLead, CreateCounselingLeadInput, LeadStatus } from "../../entities/counseling/api/counseling-repository";
 import { FormField, TextInput } from "../../shared/ui/FormControls";
 import { SegmentedControl, type SegmentOption } from "../../shared/ui/SegmentedControl";
@@ -76,7 +79,7 @@ export function CounselingPage({ assignees, classOptions, courseOptions, createE
   return (
     <section className={styles.page} data-testid="counseling-page">
       <article className={`section-panel ${styles.main}`}>
-        <div className={styles.commandBar}><span>문의부터 등록 전환까지 상담 이력을 관리합니다.</span><button className="primary-button button-brand" onClick={() => setCreateOpen(true)} type="button"><Plus aria-hidden="true" size={15} /> 새 상담 등록</button></div>
+        <div className={styles.commandBar}><IconButton label="새 상담 등록" tone="primary" className="button-brand" onClick={() => setCreateOpen(true)} type="button"><MessageSquarePlus aria-hidden="true" size={17} /></IconButton></div>
         <div className={styles.filters}>
           <FormField className={styles.searchField} label="검색">
             <TextInput aria-label="상담 검색" onChange={(event) => setSearch(event.target.value)} placeholder="학생, 보호자, 과정, 담당 검색" value={search} />
@@ -104,7 +107,7 @@ export function CounselingPage({ assignees, classOptions, courseOptions, createE
           </div>
           {closed.length > 0 && <section aria-label="종료한 상담" className={styles.closed}>
             <button aria-controls="counseling-closed-list" aria-expanded={closedExpanded} className={styles.closedToggle} onClick={() => setClosedOpen(!closedExpanded)} type="button">
-              {closedExpanded ? <ChevronDown aria-hidden="true" size={16} /> : <ChevronRight aria-hidden="true" size={16} />}종료 {closed.length}건
+              종료 {closed.length}건 · {closedExpanded ? "접기" : "더보기"}
             </button>
             {closedExpanded && <div className={styles.closedList} id="counseling-closed-list">
               {closed.map((lead) => <LeadRow key={lead.leadId} lead={lead} onOpen={() => openLead(lead.leadId)} selected={selectedId === lead.leadId} showStatus={false} />)}
@@ -113,8 +116,8 @@ export function CounselingPage({ assignees, classOptions, courseOptions, createE
           {filtered.length === 0 && (
             <div className={styles.empty} role="status">
               <strong>{leads.length === 0 ? "등록된 상담이 없습니다." : "조건에 맞는 상담이 없습니다."}</strong>
-              <span>{leads.length === 0 ? "새 상담을 등록하면 이곳에서 진행 상태를 관리할 수 있습니다." : "검색어나 상태 필터를 바꿔 보세요."}</span>
-              {leads.length > 0 && <button className="ghost-button" onClick={() => { setSearch(""); setStatusFilter("ALL"); }} type="button">필터 초기화</button>}
+              <span>{leads.length === 0 ? "새 상담을 등록해 주세요." : "검색어나 상태 필터를 바꿔 보세요."}</span>
+              {leads.length > 0 && <IconButton label="필터 초기화" onClick={() => { setSearch(""); setStatusFilter("ALL"); }} type="button"><RotateCcw aria-hidden="true" size={17} /></IconButton>}
             </div>
           )}
         </div>

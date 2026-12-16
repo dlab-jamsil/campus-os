@@ -25,11 +25,6 @@
 .form select:disabled { cursor: not-allowed; background-color: #f4f1ef; color: var(--muted); }
 .form small { color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.5; }
 
-.readiness { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border-block: 1px solid var(--line); }
-.readiness div { min-width: 0; padding: 12px; border-right: 1px solid var(--line); }
-.readiness div:last-child { border-right: 0; }
-.readiness dt { color: var(--muted); font-size: 12px; }
-.readiness dd { margin: 5px 0 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 700; }
 
 .clearChoice,
 .policyToggle { display: flex !important; align-items: center; gap: 9px !important; min-height: 36px; }
@@ -49,9 +44,6 @@
   .fieldGrid,
   .policy { grid-template-columns: 1fr; }
   .fieldGrid:not(.passwordFields) label:last-child { grid-column: auto; max-width: none; }
-  .readiness { grid-template-columns: 1fr; }
-  .readiness div { border-right: 0; border-bottom: 1px solid var(--line); }
-  .readiness div:last-child { border-bottom: 0; }
   .actions { align-items: stretch; flex-direction: column; }
   .actions button { width: 100%; }
 }

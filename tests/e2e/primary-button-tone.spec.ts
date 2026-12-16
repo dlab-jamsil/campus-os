@@ -31,7 +31,11 @@ async function expectButton(button: Locator, background: string, minHeight = 40,
       return c[0] * .2126 + c[1] * .7152 + c[2] * .0722;
     };
     const [fg, bg] = [luminance(style.color), luminance(style.backgroundColor)];
-    return { contrast: (Math.max(fg, bg) + .05) / (Math.min(fg, bg) + .05), fits: element.scrollWidth <= element.clientWidth };
+    // The mobile hit area extends beyond the border. Check the visible icon itself.
+    const icon = element.querySelector("svg:only-child")?.getBoundingClientRect();
+    const bounds = element.getBoundingClientRect();
+    const fits = icon ? icon.left >= bounds.left && icon.right <= bounds.right && icon.top >= bounds.top && icon.bottom <= bounds.bottom : element.scrollWidth <= element.clientWidth;
+    return { contrast: (Math.max(fg, bg) + .05) / (Math.min(fg, bg) + .05), fits };
   });
   expect(appearance.contrast).toBeGreaterThanOrEqual(4.5);
   expect(appearance.fits).toBe(true);

@@ -95,7 +95,7 @@ export function WorkPlanForm({
         </button>
       )}
       <details>
-        <summary>심화 문항</summary>
+        <summary data-disclosure="">심화 문항</summary>
         <div className={styles.form}>
           {Object.entries(planFields)
             .filter(([field]) => field !== "desc")

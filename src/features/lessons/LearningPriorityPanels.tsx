@@ -1,3 +1,5 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import type { LearningStudentRow, LessonListPage, LessonReviewQueueItem } from "../../entities/lesson/learning-summary";
 import { agoLabel, answerTypeLabel, percent, riskLabel, riskTone } from "./learning-display";
 import styles from "./LearningPriorityPanels.module.css";
@@ -15,7 +17,7 @@ export function LearningReviewQueue({ queue, onPage, onOpen, onRetry }: { queue:
           <button className="ghost-button" type="button" aria-label={`${item.studentName} ${item.chapterTitle} ${item.unitTitle} 답안 확인`} onClick={event => onOpen(item, event.currentTarget)}>확인</button>
           <span className={styles.meta}>{answerTypeLabel(item.answerType)} · {agoLabel(item.submittedAt)} 제출 · {item.className}</span>
         </li>)}</ol>}
-    {data && data.totalPages > 1 && <nav className={styles.pager} aria-label="검토 대기 답안 페이지"><button className="ghost-button" type="button" disabled={queue.loading || data.page === 0} onClick={() => onPage(data.page - 1)}>이전</button><span>{data.page + 1} / {data.totalPages}</span><button className="ghost-button" type="button" disabled={queue.loading || data.page + 1 >= data.totalPages} onClick={() => onPage(data.page + 1)}>다음</button></nav>}
+    {data && data.totalPages > 1 && <nav className={styles.pager} aria-label="검토 대기 답안 페이지"><IconButton label="이전" type="button" disabled={queue.loading || data.page === 0} onClick={() => onPage(data.page - 1)}><ChevronLeft aria-hidden="true" size={18} /></IconButton><span>{data.page + 1} / {data.totalPages}</span><IconButton label="다음" type="button" disabled={queue.loading || data.page + 1 >= data.totalPages} onClick={() => onPage(data.page + 1)}><ChevronRight aria-hidden="true" size={18} /></IconButton></nav>}
   </section>;
 }
 

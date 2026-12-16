@@ -1,3 +1,5 @@
+import { Pencil } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import { Link } from "react-router-dom";
 import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
 import { useEffect, useRef, useState } from "react";
@@ -93,7 +95,7 @@ export function FeedbackEditor({ canReadStudents, delivery, entry, isSaving, isS
 
   return (
     <article className={styles.panel} aria-label="피드백 상세">
-      <header className={styles.heading}><div><h2>{canReadStudents ? <Link className={styles.profileLink} to={`/students?student=${encodeURIComponent(target.student.id)}&view=profile`}>{target.student.name}</Link> : target.student.name} · {target.phases.find((item) => item.phase === phase)?.phaseLabel}</h2><p>{target.semester.name}</p></div>{!editing && !locksBody && <button className="ghost-button" onClick={() => setEditing(true)} type="button">피드백 편집</button>}</header>
+      <header className={styles.heading}><div><h2>{canReadStudents ? <Link className={styles.profileLink} to={`/students?student=${encodeURIComponent(target.student.id)}&view=profile`}>{target.student.name}</Link> : target.student.name} · {target.phases.find((item) => item.phase === phase)?.phaseLabel}</h2><p>{target.semester.name}</p></div>{!editing && !locksBody && <button className="ghost-button" onClick={() => setEditing(true)} type="button">{entry?.body.trim() ? "피드백 편집" : "피드백 작성"}</button>}</header>
       <div className={styles.context}><div><span>수강 과정</span><strong>{target.course.name}</strong></div><div><span>{entry ? "작성 강사" : "담당 강사"}</span><strong>{entry?.author.name ?? target.instructor?.name ?? "미배정"}</strong></div></div>
       {entry?.status === "sent" && <p className={styles.notice}>이 피드백은 {entry.author.name} 강사가 전송한 이력입니다.</p>}
       {conflict && <div className={styles.conflict} role="alert"><strong>서버에 더 최신 내용이 있습니다.</strong><p>{conflict.body}</p><button onClick={() => { setBody(conflict.body); setConflict(null); }} type="button">최신 내용 불러오기</button></div>}

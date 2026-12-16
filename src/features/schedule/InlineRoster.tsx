@@ -1,5 +1,7 @@
+import { StudentLink } from "../../entities/StudyLinks";
+import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import { useEffect, useId, useRef, useState } from "react";
-import { Plus, X } from "lucide-react";
 import type { ClassRoster, EnrollmentCandidatePage } from "../../entities/schedule/api/student-assignment-repository";
 import type { ScheduleRosterStudent } from "../../entities/schedule/api/schedule-mapper";
 import { getKoreaDateTimeParts } from "../../shared/lib/korea-date";
@@ -17,7 +19,7 @@ type Props = {
 
 export function RosterNames({ roster }: { roster: ScheduleRosterStudent[] }) {
   return <>{roster.map((student) => <span key={student.id} className={styles.student}>
-    {student.name}{student.temporary && <small>임시</small>}
+    <StudentLink {...student}/>{student.temporary && <small>임시</small>}
   </span>)}</>;
 }
 
@@ -30,11 +32,10 @@ export function InlineRoster({ open, onOpen, onClose, ...props }: Props & {
     requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
   };
   if (open) return <RosterEditor {...props} onClose={close} />;
-  return <button ref={trigger} type="button" className={styles.trigger} aria-label="학생 명단 편집"
+  return <div className={styles.trigger}><RosterNames roster={props.roster} /><button ref={trigger} type="button" className={styles.add} aria-label="학생 명단 편집"
     title={props.className + " 학생 명단 편집"} onClick={onOpen}>
-    <RosterNames roster={props.roster} />
-    <span className={styles.add}><Plus size={14} aria-hidden="true" />학생 추가</span>
-  </button>;
+    <Plus size={17} aria-hidden="true" />
+  </button></div>;
 }
 
 function RosterEditor({ classId, className, sessionId, roster, commands, onRegularChange, onClose }: Props & { onClose: () => void }) {
@@ -171,16 +172,16 @@ function RosterEditor({ classId, className, sessionId, roster, commands, onRegul
       {candidates.map((s, i) => <button key={s.studentId} id={listId + "-" + i} type="button" role="option"
         aria-selected={i === activeIndex} tabIndex={-1} disabled={pending} onClick={() => choose(i)}>
         <strong>{s.name}{s.temporary && <small>임시</small>}</strong>
-        <span>{s.grade} · {s.activeEnrollments.map((e) => e.className).join(", ") || "배정된 반 없음"} · #{s.studentId}{s.timeConflict && " · 정규 시간 겹침"}</span>
+        <span>{s.grade} · {s.activeEnrollments.map((e) => e.className).join(", ") || "배정된 반 없음"}{s.timeConflict && " · 정규 시간 겹침"}</span>
       </button>)}
       {canCreate && <button id={listId + "-" + candidates.length} type="button" role="option" tabIndex={-1}
         aria-selected={activeIndex === candidates.length} disabled={pending} onClick={() => choose(candidates.length)}>
         <strong>‘{name}’ 임시 원생으로 추가</strong><span>{targetSession ? "오늘만" : "정규 수강"} · {activeIndex === candidates.length ? "Enter로 추가" : "선택하여 추가"}</span></button>}
     </div>
     {ready && ready.totalPages > 1 && <div className={styles.pagination}>
-      <button type="button" disabled={pending || page === 0} onClick={() => { setPage(page - 1); setIndex(-1); }}>이전</button>
+      <IconButton label="이전" type="button" disabled={pending || page === 0} onClick={() => { setPage(page - 1); setIndex(-1); }}><ChevronLeft aria-hidden="true" size={18} /></IconButton>
       <span>{page + 1} / {ready.totalPages}</span>
-      <button type="button" disabled={pending || page + 1 >= ready.totalPages} onClick={() => { setPage(page + 1); setIndex(-1); }}>다음</button>
+      <IconButton label="다음" type="button" disabled={pending || page + 1 >= ready.totalPages} onClick={() => { setPage(page + 1); setIndex(-1); }}><ChevronRight aria-hidden="true" size={18} /></IconButton>
     </div>}
     {!error && <span role="status" className={styles.message}>{pending ? "저장 중…" : !ready ? "검색 중…" : !optionCount ? "추가할 원생이 없습니다." : ambiguous && activeIndex < 0 ? "동명이인입니다. 학년과 반을 확인해 선택하세요." : ""}</span>}
     {error && <div className={styles.message} role="alert">{error} <button type="button" onClick={() => { setError(""); setRevision((n) => n + 1); }}>다시 조회</button></div>}

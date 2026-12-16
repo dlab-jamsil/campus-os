@@ -6,24 +6,25 @@ import styles from "./CourseLinkTable.module.css";
 
 /** 공개 범위 칸. 반 이름은 세 개까지 쓰고 나머지는 개수로 줄입니다. */
 export function linkScopeLabel(link: CourseLessonLink) {
-  if (link.studentDefault) return link.published ? "모든 반(기본 공개)" : "기본 공개 켜짐";
+  if (link.published && link.allStudents) return "전체 학생 공개";
+  if (link.studentDefault) return link.published ? "과정 수강생" : "과정 수강생 공개 켜짐";
   if (!link.openedClasses.length) return "공개 안 함";
   const names = link.openedClasses.slice(0, 3).map(item => item.className).join(", ");
   return link.openedClasses.length > 3 ? `${names} 외 ${link.openedClasses.length - 3}개 반` : names;
 }
 
 type ConflictProps = { links: CourseLessonLink[]; disabled: boolean; canPublish: boolean; canEdit: boolean; onPublish: (link: CourseLessonLink) => void; onTurnOffDefault: (link: CourseLessonLink) => void };
-/** 게시 전인데 기본 공개가 켜진 연결. 목록 위에서 바로 고칠 수 있게 합니다. */
+/** 게시 전인데 과정 수강생 공개가 켜진 연결. 목록 위에서 바로 고칠 수 있게 합니다. */
 export function CourseLinkConflicts({ links, disabled, canPublish, canEdit, onPublish, onTurnOffDefault }: ConflictProps) {
-  const conflicts = links.flatMap((link, index) => isContradictoryLink(link) ? [{ link, index }] : []);
+  const conflicts = links.filter(isContradictoryLink);
   if (!conflicts.length) return null;
   return <section className={styles.conflicts} aria-label="공개 설정 확인">
-    {conflicts.map(({ link, index }) => <div className={styles.conflict} key={link.collectionId}>
-      <p><strong>{index + 1}번 연결 “{link.title}”</strong>은 게시 전이라 학생 기본 공개를 켜도 보이지 않습니다.</p>
+    {conflicts.map((link) => <div className={styles.conflict} key={link.collectionId}>
+      <p><strong>“{link.title}”</strong> · 아직 학생에게 보이지 않습니다. 게시하면 이 과정의 수강생에게 공개됩니다.</p>
       <div className={styles.conflictActions}>
         {canPublish && <button className="primary-button" disabled={disabled} onClick={() => onPublish(link)} type="button">교안 게시</button>}
-        {canEdit && <button className="ghost-button" disabled={disabled} onClick={() => onTurnOffDefault(link)} type="button">기본 공개 끄기</button>}
-        {!canPublish && !canEdit && <span>관리자에게 게시나 기본 공개 해제를 요청해 주세요.</span>}
+        {canEdit && <button className="ghost-button" disabled={disabled} onClick={() => onTurnOffDefault(link)} type="button">과정 수강생 공개 끄기</button>}
+        {!canPublish && !canEdit && <span>관리자에게 게시나 과정 수강생 공개 해제를 요청해 주세요.</span>}
       </div>
     </div>)}
   </section>;

@@ -1,7 +1,11 @@
+import { ChartNoAxesCombined } from "lucide-react";
+import { FilePlus2 } from "lucide-react";
+import { BookOpenText, ChevronLeft, ExternalLink, Link2, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
 import { CourseLessonManager } from "../../features/lessons/CourseLessonManager";
 import { LessonLibraryContent } from "./LessonLibraryContent";
+import { LearningSites } from "./LearningSites";
 import { LessonLibraryIndex } from "./LessonLibraryIndex";
-import type { LessonLibraryAccess, LessonLibraryScope } from "../../entities/lesson/library-summary";
+import type { LessonLibraryAccess } from "../../entities/lesson/library-summary";
 import type { RoadmapGroup } from "../../entities/models";
 import type { LoadProgressSummary } from "../../entities/lesson/progress-summary";
 import type { LoadMyLearning } from "../../entities/lesson/my-learning";
@@ -30,7 +34,6 @@ import { lessonTypeLabels, chapterKinds } from "../../entities/lesson/page-setti
 import book from "./ClassroomBook.module.css";
 import { findLessonContinuation } from "../../entities/lesson/lesson-continuation";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { BookOpenText, ChevronLeft, ExternalLink, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
 import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 import type { Lesson, LessonAttachmentUpload, LessonCodeRunInput, LessonCodeRunResult, LessonCodeRuntimeQuery, LessonCodeSubmissionInput, LessonCodeSubmissionResult, LessonCollection, LessonProgress, LessonTutoringAccess, PageProps } from "../../entities/models";
 import { LessonEditor } from "../../features/lessons/LessonEditor";
@@ -50,7 +53,7 @@ type LessonsPageProps = PageProps & {
   studioFor: (id: string) => StudioApi | null; canEditStudio: boolean;
   courseLinks?: LessonCourseLinkAccess;
   /** 관리자·강사 교안 목록. 학생에게는 넘기지 않습니다. */
-  library?: { access: LessonLibraryAccess; defaultScope: LessonLibraryScope; tracks: RoadmapGroup[] };
+  library?: { access: LessonLibraryAccess; showMineFilter: boolean; tracks: RoadmapGroup[] };
   draftStore: LessonDraftStore;
   onLoadSavedLesson: (lessonId: string) => Promise<Lesson>;
   onSaveDraft: (input: SaveLessonDraft) => Promise<Lesson>;
@@ -71,7 +74,7 @@ type LessonsPageProps = PageProps & {
   onSubmitCode: (input: LessonCodeSubmissionInput) => Promise<LessonCodeSubmissionResult>;
   tutoring?: LessonTutoringAccess;
   onExitStudentLesson?: () => void;
-  onSetPublication: (input: { collectionId: string; published: boolean; version: number }) => Promise<LessonCollection>;
+  onSetPublication: (input: { collectionId: string; published: boolean; allStudents?: boolean; version: number }) => Promise<LessonCollection>;
   onSaveCollection: (collection: LessonCollection) => Promise<LessonCollection>;
   onDeleteChapter: (input: DeleteLessonChapterInput) => Promise<void>;
   onDeleteCollection: (input: DeleteLessonCollectionInput) => Promise<void>;
@@ -90,7 +93,7 @@ const subscribeReaderWidth = (notify: () => void) => {
   return () => media.removeEventListener("change", notify);
 };
 
-export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoadMyLearning, onMovePage, studioFor, canEditStudio, onLoadSavedLesson, draftStore, onSaveDraft, onDownloadAttachment, onDeleteChapter, onDeleteCollection, collections, isPending, lessonRows, loadState, mode = "staff", onAddChapter, onCompleteUnit, onExitStudentLesson, onLoadProgress, onRunCode, onSetPublication, onSaveCollection, onSaveLesson, onSubmitCode, onUploadAttachment, onNotify, query, runtimeQuery, tutoring }: LessonsPageProps) {
+export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoadMyLearning, onMovePage, studioFor, canEditStudio: studioPermission, onLoadSavedLesson, draftStore, onSaveDraft, onDownloadAttachment, onDeleteChapter, onDeleteCollection, collections, isPending, lessonRows, loadState, mode = "staff", onAddChapter, onCompleteUnit, onExitStudentLesson, onLoadProgress, onRunCode, onSetPublication, onSaveCollection, onSaveLesson, onSubmitCode, onUploadAttachment, onNotify, query, runtimeQuery, tutoring }: LessonsPageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const collectionId = searchParams.get("collection");
@@ -99,14 +102,16 @@ export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoa
   const externalId = searchParams.get("external");
   const pageId = searchParams.get("page");
   const legacyLessonId = searchParams.get("lesson");
+  const [chooseProgress, setChooseProgress] = useState(false);
   const [createCollectionOpen, setCreateCollectionOpen] = useState(false);
   const [createChapterOpen, setCreateChapterOpen] = useState(false);
   const [createExternalOpen, setCreateExternalOpen] = useState(false);
   const isStudentMode = mode === "student";
+  const canEditStudio = !isStudentMode && studioPermission;
   const [chapterAction, setChapterAction] = useState<{ chapter: string; kind: "add" | "settings"; key: number }>();
   const [editorHeader, setEditorHeader] = useState<HTMLDivElement | null>(null);
   const [editingCollection, setEditingCollection] = useState(searchParams.get("edit") === "classroom" ? collectionId : null);
-  const editing = !isStudentMode && canEditStudio && Boolean(collectionId) && editingCollection === collectionId;
+  const editing = canEditStudio && Boolean(collectionId) && editingCollection === collectionId;
   const useDrawer = useSyncExternalStore(subscribeReaderWidth, narrowReader);
   const [tocOpen, setTocOpen] = useState(!isStudentMode && !narrowReader());
 
@@ -195,7 +200,7 @@ export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoa
   }}/></Suspense>);
   if (selectedCollection && !chapterId && !legacyLessonId && (!classroomView || classroomView === "classroom" || classroomView === "manage" || (canEditStudio && classroomView === "learning"))) {
     const id = selectedCollection.id;
-    const canManage = !isStudentMode && canEditStudio;
+    const canManage = canEditStudio;
     if (classroomView) {
       const canonical = new URLSearchParams(searchParams);
       canonical.delete("view");
@@ -293,12 +298,19 @@ export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoa
 
   if (hasDetailLink) return <UnavailableLesson loadState={loadState} onBack={() => setLocation({}, true)} />;
   return <section className={styles.workspace} data-testid="lesson-library">
-    <div className={styles.commandRow}>{!isStudentMode && courseLinks && <button className="ghost-button" type="button" onClick={() => setLocation({ view: "links" })}>교안 연결 관리</button>}{canEditStudio && <>{collections.length > 0 && <button className="ghost-button" onClick={() => setLocation({ collection: collections[0]?.id, view: "learning" })} type="button">학습 현황</button>}<button className="ghost-button" onClick={() => setCreateExternalOpen(true)} type="button"><ExternalLink size={16} /> 외부 교안 등록</button><button className="primary-button button-brand" onClick={() => setCreateCollectionOpen(true)} type="button"><Plus size={16} /> 교안 만들기</button></>}</div>
+    {isStudentMode && <LearningSites />}
+    {!isStudentMode && <div className={styles.commandRow}>{courseLinks && <IconButton label="교안 연결 관리" type="button" onClick={() => setLocation({ view: "links" })}><Link2 aria-hidden="true" size={17} /></IconButton>}{canEditStudio && <>{collections.length > 0 && <IconButton label="학습 현황" onClick={() => collections.length === 1 ? setLocation({ collection: collections[0].id, view: "learning" }) : setChooseProgress(true)} type="button"><ChartNoAxesCombined aria-hidden="true" size={17} /></IconButton>}<IconButton label="외부 교안 등록" onClick={() => setCreateExternalOpen(true)} type="button"><ExternalLink aria-hidden="true" size={17} /></IconButton><IconButton label="교안 만들기" tone="primary" className="button-brand" onClick={() => setCreateCollectionOpen(true)} type="button"><FilePlus2 aria-hidden="true" size={17} /></IconButton></>}</div>}
     {isStudentMode && progressOverview.error && <div role="alert"><span>{progressOverview.error}</span><button className="ghost-button" onClick={progressOverview.retry} type="button">진도 다시 불러오기</button></div>}
     <AsyncStateNotice error={loadState.error} isLoading={loadState.isLoading} isPending={false} onRetry={loadState.retry} />
     {!isStudentMode && library
-      ? <LessonLibraryIndex access={library.access} courses={courseLinks?.courses ?? []} defaultScope={library.defaultScope} externalLessons={standaloneExternal} initialQuery={query} onOpen={setLocation} revision={collections} tracks={library.tracks} />
+      ? <LessonLibraryIndex access={library.access} courses={courseLinks?.courses ?? []} showMineFilter={library.showMineFilter} externalLessons={standaloneExternal} initialQuery={query} onOpen={setLocation} revision={collections} tracks={library.tracks} />
       : <LessonLibraryContent collections={collections} visibleCollections={visibleCollections} visibleLessons={visibleLessons} query={query} loadState={loadState} onLoadMyLearning={onLoadMyLearning} setLocation={setLocation} />}
+    {canEditStudio && chooseProgress && <Modal title="학습 현황을 볼 교안 선택" onClose={() => setChooseProgress(false)}>
+      <div className={styles.progressChoices}>{collections.map(item => <button className="ghost-button" type="button" key={item.id} onClick={() => {
+        setChooseProgress(false);
+        setLocation({ collection: item.id, view: "learning" });
+      }}>{item.title}</button>)}</div>
+    </Modal>}
     {canEditStudio && createCollectionOpen && <LessonCollectionModal isPending={isPending} onClose={() => setCreateCollectionOpen(false)} onSave={async (collection) => { const saved = await onSaveCollection(collection); setCreateCollectionOpen(false); setLocation({ collection: saved.id }); onNotify("교안을 만들었습니다"); return saved; }} />}
     {canEditStudio && createExternalOpen && <ExternalLessonModal isPending={isPending} onClose={() => setCreateExternalOpen(false)} onSave={async (lesson) => { await onSaveLesson(lesson); setCreateExternalOpen(false); onNotify("외부 교안을 등록했습니다"); }} />}
   </section>;

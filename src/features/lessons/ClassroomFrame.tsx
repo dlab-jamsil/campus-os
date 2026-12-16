@@ -1,4 +1,5 @@
-import { Maximize2, BookOpenText, PanelsTopLeft, FolderOpen, Images, Medal, LibraryBig, PencilRuler } from "lucide-react";
+import { BookOpenText, FolderOpen, Images, LibraryBig, Maximize2, Medal, PanelsTopLeft, PencilRuler } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import type {StudioApi} from "../../entities/lesson/classroom-studio";
 import { ClassroomStudioContext, ClassroomFontSettingsContext } from "./classroom-studio-context";
 import {ClassroomTypography} from "./ClassroomTypography";
@@ -25,7 +26,7 @@ export function ClassroomFrame({ area, studio, canEdit, onArea, onLibrary, child
       <button type="button" aria-current={area === "activities" ? "page" : undefined} onClick={() => onArea("activities")}><PencilRuler size={21} /><span>실습 찾기</span></button>
       {([["projects","프로젝트",PanelsTopLeft],["mine","내 작업",FolderOpen],["gallery","작품",Images],["badges","배지",Medal]] as const).map(([key,label,Icon])=><button type="button" key={key} aria-current={area===key?"page":undefined} onClick={()=>onArea(key)}><Icon size={21}/><span>{label}</span></button>)}
       {studio && <ClassroomTypography request={fontRequest} api={studio} editable={canEdit}/>}
-      {document.fullscreenEnabled && <button type="button" className={styles.full} aria-pressed={full} onClick={async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();setScreenError("");}catch{setScreenError("전체 화면을 열 수 없습니다.");}}}><Maximize2 size={18}/><span>전체 화면</span></button>}
+      {document.fullscreenEnabled && <IconButton label="전체 화면" type="button" aria-pressed={full} onClick={async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();setScreenError("");}catch{setScreenError("전체 화면을 열 수 없습니다.");}}}><Maximize2 aria-hidden="true" size={18} /></IconButton>}
     </nav>
     <div className={styles.surface} id="classroom-content" tabIndex={-1}>{screenError && <p role="alert">{screenError}</p>}<ClassroomStudioContext.Provider value={studio}><ClassroomFontSettingsContext.Provider value={canEdit && studio ? () => setFontRequest(n => n+1) : null}>{children}</ClassroomFontSettingsContext.Provider></ClassroomStudioContext.Provider></div>
   </div>;

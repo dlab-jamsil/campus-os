@@ -10,7 +10,7 @@ export function AttendanceNotifications({ access, templates }: { access: Attenda
   useEffect(() => { setDraft(access.data); }, [access.data]);
   if (!draft) return <div className={styles.panel}>{access.error ? <><p role="alert">{access.error.message}</p><button type="button" className="ghost-button" onClick={access.retry}>다시 불러오기</button></> : <p role="status">출석 알림 설정을 불러오는 중…</p>}</div>;
   const valid = draft.startsAt < draft.endsAt && Number.isInteger(draft.absenceAfterMinutes) && draft.absenceAfterMinutes >= 1 && draft.absenceAfterMinutes <= 180 && (!draft.enabled || draft.templates.some(item => item.supported && item.templateId));
-  const available = templates.filter(item => item.active && item.purpose !== "ADVERTISING" && (item.channel === "TEXT" || (item.channel === "ALIMTALK" && item.fallbackContent)));
+  const available = templates.filter(item => item.active && item.purpose !== "ADVERTISING" && (item.channel === "TEXT" || (item.channel === "ALIMTALK" && (item.defaultChannelPolicy === "ALIMTALK_ONLY" ? item.alimtalkSendable : item.fallbackContent))));
   return <form className={styles.panel} onChange={() => setSaved(false)} onSubmit={event => { event.preventDefault(); if (valid && !access.isPending) void access.save(draft).then(() => setSaved(true)).catch(() => undefined); }}>
     <header><h2>출석 알림</h2><p>출결 기록에 맞춰 보호자에게 안내합니다. 같은 학생·날짜·알림 종류는 한 번만 보내며, 출결 수정은 다시 알리지 않습니다.</p></header>
     <fieldset disabled={access.isPending}><label className={styles.toggle}><input type="checkbox" checked={draft.enabled} onChange={event => setDraft({ ...draft, enabled: event.target.checked })} />출석 알림 사용</label>

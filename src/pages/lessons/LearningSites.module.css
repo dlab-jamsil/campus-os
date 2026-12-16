@@ -1,0 +1,27 @@
+.sites { display: grid; gap: var(--space-2); min-width: 0; }
+.sites h2 { margin: 0; font-size: var(--text-body-sm); color: var(--muted); }
+.links {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 244px), 1fr));
+  gap: var(--space-2);
+}
+.link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  color: var(--ink);
+  text-decoration: none;
+}
+.icon { display: grid; place-items: center; }
+.icon > * { grid-area: 1 / 1; }
+.icon svg + img { opacity: 0; }
+.label { display: grid; gap: 2px; overflow-wrap: anywhere; font-size: var(--text-body-sm); }
+.link small { color: var(--muted); font-size: var(--text-caption); }
+.link svg { color: var(--muted); }
+.link:hover, .link:focus-visible { border-color: var(--brand); }
+.link:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); }

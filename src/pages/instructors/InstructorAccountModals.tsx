@@ -65,7 +65,7 @@ export function InstructorStatusModal({ active, displayName, isPending, onClose,
     catch (cause) { setError(cause instanceof Error ? cause.message : "강사 계정 상태를 변경하지 못했습니다."); }
   };
   return <Modal className={styles.modal} dismissible={!isPending} eyebrow="강사 계정 상태" onClose={onClose} title={`${displayName} 계정을 ${active ? "비활성화" : "복구"}할까요?`}>
-    <p className={active ? styles.warning : styles.notice}>{active ? "로그인과 기존 세션을 즉시 차단하고 권한을 회수합니다. 담당 반과 과거 수업·출결 기록은 삭제하지 않습니다." : "계정을 다시 사용할 수 있게 합니다. 회수된 권한은 필요한 항목만 다시 설정해 주세요."}</p>
+    <p className={active ? styles.warning : styles.notice}>{active ? "모든 기기에서 즉시 로그아웃되고 로그인과 업무 권한이 차단됩니다. 담당 반과 과거 수업·출결 기록은 삭제하지 않습니다." : "계정을 다시 사용할 수 있게 합니다. 회수된 권한은 필요한 항목만 다시 설정해 주세요."}</p>
     {error && <p className={styles.error} role="alert">{error}</p>}
     <div className={styles.actions}><button className="ghost-button" disabled={isPending} onClick={onClose} type="button">취소</button><button className={active ? `ghost-button ${styles.danger}` : "primary-button"} disabled={isPending} onClick={() => void submit()} type="button">{isPending ? "처리 중..." : active ? "계정 비활성화" : "계정 복구"}</button></div>
   </Modal>;

@@ -5,10 +5,9 @@ export type ParentPageResource<T> = ParentResource<ParentPage<T>> & { page: numb
 export type ParentBoard = ParentCurriculum & { board: CurriculumPublished | null };
 export type ParentLinkGuardian = { relationId: string; label: string; phoneLast4: string; primary: boolean };
 export type ParentLinksWorkspace = {
-  query: ParentPageResource<import("./models").ParentStudentLink>;
+  query: ParentResource<import("./models").ParentStudentLink>;
   selected: import("./models").ParentStudentLink | null;
   select: (studentId: string | null) => void;
-  setEnabled: (enabled: boolean) => void;
   guardians: ParentResource<ParentLinkGuardian[]>;
   history: ParentResource<import("./models").ParentLinkAudit[]>;
   issue: (input: import("./models").ParentLinkIssue) => Promise<import("./models").ParentLinkIssued>;

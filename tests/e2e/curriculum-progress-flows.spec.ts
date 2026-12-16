@@ -43,17 +43,17 @@ test("과정 안의 트랙과 재사용 수업을 노드 흐름으로 편집한�
   await expect(page.getByText(/다음 트랙.*파이썬 심화/)).toBeVisible();
 });
 
-test("학생 학습 탭은 로드맵을 읽기만 하고 위치 변경은 학생 배치로 보낸다", async ({ page }) => {
+test("학생 학습 탭과 프로필에서 로드맵 없이 학생 배치로 이동한다", async ({ page }) => {
   await page.unroute("**/api/v1/**"); const mock = await installAuthMock(page, { includeSecondCurriculumProgram: true, progressGetDelayMs: 250, studentCurrentStageId: 191 });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/students"); await loginAs(page, "관리자");
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   await page.getByRole("button", { name: "학습", exact: true }).click();
-  // 늦게 도착한 진도도 실제 수강 로드맵으로 보여 주되, 단계는 버튼이 아니다.
-  await expect(page.locator("article[aria-current=step]")).toContainText("Python 정규 과정 C1");
-  await expect(page.getByRole("group", { name: "학생 로드맵" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /예정.*Python C1/ })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "학생 배치에서 위치 바꾸기" })).toHaveAttribute("href", "/curriculum?view=placements&student=4");
+  await expect(page.getByText(/학습 로드맵/)).toHaveCount(0);
+  await page.goto("/students?student=4&view=profile");
+  await expect(page.getByRole("link", { name: "학생 배치에서 위치 바꾸기" })).toBeVisible();
+  await expect(page.getByText(/학습 로드맵/)).toHaveCount(0);
   expect(mock.getCurriculumMutations().filter(m => m.path.endsWith("/current-stage"))).toHaveLength(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

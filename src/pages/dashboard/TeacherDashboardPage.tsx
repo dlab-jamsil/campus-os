@@ -1,6 +1,7 @@
+import { IconButton } from "../../shared/ui/IconButton";
 import { Link } from "react-router-dom";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { CalendarCheck2 } from "lucide-react";
+import { Settings, CalendarCheck2 } from "lucide-react";
 import type { AttendanceRow, ClassStudentMemo, ClassStudentMemoInput } from "../../entities/models";
 import { feedbackDeliveryKey, type FeedbackDelivery, type FeedbackDeliveryState, type FeedbackPhase, type FeedbackSemester, type FeedbackTarget, type TermFeedback } from "../../entities/feedback/api/feedback-mapper";
 import type { OperationLog } from "../../entities/operation/api/operation-log-mapper";
@@ -20,6 +21,7 @@ import { useSessionPrompts } from "../../features/teacher-session/useSessionProm
 import { sessionStage } from "../../features/teacher-session/session-reminders";
 import { TeacherHandoffsPanel } from "../../features/teacher-session/TeacherHandoffsPanel";
 
+import { SemesterLine } from "../../features/dashboard/SemesterLine";
 import type { AcademicSemester } from "../../entities/schedule/api/schedule-repository";
 import { nextTeachingDate, teacherAgendaDates } from "../../entities/schedule/teacher-agenda";
 import { previousClassSessions } from "../../entities/class-log/previous-sessions";
@@ -27,6 +29,7 @@ import { previousClassSessions } from "../../entities/class-log/previous-session
 export type { TeacherClassItem } from "../../features/dashboard/attendance/TeacherClassJournalModal";
 
 type TeacherDashboardPageProps = {
+  secondaryPanel: ReactNode;
   announcementPanel: ReactNode;
   dashboardError: ReactNode;
   currentSemester: AcademicSemester | undefined;
@@ -72,7 +75,7 @@ type TeacherDashboardPageProps = {
 
 const feedbackPhaseOptions: { value: FeedbackPhase; label: string }[] = [{ value: "beginning", label: "학기 초" }, { value: "middle", label: "학기 중" }, { value: "ending", label: "학기 마무리" }];
 
-export function TeacherDashboardPage({ announcementPanel, dashboardError, currentSemester, scheduleLoading, scheduleError, onRetrySchedule, attendanceError, attendanceLoading, attendancePendingKeys, attendanceRows, canManageAttendance, canWriteFeedback, canReadStudents, classStudentMemos, feedbackDeliveries, feedbackEntries, feedbackError, feedbackIsLoading, feedbackIsSaving, feedbackIsSending, feedbackSemesters, feedbackTargets, onAttendanceDateChange, operationPanel, operationRows, onAddClassStudentMemo, onLoadClassStudentMemos, onNotify, onRetryAttendance, onRetryFeedback, onSaveFeedback, onSendFeedback, onSetClassAttendance, teacherAccountId, teacherClasses, teacherName, workflow, worksReview, onConfirmOperationLog, operationPending, operationState }: TeacherDashboardPageProps) {
+export function TeacherDashboardPage({ announcementPanel, secondaryPanel, dashboardError, currentSemester, scheduleLoading, scheduleError, onRetrySchedule, attendanceError, attendanceLoading, attendancePendingKeys, attendanceRows, canManageAttendance, canWriteFeedback, canReadStudents, classStudentMemos, feedbackDeliveries, feedbackEntries, feedbackError, feedbackIsLoading, feedbackIsSaving, feedbackIsSending, feedbackSemesters, feedbackTargets, onAttendanceDateChange, operationPanel, operationRows, onAddClassStudentMemo, onLoadClassStudentMemos, onNotify, onRetryAttendance, onRetryFeedback, onSaveFeedback, onSendFeedback, onSetClassAttendance, teacherAccountId, teacherClasses, teacherName, workflow, worksReview, onConfirmOperationLog, operationPending, operationState }: TeacherDashboardPageProps) {
   const [selectedTaskView, setTaskView] = useState<"records" | "feedback" | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [journalClassIndex, setJournalClassIndex] = useState<number | null>(null);
@@ -99,7 +102,7 @@ export function TeacherDashboardPage({ announcementPanel, dashboardError, curren
   const teacherFeedbackDone = visibleFeedbackTargets.filter((target) => phaseFeedback.some((entry) => entry.enrollmentId === target.enrollmentId && entry.status === "sent")).length;
   const teacherFeedbackRate = visibleFeedbackTargets.length ? Math.round((teacherFeedbackDone / visibleFeedbackTargets.length) * 100) : 0;
   const feedbackPendingCount = Math.max(0, visibleFeedbackTargets.length - teacherFeedbackDone);
-  const taskView = selectedTaskView ?? "feedback";
+  const taskView = selectedTaskView ?? (teacherRecords.length || operationState.error ? "records" : "feedback");
   useEffect(() => { if (semesters.length > 0 && !semesters.some((semester) => semester.id === feedbackSemesterId)) setFeedbackSemesterId((semesters.find((semester) => semester.status === "current") ?? semesters[0]).id); }, [feedbackSemesterId, semesters]);
 
   useEffect(() => { setSelectedDate(null); setJournalClassIndex(null); }, [currentSemester?.id]);
@@ -116,50 +119,53 @@ export function TeacherDashboardPage({ announcementPanel, dashboardError, curren
 
   return (
     <section className={styles.home}>
-      <div className={styles.handoffsArea}><TeacherHandoffsPanel rows={teacherRecords} onConfirm={onConfirmOperationLog} pending={operationPending} state={operationState} /></div>
-      <article className={`section-panel ${styles.agendaPanel}`}>
-        <div className={styles.agendaHeading}>
-          <div className={styles.agendaTitle}><h2>내 수업</h2><span>{currentSemester?.name ?? teacherName}</span></div>
-          {termWeeks.length > 0 && <div className={styles.dateControls}>
-            {selectedWeek.iso !== defaultDate && <button className={styles.todayButton} onClick={() => { setSelectedDate(defaultDate); setJournalClassIndex(null); }} type="button">오늘·다음 수업</button>}
-            <select aria-label="내 수업 날짜" value={selectedWeek.iso} onChange={(event) => { setSelectedDate(event.target.value); setJournalClassIndex(null); }}>
-              {termWeeks.map((week) => <option key={week.iso} value={week.iso}>{week.date} {week.week}{week.iso === today ? " · 오늘" : ""}</option>)}
-            </select>
-          </div>}
-        </div>
-        {dashboardError}
-        {scheduleLoading ? <LoadingSkeleton label="현재 학기 수업을 불러오는 중" rows={2} /> : scheduleError ? <div className={styles.noClass} role="alert"><strong>현재 학기 수업을 불러오지 못했습니다.</strong><button className="ghost-button" onClick={onRetrySchedule} type="button">다시 불러오기</button></div> : !currentSemester ? <div className={styles.noClass} role="status"><strong>캠퍼스 현재 학기가 지정되지 않았습니다.</strong><span>관리자에게 시간표의 현재 학기 지정을 요청해 주세요.</span></div> : visibleTeacherClasses.length === 0 ? <div className={styles.noClass} role="status"><CalendarCheck2 size={18} /><strong>{selectedWeek.breakWeek ? "휴강일입니다." : "현재 학기에 배정된 수업이 없습니다."}</strong></div> : (
-          <ol aria-label={`${selectedWeek.date} ${selectedWeek.week} 수업`} className={styles.classList}>
-            {visibleTeacherClasses.map((item, index) => {
-              const [start, end] = item.time.split("~").map((part) => part.trim());
-              const stage = sessionStage(item, prompts.now);
-              return (
-                <li className={styles.classCard} key={item.id} data-stage={stage}>
-                  <time className={styles.classTime}><strong>{start}</strong>{end && <span> ~ {end}</span>}</time>
-                  <div className={styles.classBody}>
-                    <div className={styles.classTitle}><b>{item.course}</b>{item.room && <em>{item.room}</em>}<StatusBadge status={stage === "running" ? "진행 중" : stage === "ended" ? "수업 종료" : "예정"} /></div>
-                    {item.roster.length === 0 ? <span className={styles.rosterEmpty}>배정된 학생이 없습니다.</span> : (
-                      <ul aria-label={`${item.course} 학생 ${item.roster.length}명`} className={styles.roster}>
-                        {item.roster.map((student) => <li key={student.id}>{canReadStudents ? <Link to={`/students?student=${encodeURIComponent(student.id)}&view=profile`}>{student.name}</Link> : student.name}<span>({student.grade})</span></li>)}
-                      </ul>
-                    )}
-                  </div>
-                  <div className={styles.classActions}>
-                    {workflow.available.attendance && <button className={`primary-button ${styles.primaryAction}`} onClick={() => prompts.open(item, "start")} type="button">출결 확인</button>}
-                    {workflow.available.records && stage === "ended" && <button className="ghost-button" onClick={() => prompts.open(item, "end")} type="button">수업 기록 쓰기</button>}
-                    <button className="ghost-button" disabled={!canManageAttendance} onClick={() => { onAttendanceDateChange(item.date); setJournalClassIndex(index); }} type="button">수업 관리</button>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-      </article>
+      {currentSemester && <div className={styles.overview}><SemesterLine semester={currentSemester} today={today} /></div>}
+      <div className={styles.primaryColumn}>
+        <article className={`section-panel ${styles.agendaPanel}`}>
+          <div className={styles.agendaHeading}>
+            <div className={styles.agendaTitle}><h2>내 수업</h2></div>
+            {termWeeks.length > 0 && <div className={styles.dateControls}>
+              {selectedWeek.iso !== defaultDate && <button className={styles.todayButton} onClick={() => { setSelectedDate(defaultDate); setJournalClassIndex(null); }} type="button">오늘·다음 수업</button>}
+              <select aria-label="내 수업 날짜" value={selectedWeek.iso} onChange={(event) => { setSelectedDate(event.target.value); setJournalClassIndex(null); }}>
+                {termWeeks.map((week) => <option key={week.iso} value={week.iso}>{week.date} {week.week}{week.iso === today ? " · 오늘" : ""}</option>)}
+              </select>
+            </div>}
+          </div>
+          {dashboardError}
+          {scheduleLoading ? <LoadingSkeleton label="현재 학기 수업을 불러오는 중" rows={2} /> : scheduleError ? <div className={styles.noClass} role="alert"><strong>현재 학기 수업을 불러오지 못했습니다.</strong><button className="ghost-button" onClick={onRetrySchedule} type="button">다시 불러오기</button></div> : !currentSemester ? <div className={styles.noClass} role="status"><strong>캠퍼스 현재 학기가 지정되지 않았습니다.</strong><span>관리자에게 시간표의 현재 학기 지정을 요청해 주세요.</span></div> : visibleTeacherClasses.length === 0 ? <div className={styles.noClass} role="status"><CalendarCheck2 size={18} /><strong>{selectedWeek.breakWeek ? "휴강일입니다." : "현재 학기에 배정된 수업이 없습니다."}</strong></div> : (
+            <ol aria-label={`${selectedWeek.date} ${selectedWeek.week} 수업`} className={styles.classList}>
+              {visibleTeacherClasses.map((item, index) => {
+                const [start, end] = item.time.split("~").map((part) => part.trim());
+                const stage = sessionStage(item, prompts.now);
+                return (
+                  <li className={styles.classCard} key={item.id} data-stage={stage}>
+                    <time className={styles.classTime}><strong>{start}</strong>{end && <span> ~ {end}</span>}</time>
+                    <div className={styles.classBody}>
+                      <div className={styles.classTitle}><b>{item.course}</b>{item.room && <em>{item.room}</em>}<StatusBadge status={stage === "running" ? "진행 중" : stage === "ended" ? "수업 종료" : "예정"} /></div>
+                      {item.roster.length === 0 ? <span className={styles.rosterEmpty}>배정된 학생이 없습니다.</span> : (
+                        <ul aria-label={`${item.course} 학생 ${item.roster.length}명`} className={styles.roster}>
+                          {item.roster.map((student) => <li key={student.id}>{canReadStudents ? <Link to={`/students?student=${encodeURIComponent(student.id)}&view=profile`}>{student.name}</Link> : student.name}<span>({student.grade})</span></li>)}
+                        </ul>
+                      )}
+                    </div>
+                    <div className={styles.classActions}>
+                      {workflow.available.attendance && <button className={`primary-button ${styles.primaryAction}`} onClick={() => prompts.open(item, "start")} type="button">출결 확인</button>}
+                      {workflow.available.records && stage === "ended" && <button className="ghost-button" onClick={() => prompts.open(item, "end")} type="button">수업 기록 쓰기</button>}
+                      <IconButton label="수업 관리" disabled={!canManageAttendance} onClick={() => { onAttendanceDateChange(item.date); setJournalClassIndex(index); }} type="button"><Settings aria-hidden="true" size={17} /></IconButton>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </article>
 
-      <div className={styles.missingArea}><MissingClassLogsPanel workflow={workflow} onOpen={session => prompts.open(session, "end")} /></div>
-      {operationPanel && <div className={styles.sharedArea}>{operationPanel}</div>}
-
+        {operationPanel && <div className={styles.sharedArea}>{operationPanel}</div>}
+        <div className={styles.missingArea}><MissingClassLogsPanel workflow={workflow} onOpen={session => prompts.open(session, "end")} /></div>
+        {worksReview && <div className={styles.works}>{worksReview({ accountId: teacherAccountId, sessionIds: teacherClasses.map(item => item.id) })}</div>}
+      </div>
       <aside aria-label="내 업무와 공지" className={styles.rail}>
+        {announcementPanel}
         <article className={`section-panel ${styles.tasksPanel}`}>
           <div className={styles.taskTabs} onKeyDown={handleTaskTabKeyDown} role="tablist" aria-label="내 업무">
             <button aria-controls="teacher-records-panel" aria-selected={taskView === "records"} className={taskView === "records" ? styles.active : ""} id="teacher-records-tab" onClick={() => setTaskView("records")} ref={(node) => { taskTabRefs.current.records = node; }} role="tab" tabIndex={taskView === "records" ? 0 : -1} type="button">확인할 기록 <span>{teacherRecords.length}</span></button>
@@ -167,9 +173,7 @@ export function TeacherDashboardPage({ announcementPanel, dashboardError, curren
           </div>
           {taskView === "records" ? (
             <div aria-labelledby="teacher-records-tab" className={styles.mentionList} id="teacher-records-panel" role="tabpanel">
-              {teacherRecords.length === 0 ? <div className="empty-state">확인할 기록이 없습니다.</div> : teacherRecords.map((row) => (
-                <article key={row.id}><div><strong>{row.typeLabel}</strong><StatusBadge status="확인 필요" /></div><span><time>{row.time}</time> · {row.student?.name ?? row.categoryLabel}</span><p>{row.content}</p></article>
-              ))}
+              <TeacherHandoffsPanel rows={teacherRecords} onConfirm={onConfirmOperationLog} pending={operationPending} state={operationState} />
             </div>
           ) : (
             <div aria-labelledby="teacher-feedback-tab" className={styles.feedbackView} id="teacher-feedback-panel" role="tabpanel">
@@ -198,8 +202,7 @@ export function TeacherDashboardPage({ announcementPanel, dashboardError, curren
             </div>
           )}
         </article>
-        {worksReview?.({ accountId: teacherAccountId, sessionIds: teacherClasses.map(item => item.id) })}
-        {announcementPanel}
+        {secondaryPanel}
       </aside>
       {workflow.available.attendance && prompts.selection?.kind === "start" && <ClassStartModal messages={workflow.messages} scope={workflow.scopeKey ?? ""} key={prompts.selection.session.id} session={prompts.selection.session} onLoad={workflow.commands.loadAttendance.execute} onSave={workflow.commands.saveAttendance.execute} onClose={prompts.close} />}
       {workflow.available.records && prompts.selection?.kind === "end" && <ClassEndModal key={prompts.selection.session.id} session={prompts.selection.session} accountId={teacherAccountId} scopeKey={workflow.scopeKey ?? teacherAccountId} canReadAttendance={workflow.available.attendance} onLoadAttendance={workflow.commands.loadAttendance.execute} onLoad={workflow.commands.loadLog.execute} onLoadNote={workflow.commands.loadNote.execute} previousSessions={previousClassSessions(teacherClasses, prompts.selection.session)} onLoadProgressPlan={workflow.commands.loadProgressPlan.execute} onSave={workflow.commands.saveLog.execute} onClose={prompts.close} onRecovered={workflow.refreshAfterSave} onContinueFeedback={canWriteFeedback ? () => { prompts.close(); setTaskView("feedback"); requestAnimationFrame(() => taskTabRefs.current.feedback?.focus()); } : undefined} />}

@@ -1,10 +1,11 @@
+import { AlignCenter, AlignLeft, AlignRight, Bold, Ellipsis, Italic, List, ListOrdered, Minus, Redo2, RemoveFormatting, Strikethrough, Undo2 } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import { isLessonFontSize, LESSON_FONT_MIN, LESSON_FONT_MAX } from "../../entities/lesson/inline-size";
 import { ClassroomFontSettingsContext } from "./classroom-studio-context";
 import { LessonInsertTools } from "./LessonInsertTools";
 import { Fragment, useContext, useEffect, useState } from "react";
 import { useToolbarFit } from "./useToolbarFit";
 import type { Editor } from "@tiptap/react";
-import { AlignCenter, AlignLeft, AlignRight, Bold, Ellipsis, Italic, List, ListOrdered, Minus, Redo2, Strikethrough, Undo2 } from "lucide-react";
 import { richTextColors } from "../../entities/lesson/rich-text-codec";
 import { lessonTextColors } from "../../entities/lesson/inline-format";
 import styles from "./LessonRichEditor.module.css";
@@ -53,7 +54,7 @@ export function LessonRichToolbar({ editor, onInsertMedia }: { editor: Editor; o
     {button("수평선", <Minus size={17} />, () => { editor.chain().focus().setTextSelection(editor.state.selection.to).setHorizontalRule().run(); })}
     {button("위 첨자", <span>x²</span>, () => {editor.chain().focus().unsetMark("classroom_sub").toggleMark("classroom_sup").run();},editor.isActive("classroom_sup"))}
     {button("아래 첨자", <span>x₂</span>, () => {editor.chain().focus().unsetMark("classroom_sup").toggleMark("classroom_sub").run();},editor.isActive("classroom_sub"))}
-    <button type="button" onClick={() => editor.chain().focus().unsetAllMarks().run()}>서식 지우기</button>
+    <IconButton label="서식 지우기" type="button" onClick={() => editor.chain().focus().unsetAllMarks().run()}><RemoveFormatting aria-hidden="true" size={18} /></IconButton>
     </>}
     {editor.isActive("table") && <div className={styles.tableTools} role="group" aria-label="표 편집">
       <button type="button" onClick={() => editor.chain().focus().addRowBefore().run()}>위에 행 추가</button><button type="button" onClick={() => editor.chain().focus().addColumnBefore().run()}>왼쪽에 열 추가</button>

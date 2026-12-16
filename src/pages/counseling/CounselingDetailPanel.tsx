@@ -1,3 +1,5 @@
+import { X, Pencil } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
 import { PermanentDeleteButton } from "../../entities/deletion/ui/PermanentDeleteButton";
 import { useActionFeedback } from "../../shared/ui/useActionFeedback";
@@ -45,7 +47,7 @@ export function CounselingDetailPanel({ assignees, classOptions, detail, onAssig
 
   return (
     <article onChange={feedback.clear} className={`section-panel ${styles.panel}`} data-testid="counseling-detail">
-      <div className={styles.editHeading}><PanelHeading title={detail.lead.studentName} /><button className="ghost-button" disabled={pending} onClick={() => editing ? confirmDiscard(() => { setMemoDraft(""); setNextContact(toLocalInput(detail.lead.nextContactAt)); setEditing(false); }) : setEditing(true)} type="button">{editing ? "편집 닫기" : "상담 편집"}</button></div>
+      <div className={styles.editHeading}><PanelHeading title={detail.lead.studentName} /><IconButton label={editing ? "편집 닫기" : "상담 편집"} disabled={pending} onClick={() => editing ? confirmDiscard(() => { setMemoDraft(""); setNextContact(toLocalInput(detail.lead.nextContactAt)); setEditing(false); }) : setEditing(true)} type="button">{editing ? <X aria-hidden="true" size={17} /> : <Pencil aria-hidden="true" size={17} />}</IconButton></div>
       {!editing && <PermanentDeleteButton input={{ target: "consultationLead", id: detail.lead.leadId }} name={detail.lead.studentName} impact="잘못 등록한 상담 대상을 삭제합니다. 상담·연락·열람·학생 전환 이력이 있으면 삭제할 수 없습니다." />}
       {feedback.notice}
       <dl className={styles.profile}>

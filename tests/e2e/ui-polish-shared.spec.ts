@@ -51,10 +51,9 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
   await expect(page.getByRole("button", { name: "다시 불러오기", exact: true })).toHaveCount(1);
   const bannerBox = (await banner.boundingBox())!;
   const cardBox = (await page.getByRole("article", { name: "발송 대상" }).boundingBox())!;
-  const notice = (await page.getByRole("status").filter({ hasText: "연습 모드" }).boundingBox())!;
+  const tabs = (await page.getByRole("tablist", { name: "문자 관리 보기" }).boundingBox())!;
   expect(Math.round(bannerBox.x)).toBe(Math.round(cardBox.x));
-  expect(Math.round(bannerBox.width)).toBe(Math.round(notice.width));
-  expect(notice.height).toBeLessThanOrEqual(40);
+  expect(Math.round(bannerBox.width)).toBe(Math.round(tabs.width));
   if (viewport.width >= 1280) {
     const retry = (await banner.getByRole("button", { name: "다시 불러오기", exact: true }).boundingBox())!;
     expect(retry.x).toBeGreaterThan(bannerBox.x + bannerBox.width / 2);
@@ -92,8 +91,7 @@ test("재원생 목록과 상세 조회 오류도 다시 불러오기를 배너 
   await page.route(/\/api\/v1\/students(\/4)?(\?.*)?$/, route => route.request().method() === "GET" ? route.fulfill({ status: 503, json: {} }) : route.fallback());
   await page.goto("/students?student=4"); await loginAs(page, "관리자");
   const retries = page.getByRole("button", { name: "다시 불러오기", exact: true });
-  await expect(retries.first()).toBeVisible();
-  const count = await retries.count();
-  expect(count).toBeGreaterThan(0);
-  await expect(page.getByRole("alert").getByRole("button", { name: "다시 불러오기", exact: true })).toHaveCount(count);
+  await expect.poll(() => retries.evaluateAll(buttons =>
+    buttons.length > 0 && buttons.every(button => button.closest('[role="alert"]') && button.getBoundingClientRect().height > 0)
+  )).toBe(true);
 });

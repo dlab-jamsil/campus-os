@@ -4,13 +4,13 @@ import { expect, expectDialogFitsViewport, loginAs, test } from "./support/core-
 // Use the shared domain API fixtures, not production data. Opening and cancelling
 // these forms must never issue a domain mutation.
 const pages = [
-  { path: "/dashboard", title: "오늘 운영", dialogs: ["공지 등록"] },
+  { path: "/dashboard", title: "대시보드", dialogs: ["공지 등록"] },
   { path: "/schedule", title: "학기별 시간표", dialogs: ["수업 추가", "학기 관리"] },
   { path: "/attendance", title: "출결 및 보강" },
-  { path: "/operations", title: "공유 기록" },
-  { path: "/students", title: "재원생 목록", dialogs: ["학생 등록"] },
+  { path: "/operations", title: "운영기록" },
+  { path: "/students", title: "학생 관리", dialogs: ["학생 등록"] },
   { path: "/payments", title: "결제 관리" },
-  { path: "/counseling", title: "상담 목록", dialogs: ["새 상담 등록"] },
+  { path: "/counseling", title: "상담 관리", dialogs: ["새 상담 등록"] },
   { path: "/lessons", title: "교안/자료", dialogs: ["교안 만들기", "외부 교안 등록"] },
   { path: "/curriculum?view=catalog", title: "커리큘럼", dialogs: ["과정 추가"] },
   { path: "/certifications", title: "자격증·대회", dialogs: ["자격증 추가"] },

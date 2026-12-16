@@ -5,8 +5,8 @@ test("관리자의 전체 시간표 상세에는 서버가 허용한 roster를 �
   await loginAs(page, "관리자");
   await page.getByRole("link", { name: "시간표", exact: true }).click();
   await page.getByRole("button", { name: "토요일", exact: true }).click();
-  await page.locator('[data-class-id="46007"]').getByRole("button", { name: "수업 상세", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "수업 회차 상세" }).getByText("샘플학생01", { exact: true })).toBeVisible();
+  await page.locator('[data-class-id="46007"]').getByRole("button", { name: /토요 파이썬/ }).click();
+  await expect(page.getByRole("dialog", { name: "수업 회차 상세" }).getByRole("link", { name: "샘플학생01" })).toHaveAttribute("href", /students.*view=profile/);
   await expect(page.getByText("담당 밖 학생 정보를 표시하지 않습니다.")).toHaveCount(0);
 });
 
@@ -111,7 +111,7 @@ test("관리자는 수업 생성·전체 수정·학기 복제를 서버 확정 
   await expect(page.getByText("토요 Python C1 신규반 수업을 추가했습니다.")).toBeVisible();
 
   await page.getByRole("button", { name: "토요일", exact: true }).click();
-  await page.getByRole("button", { name: /토요 파이썬/ }).first().click();
+  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: "수업 수정", exact: true }).click();
   await page.getByRole("button", { name: "학기 수업 편집", exact: true }).click();
   dialog = page.getByRole("form", { name: "학기 수업 편집" }); await dialog.getByLabel("반 이름").fill("토요 파이썬 심화"); await dialog.getByRole("button", { name: "학기 반 저장" }).click();
   await expect(page.getByText("토요 파이썬 심화 수업을 수정했습니다.")).toBeVisible();
@@ -181,7 +181,7 @@ test("관리자는 수업 수정에서 기록 보존 안내를 확인한 뒤 시
   await page.goto("/schedule");
   await loginAs(page, "관리자");
   await page.getByRole("button", { name: "토요일", exact: true }).click();
-  await page.getByRole("button", { name: /토요 파이썬/ }).first().click();
+  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: "수업 수정", exact: true }).click();
   await page.getByRole("button", { name: "학기 수업 편집", exact: true }).click();
 
   await page.getByRole("button", { name: "전체 설정" }).click();
@@ -231,7 +231,7 @@ test("시간표 version 충돌은 셀 입력을 유지하고 성공으로 표시
   await page.unroute("**/api/v1/**"); await installAuthMock(page, { scheduleUpdateConflictOnce: true });
   await page.goto("/schedule"); await loginAs(page, "관리자");
   await page.getByRole("button", { name: "토요일", exact: true }).click();
-  await page.getByRole("button", { name: /토요 파이썬/ }).first().click();
+  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: "수업 수정", exact: true }).click();
   await page.getByRole("button", { name: "학기 수업 편집", exact: true }).click();
   const dialog = page.getByRole("form", { name: "학기 수업 편집" }); await dialog.getByLabel("반 이름").fill("충돌한 반 이름"); await dialog.getByRole("button", { name: "학기 반 저장" }).click();
   await expect(dialog).toBeVisible(); await expect(dialog.getByLabel("반 이름")).toHaveValue("충돌한 반 이름");

@@ -3,7 +3,7 @@ import styles from "./LoadingSkeleton.module.css";
 type Props = {
   label?: string;
   rows?: number;
-  variant?: "panel" | "table" | "compact";
+  variant?: "page" | "panel" | "table" | "compact";
 };
 
 export function LoadingSkeleton({ label = "데이터를 불러오는 중", rows = 4, variant = "panel" }: Props) {

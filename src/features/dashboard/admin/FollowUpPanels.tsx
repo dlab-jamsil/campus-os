@@ -6,7 +6,7 @@ import { ContactAction, useContactCompletion, type CompleteContact } from "./Con
 import { ContactDetail, type LoadContactHistory } from "./ContactDetail";
 import styles from "./FollowUpPanels.module.css";
 
-const VISIBLE_CONTACTS = 8;
+const VISIBLE_CONTACTS = 5;
 const addMinutes = (time: string, minutes: number) => {
   const total = Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)) + minutes;
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;

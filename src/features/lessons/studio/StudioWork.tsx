@@ -1,3 +1,5 @@
+import { Download } from "lucide-react";
+import { IconButton } from "../../../shared/ui/IconButton";
 import { useUnsavedChanges } from "../../../shared/ui/useUnsavedChanges";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -191,12 +193,10 @@ export function StudioWork({
           ) : (
             <ProjectRun code={shown.code ?? ""} />
           )}
-          <button
+          <IconButton label="Python 파일 다운로드"
             type="button"
             onClick={() => downloadPlan({ ...draft, code: shown.code ?? "" }, "code", [])}
-          >
-            Python 파일 다운로드
-          </button>
+          ><Download aria-hidden="true" size={18} /></IconButton>
         </>
       )}
       {step === "강의·피드백" && (

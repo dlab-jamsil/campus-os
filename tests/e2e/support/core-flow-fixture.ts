@@ -243,7 +243,7 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
     { unitId: 404, sequence: 4, attemptCount: 0, finalResult: null as string | null, completedAt: null as string | null, canProceed: true, completionType: "READING", submissionBlockIds: [] },
   ];
   const secondLessonUnitProgress = [{ unitId: 405, sequence: 1, attemptCount: 0, finalResult: null as string | null, completedAt: null as string | null, canProceed: true, completionType: "READING", submissionBlockIds: [] }];
-  let lessonCollection = { published: true, id: 601, courseId: 71, title: "파이썬 기초 학습 순서", summary: "객체지향까지 이어지는 수업교안입니다.", displayOrder: 0, version: 2, items: [{ id: 701, sequence: 1, lessonId: 201, title: lessonRecord.title, audience: "INSTRUCTOR" }, ...(options.includeSecondLessonChapter ? [{ id: 702, sequence: 2, lessonId: 202, title: secondLessonRecord.title, audience: "STUDENT" }] : [])] };
+  let lessonCollection = { allStudents: false, published: true, id: 601, courseId: 71, title: "파이썬 기초 학습 순서", summary: "객체지향까지 이어지는 수업교안입니다.", displayOrder: 0, version: 2, items: [{ id: 701, sequence: 1, lessonId: 201, title: lessonRecord.title, audience: "INSTRUCTOR" }, ...(options.includeSecondLessonChapter ? [{ id: 702, sequence: 2, lessonId: 202, title: secondLessonRecord.title, audience: "STUDENT" }] : [])] };
   let lessonDeletionConflict = options.lessonDeletionConflictOnce ?? false;
   let lessonCollectionDeleted = false;
   const deletedLessonIds = new Set<number>();
@@ -551,7 +551,7 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
     if (path.endsWith("/lesson-collections/601/publication") && request.method() === "PUT") {
       const body = request.postDataJSON();
       if (body.version !== lessonCollection.version) return route.fulfill({ status: 409, json: { message: "교안이 변경되었습니다." } });
-      lessonCollection = { ...lessonCollection, published: body.published, version: lessonCollection.version + 1 };
+      lessonCollection = { ...lessonCollection, allStudents: body.allStudents, published: body.published, version: lessonCollection.version + 1 };
       lessonCollectionMutations.push(body);
       return route.fulfill({ json: lessonCollection });
     }

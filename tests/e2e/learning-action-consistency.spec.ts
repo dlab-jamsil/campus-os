@@ -7,7 +7,7 @@ const ink = "rgb(20, 24, 31)";
 const noPageOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 const capture = async (page: Page, name: string) => process.env.CAPTURE_REVIEW && await page.screenshot({ path: `docs/reviews/24-learning-actions/${name}.png`, fullPage: true, animations: "disabled" });
 
-test("자격증 관리 행은 수정만 아이콘이고 과정 연결·보관은 텍스트 버튼으로 한 줄에 있으며 '관리' 헤더와 왼쪽 끝이 맞고 '보관'은 확인 후에만 저장한다", async ({ page }) => {
+test("자격증 관리 행은 수정·과정 연결·보관은 아이콘 버튼으로 한 줄에 있으며 '관리' 헤더와 왼쪽 끝이 맞고 '보관'은 확인 후에만 저장한다", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await installAuthMock(page);
   const writes: Record<string, unknown>[] = [];
@@ -17,11 +17,10 @@ test("자격증 관리 행은 수정만 아이콘이고 과정 연결·보관은
   const row = table.getByRole("row").filter({ hasText: "COS 3급" });
   const header = (await table.getByRole("columnheader", { name: "관리" }).boundingBox())!;
   const buttons = [row.getByRole("button", { name: "COS 3급 과정 연결" }), row.getByRole("button", { name: "COS 3급 수정" }), row.getByRole("button", { name: "COS 3급 보관" }), row.getByRole("button", { name: "COS 3급 삭제" })];
-  // 아이콘만으로 뜻이 분명한 수정만 아이콘 버튼이고, 나머지는 보이는 문구가 있다.
-  await expect(buttons[0]).toHaveText("과정 연결");
-  await expect(buttons[2]).toHaveText("보관");
+  await expect(buttons[0]).toHaveClass(/icon-button/);
+  await expect(buttons[2]).toHaveAccessibleName("COS 3급 보관");
   await expect(buttons[1]).toHaveClass(/icon-button/);
-  for (const text of [buttons[0], buttons[2]]) await expect(text).not.toHaveClass(/icon-button/);
+  await expect(buttons[2]).toHaveClass(/icon-button/);
   const boxes = await Promise.all(buttons.map(async (button) => (await button.boundingBox())!));
   for (const box of boxes) { expect(box.height).toBe(40); expect(box.y).toBeCloseTo(boxes[0].y, 0); }
   expect(boxes[1].width).toBe(40);

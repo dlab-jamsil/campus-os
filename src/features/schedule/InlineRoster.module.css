@@ -3,7 +3,7 @@
 .student { display: inline-block; max-width: 100%; padding: 3px 7px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--soft); color: var(--ink); font-size: 12px; font-weight: 550; line-height: 1.5; overflow-wrap: anywhere; }
 .trigger:hover .student, .trigger:focus-visible .student { border-color: var(--muted); }
 .editor strong { overflow-wrap: anywhere; }
-.trigger .add { display: inline-flex; align-items: center; gap: 2px; padding: 3px; color: var(--brand-strong); font-size: 12px; white-space: nowrap; }
+.trigger .add { border: 0; background: transparent; min-width: 28px; min-height: 28px; justify-content: center; display: inline-flex; align-items: center; gap: 2px; padding: 3px; color: var(--brand-strong); font-size: 12px; white-space: nowrap; }
 .trigger:hover .add, .trigger:focus-visible .add { text-decoration: underline; text-underline-offset: 3px; }
 .student small, .editor small { margin-inline-start: 3px; color: var(--muted); font-size: 11px; }
 .editor { width: 100%; max-width: 500px; padding: 8px; border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--panel); }

@@ -12,6 +12,11 @@
   margin-bottom: 10px;
 }
 
+.toolbar select { width: auto; max-width: 100%; min-height: var(--control-height); }
+@media (pointer: coarse) {
+  .toolbar select, .viewTabs button, .cell button { min-height: var(--control-touch-height); }
+}
+
 .viewTabs {
   display: inline-flex;
   min-height: 36px;
@@ -141,7 +146,7 @@
 
 .cell {
   position: relative;
-  min-height: 56px;
+  min-height: 40px;
   padding: 5px;
   text-align: left;
   background: var(--weekday-cell, #fff);
@@ -252,7 +257,7 @@
 
 .emptyCell {
   display: grid;
-  min-height: 46px;
+  min-height: 44px;
   place-items: center;
   color: #c4bfba;
 }
@@ -260,7 +265,7 @@
 .emptyCellButton {
   display: grid;
   width: 100%;
-  min-height: 46px;
+  min-height: 44px;
   padding: 6px;
   place-items: center;
   border: 1px solid transparent;

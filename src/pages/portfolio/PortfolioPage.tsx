@@ -1,3 +1,5 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import { useState } from "react";
 import type { PortfolioCourse, PortfolioWork } from "../../entities/portfolio/model";
 import type { PortfolioCommands, PortfolioQuery } from "../../entities/portfolio/ports";
@@ -21,7 +23,7 @@ export function PortfolioPage({ studentId, studentName, courses, query, commands
   return <>
     <StudentProfilePortfolio query={query} summary={<PortfolioSummary works={query.data.items} />} toolbar={<PortfolioFilters works={query.data.items} filter={filter} onChange={setFilter} />} works={filterPortfolioWorks(query.data.items, filter)}
       emptyFiltered={<div><p role="status">고른 조건에 맞는 작품이 없어요.</p><button className="ghost-button" type="button" onClick={() => setFilter({ status: null, media: null })}>필터 모두 해제</button></div>} onOpen={work => { setSelected(work); setEditing(false); }} onCreate={() => { setSelected(null); setEditing(true); }} />
-    {query.data.total > query.data.size && <nav aria-label="작품 목록 페이지"><button className="ghost-button" type="button" disabled={page === 0 || query.isLoading} onClick={() => onPage(page - 1)}>이전</button><span> {page + 1}페이지 </span><button className="ghost-button" type="button" disabled={(page + 1) * query.data.size >= query.data.total || query.isLoading} onClick={() => onPage(page + 1)}>다음</button></nav>}
+    {query.data.total > query.data.size && <nav aria-label="작품 목록 페이지"><IconButton label="이전" type="button" disabled={page === 0 || query.isLoading} onClick={() => onPage(page - 1)}><ChevronLeft aria-hidden="true" size={18} /></IconButton><span> {page + 1}페이지 </span><IconButton label="다음" type="button" disabled={(page + 1) * query.data.size >= query.data.total || query.isLoading} onClick={() => onPage(page + 1)}><ChevronRight aria-hidden="true" size={18} /></IconButton></nav>}
     {editing ? <PortfolioEditor studentId={studentId} studentName={studentName} courses={courses} work={selected ?? undefined} commands={commands} onClose={() => setEditing(false)} onSaved={work => { setSelected(work); setEditing(false); }} /> : current && <PortfolioDetail onRefresh={query.retry} work={current} commands={commands} onEdit={() => { setSelected(current); setEditing(true); }} onClose={() => setSelected(null)} onUpdated={setSelected} />}
   </>;
 }

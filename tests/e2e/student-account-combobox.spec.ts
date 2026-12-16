@@ -55,9 +55,9 @@ test("키보드만으로 학생을 검색·선택하고 계정을 만든다", as
   await page.keyboard.type("검색");
   const list = dialog.getByRole("listbox", { name: "학생 검색" });
   await expect(list.getByRole("option")).toHaveCount(2);
-  // 동명이인은 학년과 학생 번호로 구분한다.
-  await expect(list.getByRole("option").nth(0)).toHaveText(/검색학생\s*초4 · 학생 번호 701/);
-  await expect(list.getByRole("option").nth(1)).toHaveText(/검색학생\s*중1 · 학생 번호 702/);
+  // 동명이인은 학년을 표시하고 내부 번호는 숨긴다.
+  await expect(list.getByRole("option").nth(0)).toHaveText(/검색학생\s*초4$/);
+  await expect(list.getByRole("option").nth(1)).toHaveText(/검색학생\s*중1$/);
   expect(search.keywords.at(-1)).toBe("검색");
   expect(search.keywords).not.toContain("검");
 
@@ -143,7 +143,7 @@ test("불러오는 중·결과 없음·실패와 다시 불러오기를 목록 �
   await expect(combobox).toHaveAttribute("aria-busy", "true");
   releaseLoading();
   const list = dialog.getByRole("listbox", { name: "학생 검색" });
-  await expect(list).toContainText("조건에 맞는 학생이 없습니다. 재원생 관리에서 학생 등록 여부를 확인해 주세요.");
+  await expect(list).toContainText("조건에 맞는 학생이 없습니다. 학생 관리에서 등록 여부를 확인해 주세요.");
   await expect(createButton).toBeDisabled();
 
   failNext = true;

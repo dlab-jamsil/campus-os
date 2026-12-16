@@ -65,10 +65,10 @@ export function StudentAccountCreateForm({ creation, student, onClose }: {
         ariaLabel="학생 검색"
         autoFocus={focusTarget === "search"}
         disabled={pending}
-        emptyText="조건에 맞는 학생이 없습니다. 재원생 관리에서 학생 등록 여부를 확인해 주세요."
+        emptyText="조건에 맞는 학생이 없습니다. 학생 관리에서 등록 여부를 확인해 주세요."
         listPlacement="inline"
         onChange={choose}
-        options={items.map((item) => ({ value: item.id, label: item.name, description: `${item.grade} · 학생 번호 ${item.id}` }))}
+        options={items.map((item) => ({ value: item.id, label: item.name, description: `${item.grade}` }))}
         placeholder="학생 이름을 입력하세요"
         remote={{ query: keyword, onQueryChange: setKeyword, status: loading ? "loading" : searchError ? "error" : "ready", loadingText: "학생을 불러오는 중…", errorText: "학생을 불러오지 못했습니다.", onRetry: () => setRevision((value) => value + 1) }}
         value=""

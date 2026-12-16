@@ -17,7 +17,7 @@ test("키보드로 주 메뉴를 건너뛰고 페이지 링크와 뒤로가기�
   await expect(page).toHaveURL(/\/dashboard$/);
 
   const nav = page.getByRole("navigation", { name: "페이지 탐색" });
-  const students = nav.getByRole("link", { name: "재원생 관리" });
+  const students = nav.getByRole("link", { name: "학생 관리" });
   await expect(students).toHaveAttribute("href", "/students");
   // 새 탭의 첫 문서 응답과 원래 탭의 URL로 가운데 클릭 동작을 확인한다.
   const [destination] = await Promise.all([
@@ -30,7 +30,7 @@ test("키보드로 주 메뉴를 건너뛰고 페이지 링크와 뒤로가기�
   await expect(page).toHaveURL(/\/dashboard$/);
   await students.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { level: 1, name: "재원생 목록" })).toBeFocused();
+  await expect(page.getByRole("heading", { level: 1, name: "학생 관리" })).toBeFocused();
   await expect(students).toHaveAttribute("aria-current", "page");
   await page.goBack();
   await expect(nav.getByRole("link", { name: "대시보드" })).toHaveAttribute("aria-current", "page");
@@ -74,7 +74,7 @@ for (const { width, height, maxHeader, titleSize } of [
   await page.setViewportSize({ width, height });
   await page.goto("/students");
   await loginAs(page, "관리자");
-  const title = page.getByRole("heading", { level: 1, name: "재원생 목록" });
+  const title = page.getByRole("heading", { level: 1, name: "학생 관리" });
   const bell = page.getByRole("button", { name: "알림" });
   await expect(title).toBeVisible();
   // The header appears before Suspense replaces the loading skeleton with the page.

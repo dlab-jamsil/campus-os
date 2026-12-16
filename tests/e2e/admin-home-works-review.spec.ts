@@ -99,15 +99,15 @@ for (const width of [1280, 390]) {
       await panel.scrollIntoViewIfNeeded();
       const box = (await panel.boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(width);
-      // 운영 홈 왼쪽 열은 다음 수업 → 연락할 학생 → 오늘 공유된 내용이 먼저이고, 작품 확인은 그 아래에 같은 폭으로 붙는다.
+      // 운영 홈 왼쪽 열은 다음 수업 → 오늘 공유된 내용 → 연락할 학생이 먼저이고, 작품 확인은 그 아래에 같은 폭으로 붙는다.
       const previous = await panel.evaluate(element => {
         const node = element.previousElementSibling;
         const rect = node?.getBoundingClientRect();
-        return rect ? { bottom: rect.bottom, x: rect.x, width: rect.width, isOperations: Boolean(node?.querySelector("h2, h3")?.textContent?.includes("오늘 공유된 내용")) } : null;
+        return rect ? { bottom: rect.bottom, x: rect.x, width: rect.width, isContact: Boolean(node?.querySelector("h2, h3")?.textContent?.includes("연락할 학생")) } : null;
       });
       const top = await panel.evaluate(element => element.getBoundingClientRect().top);
       expect(previous).not.toBeNull();
-      expect(previous!.isOperations).toBe(true);
+      expect(previous!.isContact).toBe(true);
       expect(previous!.bottom).toBeLessThanOrEqual(top);
       expect(Math.abs(previous!.x - box.x)).toBeLessThanOrEqual(1);
       expect(Math.abs(previous!.width - box.width)).toBeLessThanOrEqual(1);

@@ -6,7 +6,7 @@ import styles from "./CodeSessionPanel.module.css";
 type Session = ReturnType<typeof useCodeSession>;
 export function CodeSessionOptions({ gui, onGui, screen, onScreen, disabled }: { gui: boolean; onGui: (value: boolean) => void; screen: string; onScreen: (value: string) => void; disabled: boolean }) {
   return <details className={styles.options}>
-    <summary>실행 설정</summary>
+    <summary data-disclosure="">실행 설정</summary>
     <div>
       <label><input type="checkbox" checked={gui} disabled={disabled} onChange={event => onGui(event.target.checked)} /> turtle · tkinter 화면 사용</label>
       {gui && <label>해상도 <select aria-label="실행 화면 해상도" value={screen} disabled={disabled} onChange={event => onScreen(event.target.value)}><option value="800,600">800 × 600</option><option value="1024,768">1024 × 768</option><option value="1280,960">1280 × 960</option></select></label>}

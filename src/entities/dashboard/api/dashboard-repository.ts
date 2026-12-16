@@ -114,6 +114,10 @@ export async function getAnnouncements(requester: AuthenticatedRequester, signal
   if (!Array.isArray(response.data)) throw new Error("공지 목록 형식이 올바르지 않습니다.");
   return response.data.map(parseAnnouncement);
 }
+export async function updateAnnouncement(requester: AuthenticatedRequester, id: number, input: CreateAnnouncementInput) {
+  const response = await requester.request(`/v1/announcements/${id}`, { method: "PUT", body: input });
+  return parseAnnouncement(response.data);
+}
 export async function createAnnouncement(requester: AuthenticatedRequester, input: CreateAnnouncementInput) {
   const response = await requester.request("/v1/announcements", { method: "POST", body: input });
   return parseAnnouncement(response.data);

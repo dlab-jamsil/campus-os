@@ -1,3 +1,5 @@
+import { Pencil } from "lucide-react";
+import { IconButton } from "../../../shared/ui/IconButton";
 import { useState } from "react";
 import {
   studioMethods,
@@ -50,9 +52,7 @@ export function TemplateDetail({
       <div className={styles.row}>
         <button onClick={() => go({ view: "projects" })}>프로젝트 목록</button>
         {staff && selected.key !== "p-free" && (
-          <button onClick={() => go({ view: "projects", template: selected.key, edit: "1" })}>
-            교재 편집
-          </button>
+          <IconButton label="교재 편집" onClick={() => go({ view: "projects", template: selected.key, edit: "1" })}><Pencil aria-hidden="true" size={18} /></IconButton>
         )}
       </div>
       <header>
@@ -111,9 +111,9 @@ export function TemplateDetail({
             <section key={field}>
               <h2>{i ? "선택 강의" : "필수 강의"}</h2>
               <div className={styles.actions}>
-                {v[field]?.map((id) => (
+                {v[field]?.map((id, index) => (
                   <button key={id} onClick={() => onUnit(id)}>
-                    {units.get(id) ?? id}
+                    {units.get(id) ?? `강의 ${index + 1} (제목 미확인)`}
                   </button>
                 ))}
               </div>
@@ -132,7 +132,7 @@ export function TemplateDetail({
       )}
       {v.demo && (
         <details>
-          <summary>예제 코드와 실행</summary>
+          <summary data-disclosure="">예제 코드와 실행</summary>
           <pre className={styles.code}>{v.demo}</pre>
           {!["ai", "streamlit"].includes(m) && <ProjectRun code={v.demo} />}
         </details>

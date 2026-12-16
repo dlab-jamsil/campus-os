@@ -416,7 +416,7 @@ test("학생은 서버가 공개한 본인 범위 교안을 같은 블록 렌더
   await expect(runner.getByLabel("터미널").getByText("<class '__main__.Student'>", { exact: true })).toBeVisible();
   await runner.getByRole("button", { name: "채점하기", exact: true }).click();
   await expect(runner.getByText("정답입니다.", { exact: true })).toBeVisible();
-  await page.getByRole("dialog", { name: "이 페이지의 실습을 통과했어요!" }).getByRole("button", { name: "계속 공부하기" }).click();
+  await expect(page.getByRole("status", { name: "이 페이지의 실습을 통과했어요!" })).toBeVisible();
   await page.getByRole("button", { name: "다음 페이지", exact: true }).click();
   await expect(page.getByRole("region", { name: "교안 설명" }).getByRole("heading", { name: "생성자와 self", exact: true })).toBeVisible();
   await expect(page).toHaveURL(/page=402/);
@@ -441,7 +441,7 @@ test("학생은 마지막 페이지를 완료한 뒤 다음 챕터 첫 페이지
   await runner.getByLabel("실행할 Python 코드").fill("print(Student)");
   await runner.getByRole("button", { name: "실행", exact: true }).click();
   await runner.getByRole("button", { name: "채점하기", exact: true }).click();
-  await page.getByRole("dialog", { name: "이 페이지의 실습을 통과했어요!" }).getByRole("button", { name: "계속 공부하기" }).click();
+  await expect(page.getByRole("status", { name: "이 페이지의 실습을 통과했어요!" })).toBeVisible();
   for (const [pageId, title] of [
     [402, "생성자와 self"],
     [403, "메서드 만들기"],

@@ -1,8 +1,9 @@
+import { StudentLink } from "../../entities/StudyLinks";
+import { Pencil, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { ContestRegistrationEditor, type RegistrationActions } from "./ContestRegistrationEditor";
 import { contestRegistrationStatusLabel, contestResultText, type ContestRegistration } from "../../entities/contest/contest-registrations";
 import type { KeyedResources } from "../../shared/lib/keyed-resources";
-import { Pencil } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
 import { StatusBadge, type StatusTone } from "../../shared/ui/StatusBadge";
 import styles from "./ContestRegistrationsPanel.module.css";
@@ -25,12 +26,12 @@ export function ContestRegistrationsPanel({ registrations, contestId, contestNam
   const failed = registrations.failed.includes(contestId);
   const sorted = items ? [...active(items), ...items.filter((item) => item.registrationStatus === "CANCELLED")] : [];
   return <section aria-labelledby="contest-registrations-heading" className={styles.panel}>
-    <header><h3 id="contest-registrations-heading">{contestName} 참가 학생 {items ? `${active(items).length}명` : ""}</h3>{actions && <button className="ghost-button" onClick={() => setEditing(null)} type="button">참가 학생 추가</button>}</header>
+    <header><h3 id="contest-registrations-heading">{contestName} 참가 학생 {items ? `${active(items).length}명` : ""}</h3>{actions && <IconButton label="참가 학생 추가" onClick={() => setEditing(null)} type="button"><UserPlus aria-hidden="true" size={18} /></IconButton>}</header>
     {failed && <div className={styles.error} role="alert"><span>참가 명단을 불러오지 못했습니다.</span><button className="ghost-button" onClick={registrations.retry} type="button">다시 불러오기</button></div>}
     {!failed && !items && <p className={styles.note} role="status">{registrations.isLoading ? "참가 명단을 불러오는 중입니다." : "참가 명단이 없습니다."}</p>}
     {items && !items.length && <p className={styles.note}>아직 접수 명단에 등록한 학생이 없습니다.</p>}
     {sorted.length > 0 && <ul aria-label={`${contestName} 참가 학생`}>{sorted.map((item) => <li data-status={item.registrationStatus} key={item.id}>
-      <div><strong>{item.studentName}</strong>{item.grade && <span>{item.grade}</span>}</div>
+      <div><strong><StudentLink id={item.studentId} name={item.studentName}/></strong>{item.grade && <span>{item.grade}</span>}</div>
       <span className={styles.result}>{contestResultText(item) ?? "결과 미연결"}</span>
       <StatusBadge status={contestRegistrationStatusLabel[item.registrationStatus]} tone={statusTone[item.registrationStatus]} />{actions && <IconButton label={`${item.studentName} 접수 수정`} onClick={() => setEditing(item)}><Pencil aria-hidden="true" size={16} /></IconButton>}
     </li>)}</ul>}

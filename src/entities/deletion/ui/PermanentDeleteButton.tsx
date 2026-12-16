@@ -1,3 +1,5 @@
+import { Trash2 } from "lucide-react";
+import { IconButton } from "../../../shared/ui/IconButton";
 import { useContext, useId, useRef, useState } from "react";
 import type { PermanentDeletionInput } from "../api/permanent-deletion-repository";
 import { DeletionContext } from "../model/deletion-context";
@@ -17,7 +19,7 @@ export function PermanentDeleteButton({ input, name, impact, onDeleted }: Props)
     if (await feedback.run(() => context.remove(input))) { setOpen(false); onDeleted?.(); }
   };
   return <>
-    <button className={styles.danger} disabled={context.isPending} onClick={() => { feedback.clear(); setOpen(true); }} type="button" aria-label={`${name} 삭제`}>삭제</button>
+    <IconButton tone="danger" disabled={context.isPending} onClick={() => { feedback.clear(); setOpen(true); }} type="button" label={`${name} 삭제`}><Trash2 aria-hidden="true" size={17} /></IconButton>
     {open && <Modal title={`${name} 삭제`} onClose={() => setOpen(false)} dismissible={!context.isPending} describedBy={descriptionId} initialFocusRef={cancel}>
       <div className={styles.content} id={descriptionId}>
         <p><strong>{name}</strong> 항목을 삭제합니다.</p>

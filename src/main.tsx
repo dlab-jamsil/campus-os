@@ -9,6 +9,7 @@ import { isKioskModeActive } from "./app/kiosk-mode";
 import { applyBrandTheme } from "./shared/config/brand";
 import { LegacyCurriculumEntryPage } from "./pages/curriculum/LegacyCurriculumEntryPage";
 import "./styles/index.css";
+import { LoadingSkeleton } from "./shared/ui/LoadingSkeleton";
 import { ConfirmationProvider } from "./shared/ui/useConfirmation";
 import { UnsavedChangesProvider } from "./shared/ui/useUnsavedChanges";
 import { PageErrorBoundary, PageLoadRecovery, PageLoadSuccess } from "./app/PageErrorBoundary";
@@ -39,7 +40,7 @@ function RootRoutes() {
   const publicCurriculum = legacyCurriculum || /^\/public\/campuses\/[^/]+\/curriculum\/?$/.test(location.pathname);
   if (legacyCurriculum) return <LegacyCurriculumEntryPage />;
   if (isKioskModeActive() && location.pathname !== "/kiosk" && !publicCurriculum && !/^\/parent(?:\/|$)/.test(location.pathname)) return <Navigate replace to="/kiosk" />;
-  return <CommandFeedbackContext.Provider value={feedback}><React.Suspense fallback={<p role="status">화면을 불러오는 중입니다.</p>}><Routes><Route element={<><ParentApp service={parentService} /><PageLoadSuccess /></>} path="/parent/*" /><Route element={<><PublicCurriculumApp /><PageLoadSuccess /></>} path="/public/campuses/:campusId/curriculum" /><Route element={<><KioskApp /><PageLoadSuccess /></>} path="/kiosk" /><Route element={<App />} path="*" /></Routes></React.Suspense></CommandFeedbackContext.Provider>;
+  return <CommandFeedbackContext.Provider value={feedback}><React.Suspense fallback={<LoadingSkeleton variant="page" label="화면을 불러오는 중" />}><Routes><Route element={<><ParentApp service={parentService} /><PageLoadSuccess /></>} path="/parent/*" /><Route element={<><PublicCurriculumApp /><PageLoadSuccess /></>} path="/public/campuses/:campusId/curriculum" /><Route element={<><KioskApp /><PageLoadSuccess /></>} path="/kiosk" /><Route element={<App />} path="*" /></Routes></React.Suspense></CommandFeedbackContext.Provider>;
 }
 
 applyBrandTheme();

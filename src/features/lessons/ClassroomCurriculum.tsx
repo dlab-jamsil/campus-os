@@ -1,11 +1,11 @@
+import { ChevronDown, GripVertical, ListTree, Pencil, Plus, Search } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import type { ProgressSummary } from "../../entities/lesson/progress-summary";
 import { chapterKinds, pageMarks } from "../../entities/lesson/page-settings";
 import { ClassroomChapterSwitcher } from "./ClassroomChapterSwitcher";
 import { lessonUnitStatus } from "../../entities/lesson/lesson-progress-status";
-import type { LessonProgress } from "../../entities/models";
 import controls from "./LessonEditorControls.module.css";
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import { ChevronDown, GripVertical, ListTree, Plus, Search } from "lucide-react";
 import type { Lesson } from "../../entities/models";
 import { Modal } from "../../shared/ui/Modal";
 import styles from "./ClassroomCurriculum.module.css";
@@ -270,17 +270,15 @@ export function ClassroomCurriculum({
           }}
         >
           {!moving.pageId && (
-            <button
-              className="ghost-button"
+            <IconButton label="챕터 이름·설명 편집"
+
               type="button"
               onClick={() => {
                 const id = moving.chapterId;
                 setMoving(null);
                 onChapterAction(id, "settings");
               }}
-            >
-              챕터 이름·설명 편집
-            </button>
+            ><Pencil aria-hidden="true" size={18} /></IconButton>
           )}
           <form
             className={`${styles.form} ${controls.scope}`}

@@ -1,6 +1,7 @@
+import { Plus } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Plus } from "lucide-react";
 import type { CourseDefinition, RoadmapGroup } from "../../entities/models";
 import { groupCoursesByTrack } from "../../entities/course/lib/course-groups";
 import type { CourseLessonLink, LessonLinkOverviewItem } from "../../entities/course/model/lesson-links";
@@ -54,7 +55,7 @@ export function CourseLessonManager({ access, tracks, onPublish }: Props) {
   const describe = (item: CourseDefinition) => { const row = overview?.get(item.id); return !row ? undefined : row.contradictionCount ? "확인 필요" : row.linkCount ? `연결 ${row.linkCount}` : "연결 없음"; };
 
   const snapshot = courseId ? access.byCourse[courseId] : undefined;
-  const links = snapshot?.links ?? [];
+  const links = (snapshot?.links ?? []).map(link => ({ ...link, allStudents: access.collections.find(item => item.id === link.collectionId)?.allStudents }));
   const [selectedId, setSelectedId] = useState<string | null>(params.get("focus"));
   const selected = links.find(item => item.collectionId === selectedId) ?? links[0];
   const [loading, setLoading] = useState(false);
@@ -85,7 +86,7 @@ export function CourseLessonManager({ access, tracks, onPublish }: Props) {
   const save = (next: Pick<CourseLessonLink, "collectionId" | "studentDefault">[]) => access.save(courseId!, next);
   const classes = access.classes.filter(item => item.courseId === courseId);
   const move = (index: number, offset: number) => { const next = [...links]; [next[index], next[index + offset]] = [next[index + offset], next[index]]; change(() => save(next), "교안 순서를 저장했습니다."); };
-  const toggleDefault = (collectionId: string, checked: boolean) => change(() => save(links.map(item => item.collectionId === collectionId ? { ...item, studentDefault: checked } : item)), checked ? "학생 기본 공개를 켰습니다." : "학생 기본 공개를 껐습니다.");
+  const toggleDefault = (collectionId: string, checked: boolean) => change(() => save(links.map(item => item.collectionId === collectionId ? { ...item, studentDefault: checked } : item)), checked ? "과정 수강생 공개를 켰습니다." : "과정 수강생 공개를 껐습니다.");
   const publish = (link: CourseLessonLink) => change(async () => { await onPublish!(link.collectionId); await load(courseId!); }, `“${link.title}”을 게시했습니다. 이제 학생에게 보입니다.`);
   const setQuery = (changes: Record<string, string | null>) => { const next = new URLSearchParams(params); Object.entries(changes).forEach(([key, value]) => { if (value) next.set(key, value); else next.delete(key); }); setParams(next); };
   const filters = [{ value: "all" as const, label: "전체" }, { value: "empty" as const, label: "연결 없음", count: counts.empty }, { value: "attention" as const, label: "확인 필요", count: counts.attention }];
@@ -99,13 +100,13 @@ export function CourseLessonManager({ access, tracks, onPublish }: Props) {
       <SegmentedControl ariaLabel="과정 연결 상태" onChange={value => { setSelectedId(null); setSticky(null); setQuery({ links: value === "all" ? null : value, course: null, focus: null }); }} options={filters} value={filter} />
       {overviewError && <p className={styles.inlineError} role="status">{overviewError}<button className={styles.textButton} onClick={() => setOverviewRevision(value => value + 1)} type="button">다시 불러오기</button></p>}
     </div>
-    {!access.canEdit && <p className={styles.readOnly}>과정 연결과 학생 기본 공개는 읽기 전용입니다. 담당 강사는 본인 반의 공개 설정을 바꿀 수 있습니다.</p>}
+    {!access.canEdit && <p className={styles.readOnly}>과정 연결과 과정 수강생 공개는 읽기 전용입니다. 담당 강사는 본인 반의 공개 설정을 바꿀 수 있습니다.</p>}
     {error && <div role="alert" className={styles.message}>{error}<button className="ghost-button" disabled={pending} type="button" onClick={() => setRevision(value => value + 1)}>다시 불러오기</button></div>}
     <p role="status" className={styles.status}>{notice}</p>
     {!course ? <p className={styles.emptyCourses} role="status">{filter === "attention" ? "공개 설정을 확인할 과정이 없습니다." : filter === "empty" ? "연결 없는 과정이 없습니다." : access.catalogState.isLoading ? "과정을 불러오는 중…" : "등록된 과정이 없습니다."}</p>
       : <div className={styles.panels}>
         <section className={styles.listPanel} aria-label="순서 있는 연결 목록">
-          <div className={styles.panelHeading}><div><h3>{course.name}</h3><small>연결 교안 {links.length}개 · 위에서부터 학생에게 표시</small></div>{access.canEdit && <button className="primary-button" type="button" disabled={disabled || access.collectionState.isLoading || Boolean(access.collectionState.error)} onClick={() => setAdding(true)}><Plus size={16} /> 교안 추가</button>}</div>
+          <div className={styles.panelHeading}><div><h3>{course.name}</h3><small>연결 교안 {links.length}개 · 위에서부터 학생에게 표시</small></div>{access.canEdit && <IconButton tone="primary" label="교안 추가" type="button" disabled={disabled || access.collectionState.isLoading || Boolean(access.collectionState.error)} onClick={() => setAdding(true)}><Plus aria-hidden="true" size={18} /></IconButton>}</div>
           <CourseLinkConflicts links={links} disabled={disabled} canEdit={access.canEdit} canPublish={Boolean(onPublish)} onPublish={publish} onTurnOffDefault={link => toggleDefault(link.collectionId, false)} />
           {loading && !snapshot ? <p role="status">교안 연결을 불러오는 중…</p> : !links.length ? <div className={styles.emptyLinks}><p>연결된 교안이 없습니다.</p>{access.canEdit && <p>교안 추가로 이 과정에서 쓸 교안을 연결해 주세요.</p>}</div>
             : <CourseLinkTable links={links} selectedId={selected?.collectionId} disabled={disabled} canEdit={access.canEdit} onSelect={setSelectedId} onMove={move} />}

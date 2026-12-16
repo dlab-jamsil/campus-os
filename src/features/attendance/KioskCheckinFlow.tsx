@@ -173,7 +173,7 @@ export function KioskCheckinFlow({
       />
       <div aria-label="전화번호 숫자 키패드" className={styles.keypad} role="group">
         {keypad.map((digit) => <button disabled={isPending || phone.length >= 4} key={digit} onClick={() => updatePhone(`${phone}${digit}`)} type="button">{digit}</button>)}
-        <button disabled={isPending || phone.length === 0} onClick={() => updatePhone("")} type="button">전체 삭제</button>
+        <button disabled={isPending || phone.length === 0} onClick={() => updatePhone("")} type="button">입력 지우기</button>
         <button disabled={isPending || phone.length >= 4} onClick={() => updatePhone(`${phone}0`)} type="button">0</button>
         <button aria-label="한 자리 지우기" disabled={isPending || phone.length === 0} onClick={() => updatePhone(phone.slice(0, -1))} type="button"><Delete size={26} /></button>
       </div>

@@ -1,3 +1,4 @@
+import { StudentLink } from "../../entities/StudyLinks";
 import type { OperationLog } from "../../entities/operation/api/operation-log-mapper";
 import { useActionFeedback } from "../../shared/ui/useActionFeedback";
 import { OperationRecordBody, type OperationRecordActions } from "./OperationRecordBody";
@@ -15,7 +16,7 @@ export function OperationRecordFeed({ rows, isPending, onConfirm, currentAccount
       return <article className={styles.record} data-confirmation={row.canConfirm ? "needed" : undefined} key={row.id}>
         <header><span>{row.typeLabel}</span><strong>{row.author.name}</strong><time dateTime={row.occurredAt}>{new Date(row.occurredAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}</time></header>
         <OperationRecordBody row={row} currentAccountId={currentAccountId} {...actions} />
-        {row.student && <span>{row.student.name}</span>}
+        {row.student && <StudentLink {...row.student}/>}
         <footer><span>{row.mentions.map((account) => `@${account.name}${account.confirmedAt ? " 확인" : ""}`).join(" · ") || "전체 공유"}</span>
           {row.canConfirm ? <button className="ghost-button" disabled={isPending} onClick={() => void feedback.run(() => onConfirm(row))} type="button">확인</button> : <span>{confirmed ? "확인 완료" : row.mentions.length ? "확인 대기" : "공유"}</span>}
         </footer>

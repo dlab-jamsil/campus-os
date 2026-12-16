@@ -113,7 +113,8 @@ test("비밀번호 재발급은 기존 비밀번호 폐기 안내 후 한 번만
   await page.getByRole("navigation", { name: "계정 역할 필터" }).getByRole("button", { name: "강사", exact: true }).click();
   await page.getByRole("button", { name: "추가 강사 계정 관리" }).click();
   await expect(page.getByRole("dialog")).toContainText("기존 비밀번호와 로그인이 즉시 만료");
-  await page.getByRole("button", { name: "임시 비밀번호 발급", exact: true }).click();
+  await page.getByRole("button", { name: "임시 비밀번호 재발급", exact: true }).click();
+  await page.getByRole("button", { name: "재발급", exact: true }).click();
   await expect(page.getByLabel("임시 비밀번호", { exact: true })).toHaveText("Generated123");
   await page.getByRole("button", { name: "확인 후 닫기" }).click();
   await expect(page.getByRole("table")).toContainText("첫 로그인 시 비밀번호 변경");

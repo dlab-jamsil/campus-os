@@ -27,7 +27,7 @@ test("느린 첫 로그인은 중복 제출 없이 기다린 뒤 원래 화면�
     await page.screenshot({ path: `test-results/login-waiting-${viewport.width}.png` });
   }
   release();
-  await expect(page.getByRole("heading", { name: "재원생 목록", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "학생 관리", exact: true })).toBeVisible();
 });
 
 test("시간 초과 뒤 입력을 보존하고 명시적인 재시도로 로그인한다", async ({ page }) => {

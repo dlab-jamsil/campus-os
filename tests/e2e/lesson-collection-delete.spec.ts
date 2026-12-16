@@ -114,7 +114,7 @@ test("확인 중 공개 상태가 바뀌면 충돌 후 최신 상태를 보여 �
   await page.getByRole("dialog").getByRole("button", { name: "교안 삭제", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("최신 내용을 확인");
   await expect(page.getByRole("button", { name: "교안 삭제", exact: true })).toBeDisabled();
-  await expect(page.getByText("학생에게 공개 중", { exact: true })).toBeVisible();
+  await expect(page.getByText("과정·반별 공개", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "목차", exact: true }).click();
   await expect(page.getByRole("button", { name: "반복문 프로젝트 챕터 열기", exact: true })).toBeVisible();
   expect(mock.getLessonDeletions()).toHaveLength(0);

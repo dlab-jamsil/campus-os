@@ -47,6 +47,8 @@ test("반복 행의 아이콘 버튼은 접근성 이름과 같은 툴팁을 호
   await expect(tooltip(page)).toHaveCount(0);
   await expect(edit).toBeFocused();
   await page.keyboard.press("Tab");
+  await expect(tooltip(page)).toHaveText(/보관$/);
+  await page.keyboard.press("Escape");
   await expect(tooltip(page)).toHaveCount(0);
 
   await edit.click();

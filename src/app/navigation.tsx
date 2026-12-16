@@ -24,7 +24,7 @@ export const navItems = [
   { id: "schedule", label: "시간표", icon: Clock3 },
   { id: "attendance", label: "출결", icon: CalendarCheck2 },
   { id: "operations", label: "운영기록", icon: ClipboardList },
-  { id: "students", label: "재원생 관리", icon: UsersRound },
+  { id: "students", label: "학생 관리", icon: UsersRound },
   { id: "payments", label: "결제 관리", icon: CreditCard },
   { id: "feedback", label: "학기 피드백", icon: MessageSquareText },
   { id: "counseling", label: "상담 관리", icon: ClipboardList },
@@ -42,7 +42,7 @@ export const navItems = [
 
 export const navGroups: { label: string; pages: PageId[] }[] = [
   { label: "오늘", pages: ["dashboard", "schedule", "attendance", "operations", "messages"] },
-  { label: "학생 관리", pages: ["students", "payments", "counseling", "feedback"] },
+  { label: "학생·상담", pages: ["students", "payments", "counseling", "feedback"] },
   { label: "학습 관리", pages: ["lessons", "curriculum", "progress", "certifications", "testing"] },
   { label: "학습 활동", pages: ["portfolio", "typing"] },
   { label: "설정", pages: ["instructors", "accounts"] },
@@ -84,7 +84,7 @@ export function getAvailablePages(role: UserRole, permissions: TeacherPermission
     if (role === "teacher" && page === "curriculum") return permissions.studentRecords;
     if (role === "staff" && (page === "schedule" || page === "curriculum")) return permissions.scheduleEdit;
     // 교안 조회는 강사의 기본 업무다. 수정 권한(materialsEdit)은 편집·관리 동작과 진단 테스트에만 적용한다.
-    if (page === "lessons") return role === "teacher" || permissions.materialsEdit || (role === "staff" && permissions.scheduleEdit);
+    if (page === "lessons") return true;
     if (page === "testing") return permissions.materialsEdit;
     return page === "dashboard" || role === "teacher";
   });
@@ -92,13 +92,13 @@ export function getAvailablePages(role: UserRole, permissions: TeacherPermission
 
 export const pageTitles: Record<PageId, string> = {
   portfolio: "나의 포트폴리오",
-  dashboard: "오늘 운영",
+  dashboard: "대시보드",
   schedule: "학기별 시간표",
   attendance: "출결 및 보강",
-  operations: "공유 기록",
-  students: "재원생 목록",
+  operations: "운영기록",
+  students: "학생 관리",
   payments: "결제 관리",
-  counseling: "상담 목록",
+  counseling: "상담 관리",
   feedback: "학기 피드백",
   lessons: "교안/자료",
   curriculum: "커리큘럼",

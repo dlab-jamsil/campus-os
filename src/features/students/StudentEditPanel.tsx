@@ -1,3 +1,4 @@
+import { UserPlus } from "lucide-react";
 import { Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { guardianDisplayName } from "../../entities/guardian/guardian-display";
@@ -82,7 +83,7 @@ export function StudentEditPanel({ student, control, onClose, onSaveProfile, onS
           </div>
           <div className={styles.actions}><label className={styles.radio}><input type="radio" name="primary-guardian" checked={guardian.primary} onChange={() => setGuardians(items => items.map((item, i) => ({ ...item, primary: i === index })))} />대표 보호자</label>{!guardian.primary && <IconButton label={`${guardian.name || `새 보호자 ${index + 1}`} 보호자 삭제`} onClick={() => setGuardians(items => items.filter((_, i) => i !== index))}><Trash2 aria-hidden="true" size={16} /></IconButton>}</div>
         </div>)}
-        <button className="ghost-button" type="button" onClick={() => setGuardians(items => [...items, { name: "", phone: "", contactMemo: null, relationship: "MOTHER", primary: items.length === 0 }])}>보호자 추가</button>
+        <IconButton label="보호자 추가" type="button" onClick={() => setGuardians(items => [...items, { name: "", phone: "", contactMemo: null, relationship: "MOTHER", primary: items.length === 0 }])}><UserPlus aria-hidden="true" size={17} /></IconButton>
         {!validGuardians && <p>보호자 휴대전화 번호와 대표 보호자 1명을 확인해 주세요.</p>}
       </fieldset>
       <fieldset disabled={pending}><legend>학습 위치</legend>

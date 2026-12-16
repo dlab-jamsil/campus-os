@@ -1,8 +1,11 @@
+import { Power } from "lucide-react";
+import { PowerOff } from "lucide-react";
+import { BadgePlus } from "lucide-react";
+import { ExternalLink, Link2, Pencil, Plus } from "lucide-react";
 import { CertificationCoursesEditor, type CertificationCoursesProps } from "./CertificationCoursesEditor";
 import { PermanentDeleteButton } from "../../entities/deletion/ui/PermanentDeleteButton";
 import { useActionFeedback } from "../../shared/ui/useActionFeedback";
 import { useState } from "react";
-import { ExternalLink, Pencil, Plus } from "lucide-react";
 import type { CertificationMaster } from "../../entities/student/api/student-certification-mapper";
 import type { CertificationMasterInput } from "../../entities/student/api/student-certification-repository";
 import type { CertificationLearningData } from "../../entities/student/api/certification-learning-data";
@@ -33,6 +36,7 @@ export function CertificationManagementPage({ masters, learning, error, saveErro
   const [courseMaster, setCourseMaster] = useState<CertificationMaster | null>(null);
   const [courseSnapshot, setCourseSnapshot] = useState<CertificationLearningData | null>(null);
   const feedback = useActionFeedback();
+  const confirm = useConfirmation();
   const [activeOnly, setActiveOnly] = useState(false);
   const visibleMasters = masters.filter((master) => !activeOnly || master.active);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -43,7 +47,6 @@ export function CertificationManagementPage({ masters, learning, error, saveErro
     else await onCreate(input);
     setDraft(null);
   };
-  const confirm = useConfirmation();
   const changeActive = (master: CertificationMaster) => onUpdate({ id: master.id, name: master.name, issuer: master.issuer, description: master.description, informationUrl: master.informationUrl, active: !master.active, version: master.version });
 
   const toggleActive = async (master: CertificationMaster) => {
@@ -52,11 +55,10 @@ export function CertificationManagementPage({ masters, learning, error, saveErro
   };
 
   return <section className={styles.page}>
-    <div className={styles.intro}><p>학생에게 공개할 자격증 소개와 운영 상태를 관리합니다.</p>{canManage && <button className="primary-button button-brand" onClick={() => setDraft(emptyDraft())} type="button"><Plus aria-hidden="true" size={16} /> 자격증 추가</button>}</div>
+    <div className={styles.intro}><div aria-label="자격증 상태" className={styles.filters} role="group"><button aria-pressed={!activeOnly} onClick={() => setActiveOnly(false)} type="button">전체 {masters.length}</button><button aria-pressed={activeOnly} onClick={() => setActiveOnly(true)} type="button">사용 중 {masters.filter((master) => master.active).length}</button></div>{canManage && <IconButton label="자격증 추가" tone="primary" className="button-brand" onClick={() => setDraft(emptyDraft())} type="button"><BadgePlus aria-hidden="true" size={17} /></IconButton>}</div>
     <AsyncStateNotice error={error} isLoading={isLoading} isPending={false} onRetry={onRetry} />
     {feedback.notice}
     {!!learning?.failed.length && <p role="alert">일부 학습 데이터를 불러오지 못했습니다. <button className="ghost-button" onClick={learning.retry} type="button">학습 데이터 다시 불러오기</button></p>}
-    <div aria-label="자격증 상태" className={styles.filters} role="group"><button aria-pressed={!activeOnly} onClick={() => setActiveOnly(false)} type="button">전체 {masters.length}</button><button aria-pressed={activeOnly} onClick={() => setActiveOnly(true)} type="button">사용 중 {masters.filter((master) => master.active).length}</button></div>
     {!error && !isLoading && visibleMasters.length === 0 && <div className="empty-state">{activeOnly ? "사용 중인 자격증이 없습니다." : "등록된 자격증이 없습니다."}</div>}
     {visibleMasters.length > 0 && <div aria-label="자격증 관리 목록" className={styles.managementTable} role="table">
       <div className={styles.tableHeader} role="row">
@@ -67,8 +69,10 @@ export function CertificationManagementPage({ masters, learning, error, saveErro
         <LearningCells learning={learning} id={master.id} />
         <div className={`${styles.cell} ${styles.descriptionCell}`} role="cell"><span className={styles.mobileLabel}>소개</span><p>{master.description || "소개가 없습니다."}</p></div>
         <div className={styles.cell} role="cell"><span className={styles.mobileLabel}>상태</span><StatusBadge status={master.active ? "사용 중" : "보관됨"} /></div>
-        <div className={`${styles.cell} ${styles.linkCell}`} role="cell"><span className={styles.mobileLabel}>공식 안내</span>{master.informationUrl ? <a href={master.informationUrl} rel="noreferrer" target="_blank">열기 <ExternalLink aria-hidden="true" size={13} /></a> : <span className={styles.muted}>미등록</span>}</div>
-        <div className={`${styles.cell} ${styles.rowActions}`} role="cell"><span className={styles.mobileLabel}>관리</span>{canManage ? <div><button aria-label={`${master.name} 과정 연결`} className={`ghost-button ${styles.rowTextAction}`} disabled={!learning?.data[master.id] || learning.isLoading} onClick={() => { setCourseSnapshot(learning!.data[master.id]); setCourseMaster(master); }} type="button">과정 연결</button><IconButton label={`${master.name} 수정`} onClick={() => setDraft({ id: master.id, name: master.name, issuer: master.issuer, description: master.description, informationUrl: master.informationUrl, active: master.active, version: master.version })}><Pencil aria-hidden="true" size={16} /></IconButton><button aria-label={`${master.name} ${master.active ? "보관" : "다시 사용"}`} className={`ghost-button ${styles.rowTextAction}`} disabled={isPending} onClick={() => void toggleActive(master)} type="button">{master.active ? "보관" : "다시 사용"}</button><PermanentDeleteButton input={{ target: "certification", id: master.id }} name={master.name} impact="자격증 종류를 삭제합니다. 취득 기록이 있으면 삭제할 수 없습니다." /></div> : <span className={styles.muted}>조회 전용</span>}</div>
+        <div className={`${styles.cell} ${styles.linkCell}`} role="cell"><span className={styles.mobileLabel}>공식 안내</span>{master.informationUrl ? <a className="icon-button" aria-label={master.name + " 공식 안내 열기 (새 창)"} title="공식 안내 열기 (새 창)" href={master.informationUrl} rel="noreferrer" target="_blank"><ExternalLink aria-hidden="true" size={17} /></a> : <span className={styles.muted}>미등록</span>}</div>
+        <div className={`${styles.cell} ${styles.rowActions}`} role="cell"><span className={styles.mobileLabel}>관리</span>{canManage ? <div><IconButton label={master.name + " 과정 연결"} disabled={!learning?.data[master.id] || learning.isLoading} onClick={() => { setCourseSnapshot(learning!.data[master.id]); setCourseMaster(master); }} type="button"><Link2 aria-hidden="true" size={17} /></IconButton><IconButton label={master.name + " 수정"} onClick={() => setDraft({ id: master.id, name: master.name, issuer: master.issuer, description: master.description, informationUrl: master.informationUrl, active: master.active, version: master.version })}><Pencil aria-hidden="true" size={17} /></IconButton><IconButton label={`${master.name} ${master.active ? "보관" : "다시 사용"}`} disabled={isPending} onClick={() => void toggleActive(master)}>
+          {master.active ? <PowerOff size={17} aria-hidden="true" /> : <Power size={17} aria-hidden="true" />}
+        </IconButton><PermanentDeleteButton input={{ target: "certification", id: master.id }} name={master.name} impact="자격증 종류를 삭제합니다. 취득 기록이 있으면 삭제할 수 없습니다." /></div> : <span className={styles.muted}>조회 전용</span>}</div>
       </div>)}</div>
     </div>}
     {courseMaster && courseSnapshot && <CertificationCoursesEditor key={courseMaster.id} {...courseProps} name={courseMaster.name} initial={learning?.data[courseMaster.id] ?? courseSnapshot} onClose={() => setCourseMaster(null)} />}

@@ -38,8 +38,8 @@ test("토요일 전담 강사는 토요일 내 시간표로 시작하고 전체 
   await expect(page.getByRole("button", { name: "수정 저장", exact: true })).toHaveCount(0);
 
   await page.getByRole("button", { name: "전체 시간표", exact: true }).click();
-  await expect(page.getByText("Hyun", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("James", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Hyun", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("James", { exact: true }).filter({ visible: true }).first()).toBeVisible();
 });
 
 test("담당 수업이 없는 강사도 빈 상태에서 전체 시간표로 전환할 수 있다", async ({ page }) => {
@@ -56,8 +56,8 @@ test("담당 수업이 없는 강사도 빈 상태에서 전체 시간표로 전
   await page.getByRole("button", { name: "평일", exact: true }).click();
   await expect(page.getByText("15:00 ~ 17:00", { exact: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "전체 시간표", exact: true }).click();
-  await expect(page.getByText("Hyun", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("James", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Hyun", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("James", { exact: true }).filter({ visible: true }).first()).toBeVisible();
 });
 
 test("실제 강사는 담당 시간표 API의 수업만 보고 다른 강사의 roster를 보지 않는다", async ({ page }) => {
@@ -69,7 +69,7 @@ test("실제 강사는 담당 시간표 API의 수업만 보고 다른 강사의
   await expect(page.getByText("Hyun", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: /토요 파이썬/ }).first().click();
   await expect(page.getByRole("dialog", { name: "수업 회차 상세" }).getByText("샘플학생01", { exact: true })).toBeVisible();
-  await expect(page.getByText("회차 ID", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^(반|회차) ID$/)).toHaveCount(0);
 });
 
 test("반복 정규 수업은 학기 반 카드 하나로 표시한다", async ({ page }) => {
@@ -93,8 +93,9 @@ test("수업 상세 모달은 모바일 viewport 안에서 내용과 닫기 동�
 
   const dialog = page.getByRole("dialog", { name: "수업 회차 상세" });
   await expectDialogFitsViewport(page, dialog);
-  await expect(dialog.getByText("회차 ID", { exact: true })).toBeVisible();
-  await dialog.locator("button.ghost-button").click();
+  await expect(dialog.getByText(/^(반|회차) ID$/)).toHaveCount(0);
+  await expect(dialog.getByText("강의실", { exact: true })).toBeVisible();
+  await dialog.getByRole("button", { name: "닫기", exact: true }).click();
   await expect(dialog).toHaveCount(0);
 });
 
@@ -105,7 +106,7 @@ test("전체 시간표를 본 뒤에도 강사 홈은 담당 회차 roster를 �
 
   await page.getByRole("link", { name: "시간표", exact: true }).click();
   await page.getByRole("button", { name: "전체 시간표", exact: true }).click();
-  await expect(page.getByText("Hyun", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Hyun", { exact: true }).filter({ visible: true }).first()).toBeVisible();
   await page.getByRole("link", { name: "대시보드", exact: true }).click();
 
   await expect(page.getByText("샘플학생01(초5)", { exact: true })).toBeVisible();

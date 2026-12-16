@@ -1,3 +1,5 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import type { ParentPageResource, ParentResource } from "../../entities/parent/view-state";
 import { isApiError } from "../../shared/api/api-error";
 import styles from "./ParentRecords.module.css";
@@ -8,5 +10,5 @@ export function ParentQueryState<T>({ query, label }: { query: ParentResource<T>
 }
 export function ParentPagination<T>({ query }: { query: ParentPageResource<T> }) {
   if (!query.data || query.data.total <= query.data.size) return null;
-  return <nav className={styles.pagination} aria-label="기록 페이지"><button type="button" className="ghost-button" disabled={query.isLoading || query.page === 0} onClick={() => query.setPage(query.page - 1)}>이전</button><span>{query.page + 1} / {Math.ceil(query.data.total / query.data.size)}</span><button type="button" className="ghost-button" disabled={query.isLoading || (query.page + 1) * query.data.size >= query.data.total} onClick={() => query.setPage(query.page + 1)}>다음</button></nav>;
+  return <nav className={styles.pagination} aria-label="기록 페이지"><IconButton label="이전" type="button" disabled={query.isLoading || query.page === 0} onClick={() => query.setPage(query.page - 1)}><ChevronLeft aria-hidden="true" size={18} /></IconButton><span>{query.page + 1} / {Math.ceil(query.data.total / query.data.size)}</span><IconButton label="다음" type="button" disabled={query.isLoading || (query.page + 1) * query.data.size >= query.data.total} onClick={() => query.setPage(query.page + 1)}><ChevronRight aria-hidden="true" size={18} /></IconButton></nav>;
 }

@@ -1,0 +1,15 @@
+.hint {
+  position: fixed;
+  z-index: 100;
+  pointer-events: none;
+  width: max-content;
+  max-width: min(24rem, calc(100% - 2 * var(--space-2)));
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--rail);
+  color: var(--on-strong);
+  font-size: var(--text-body-sm);
+  line-height: 1.4;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}

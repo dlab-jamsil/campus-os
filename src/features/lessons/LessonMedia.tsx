@@ -1,3 +1,5 @@
+import { Crop } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import { LessonImageCrop } from "./LessonImageCrop";
 import type { LessonImageCrop as ImageCrop } from "../../entities/lesson/media-size";
 import { useContext, useEffect, useId, useState } from "react";
@@ -42,7 +44,7 @@ export function LessonMedia({ align, eager = false, uploadId, alt, widthPercent 
           </div>}
 
     {alt.trim() && <figcaption>{alt}</figcaption>}
-    {onCropChange && source && naturalFit && !error && <button className="ghost-button" type="button" onClick={() => setCropping(true)}>이미지 자르기</button>}
+    {onCropChange && source && naturalFit && !error && <IconButton label="이미지 자르기" type="button" onClick={() => setCropping(true)}><Crop aria-hidden="true" size={18} /></IconButton>}
     {cropping && source && onCropChange && <LessonImageCrop src={source.url} crop={crop} onApply={onCropChange} onClose={() => setCropping(false)} />}
     {onWidthChange && naturalFit && !error && <div className={styles.resize}>
       <div className={styles.resizeHeader}><label htmlFor={sizeId}>이미지 크기 <output htmlFor={sizeId}>{widthPercent}%</output></label><button className="ghost-button" disabled={widthPercent === 100} onClick={() => onWidthChange(100)} type="button">기본 크기</button></div>

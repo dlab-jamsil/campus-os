@@ -151,7 +151,7 @@ export function useLessonState(access: LessonAccess, courses: CourseDefinition[]
     }
   });
 
-  const setPublication = useAsyncCommand(async (input: { collectionId: string; published: boolean; version: number }) => {
+  const setPublication = useAsyncCommand(async (input: { collectionId: string; published: boolean; allStudents?: boolean; version: number }) => {
     if (!requester || !canEdit) throw new Error("교안을 수정할 권한이 없습니다.");
     try {
       const saved = nameCourses([await setLessonPublication(requester, input)])[0];

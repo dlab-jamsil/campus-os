@@ -71,6 +71,7 @@ for (const width of [1280, 768, 390]) {
   test(`${width}px 타자 기록은 현재 세션에만 남고 키보드는 내부에서 스크롤된다`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
     await page.goto("/typing"); await loginAs(page, "샘플학생01");
+    await expect(page.getByLabel("가상 키보드")).toBeVisible();
     const metrics = page.getByLabel("현재 타자 기록");
     await expect(metrics).toContainText("새로고침하면 초기화됩니다.");
     await page.getByRole("button", { name: "코딩 타자" }).click();
@@ -82,6 +83,7 @@ for (const width of [1280, 768, 390]) {
     await expect(page.getByRole("button", { name: "다음 문장" })).toBeEnabled();
     await fits(page, input);
     const cells = metrics.locator("dl > div");
+    await expect(cells).toHaveCount(4);
     const bounds = await cells.evaluateAll((elements) => elements.map((element) => { const box = element.getBoundingClientRect(); return { x: box.x, y: box.y, right: box.right }; }));
     expect(bounds[0].y).toBe(bounds[1].y);
     expect(bounds[0].right).toBeLessThanOrEqual(bounds[1].x);
@@ -90,7 +92,6 @@ for (const width of [1280, 768, 390]) {
     await expect(page.getByLabel("연습 문장")).toContainText("def greet");
     await page.reload();
     await expect(page.getByRole("button", { name: "일반 타자" })).toHaveAttribute("aria-pressed", "true");
-    await expect(metrics.locator("dd").first()).toHaveText("0타/분");
-    await expect(metrics.locator("dd").nth(2)).toHaveText("0타/분");
+    await expect(metrics.locator("dd")).toHaveText(["—", "—"]);
   });
 }

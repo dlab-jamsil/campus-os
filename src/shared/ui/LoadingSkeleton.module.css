@@ -22,6 +22,7 @@
 .rows span:nth-child(2n) { animation-delay: 120ms; }
 .rows span:nth-child(3n) { animation-delay: 240ms; }
 
+.page { margin: clamp(12px, 3vw, 32px); }
 .table .rows span { height: 48px; }
 .compact { display: inline-flex; width: fit-content; min-height: 32px; align-items: center; padding: 0; border: 0; background: transparent; }
 .spinner { width: 20px; height: 20px; border: 2px solid #e7d8d1; border-top-color: var(--brand); border-radius: 50%; animation: loading-spin 0.75s linear infinite; }

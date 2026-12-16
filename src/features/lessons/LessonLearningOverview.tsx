@@ -1,3 +1,5 @@
+import { RefreshCw } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Lesson } from "../../entities/models";
 import type { LearningSort, LearningStudentRow, LessonLearningSummary, LessonListPage, LessonReviewQueueItem } from "../../entities/lesson/learning-summary";
@@ -74,7 +76,7 @@ export function LessonLearningOverview({ lessons, collectionId, classes, onOpenP
         <div><dt>검토 대기</dt><dd>{totals.pendingReviewCount}<span>개</span></dd></div>
       </dl>}
       <label className={styles.field} data-grow><span>학생 이름 검색</span><input type="search" value={queryInput} onChange={event => setQueryInput(event.target.value)} placeholder="학생명" /></label>
-      <button className="ghost-button" type="button" disabled={summary.loading} onClick={() => setRevision(value => value + 1)}>새로고침</button>
+      <IconButton label="새로고침" type="button" disabled={summary.loading} onClick={() => setRevision(value => value + 1)}><RefreshCw aria-hidden="true" size={18} /></IconButton>
     </div>}
     {summary.error && <p className={styles.alert} role="alert">{summary.error} 다시 불러오려면 새로고침을 눌러 주세요.</p>}
     {!data && !summary.error && <p role="status">학습 현황을 불러오고 있습니다.</p>}

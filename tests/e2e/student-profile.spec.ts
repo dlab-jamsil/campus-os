@@ -64,7 +64,7 @@ test("프로필 탭은 URL에 유지되고 출결·수업노트와 관리자 링
 test("출결 실패는 재시도로 복구하고 강사에게 보호자 링크를 요청하지 않는다", async ({ page }) => {
   let attempts = 0;
   let parentRequests = 0;
-  page.on("request", request => { if (request.url().includes("/parent-links")) parentRequests++; });
+  page.on("request", request => { if (new URL(request.url()).pathname === "/api/v1/parent-links") parentRequests++; });
   await page.route("**/api/v1/students/4/attendance?*", route => {
     attempts++;
     return attempts === 1 ? route.fulfill({ status: 500, json: {} }) : route.fulfill({ json: { items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 } });

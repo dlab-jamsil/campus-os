@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { Pencil, Plus, Trophy } from "lucide-react";
+import { useState } from "react";
 import { contestResultLabels, contestResults, type ContestResult, type StudentContestRecord, type StudentContestRecordInput } from "../../entities/student/api/student-contest-record-repository";
 import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
 import { IconButton } from "../../shared/ui/IconButton";
@@ -58,7 +58,7 @@ export function StudentContestRecordPanel({ canManage, records, contests, error,
   return <article aria-labelledby="student-contest-records-title" className={`section-panel ${styles.panel}`}>
     <div className={styles.heading}>
       <div><h3 id="student-contest-records-title">대회 기록</h3><span>참가한 대회와 수상 이력을 남깁니다.</span></div>
-      {canManage && <button className="primary-button" onClick={() => { feedback.clear(); setDraft(emptyDraft(contests)); }} type="button"><Plus aria-hidden="true" size={15} /> 대회 기록 추가</button>}
+      {canManage && <IconButton tone="primary" label="대회 기록 추가" onClick={() => { feedback.clear(); setDraft(emptyDraft(contests)); }} type="button"><Plus aria-hidden="true" size={18} /></IconButton>}
     </div>
     <AsyncStateNotice error={error} isLoading={isLoading} isPending={isPending} onRetry={onRetry} />
     {!isLoading && !error && records.length === 0 && <div className="empty-state">등록된 대회 기록이 없습니다.</div>}

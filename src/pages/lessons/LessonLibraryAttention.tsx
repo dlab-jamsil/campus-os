@@ -17,7 +17,7 @@ type Cell = { key: string; count: number; title: string; detail: string; action:
 export function LessonLibraryAttention({ attention, reviewBusy, reviewError, onReview, onShowAttention, onShowVisibility }: Props) {
   const cells: Cell[] = [
     { key: "review", count: attention.pendingReviewCount, title: "검토 대기 답안", detail: attention.pendingReviewCount ? `교안 ${attention.pendingReviewCollectionCount}개 · 학생 ${attention.pendingReviewStudentCount}명` : "검토할 답안이 없습니다", action: "답안 확인", run: onReview, busy: reviewBusy },
-    { key: "visibility", count: attention.contradictionLinkCount, title: "공개 설정 확인", detail: "게시 전인데 학생 기본 공개가 켜진 연결", action: "정리하기", run: onShowVisibility },
+    { key: "visibility", count: attention.contradictionLinkCount, title: "공개 설정 확인", detail: "게시하면 해당 과정의 모든 반에 공개되는 교안", action: "공개 설정 보기", run: onShowVisibility },
     { key: "empty", count: attention.emptyCollectionCount, title: "챕터 없는 교안", detail: "학생에게 빈 교안으로 보입니다", action: "보기", run: onShowAttention },
   ];
   const open = cells.filter(cell => cell.count > 0);
