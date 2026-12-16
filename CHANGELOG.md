@@ -2,6 +2,8 @@
 
 ## 미출시
 
+- JavaScript 웹 실습에서 흰 배경 위의 버튼 이름과 입력값이 선명하게 보인다. ([#66](https://github.com/dlab-jamsil/campus-os/issues/66))
+
 - JavaScript 교안에서 웹 예제 코드를 고치면 입력창과 버튼을 포함한 화면이 자동으로 갱신된다. ([#63](https://github.com/dlab-jamsil/campus-os/issues/63))
 
 - 교안 HTML 실습에서 책갈피를 누르면 미리보기 안에서 해당 구역으로 이동한다. 외부 이동을 제한하고 같은 코드도 새로고침하면 입력값이 처음 상태로 돌아온다. ([#61](https://github.com/dlab-jamsil/campus-os/issues/61))
