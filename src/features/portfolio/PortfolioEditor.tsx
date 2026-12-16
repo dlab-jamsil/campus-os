@@ -4,11 +4,11 @@ import type { PortfolioCommands } from "../../entities/portfolio/ports";
 import { Modal } from "../../shared/ui/Modal";
 import { portfolioRunGuides } from "../../entities/portfolio/run-guide";
 import styles from "./Portfolio.module.css";
-export function PortfolioEditor({ studentId, studentName, courses, currentCourseId, work, commands, canPublish = false, onClose, onSaved }: {
-  studentId: string; studentName: string; courses: PortfolioCourse[]; currentCourseId?: string; work?: PortfolioWork;
+export function PortfolioEditor({ studentId, studentName, courses, work, commands, canPublish = false, onClose, onSaved }: {
+  studentId: string; studentName: string; courses: PortfolioCourse[]; work?: PortfolioWork;
   commands: PortfolioCommands; canPublish?: boolean; onClose: () => void; onSaved: (work: PortfolioWork) => void;
 }) {
-  const initialCourse = courses.find(course => course.id === currentCourseId) ?? courses[0];
+  const initialCourse = courses[0];
   const [content, setContent] = useState<PortfolioContent>(() => work ? { courseId: work.courseId, title: work.title, description: work.description, tool: work.tool, sourceUrl: work.sourceUrl, mediaType: work.mediaType, mediaUrl: work.mediaUploadId ? null : work.mediaUrl, mediaUploadId: work.mediaUploadId, mediaAltText: work.mediaAltText } : { courseId: initialCourse?.id ?? "", title: "", description: "", tool: initialCourse?.defaultTool ?? courseTool(initialCourse?.name ?? ""), sourceUrl: null, mediaType: "NONE", mediaUrl: null, mediaAltText: null, mediaUploadId: null });
   const [expanded, setExpanded] = useState(false);
   const [publish, setPublish] = useState(false);

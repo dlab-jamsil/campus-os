@@ -99,6 +99,11 @@ test("직원은 과정 구조를 읽을 수 있지만 편집하지 않는다", a
 });
 
 for (const width of [1280, 390]) test(`${width}px 학생 홈과 커리큘럼은 게시본과 미게시 안내를 표시한다`, async ({ page }) => {
+  const legacyRequests: string[] = [];
+  page.on("request", request => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith("/api/v1/learning-paths/")) legacyRequests.push(path);
+  });
   await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
   await installCurriculumBoardMock(page, { unpublished: true });
   const empty = page.getByText("아직 게시된 커리큘럼이 없습니다.", { exact: false });
@@ -118,4 +123,5 @@ for (const width of [1280, 390]) test(`${width}px 학생 홈과 커리큘럼은 
   await page.getByRole("button", { name: "커리큘럼 전체 보기" }).click();
   await expect(page.getByLabel("커리큘럼 연결 보드")).toBeVisible();
   await expect(legacy).toHaveCount(0);
+  expect(legacyRequests).toEqual([]);
 });
