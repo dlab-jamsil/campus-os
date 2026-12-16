@@ -176,11 +176,12 @@ export function StudentExternalAccountPanel({
           <span className={styles.verified}>마지막 확인 · {readableDate(account.lastVerifiedAt)}</span>
           {account.internalMemo && <p>{account.internalMemo}</p>}
         </div>
-        <div className={styles.accountActions}><PermanentDeleteButton input={{ target: "externalAccount", id: account.id, studentId: account.studentId }} name={account.siteName} impact="캠퍼스에 저장된 계정 정보를 삭제합니다. 외부 서비스의 실제 계정은 유지되며 변경 감사 기록은 보존됩니다." />
+        <div className={styles.accountActions}>
           <a className="ghost-button" href={account.loginUrl} rel="noreferrer" target="_blank">로그인 페이지 <ExternalLink aria-hidden="true" size={14} /></a>
           {account.passwordResetUrl && <a className={styles.resetLink} href={account.passwordResetUrl} rel="noreferrer" target="_blank"><KeyRound aria-hidden="true" size={14} /> 비밀번호 재설정</a>}
           {account.hasSecret && <button className={styles.secretPending} disabled title="KMS 보관소 연동 후 사용할 수 있습니다." type="button"><LockKeyhole aria-hidden="true" size={14} /> 열람 연동 준비 중</button>}
           {canManage && <IconButton label={`${account.siteName} 계정 수정`} onClick={() => { feedback.clear(); setDraft(toDraft(account)); }}><Pencil aria-hidden="true" size={16} /></IconButton>}
+          <PermanentDeleteButton input={{ target: "externalAccount", id: account.id, studentId: account.studentId }} name={account.siteName} impact="캠퍼스에 저장된 계정 정보를 삭제합니다. 외부 서비스의 실제 계정은 유지되며 변경 감사 기록은 보존됩니다." />
         </div>
       </section>)}
     </div>
