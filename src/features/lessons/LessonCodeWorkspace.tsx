@@ -1,3 +1,4 @@
+import { lessonPreviewDocument } from "./lesson-preview";
 import { CodeSessionOptions, CodeSessionWorkspace } from "./CodeSessionPanel";
 import { useCodeSession } from "./useCodeSession";
 import { CheckCircle2, Play, RotateCcw, TerminalSquare } from "lucide-react";
@@ -76,10 +77,14 @@ export function ExecutableCodeBlock({ fillAvailableSpace = false, blockId, cours
   const executable = isExecutionLanguage(language) && Boolean(onRun && unitId && runtime?.mode === "execution" && runtime.available && !runtimeQuery?.error);
   const interactive = language === "python" && runtime?.interactive === true && session.available;
   const previewable = (language === "html" || language === "css") && runtime?.mode === "preview" && runtime.available;
-  const previewDocument = useMemo(() => {
-    const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">`;
-    return language === "html" ? `${policy}${previewCode}` : `${policy}<style>${previewCode}</style><main>CSS 미리보기</main>`;
-  }, [language, previewCode]);
+  const [previewVersion, setPreviewVersion] = useState(0);
+  const refreshPreview = () => {
+    setPreviewCode(code);
+    setPreviewVersion(version => version + 1);
+  };
+  const previewDocument = useMemo(() => previewable
+    ? lessonPreviewDocument(language, previewCode)
+    : undefined, [language, previewCode, previewable]);
   const runtimeMessage = runtimeQuery?.isLoading ? "코드 실행 환경을 확인하고 있습니다."
     : runtimeQuery?.error ? "코드 실행 환경을 확인하지 못했습니다."
       : runtime && !runtime.available ? runtimeFailureMessage(runtime.failureCode)
@@ -91,7 +96,7 @@ export function ExecutableCodeBlock({ fillAvailableSpace = false, blockId, cours
   const actions = <div className={styles.runnerActions}>
       {interactive && <CodeSessionOptions gui={gui} onGui={setGuiOverride} screen={screenSize} onScreen={setScreenSize} disabled={isRunning || isSubmitting} />}
       <button className="ghost-button" disabled={!codeReady || isRunning || isSubmitting || code === initialCode} onClick={reset} type="button"><RotateCcw size={15} /> 초기화</button>
-      {previewable ? <button className={styles.runButton} disabled={isSubmitting || !code.trim()} onClick={() => setPreviewCode(code)} type="button"><Play aria-hidden="true" size={15} /> 미리보기 새로고침</button>
+      {previewable ? <button className={styles.runButton} disabled={isSubmitting || !code.trim()} onClick={refreshPreview} type="button"><Play aria-hidden="true" size={15} /> 미리보기 새로고침</button>
         : <button className={styles.runButton} disabled={!codeReady || !executable || isRunning || isSubmitting || !code.trim()} onClick={() => void run()} title={executable ? undefined : runtimeMessage} type="button"><Play aria-hidden="true" size={15} /> {isRunning ? "실행 중…" : "실행"}</button>}
       {interactive && isRunning && <button type="button" onClick={session.stop}>중지</button>}
       {onSubmit && <button className="primary-button" disabled={!codeReady || !executable || !code.trim() || isRunning || isSubmitting} onClick={() => void submit()} type="button"><CheckCircle2 aria-hidden="true" size={15} /> {isSubmitting ? "채점 중…" : "채점하기"}</button>}
@@ -109,7 +114,7 @@ export function ExecutableCodeBlock({ fillAvailableSpace = false, blockId, cours
     <div className={styles.runnerOutput} role="region" aria-label="실행 입력과 결과" tabIndex={0}>
     {executable && <details className={styles.standardInput}><summary>표준 입력이 필요해요</summary><textarea aria-label={`${labels[language]} 표준 입력`} onChange={(event) => setInput(event.target.value)} placeholder="프로그램에 전달할 값을 줄마다 입력하세요." value={input} /></details>}
     {feedback}
-    {previewable && <iframe className={styles.codePreview} sandbox="" srcDoc={previewDocument} title={`${labels[language]} 미리보기`} />}
+    {previewable && <iframe key={previewVersion} referrerPolicy="no-referrer" className={styles.codePreview} sandbox="" srcDoc={previewDocument} title={`${labels[language]} 미리보기`} />}
     <section aria-label="터미널" aria-live="polite" className={styles.terminal} hidden={executable && !result && !error && !isRunning} data-ok={Boolean(result?.ok)}>
       <div><TerminalSquare aria-hidden="true" size={15} /><strong>{previewable ? "미리보기 상태" : "터미널"}</strong><span>{error || (result ? result.ok ? "실행을 마쳤습니다." : "코드 실행에 실패했습니다." : runtimeMessage)}</span></div>
       {!previewable && <pre>{error ? error : (result ? result.output || "(출력 없음)" : (executable ? "> 실행 버튼을 눌러 코드를 확인하세요." : `> ${runtimeMessage}`))}</pre>}
