@@ -4,6 +4,8 @@
 
 - 보호자는 공통 주소에서 휴대폰 번호 끝 4자리와 알림톡 확인번호 6자리로 입장한다. 확인번호는 최대 48시간 동안 한 번만 쓸 수 있다. 기기를 기억하면 다음 방문부터 끝 4자리로 확인한다. 리포트와 학생별 피드백 알림톡에 확인번호를 자동으로 넣을 수 있다. ([#46](https://github.com/dlab-jamsil/campus-os/issues/46))
 
+- JavaScript 교안에서 웹 예제 코드를 고치면 입력창과 버튼을 포함한 화면이 자동으로 갱신된다. ([#63](https://github.com/dlab-jamsil/campus-os/issues/63))
+
 - 교안 HTML 실습에서 책갈피를 누르면 미리보기 안에서 해당 구역으로 이동한다. 외부 이동을 제한하고 같은 코드도 새로고침하면 입력값이 처음 상태로 돌아온다. ([#61](https://github.com/dlab-jamsil/campus-os/issues/61))
 
 - GitHub 호스팅 PR의 브라우저 테스트를 네 그룹으로 병렬 실행하고 필수 검사에서 결과를 합산한다. ([#54](https://github.com/dlab-jamsil/campus-os/issues/54))
