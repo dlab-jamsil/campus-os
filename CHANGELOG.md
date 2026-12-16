@@ -2,6 +2,8 @@
 
 ## 미출시
 
+- GitHub 호스팅 PR의 브라우저 테스트를 네 그룹으로 병렬 실행하고 필수 검사에서 결과를 합산한다. ([#54](https://github.com/dlab-jamsil/campus-os/issues/54))
+
 - 학생 포트폴리오는 과정 목록으로 새 작품의 과정을 선택하고, 진단 결과는 게시된 커리큘럼의 추천 과정 이름을 표시한다. 학생 화면에서 기존 로드맵 진도 조회를 제거한다. ([#47](https://github.com/dlab-jamsil/campus-os/issues/47))
 
 - 문자·알림톡 템플릿에서 직접 채우는 변수를 공통 값과 학생별 값으로 함께 사용한다. 발송 전에 학생을 바꿔 가며 알림톡과 대체 문자의 내용을 확인할 수 있다. ([#41](https://github.com/dlab-jamsil/campus-os/issues/41))
