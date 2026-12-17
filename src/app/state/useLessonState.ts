@@ -19,7 +19,7 @@ import {
 import { openLessonCodeWorkspace, listLessonCodeEvents, issueLessonTutoringTicket } from "../../entities/lesson/api/lesson-tutoring-repository";
 import { downloadLessonAttachment, loadLessonMedia } from "../../entities/lesson/api/lesson-media-repository";
 import { isApiError } from "../../shared/api/api-error";
-import { moveLessonPage, type MoveLessonPage, deleteLessonChapter, deleteLessonCollection, type DeleteLessonChapterInput, type DeleteLessonCollectionInput } from "../../entities/lesson/api/lesson-management-repository";
+import { moveLessonPage, type MoveLessonPage, deleteExternalLesson, deleteLessonChapter, deleteLessonCollection, type DeleteLessonChapterInput, type DeleteLessonCollectionInput } from "../../entities/lesson/api/lesson-management-repository";
 import { useAsyncCommand } from "./async-command";
 
 export type LessonAccess = { requester: LessonRequester | null; scopeKey: string | null; canEdit: boolean };
@@ -163,6 +163,21 @@ export function useLessonState(access: LessonAccess, courses: CourseDefinition[]
     }
   });
 
+  const deleteExternal = useAsyncCommand(async (lesson: Lesson) => {
+    if (!requester || !canEdit) throw new Error("교안을 수정할 권한이 없습니다.");
+    if (lesson.kind !== "external" || lesson.version === undefined || collections.some(item => item.lessonIds.includes(lesson.id))) {
+      throw new Error("삭제할 외부 교안을 다시 선택해 주세요.");
+    }
+    const generation = generationRef.current;
+    try {
+      await deleteExternalLesson(requester, { lessonId: lesson.id, version: lesson.version });
+      if (generation === generationRef.current) setLessonRows(current => current.filter(item => item.id !== lesson.id));
+    } catch (cause) {
+      if (isApiError(cause) && cause.status === 409) await reload().catch(() => undefined);
+      throw cause;
+    }
+  });
+
   const deleteChapter = useAsyncCommand(async (input: DeleteLessonChapterInput) => {
     if (!requester || !canEdit) throw new Error("교안을 수정할 권한이 없습니다.");
     try {
@@ -292,5 +307,5 @@ export function useLessonState(access: LessonAccess, courses: CourseDefinition[]
   }, [requester]);
   const myLearning = useCallback<LoadMyLearning>(signal => { if (!requester) throw new Error("로그인이 필요합니다."); return getMyLearning(requester, signal); }, [requester]);
   const studioFor = useCallback((id: string) => requester ? classroomStudio(requester, id) : null, [requester]);
-  return { loadProgressSummary, studioFor, canEditStudio: canEdit, draftStore, loadSavedLesson, answerDrafts, updateAnswerDraft, learning, library, myLearning, loadMedia, downloadAttachment, query: { data: { lessonRows, collections }, isLoading, error, retry }, commands: { issueCodeSession, movePage, saveDraft, deleteChapter, deleteCollection, saveLesson, saveCollection, setPublication, addChapter, uploadAttachment, executeCode, loadProgress, submitCode, completeUnit, openWorkspace, loadCodeEvents, issueTutoringTicket } };
+  return { loadProgressSummary, studioFor, canEditStudio: canEdit, draftStore, loadSavedLesson, answerDrafts, updateAnswerDraft, learning, library, myLearning, loadMedia, downloadAttachment, query: { data: { lessonRows, collections }, isLoading, error, retry }, commands: { issueCodeSession, movePage, saveDraft, deleteExternal, deleteChapter, deleteCollection, saveLesson, saveCollection, setPublication, addChapter, uploadAttachment, executeCode, loadProgress, submitCode, completeUnit, openWorkspace, loadCodeEvents, issueTutoringTicket } };
 }

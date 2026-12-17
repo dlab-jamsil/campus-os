@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import type { Lesson, LessonCollection } from "../../entities/models";
 import { unitRate, type LoadMyLearning, type MyLearningCollection, type MyLearningState } from "../../entities/lesson/my-learning";
 import { agoLabel } from "../../features/lessons/learning-display";
@@ -9,6 +9,7 @@ import styles from "./LessonLibraryContent.module.css";
 
 /** 학생 교안 목록. 관리자·강사 목록은 LessonLibraryIndex가 맡습니다. */
 type LessonLibraryContentProps = {
+  hasSites: boolean;
   collections: LessonCollection[];
   visibleCollections: LessonCollection[];
   visibleLessons: Lesson[];
@@ -28,16 +29,14 @@ const groups: { state: MyLearningState; label: string }[] = [
 
 type Row = { collection: LessonCollection; chapters: Lesson[]; learning?: MyLearningCollection };
 
-export function LessonLibraryContent({ collections, visibleCollections, visibleLessons, query, loadState, onLoadMyLearning, setLocation }: LessonLibraryContentProps) {
+export function LessonLibraryContent({ hasSites, collections, visibleCollections, visibleLessons, query, loadState, onLoadMyLearning, setLocation }: LessonLibraryContentProps) {
   const learning = useMyLearning(onLoadMyLearning, collections);
   const [toggled, setToggled] = useState<Partial<Record<MyLearningState, boolean>>>({});
-  const chapterIds = useMemo(() => new Set(collections.flatMap((collection) => collection.lessonIds)), [collections]);
   const normalizedQuery = (query ?? "").trim().toLowerCase();
-  const standaloneExternal = visibleLessons.filter((lesson) => lesson.kind === "external" && !chapterIds.has(lesson.id) && `${lesson.title} ${lesson.summary}`.toLowerCase().includes(normalizedQuery));
   const rows: Row[] = visibleCollections.map((collection) => ({ collection, chapters: lessonsInCollection(collection, visibleLessons), learning: learning.data?.collections.find((item) => item.collectionId === collection.id) }))
     .filter(({ collection, chapters }) => !normalizedQuery || `${collection.title} ${collection.summary} ${chapters.map((lesson) => `${lesson.title} ${lesson.summary}`).join(" ")}`.toLowerCase().includes(normalizedQuery));
   if (loadState.error || loadState.isLoading) return null;
-  if (rows.length === 0 && standaloneExternal.length === 0) return <EmptyLessonLibrary searching={Boolean(normalizedQuery)} student />;
+  if (rows.length === 0 && !hasSites) return <EmptyLessonLibrary searching={Boolean(normalizedQuery)} student />;
 
   const resume = learning.data?.continue;
   const firstOpen = groups.find(({ state }) => rows.some((row) => (row.learning?.state ?? "NOT_STARTED") === state))?.state;
@@ -84,12 +83,6 @@ export function LessonLibraryContent({ collections, visibleCollections, visibleL
           {open && <ul className={styles.list} id={id}>{items.map(row)}</ul>}
         </section>;
       }) : rows.length > 0 && <section className={styles.group} aria-label="교안"><ul className={styles.list}>{rows.map(row)}</ul></section>}
-      {standaloneExternal.length > 0 && <section className={styles.group} aria-labelledby="lesson-group-external-title">
-        <h3 className={styles.groupHead} id="lesson-group-external-title"><span>외부 교안</span><span className={styles.count}>{standaloneExternal.length}</span></h3>
-        <ul className={styles.list}>{standaloneExternal.map((lesson) => <li key={lesson.id}><button className={styles.row} onClick={() => setLocation({ external: lesson.id })} type="button">
-          <span className={styles.rowText}><strong>{lesson.title}</strong><small>{lesson.summary || "외부 교안"}</small></span><ExternalLink className={styles.openIcon} size={18} aria-hidden="true" />
-        </button></li>)}</ul>
-      </section>}
     </div>
   );
 }

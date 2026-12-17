@@ -108,7 +108,7 @@ app → pages → features → entities → shared
 | `VITE_BRAND_KAKAO_URL` | 보호자 화면 카카오 채널 | 카카오 버튼 숨김 |
 | `VITE_BRAND_ADDRESS` | 주소 | 줄 숨김 |
 | `VITE_BRAND_PUBLIC_ORIGIN` | 공개 주소 | 사용 안 함 |
-| `VITE_BRAND_LEARNING_SITES` | 학생 교안 목록의 학습 사이트 바로가기 | 영역 숨김 |
+| `VITE_BRAND_LEARNING_SITES` | 학생·교직원 공통 고정 바로가기 (읽기 전용) | 화면에서 등록한 외부 교안만 표시 |
 | `VITE_BRAND_ASSET_BASE_URL` | 학원 그림의 기준 주소 | 그림 없이 표시 |
 
 `VITE_BRAND_ASSET_BASE_URL` 아래에는 `images/lessons/celebration.png`(전체 정답 축하 그림),
