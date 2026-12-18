@@ -2,6 +2,8 @@
 
 ## 미출시
 
+- 학생과 강사가 외부 교안을 바로가기 카드에서 열고, 편집 권한이 있으면 주소와 공개 범위를 수정하거나 삭제할 수 있다. ([#71](https://github.com/dlab-jamsil/campus-os/issues/71))
+
 - 보호자는 공통 주소에서 휴대폰 번호 끝 4자리와 알림톡 확인번호 6자리로 입장한다. 확인번호는 최대 48시간 동안 한 번만 쓸 수 있다. 기기를 기억하면 다음 방문부터 끝 4자리로 확인한다. 리포트와 학생별 피드백 알림톡에 확인번호를 자동으로 넣을 수 있다. ([#46](https://github.com/dlab-jamsil/campus-os/issues/46))
 
 - JavaScript 웹 실습에서 흰 배경 위의 버튼 이름과 입력값이 선명하게 보인다. ([#66](https://github.com/dlab-jamsil/campus-os/issues/66))

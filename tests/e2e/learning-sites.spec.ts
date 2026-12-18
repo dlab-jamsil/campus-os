@@ -40,9 +40,9 @@ test("배정된 교안이 없는 학생도 학습 사이트를 연다", async ({
   await expect(page.getByRole("link", { name: /코딩 실습/ })).toBeVisible();
 });
 
-test("강사 교안 관리에는 학생 바로가기가 없다", async ({ page }) => {
+test("강사도 학습 사이트 바로가기를 본다", async ({ page }) => {
   await page.goto("/lessons");
   await loginAs(page, "Young 강사");
   await expect(page.getByTestId("lesson-library")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "학습 사이트 바로가기" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "학습 사이트 바로가기" })).toBeVisible();
 });

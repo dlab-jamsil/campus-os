@@ -1,16 +1,8 @@
 .workspace {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 18px;
 }
-
-.commandRow {
-  display: flex;
-  min-height: 40px;
-  justify-content: flex-end;
-  gap: 8px;
-}
-/* 학생은 명령이 없어 빈 줄을 남기지 않습니다. */
-.commandRow:empty { display: none; }
 
 .emptyLessons,
 .blankBook {
@@ -29,9 +21,6 @@
 .blankBook strong { color: var(--ink); }
 .emptyLessons span { font-size: 13px; }
 
-
-
-@media(max-width:640px){.commandRow{flex-wrap:wrap;justify-content:flex-start;gap:4px 8px;}}
 .moveError { margin:0; padding:6px 16px; color:var(--error); }
 
 .progressChoices { display: grid; gap: 8px; margin-top: 16px; }

@@ -41,21 +41,48 @@ export function LessonChapterModal({ collection, isPending, onClose, onSave }: {
 
 const validWebUrl = (value: string) => { try { return ["https:", "http:"].includes(new URL(value).protocol); } catch { return false; } };
 
-export function ExternalLessonModal({ isPending, onClose, onSave }: { isPending: boolean; onClose: () => void; onSave: (lesson: Lesson) => Promise<unknown> }) {
+export function ExternalLessonModal({ lesson, isPending, onClose, onSave, onDelete }: {
+  lesson?: Lesson;
+  isPending: boolean;
+  onClose: () => void;
+  onSave: (lesson: Lesson) => Promise<void>;
+  onDelete: (lesson: Lesson) => Promise<void>;
+}) {
   const feedback = useActionFeedback();
-  const [title, setTitle] = useState("");
-  const [href, setHref] = useState("");
-  const [visibility, setVisibility] = useState("학생 공개");
-  const [summary, setSummary] = useState("");
+  const [title, setTitle] = useState(lesson?.title ?? "");
+  const [href, setHref] = useState(lesson?.href ?? "");
+  const [visibility, setVisibility] = useState(lesson?.visibility ?? "학생 공개");
+  const [summary, setSummary] = useState(lesson?.summary ?? "");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const close = () => { if (!isPending) onClose(); };
+  if (lesson && confirmDelete) return (
+    <Modal dismissOnBackdrop={false} dismissOnEscape={false} className="lesson-create-modal" onClose={close} title="외부 교안 삭제">
+      <p>‘{lesson.title}’ 바로가기를 삭제할까요? 연결된 사이트는 그대로 유지됩니다.</p>
+      {feedback.notice}
+      <div className="lesson-create-actions">
+        <button className="ghost-button" autoFocus disabled={isPending} onClick={() => setConfirmDelete(false)} type="button">취소</button>
+        <button className="danger-button" disabled={isPending} onClick={() => void feedback.run(() => onDelete(lesson))} type="button">삭제</button>
+      </div>
+    </Modal>
+  );
+  const save = () => onSave({
+    ...(lesson ?? { id: `external-${Date.now()}`, course: "", level: "외부", tags: ["외부 교안"], sections: [] }),
+    title: title.trim(), visibility, summary: summary.trim(), kind: "external", href: href.trim(),
+  });
   return (
-    <Modal dismissOnBackdrop={false} dismissOnEscape={false} className="lesson-create-modal" onClose={onClose} title="외부 교안 등록">
+    <Modal dismissOnBackdrop={false} dismissOnEscape={false} className="lesson-create-modal" onClose={close} title={lesson ? "외부 교안 수정" : "외부 교안 등록"}>
       <div className="lesson-create-form">
         <label className="full"><span>교안명<span aria-hidden="true"> *</span></span><input required aria-label="교안명" maxLength={150} autoFocus onChange={(event) => setTitle(event.target.value)} placeholder="예: Python 실습실" value={title} /></label>
         <label className="full"><span>주소<span aria-hidden="true"> *</span></span><input required maxLength={2048} onChange={(event) => setHref(event.target.value)} placeholder="https://" aria-label="주소" aria-describedby={href && !validWebUrl(href) ? "external-lesson-url-help" : undefined} type="url" aria-invalid={href ? !validWebUrl(href) : undefined} value={href} />{href && !validWebUrl(href) && <small id="external-lesson-url-help">http 또는 https로 시작하는 주소를 입력해 주세요.</small>}</label>
-        <label><span>학생 공개</span><select onChange={(event) => setVisibility(event.target.value)} value={visibility}><option>학생 공개</option><option>강사 전용</option></select></label>
-        <label className="full"><span>설명</span><textarea maxLength={10000} onChange={(event) => setSummary(event.target.value)} placeholder="학생 목록에서 보일 설명을 입력하세요." rows={4} value={summary} /></label>
+        <label><span>공개 범위</span><select onChange={(event) => setVisibility(event.target.value)} value={visibility}><option>학생 공개</option><option>강사 전용</option></select></label>
+        <label className="full"><span>설명</span><textarea maxLength={10000} onChange={(event) => setSummary(event.target.value)} placeholder="사이트 설명을 입력하세요." rows={4} value={summary} /></label>
       </div>
-      {feedback.notice}<div className="lesson-create-actions"><button className="ghost-button" disabled={isPending} onClick={onClose} type="button">취소</button><button className="primary-button" disabled={isPending || !title.trim() || !validWebUrl(href.trim())} onClick={() => void feedback.run(() => onSave({ id: `external-${Date.now()}`, title: title.trim(), course: "", level: "외부", visibility, summary: summary.trim(), tags: ["외부 교안"], kind: "external", href: href.trim(), sections: [] }))} type="button">{isPending ? "저장 중" : "등록"}</button></div>
+      {feedback.notice}
+      <div className="lesson-create-actions">
+        {lesson && <button className="danger-button" type="button" disabled={isPending} onClick={() => setConfirmDelete(true)}>삭제</button>}
+        <button className="ghost-button" disabled={isPending} onClick={close} type="button">취소</button>
+        <button className="primary-button" disabled={isPending || !title.trim() || !validWebUrl(href.trim())} onClick={() => void feedback.run(save)} type="button">{isPending ? "저장 중" : lesson ? "저장" : "등록"}</button>
+      </div>
     </Modal>
   );
 }

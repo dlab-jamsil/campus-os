@@ -18,6 +18,10 @@ export const deleteLessonCollection = async (requester: LessonRequester, input: 
   await requester.request(`/v1/lesson-collections/${id(input.collectionId)}?version=${version(input.version)}`, { method: "DELETE" });
 };
 
+export const deleteExternalLesson = async (requester: LessonRequester, input: { lessonId: string; version: number }) => {
+  await requester.request(`/v1/lessons/${id(input.lessonId)}?version=${version(input.version)}`, { method: "DELETE" });
+};
+
 export const deleteLessonChapter = async (requester: LessonRequester, input: DeleteLessonChapterInput) => {
   const response = await requester.request(`/v1/lesson-collections/${id(input.collectionId)}/chapters/${id(input.lessonId)}?version=${version(input.version)}&lessonVersion=${version(input.lessonVersion)}`, { method: "DELETE" });
   return mapLessonCollection(parseLessonCollectionDto(response.data));

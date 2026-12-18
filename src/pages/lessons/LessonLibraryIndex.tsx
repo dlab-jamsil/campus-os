@@ -9,7 +9,7 @@ import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
 import { Pagination } from "../../shared/ui/Pagination";
 import { SegmentedControl } from "../../shared/ui/SegmentedControl";
 import { LessonLibraryAttention } from "./LessonLibraryAttention";
-import { LessonLibraryExternal } from "./LessonLibraryExternal";
+import { LearningSites, learningSites } from "./LearningSites";
 import { EmptyLessonLibrary } from "./LessonLibraryNotices";
 import { LessonLibraryRows } from "./LessonLibraryRows";
 import styles from "./LessonLibraryIndex.module.css";
@@ -22,6 +22,7 @@ type Props = {
   /** 교안 생성·게시·삭제 뒤 목록을 다시 불러오기 위한 값입니다. */
   revision: unknown;
   externalLessons: Lesson[];
+  onEditExternal?: (lesson: Lesson) => void;
   initialQuery?: string;
   onOpen: (input: { collection?: string; external?: string; view?: string }) => void;
 };
@@ -32,7 +33,7 @@ const statusOptions: { value: Lowercase<LessonLibraryStatus>; label: string }[] 
 const sortOptions: { value: LessonLibrarySort; label: string }[] = [{ value: "UPDATED_DESC", label: "최근 수정순" }, { value: "TITLE", label: "이름순" }];
 const LIST_KEYS = ["q", "course", "status", "sort", "p"] as const;
 
-export function LessonLibraryIndex({ access, courses, tracks, showMineFilter, revision, externalLessons, initialQuery, onOpen }: Props) {
+export function LessonLibraryIndex({ access, courses, tracks, showMineFilter, revision, externalLessons, onEditExternal, initialQuery, onOpen }: Props) {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const selectedCourse = params.get("course");
@@ -110,9 +111,9 @@ export function LessonLibraryIndex({ access, courses, tracks, showMineFilter, re
     {data && <LessonLibraryAttention attention={data.attention} onReview={() => void openOldestReview()} onShowAttention={() => update({ status: "attention", list: null })} onShowVisibility={() => navigate("/lessons?view=links&links=attention")} reviewBusy={reviewBusy} reviewError={reviewError} />}
     <nav aria-label="교안 목록 구분" className={styles.tabs}>
       <button aria-current={!externalTab ? "page" : undefined} onClick={() => update({ list: null })} type="button">교안{data && <em>{total}</em>}</button>
-      <button aria-current={externalTab ? "page" : undefined} onClick={() => update({ list: "external" })} type="button">외부 자료<em>{externalLessons.length}</em></button>
+      <button aria-current={externalTab ? "page" : undefined} onClick={() => update({ list: "external" })} type="button">외부 자료<em>{learningSites(externalLessons).length}</em></button>
     </nav>
-    {externalTab ? <LessonLibraryExternal lessons={externalLessons} onOpen={id => onOpen({ external: id })} /> : <>
+    {externalTab ? <LearningSites staff showEmpty onEdit={onEditExternal} lessons={externalLessons} /> : <>
       <div className={styles.toolbar} role="search" aria-label="교안 찾기">
         <label className={styles.search}><span className="sr-only">교안 검색</span><input onChange={event => setSearch(event.target.value)} placeholder="교안 이름으로 검색" type="search" value={search} /></label>
         <div className={styles.course}><CoursePicker ariaLabel="과정 선택" courses={courses} onChange={value => update({ course: value === "all" ? null : value })} scopes={scopes} tracks={tracks} value={course} /></div>

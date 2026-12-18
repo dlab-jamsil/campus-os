@@ -1,6 +1,5 @@
-import { ChartNoAxesCombined } from "lucide-react";
-import { FilePlus2 } from "lucide-react";
-import { BookOpenText, ChevronLeft, ExternalLink, Link2, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
+import { LessonLibraryTools } from "./LessonLibraryTools";
+import { BookOpenText, ChevronLeft, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
 import { CourseLessonManager } from "../../features/lessons/CourseLessonManager";
 import { LessonLibraryContent } from "./LessonLibraryContent";
 import { LearningSites } from "./LearningSites";
@@ -76,6 +75,7 @@ type LessonsPageProps = PageProps & {
   onExitStudentLesson?: () => void;
   onSetPublication: (input: { collectionId: string; published: boolean; allStudents?: boolean; version: number }) => Promise<LessonCollection>;
   onSaveCollection: (collection: LessonCollection) => Promise<LessonCollection>;
+  onDeleteExternal: (lesson: Lesson) => Promise<void>;
   onDeleteChapter: (input: DeleteLessonChapterInput) => Promise<void>;
   onDeleteCollection: (input: DeleteLessonCollectionInput) => Promise<void>;
   onSaveLesson: (lesson: Lesson) => Promise<Lesson>;
@@ -93,7 +93,7 @@ const subscribeReaderWidth = (notify: () => void) => {
   return () => media.removeEventListener("change", notify);
 };
 
-export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoadMyLearning, onMovePage, studioFor, canEditStudio: studioPermission, onLoadSavedLesson, draftStore, onSaveDraft, onDownloadAttachment, onDeleteChapter, onDeleteCollection, collections, isPending, lessonRows, loadState, mode = "staff", onAddChapter, onCompleteUnit, onExitStudentLesson, onLoadProgress, onRunCode, onSetPublication, onSaveCollection, onSaveLesson, onSubmitCode, onUploadAttachment, onNotify, query, runtimeQuery, tutoring }: LessonsPageProps) {
+export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoadMyLearning, onMovePage, studioFor, canEditStudio: studioPermission, onLoadSavedLesson, draftStore, onSaveDraft, onDownloadAttachment, onDeleteExternal, onDeleteChapter, onDeleteCollection, collections, isPending, lessonRows, loadState, mode = "staff", onAddChapter, onCompleteUnit, onExitStudentLesson, onLoadProgress, onRunCode, onSetPublication, onSaveCollection, onSaveLesson, onSubmitCode, onUploadAttachment, onNotify, query, runtimeQuery, tutoring }: LessonsPageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const collectionId = searchParams.get("collection");
@@ -105,7 +105,7 @@ export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoa
   const [chooseProgress, setChooseProgress] = useState(false);
   const [createCollectionOpen, setCreateCollectionOpen] = useState(false);
   const [createChapterOpen, setCreateChapterOpen] = useState(false);
-  const [createExternalOpen, setCreateExternalOpen] = useState(false);
+  const [externalModal, setExternalModal] = useState<Lesson | "create" | null>(null);
   const isStudentMode = mode === "student";
   const canEditStudio = !isStudentMode && studioPermission;
   const [chapterAction, setChapterAction] = useState<{ chapter: string; kind: "add" | "settings"; key: number }>();
@@ -297,14 +297,18 @@ export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoa
   } : undefined} />;
 
   if (hasDetailLink) return <UnavailableLesson loadState={loadState} onBack={() => setLocation({}, true)} />;
+  const matchingSites = standaloneExternal.filter(item => `${item.title} ${item.summary} ${item.href ?? ""}`.toLowerCase().includes((query ?? "").trim().toLowerCase()));
   return <section className={styles.workspace} data-testid="lesson-library">
-    {isStudentMode && <LearningSites />}
-    {!isStudentMode && <div className={styles.commandRow}>{courseLinks && <IconButton label="교안 연결 관리" type="button" onClick={() => setLocation({ view: "links" })}><Link2 aria-hidden="true" size={17} /></IconButton>}{canEditStudio && <>{collections.length > 0 && <IconButton label="학습 현황" onClick={() => collections.length === 1 ? setLocation({ collection: collections[0].id, view: "learning" }) : setChooseProgress(true)} type="button"><ChartNoAxesCombined aria-hidden="true" size={17} /></IconButton>}<IconButton label="외부 교안 등록" onClick={() => setCreateExternalOpen(true)} type="button"><ExternalLink aria-hidden="true" size={17} /></IconButton><IconButton label="교안 만들기" tone="primary" className="button-brand" onClick={() => setCreateCollectionOpen(true)} type="button"><FilePlus2 aria-hidden="true" size={17} /></IconButton></>}</div>}
+    {isStudentMode ? <LearningSites staff={false} lessons={matchingSites} /> : <LessonLibraryTools
+      lessons={standaloneExternal} onEdit={canEditStudio ? setExternalModal : undefined}
+      onLinks={courseLinks ? () => setLocation({ view: "links" }) : undefined}
+      onProgress={collections.length ? () => collections.length === 1 ? setLocation({ collection: collections[0].id, view: "learning" }) : setChooseProgress(true) : undefined}
+      onRegister={() => setExternalModal("create")} onCreate={() => setCreateCollectionOpen(true)} />}
     {isStudentMode && progressOverview.error && <div role="alert"><span>{progressOverview.error}</span><button className="ghost-button" onClick={progressOverview.retry} type="button">진도 다시 불러오기</button></div>}
     <AsyncStateNotice error={loadState.error} isLoading={loadState.isLoading} isPending={false} onRetry={loadState.retry} />
     {!isStudentMode && library
-      ? <LessonLibraryIndex access={library.access} courses={courseLinks?.courses ?? []} showMineFilter={library.showMineFilter} externalLessons={standaloneExternal} initialQuery={query} onOpen={setLocation} revision={collections} tracks={library.tracks} />
-      : <LessonLibraryContent collections={collections} visibleCollections={visibleCollections} visibleLessons={visibleLessons} query={query} loadState={loadState} onLoadMyLearning={onLoadMyLearning} setLocation={setLocation} />}
+      ? <LessonLibraryIndex access={library.access} courses={courseLinks?.courses ?? []} showMineFilter={library.showMineFilter} externalLessons={standaloneExternal} onEditExternal={canEditStudio ? setExternalModal : undefined} initialQuery={query} onOpen={setLocation} revision={collections} tracks={library.tracks} />
+      : <LessonLibraryContent hasSites={matchingSites.length > 0} collections={collections} visibleCollections={visibleCollections} visibleLessons={visibleLessons} query={query} loadState={loadState} onLoadMyLearning={onLoadMyLearning} setLocation={setLocation} />}
     {canEditStudio && chooseProgress && <Modal title="학습 현황을 볼 교안 선택" onClose={() => setChooseProgress(false)}>
       <div className={styles.progressChoices}>{collections.map(item => <button className="ghost-button" type="button" key={item.id} onClick={() => {
         setChooseProgress(false);
@@ -312,6 +316,18 @@ export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoa
       }}>{item.title}</button>)}</div>
     </Modal>}
     {canEditStudio && createCollectionOpen && <LessonCollectionModal isPending={isPending} onClose={() => setCreateCollectionOpen(false)} onSave={async (collection) => { const saved = await onSaveCollection(collection); setCreateCollectionOpen(false); setLocation({ collection: saved.id }); onNotify("교안을 만들었습니다"); return saved; }} />}
-    {canEditStudio && createExternalOpen && <ExternalLessonModal isPending={isPending} onClose={() => setCreateExternalOpen(false)} onSave={async (lesson) => { await onSaveLesson(lesson); setCreateExternalOpen(false); onNotify("외부 교안을 등록했습니다"); }} />}
+    {canEditStudio && externalModal && <ExternalLessonModal isPending={isPending}
+      lesson={externalModal === "create" ? undefined : externalModal}
+      onClose={() => setExternalModal(null)}
+      onDelete={async lesson => {
+        await onDeleteExternal(lesson);
+        setExternalModal(null);
+        onNotify("외부 교안을 삭제했습니다");
+      }}
+      onSave={async lesson => {
+        await onSaveLesson(lesson);
+        setExternalModal(null);
+        onNotify(externalModal === "create" ? "외부 교안을 등록했습니다" : "외부 교안을 수정했습니다");
+      }} />}
   </section>;
 }
