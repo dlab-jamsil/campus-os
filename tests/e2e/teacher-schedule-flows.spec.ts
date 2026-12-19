@@ -34,7 +34,7 @@ test("토요일 전담 강사는 토요일 내 시간표로 시작하고 전체 
   await expect(page.getByText("Young", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: /토요 파이썬/ })).toHaveCount(1);
   await expect(page.getByRole("button", { name: /토요 파이썬/ }).first()).toHaveAttribute("data-course-tone", "blue");
-  await expect(page.getByTitle("파이썬 트랙 색상").first()).toContainText("Python C1");
+  await expect(page.getByTitle("파이썬 트랙 색상").first()).toContainText("Python AI Studio 1");
   await expect(page.getByRole("button", { name: "수정 저장", exact: true })).toHaveCount(0);
 
   await page.getByRole("button", { name: "전체 시간표", exact: true }).click();

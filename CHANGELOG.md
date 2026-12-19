@@ -2,6 +2,8 @@
 
 ## 미출시
 
+- 과정 보드에서 수업과 교안을 확인하고 시간표로 이동해 수업을 추가할 수 있다. 관리자는 기존 과정 연결을 검토하고 초안 저장 후 게시할 수 있다. ([#109](https://github.com/dlab-jamsil/campus-os/issues/109))
+
 - 관리자가 공지에 이미지 한 장과 표시 기간을 지정하면 로비 태블릿에 공지가 순서대로 보인다. 등하원 완료 화면에는 별도의 한 줄 안내를 표시할 수 있다. ([#99](https://github.com/dlab-jamsil/campus-os/issues/99))
 
 - 학생 목록과 계정 관리에서 검색 결과를 기다리는 동안 입력창과 필터 위치가 유지된다. ([#97](https://github.com/dlab-jamsil/campus-os/issues/97))

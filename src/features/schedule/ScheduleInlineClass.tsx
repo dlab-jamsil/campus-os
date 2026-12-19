@@ -76,7 +76,7 @@ function ClassFields({ commands, preset, loaded, onClose, onCancel, onReload }: 
     <fieldset disabled={commands.pending}>
       <label><span>반 이름</span><input autoFocus required maxLength={120} value={draft.name}
         onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></label>
-      <CourseNodeSelect compact choices={choices} draft={draft} onChange={setDraft} />
+      <CourseNodeSelect choices={choices} draft={draft} onChange={setDraft} />
       <label><span>강의실</span><input maxLength={80} value={draft.room} onChange={(event) => setDraft({ ...draft, room: event.target.value })} /></label>
       <label><span>담당 강사</span><select value={draft.instructorId ?? ""} onChange={(event) => setDraft({ ...draft, instructorId: event.target.value || null })}>
         <option value="">미배정</option>

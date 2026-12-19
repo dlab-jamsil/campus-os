@@ -2,11 +2,15 @@ import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 
 export const curriculumSeed = JSON.parse(readFileSync(new URL("../../api/fixtures/curriculum-v12.json", import.meta.url), "utf8"));
-export async function installCurriculumBoardMock(page: Page, options: { unpublished?: boolean; saveConflict?: boolean; publishConflict?: boolean; placementConflict?: boolean; failPublished?: boolean; failPlacement?: boolean; saveFailure?: boolean; longTitle?: boolean; placement?: Record<string, unknown>; placementsByStudent?: Record<number, Record<string, unknown>> } = {}) {
+export async function installCurriculumBoardMock(page: Page, options: { migrate?: boolean; unpublished?: boolean; saveConflict?: boolean; publishConflict?: boolean; placementConflict?: boolean; failPublished?: boolean; failPlacement?: boolean; saveFailure?: boolean; longTitle?: boolean; placement?: Record<string, unknown>; placementsByStudent?: Record<number, Record<string, unknown>> } = {}) {
   let draft = structuredClone(curriculumSeed);
   if (options.longTitle) draft.content.courses[3].title = "파이썬으로 스스로 생각하고 인공지능 서비스를 만드는 긴 한국어 과정";
   draft.revision = options.unpublished ? 0 : 1; draft.publishedRevision = options.unpublished ? null : 1;
   draft.bindings = [{ nodeId: "pas1", courseIds: [71], contestIds: [] }];
+  if (options.migrate) {
+    draft.content.courses.find((node: { id: string }) => node.id === "pas1").title = "Python C1";
+    draft.bindings = [{ nodeId: "pas1", courseIds: [], contestIds: [81] }];
+  }
   let published = options.unpublished ? null : { revision: 1, content: structuredClone(draft.content), layout: structuredClone(draft.layout), linkedContests: [] };
   const placements = new Map<number, Record<string, any>>();
   const placement = (studentId: number) => {
@@ -19,6 +23,7 @@ export async function installCurriculumBoardMock(page: Page, options: { unpublis
     const request = route.request(), path = new URL(request.url()).pathname, method = request.method();
     if (!path.includes("/curriculum")) return route.fallback();
     if (method === "GET") reads.push(path);
+    if (path.endsWith("/curriculum/course-map")) return route.fulfill({ json: published ? [{ nodeId: "pas1", title: "Python AI Studio 1", courseIds: [71] }] : [] });
     const fail = (status: number) => route.fulfill({ status, json: { code: "CURRICULUM_REVISION_CONFLICT", message: "다른 변경이 먼저 저장되었습니다." } });
     if (path.includes("/public/campuses/")) {
       if (options.failPublished) return fail(500);

@@ -1,3 +1,6 @@
+import { useCallback } from "react";
+import { useCurriculumQuery } from "./useCurriculumQuery";
+import { getPublishedCourseMap } from "../../entities/curriculum/api/curriculum-repository";
 import { useMessageNotifications } from "./useMessageNotifications";
 import { useStudentAssessmentSummary } from "./useStudentAssessmentSummary";
 import { usePortalReportState } from "./usePortalReportState";
@@ -61,6 +64,7 @@ export function useLmsData(
     contest: { requester: AuthenticatedRequester; scopeKey: string; canReview: boolean; canReadRegistrations: boolean; canManageRegistrations: boolean } | null;
     counselingRequester: AuthenticatedRequester | null;
     curriculum: { requester: AuthenticatedRequester; scopeKey: string; includeInactive: boolean; canEdit: boolean; canEditLinks: boolean; isStudent: boolean; canUpdateProgress: boolean } | null;
+    showCourseMap: boolean;
     curriculumBoard: CurriculumBoardAccess | null;
     dashboard: { includeAnnouncements: boolean; pageRequester: AuthenticatedRequester | null; notificationRequester: AuthenticatedRequester | null; scopeKey: string | null };
     directoryRequester: AuthenticatedRequester | null;
@@ -116,6 +120,9 @@ export function useLmsData(
     canManage: externalAccounts?.canManage ?? false,
   });
   const progressStudentId = null;
+  const mapRequester = access.showCourseMap && !curriculumSession?.isStudent ? curriculumSession?.requester : undefined;
+  const courseMap = useCurriculumQuery(mapRequester ? curriculumSession!.scopeKey : null,
+    useCallback((signal: AbortSignal) => getPublishedCourseMap(mapRequester!, signal), [mapRequester]));
   const curriculum = useCurriculumState(curriculumSession?.requester ?? null, {
     scopeKey: curriculumSession?.scopeKey ?? null,
     includeInactive: curriculumSession?.includeInactive ?? false,
@@ -146,6 +153,7 @@ export function useLmsData(
     curriculum,
     courseLessonLinks: useCourseLessonLinks(!curriculumSession?.isStudent ? curriculumSession?.requester ?? null : null, curriculumSession?.scopeKey ?? null, curriculumSession?.canEditLinks ?? false,
       [...new Map(scheduleState.query.data.defaultSessions.map(item => [item.classId, { id: item.classId, courseId: item.courseId, name: item.className, studentCount: item.roster.length, canOpen: Boolean(curriculumSession?.canEditLinks || schedule?.role === "teacher") }])).values()]),
+    courseMap,
     curriculumBoard: useCurriculumBoardState(access.curriculumBoard),
     dashboard: dashboardState,
     feedback: feedbackState,

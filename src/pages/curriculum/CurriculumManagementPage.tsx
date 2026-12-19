@@ -29,7 +29,7 @@ export type CurriculumManagementPageProps = {
   defaultProgram: DefaultLearningProgram | null; defaultProgramLoading: boolean; defaultProgramError: Error | null; canSetDefaultProgram: boolean; onSetDefaultProgram: (id: string | null) => Promise<void>;
   canEdit: boolean; courseCatalog: CourseDefinition[]; programs: LearningProgram[]; selectedProgramId: string | null;
   error: Error | null; warning: string | null; isLoading: boolean; isPending: boolean; onRetry: () => void; onSelectProgram: (id: string) => void;
-  onSaveCourse: (course: CourseInput) => Promise<void>; onDeactivateCourse: (course: CourseDefinition) => Promise<void>;
+  onSaveCourse: (course: CourseInput) => Promise<unknown>; onDeactivateCourse: (course: CourseDefinition) => Promise<void>;
   onSaveProgram: (program: ProgramInput) => Promise<void>; onDeleteProgram: (program: LearningProgram) => Promise<void>;
   onSaveRoadmap: (group: TrackInput) => Promise<void>; onDeleteRoadmap: (input: { programId: string; track: RoadmapGroup }) => Promise<void>;
   onSaveStage: (input: { programId: string; trackId: string; input: StageInput }) => Promise<void>; onDeleteStage: (input: { programId: string; trackId: string; stage: { id: string; version: number } }) => Promise<void>;

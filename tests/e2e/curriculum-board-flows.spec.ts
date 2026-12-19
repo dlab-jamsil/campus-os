@@ -63,7 +63,7 @@ test("LMS 수업 연결은 numeric ID이며 화살표 편집과 과정 추가는
   await expect(page.getByRole("button", { name: /과정 추가|트랙 추가|화살표 추가/ })).toHaveCount(0);
   await editor.getByRole("button", { name: "시간표", exact: true }).click(); await expect(editor.getByRole("checkbox", { name: /Python C1/ })).toBeDisabled();
   await page.goto("/curriculum?node=pas1&edit=1"); await page.getByRole("complementary").getByRole("button", { name: "시간표", exact: true }).click();
-  await page.getByRole("checkbox", { name: "Python C1", exact: true }).uncheck(); await page.getByRole("button", { name: "초안 저장", exact: true }).click();
+  await page.getByRole("checkbox", { name: /^Python C1 ·/ }).uncheck(); await page.getByRole("button", { name: "초안 저장", exact: true }).click();
   await expect.poll(() => mock.getWrites().length).toBe(1); expect(mock.getWrites()[0].body.bindings).toContainEqual({ nodeId: "pas1", courseIds: [], contestIds: [] });
   expect(mock.getWrites()[0].body).not.toHaveProperty("layout");
 });

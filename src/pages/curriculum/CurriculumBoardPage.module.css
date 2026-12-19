@@ -31,3 +31,6 @@
   .toolbarActions { width: 100%; justify-content: space-between; }
   .toolbarActions > :only-child { margin-inline-start: auto; }
 }
+.review { display: grid; gap: 8px; margin-block: 16px; }
+.review button { justify-content: space-between; height: auto; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.review span { flex-shrink: 0; color: var(--muted); font-size: var(--text-body-sm); }

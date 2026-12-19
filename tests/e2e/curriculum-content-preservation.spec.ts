@@ -71,7 +71,7 @@ for (const width of [320, 390, 768, 1280]) {
 for (const role of ["관리자", "샘플학생01"] as const) for (const width of [320, 390, 768, 1280]) {
   test(`${width}px ${role} 소비자도 같은 설명·그림·대회와 등록반 안내를 제공한다`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 720 : width === 768 ? 1024 : 844 });
-    await page.goto(role === "관리자" ? "/curriculum" : "/progress"); await loginAs(page, role);
+    await page.goto(role === "관리자" ? "/curriculum?view=published" : "/progress"); await loginAs(page, role);
     const lines = page.locator("[data-course-lines] > span");
     await expect(lines).toHaveCount(37);
     for (const line of await lines.all()) {
