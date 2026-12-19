@@ -53,3 +53,7 @@
 }
 .manage[aria-expanded="true"] { background: var(--surface); border-color: var(--ink); }
 .chapterSummary { margin: 0 0 10px 44px; color: var(--muted); line-height: 1.5; overflow-wrap: anywhere; }
+
+.pages button:has(svg) { background: var(--green); }
+.pages button:has(svg):hover { text-decoration: underline; }
+.pages svg { flex: none; margin-left: auto; color: var(--green-ink); }

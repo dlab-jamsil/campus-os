@@ -451,7 +451,7 @@ test("학생은 마지막 페이지를 완료한 뒤 다음 챕터 첫 페이지
     await expect(page).toHaveURL(new RegExp(`collection=601&chapter=201&page=${pageId}`));
     await expect(page.getByRole("region", { name: "교안 설명" }).getByRole("heading", { name: title, exact: true })).toBeVisible();
   }
-  await page.getByRole("button", { name: "읽기 완료", exact: true }).click();
+  await page.getByRole("button", { name: "활동 완료", exact: true }).click();
   await expect(page.getByLabel("학습 상태")).toHaveText("페이지 완료");
 
   const continueButton = page.getByRole("button", { name: "반복문 프로젝트 챕터로 이동", exact: true });

@@ -277,7 +277,7 @@ function paper(id) {
   element("small", ch.title);
   element("h1", unit.title);
   if (unit.settings?.subtitle) element("p",unit.settings.subtitle);
-  if (!isGraded(unit)) element("small","성적 제외");
+  const hasActivity = unit.blocks.some(b => b.type === "question" || b.type === "practice" || (b.type === "code" && b.purpose !== "example"));
   for (let i = 0; i < unit.blocks.length; i++) {
     const b = unit.blocks[i];
     const end = b.foldEnd ? unit.blocks.findIndex((x, j) => j > i && x.id === b.foldEnd) : -1;
@@ -307,7 +307,7 @@ function paper(id) {
   const bar = element("nav");
   if (n) button("이전", () => route("page", pages[n - 1].unit.id), bar);
   button(
-    state.done[id] ? "완료 취소" : "읽기 완료",
+    state.done[id] ? "완료 취소" : hasActivity ? "활동 완료" : "읽기 완료",
     () => {
       state.done[id] = !state.done[id];
       remember();
