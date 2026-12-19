@@ -2,7 +2,7 @@ import { LessonLibraryTools } from "./LessonLibraryTools";
 import { BookOpenText, ChevronLeft, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
 import { CourseLessonManager } from "../../features/lessons/CourseLessonManager";
 import { LessonLibraryContent } from "./LessonLibraryContent";
-import { LearningSites } from "./LearningSites";
+import { LearningSites, matchingSites } from "./LearningSites";
 import { LessonLibraryIndex } from "./LessonLibraryIndex";
 import type { LessonLibraryAccess } from "../../entities/lesson/library-summary";
 import type { RoadmapGroup } from "../../entities/models";
@@ -225,10 +225,25 @@ export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoa
   if (canEditStudio && selectedCollection && searchParams.get("view") === "export") return <LessonMarkdownExport studio={canEditStudio ? studio : null} key={selectedCollection.id} collection={selectedCollection} chapters={chapters} onDownloadAttachment={onDownloadAttachment} onClose={() => setLocation({ collection: selectedCollection.id, manage: true })} />;
   if (canEditStudio && selectedCollection && searchParams.get("view") === "import") return <LessonMarkdownImport collectionId={selectedCollection.id} onAddChapter={onAddChapter} onClose={() => setLocation({ collection: selectedCollection.id, manage: true })} />;
 
+  const externalEditor = canEditStudio && externalModal && <ExternalLessonModal isPending={isPending}
+      lesson={externalModal === "create" ? undefined : externalModal}
+      onClose={() => setExternalModal(null)}
+      onDelete={async lesson => {
+        await onDeleteExternal(lesson);
+        if (selectedExternal) setLocation({}, true);
+        setExternalModal(null);
+        onNotify("외부 교안을 삭제했습니다");
+      }}
+      onSave={async lesson => {
+        await onSaveLesson(lesson);
+        setExternalModal(null);
+        onNotify(externalModal === "create" ? "외부 교안을 등록했습니다" : "외부 교안을 수정했습니다");
+      }} />;
   if (selectedExternal) {
     return <section className="single-page-detail">
-      <IconButton label="교안 목록" onClick={() => setLocation({}, true)}><ChevronLeft aria-hidden="true" size={18} /></IconButton>
-      {isStudentMode ? <StudentExternalLessonView lesson={selectedExternal} onNotify={onNotify} /> : <ExternalLessonDetail lesson={selectedExternal} onBack={() => setLocation({}, true)} onNotify={onNotify} />}
+      {externalEditor}
+      {isStudentMode && <IconButton label="교안 목록" onClick={() => setLocation({}, true)}><ChevronLeft aria-hidden="true" size={18} /></IconButton>}
+      {isStudentMode ? <StudentExternalLessonView lesson={selectedExternal} onNotify={onNotify} /> : <ExternalLessonDetail lesson={selectedExternal} onEdit={canEditStudio && standaloneExternal.includes(selectedExternal) ? () => setExternalModal(selectedExternal) : undefined} onBack={() => setLocation({}, true)} onNotify={onNotify} />}
     </section>;
   }
 
@@ -297,10 +312,9 @@ export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoa
   } : undefined} />;
 
   if (hasDetailLink) return <UnavailableLesson loadState={loadState} onBack={() => setLocation({}, true)} />;
-  const matchingSites = standaloneExternal.filter(item => `${item.title} ${item.summary} ${item.href ?? ""}`.toLowerCase().includes((query ?? "").trim().toLowerCase()));
   return <section className={styles.workspace} data-testid="lesson-library">
-    {isStudentMode ? <LearningSites staff={false} lessons={matchingSites} /> : <LessonLibraryTools
-      lessons={standaloneExternal} onEdit={canEditStudio ? setExternalModal : undefined}
+    {isStudentMode ? <LearningSites staff={false} lessons={standaloneExternal} query={query} /> : <LessonLibraryTools
+      lessons={standaloneExternal} query={searchParams.get("q") ?? query} onEdit={canEditStudio ? setExternalModal : undefined}
       onLinks={courseLinks ? () => setLocation({ view: "links" }) : undefined}
       onProgress={collections.length ? () => collections.length === 1 ? setLocation({ collection: collections[0].id, view: "learning" }) : setChooseProgress(true) : undefined}
       onRegister={() => setExternalModal("create")} onCreate={() => setCreateCollectionOpen(true)} />}
@@ -308,7 +322,7 @@ export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoa
     <AsyncStateNotice error={loadState.error} isLoading={loadState.isLoading} isPending={false} onRetry={loadState.retry} />
     {!isStudentMode && library
       ? <LessonLibraryIndex access={library.access} courses={courseLinks?.courses ?? []} showMineFilter={library.showMineFilter} externalLessons={standaloneExternal} onEditExternal={canEditStudio ? setExternalModal : undefined} initialQuery={query} onOpen={setLocation} revision={collections} tracks={library.tracks} />
-      : <LessonLibraryContent hasSites={matchingSites.length > 0} collections={collections} visibleCollections={visibleCollections} visibleLessons={visibleLessons} query={query} loadState={loadState} onLoadMyLearning={onLoadMyLearning} setLocation={setLocation} />}
+      : <LessonLibraryContent hasSites={matchingSites(standaloneExternal, query).length > 0} collections={collections} visibleCollections={visibleCollections} visibleLessons={visibleLessons} query={query} loadState={loadState} onLoadMyLearning={onLoadMyLearning} setLocation={setLocation} />}
     {canEditStudio && chooseProgress && <Modal title="학습 현황을 볼 교안 선택" onClose={() => setChooseProgress(false)}>
       <div className={styles.progressChoices}>{collections.map(item => <button className="ghost-button" type="button" key={item.id} onClick={() => {
         setChooseProgress(false);
@@ -316,18 +330,6 @@ export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoa
       }}>{item.title}</button>)}</div>
     </Modal>}
     {canEditStudio && createCollectionOpen && <LessonCollectionModal isPending={isPending} onClose={() => setCreateCollectionOpen(false)} onSave={async (collection) => { const saved = await onSaveCollection(collection); setCreateCollectionOpen(false); setLocation({ collection: saved.id }); onNotify("교안을 만들었습니다"); return saved; }} />}
-    {canEditStudio && externalModal && <ExternalLessonModal isPending={isPending}
-      lesson={externalModal === "create" ? undefined : externalModal}
-      onClose={() => setExternalModal(null)}
-      onDelete={async lesson => {
-        await onDeleteExternal(lesson);
-        setExternalModal(null);
-        onNotify("외부 교안을 삭제했습니다");
-      }}
-      onSave={async lesson => {
-        await onSaveLesson(lesson);
-        setExternalModal(null);
-        onNotify(externalModal === "create" ? "외부 교안을 등록했습니다" : "외부 교안을 수정했습니다");
-      }} />}
+    {externalEditor}
   </section>;
 }

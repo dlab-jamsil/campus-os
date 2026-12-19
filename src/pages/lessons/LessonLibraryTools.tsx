@@ -7,6 +7,7 @@ import styles from "./LessonLibraryTools.module.css";
 
 type Props = {
   lessons: Lesson[];
+  query?: string;
   onEdit?: (lesson: Lesson) => void;
   onLinks?: () => void;
   onProgress?: () => void;
@@ -14,10 +15,10 @@ type Props = {
   onCreate: () => void;
 };
 
-export function LessonLibraryTools({ lessons, onEdit, onLinks, onProgress, onRegister, onCreate }: Props) {
+export function LessonLibraryTools({ lessons, query, onEdit, onLinks, onProgress, onRegister, onCreate }: Props) {
   const [params] = useSearchParams();
   return <div className={styles.row}>
-    {params.get("list") !== "external" && <LearningSites lessons={lessons} staff compact onEdit={onEdit} />}
+    {params.get("list") !== "external" && <LearningSites lessons={lessons} query={query} staff compact onEdit={onEdit} />}
     {onLinks && <IconButton label="교안 연결 관리" type="button" onClick={onLinks}><Link2 aria-hidden="true" size={17} /></IconButton>}
     {onEdit && <>
       {onProgress && <IconButton label="학습 현황" onClick={onProgress} type="button"><ChartNoAxesCombined aria-hidden="true" size={17} /></IconButton>}

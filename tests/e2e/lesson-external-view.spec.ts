@@ -98,3 +98,23 @@ for (const role of ["샘플학생01", "Young 강사", "관리자"]) test(`${role
   await remove.click();
   await expect(sites.getByRole("link", { name: /새 실습실/ })).toHaveCount(0);
 });
+
+test("관리자는 독립 교안 상세에서도 수정하고 삭제한 뒤 목록으로 돌아간다", async ({ page }) => {
+  await page.route("**/api/v1/lessons?*", route => route.fulfill({ json: {
+    content: [{ ...externalLesson, id: 909 }], page: 0, size: 100, totalElements: 1, totalPages: 1,
+  } }));
+  await page.route("**/api/v1/lessons/909*", route => {
+    expect(route.request().method()).toBe("DELETE");
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto("/lessons?external=909");
+  await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "Python 실습실 수정" }).press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("교안명")).toHaveValue("Python 실습실");
+  const remove = dialog.getByRole("button", { name: "삭제", exact: true });
+  await remove.click();
+  await remove.click();
+  await expect(page).toHaveURL(/\/lessons$/);
+  await expect(page.getByRole("link", { name: /Python 실습실/ })).toHaveCount(0);
+});
