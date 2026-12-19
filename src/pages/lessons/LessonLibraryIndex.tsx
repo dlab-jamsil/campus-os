@@ -9,7 +9,7 @@ import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
 import { Pagination } from "../../shared/ui/Pagination";
 import { SegmentedControl } from "../../shared/ui/SegmentedControl";
 import { LessonLibraryAttention } from "./LessonLibraryAttention";
-import { LearningSites, learningSites } from "./LearningSites";
+import { LearningSites, matchingSites } from "./LearningSites";
 import { EmptyLessonLibrary } from "./LessonLibraryNotices";
 import { LessonLibraryRows } from "./LessonLibraryRows";
 import styles from "./LessonLibraryIndex.module.css";
@@ -111,9 +111,12 @@ export function LessonLibraryIndex({ access, courses, tracks, showMineFilter, re
     {data && <LessonLibraryAttention attention={data.attention} onReview={() => void openOldestReview()} onShowAttention={() => update({ status: "attention", list: null })} onShowVisibility={() => navigate("/lessons?view=links&links=attention")} reviewBusy={reviewBusy} reviewError={reviewError} />}
     <nav aria-label="교안 목록 구분" className={styles.tabs}>
       <button aria-current={!externalTab ? "page" : undefined} onClick={() => update({ list: null })} type="button">교안{data && <em>{total}</em>}</button>
-      <button aria-current={externalTab ? "page" : undefined} onClick={() => update({ list: "external" })} type="button">외부 자료<em>{learningSites(externalLessons).length}</em></button>
+      <button aria-current={externalTab ? "page" : undefined} onClick={() => update({ list: "external" })} type="button">외부 자료<em>{matchingSites(externalLessons, search).length}</em></button>
     </nav>
-    {externalTab ? <LearningSites staff showEmpty onEdit={onEditExternal} lessons={externalLessons} /> : <>
+    {externalTab ? <>
+      <label className={styles.search}><span className="sr-only">외부 자료 검색</span><input onChange={event => setSearch(event.target.value)} placeholder="이름, 설명, 주소로 검색" type="search" value={search} /></label>
+      <LearningSites staff showEmpty query={search} onEdit={onEditExternal} lessons={externalLessons} />
+    </> : <>
       <div className={styles.toolbar} role="search" aria-label="교안 찾기">
         <label className={styles.search}><span className="sr-only">교안 검색</span><input onChange={event => setSearch(event.target.value)} placeholder="교안 이름으로 검색" type="search" value={search} /></label>
         <div className={styles.course}><CoursePicker ariaLabel="과정 선택" courses={courses} onChange={value => update({ course: value === "all" ? null : value })} scopes={scopes} tracks={tracks} value={course} /></div>

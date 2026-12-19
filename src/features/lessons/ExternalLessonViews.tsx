@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { ArrowLeft, ExternalLink, Eye, Globe } from "lucide-react";
+import { ArrowLeft, ExternalLink, Eye, Globe, Pencil } from "lucide-react";
 import type { Lesson } from "../../entities/models";
+import { IconButton } from "../../shared/ui/IconButton";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import styles from "./ExternalLessonViews.module.css";
 
@@ -22,13 +23,12 @@ export function StudentExternalLessonView({ lesson, onNotify }: { lesson: Lesson
             <ExternalLink aria-hidden="true" size={17} /> 새 탭에서 열기<span className="sr-only"> (새 탭)</span>
           </a>
         : null}
-      <p className={styles.hint}>학습 사이트는 새 탭에서 열리고, 이 화면은 그대로 남아 있어요. 수업 중 안내받은 위치부터 이어서 진행하세요.</p>
     </article>
   );
 }
 
 /** 교직원용 외부 교안 상세. `학생 화면`은 LMS 안에서 학생에게 보이는 화면을 미리 보여 준다. */
-export function ExternalLessonDetail({ lesson, onBack, onNotify }: { lesson: Lesson; onBack: () => void; onNotify: (message: string) => void }) {
+export function ExternalLessonDetail({ lesson, onEdit, onBack, onNotify }: { lesson: Lesson; onEdit?: () => void; onBack: () => void; onNotify: (message: string) => void }) {
   const [preview, setPreview] = useState(false);
   return (
     <article className={`section-panel ${styles.detail}`}>
@@ -39,6 +39,7 @@ export function ExternalLessonDetail({ lesson, onBack, onNotify }: { lesson: Les
         </div>
         <div className={styles.actions}>
           <button className="ghost-button" onClick={onBack} type="button">목록</button>
+          {onEdit && !preview && <IconButton type="button" label={lesson.title + " 수정"} onClick={onEdit}><Pencil aria-hidden="true" size={16} /></IconButton>}
           <button aria-pressed={preview} className="ghost-button" onClick={() => setPreview(!preview)} type="button">
             {preview ? <ArrowLeft aria-hidden="true" size={16} /> : <Eye aria-hidden="true" size={16} />} {preview ? "교안 정보" : "학생 화면"}
           </button>
