@@ -106,6 +106,16 @@ export function SchedulePage({ account, canManage, canSetDefault, commands, cour
     if (selectedSemester) confirmDiscard(() => setEventEditor({ semester: selectedSemester, date, entry }));
   };
   const canEditViewedSemester = canManage && (mode !== "teacher" || selectedSemesterId === defaultSemesterId);
+  const requestedCourse = params.get("newCourse");
+  const initialCourse = courses.find(course => course.id === requestedCourse && course.status === "운영 중");
+  const closeCreate = () => {
+    setCreateOpen(false);
+    if (requestedCourse) {
+      const next = new URLSearchParams(params);
+      next.delete("newCourse");
+      setParams(next, { replace: true });
+    }
+  };
   const canAssign = canEditViewedSemester && (mode !== "teacher" || scope === "mine");
   const canEditClasses = canEditViewedSemester && mode === "admin";
   const canEditEvents = canEditClasses && selectedSemester?.calendarEvents !== undefined;
@@ -130,7 +140,7 @@ export function SchedulePage({ account, canManage, canSetDefault, commands, cour
     {feedback.notice}
     <div className={styles.context}><span>{selectedSemester ? `${selectedSemester.startDate} 시작 · ${selectedSemester.weekCount}주` : "학기 관리에서 첫 학기를 만들어 주세요."}</span><span>{!defaultSemesterId ? "현재 학기 미설정" : selectedSemesterId === defaultSemesterId ? "현재 학기" : "다른 학기 조회 중"}{!canEditViewedSemester ? " · 읽기 전용" : ""}</span>
       <div className={styles.courseTools}>
-        <Link className="ghost-button" to="/curriculum?view=catalog"><BookOpen size={16} aria-hidden="true" />과정 관리</Link>
+        <Link className="ghost-button" to="/curriculum"><BookOpen size={16} aria-hidden="true" />과정 관리</Link>
         {scheduleView === "board" && <CourseColors sessions={sessions} settings={settings} />}
       </div>
     </div>
@@ -159,7 +169,7 @@ export function SchedulePage({ account, canManage, canSetDefault, commands, cour
     {eventEditor && <ScheduleDateEvent semester={eventEditor.semester} initialDate={eventEditor.date} entry={eventEditor.entry}
       pending={commands.updateSemester.isPending} onSave={commands.updateSemester.execute} onClose={() => setEventEditor(undefined)}
       onSaved={(date) => { selectDate(date); setEventEditor(undefined); if (scheduleView !== "today" || date !== today) requestAnimationFrame(() => setScheduleView("month")); }} />}
-    {createOpen && <ScheduleClassCreateModal courses={courses} instructors={instructors} isPending={commands.createClass.isPending} onClose={() => setCreateOpen(false)} onSave={commands.createClass.execute} programs={programs} selectedSemesterId={selectedSemesterId} semesters={semesters} />}
+    {canEditClasses && (createOpen || (initialCourse && selectedSemester && !isLoading)) && <ScheduleClassCreateModal initialCourseId={initialCourse?.id} courses={courses} instructors={instructors} isPending={commands.createClass.isPending} onClose={closeCreate} onSave={commands.createClass.execute} programs={programs} selectedSemesterId={selectedSemesterId} semesters={semesters} />}
     {createSemesterOpen && <ScheduleSemesterCreateModal isPending={commands.createSemester.isPending} onClose={() => setCreateSemesterOpen(false)} onSave={commands.createSemester.execute} />}
     {duplicateOpen && <ScheduleDuplicateModal isPending={commands.duplicateSemester.isPending} onClose={() => setDuplicateOpen(false)} onSave={commands.duplicateSemester.execute} selectedSemesterId={selectedSemesterId} semesters={semesters} />}
     {editingClass && <ScheduleClassEditModal courses={courses} instructors={instructors} closure={{ load: commands.loadClassClosure.execute, close: commands.closeClass.execute }} isPending={commands.updateClass.isPending} onClose={() => setEditingClass(null)} onSave={commands.updateClass.execute} programs={programs} scheduleClass={editingClass} semesters={semesters} />}

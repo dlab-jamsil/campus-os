@@ -10,21 +10,21 @@ import { OptionalImage } from "../../shared/ui/OptionalImage";
 const weekdays: Record<string, string> = { MONDAY: "월", TUESDAY: "화", WEDNESDAY: "수", THURSDAY: "목", FRIDAY: "금", SATURDAY: "토", SUNDAY: "일" };
 const safeUrl = (url: string) => /^https?:\/\//i.test(url) ? url : undefined;
 type Props = {
-  showTimetable?: boolean; timetableLoading?: boolean; contestsLoading?: boolean; contestsError?: Error | null;
+  showPublishedTimes?: boolean; showTimetable?: boolean; timetableLoading?: boolean; contestsLoading?: boolean; contestsError?: Error | null;
   board: CurriculumBoard; nodeId: CurriculumNodeId; timetable: CurriculumSchedule[]; timetableError?: Error | null;
-  linkedContests: CurriculumLinkedContest[]; timetableNotice?: string; initialSection?: "content" | "timetable" | "contests";
+  linkedContests: CurriculumLinkedContest[]; timetableNotice?: string; resources?: (lessons: boolean) => ReactNode; initialSection?: "lessons" | "content" | "timetable" | "contests";
   conditionEditor?: ReactNode;
   onClose: () => void; onEdit?: () => void;
 };
-export function CurriculumDetail({ conditionEditor, board, nodeId, showTimetable = true, timetableLoading, contestsLoading, contestsError, timetable, timetableError, linkedContests, timetableNotice, initialSection = "content", onClose, onEdit }: Props) {
+export function CurriculumDetail({ resources, showPublishedTimes, conditionEditor, board, nodeId, showTimetable = true, timetableLoading, contestsLoading, contestsError, timetable, timetableError, linkedContests, timetableNotice, initialSection = "content", onClose, onEdit }: Props) {
   const course = board.content.courses.find(c => c.id === nodeId)!;
   const [section, setSection] = useState(!showTimetable && initialSection === "timetable" ? "content" : initialSection); const [stageIndex, setStageIndex] = useState(0);
   const stage = course.stages?.[stageIndex]; const shared = course.shared ? board.content.shared[course.shared] : null;
   const schedules = timetable.filter(row => row.nodeId === nodeId), contests = linkedContests.filter(c => c.nodeId === nodeId);
   const educationContests = course.competitions.flatMap(key => board.content.competitions[key] ? [{ key, ...board.content.competitions[key] }] : []);
   return <Modal className={styles.modal} title={course.title} onClose={onClose}>
-    <div className={styles.toolbar}><nav aria-label="과정 상세 보기">{(["content", "timetable", "contests"] as const).filter(tab => showTimetable || tab !== "timetable").map(tab => <button aria-pressed={section === tab} onClick={() => setSection(tab)} type="button" key={tab}>{{ content: "배우는 내용", timetable: "시간표", contests: "연계 대회" }[tab]}</button>)}</nav>{onEdit && <IconButton tone="primary" label="과정 편집" type="button" onClick={onEdit}><Pencil aria-hidden="true" size={18} /></IconButton>}</div>
-    {conditionEditor}
+    <div className={styles.toolbar}><nav aria-label="과정 상세 보기">{(["content", "timetable", "lessons", "contests"] as const).filter(tab => tab === "lessons" ? !!resources : showTimetable || tab !== "timetable").map(tab => <button aria-pressed={section === tab} onClick={() => setSection(tab)} type="button" key={tab}>{{ content: "배우는 내용", timetable: resources ? "수업" : "시간표", lessons: "교안", contests: "연계 대회" }[tab]}</button>)}</nav>{onEdit && <IconButton tone="primary" label="과정 편집" type="button" onClick={onEdit}><Pencil aria-hidden="true" size={18} /></IconButton>}</div>
+    {section === "content" && conditionEditor}
     {section === "content" && <div className={styles.content}>
       {course.subtitle && <p className={styles.subtitle}>{course.subtitle}</p>}<p>{course.summary}</p>
       {course.details && (stage || course.topics) && <ul>{course.details.map((text, index) => <li key={index}>{text}</li>)}</ul>}
@@ -43,7 +43,8 @@ export function CurriculumDetail({ conditionEditor, board, nodeId, showTimetable
       {!stage && <section><h3>수업에서 이런 걸 만들어요</h3><CurriculumArtwork kind="course" name={course.id} /></section>}
       <section><h3>이어지는 과정</h3><ul>{board.layout.arrows.filter(a => a.from === nodeId).map(a => <li key={a.to}>{board.content.courses.find(c => c.id === a.to)?.title}{a.label ? ` · ${a.label}` : ""}</li>)}</ul>{!board.layout.arrows.some(a => a.from === nodeId) && <p>이후 학습은 선생님과 상담해 주세요.</p>}</section>
     </div>}
-    {showTimetable && section === "timetable" && <section className={styles.content}><h3>수업 시간표</h3><p>수업 시간은 등록한 반을 기준으로 안내합니다.</p>{timetableNotice && <p>{timetableNotice}</p>}{timetableLoading ? <p role="status">시간표를 불러오는 중입니다.</p> : timetableError ? <p role="alert">시간표를 불러오지 못했습니다. 보드에서 다시 불러와 주세요.</p> : schedules.length === 0 ? <p>현재 연결된 반의 수업 시간이 없습니다.</p> : <ul className={styles.schedules}>{schedules.map((row, index) => <li key={index}><strong>{weekdays[row.dayOfWeek]}요일 {row.startTime.slice(0, 5)} · {row.durationMinutes}분</strong><span>{row.courseName}</span><span>{row.startsOn} ~ {row.endsOn ?? "종료일 미정"} · {row.timezone}</span></li>)}</ul>}<p>{board.content.contactNote}</p></section>}
+    {resources && ((section === "timetable" && !showPublishedTimes) || section === "lessons") && resources(section === "lessons")}
+    {(!resources || showPublishedTimes) && showTimetable && section === "timetable" && <section className={styles.content}><h3>수업 시간표</h3><p>수업 시간은 등록한 반을 기준으로 안내합니다.</p>{timetableNotice && <p>{timetableNotice}</p>}{timetableLoading ? <p role="status">시간표를 불러오는 중입니다.</p> : timetableError ? <p role="alert">시간표를 불러오지 못했습니다. 보드에서 다시 불러와 주세요.</p> : schedules.length === 0 ? <p>현재 연결된 반의 수업 시간이 없습니다.</p> : <ul className={styles.schedules}>{schedules.map((row, index) => <li key={index}><strong>{weekdays[row.dayOfWeek]}요일 {row.startTime.slice(0, 5)} · {row.durationMinutes}분</strong><span>{row.courseName}</span><span>{row.startsOn} ~ {row.endsOn ?? "종료일 미정"} · {row.timezone}</span></li>)}</ul>}<p>{board.content.contactNote}</p></section>}
     {section === "contests" && <section className={styles.content}><h3>연계 대회</h3><p>과정과 별개로, 일정에 맞으면 어느 단계에서든 참가할 수 있습니다.</p>
       {educationContests.length > 0 && <ul className={styles.schedules} aria-label="과정에 안내된 대회">{educationContests.map(contest => <li key={contest.key}><strong>{contest.name}</strong><span>{contest.when}</span><p>{contest.note}</p></li>)}</ul>}
       {contestsLoading ? <p role="status">연결된 대회를 불러오는 중입니다.</p> : contestsError ? <p role="alert">연결된 대회를 불러오지 못했습니다. 보드에서 다시 불러와 주세요.</p> : contests.length > 0 ? <><h3>학원에서 연결한 대회</h3><ul className={styles.schedules}>{contests.map(contest => <li key={contest.contestId}><strong>{contest.name}</strong><p>{contest.summary}</p>{safeUrl(contest.officialUrl) && <a href={contest.officialUrl} target="_blank" rel="noreferrer">공식 안내 보기</a>}</li>)}</ul></> : educationContests.length === 0 && <p>연결된 공개 대회가 없습니다.</p>}

@@ -1,0 +1,10 @@
+.resources { display: grid; gap: 20px; overflow-wrap: anywhere; }
+.resources :is(header, li, footer) { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.resources :is(header, li) { justify-content: space-between; padding-block: 12px; }
+.resources :is(header, li) > :first-child { flex: 1 1 220px; min-width: 0; }
+.resources ul { padding: 0; margin: 0; }
+.resources li { border-top: 1px solid var(--line); }
+.resources li span { display: grid; gap: 6px; color: var(--muted); font-size: var(--text-body-sm); }
+.resources strong { color: var(--ink); font-size: var(--text-body); }
+.resources a { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--ink); }
+.resources footer { justify-content: flex-end; }

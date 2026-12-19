@@ -77,13 +77,13 @@ for (const viewport of viewports) {
     await expect(tabs).toHaveCount(3);
     const tabBoxes = await Promise.all((await tabs.all()).map(async (tab) => (await tab.boundingBox())!));
     for (const box of tabBoxes) expect(box.y).toBeCloseTo(tabBoxes[0].y, 0);
-    const catalog = (await page.getByRole("link", { name: "과정 관리" }).boundingBox())!;
+    const catalog = (await page.getByRole("button", { name: /미연결 과정/ }).boundingBox())!;
     const reload = page.getByRole("button", { name: "다시 불러오기" });
     const reloadBox = (await reload.boundingBox())!;
     expect(reloadBox.width).toBe(40);
     expect(catalog.y + catalog.height / 2).toBeCloseTo(reloadBox.y + reloadBox.height / 2, 0);
     if (viewport.width === 390) {
-      // 탭 줄은 화면 폭을 나눠 한 줄에 두고, 기준정보 링크와 다시 불러오기는 그 아래 한 줄의 양 끝에 둔다.
+      // 탭 줄은 화면 폭을 나눠 한 줄에 두고, 미연결 과정 버튼와 다시 불러오기는 그 아래 한 줄의 양 끝에 둔다.
       expect(catalog.y).toBeGreaterThanOrEqual(tabBoxes[0].y + tabBoxes[0].height);
       expect(reloadBox.x + reloadBox.width).toBeCloseTo(tabBoxes[2].x + tabBoxes[2].width, 0);
       expect(catalog.x).toBeCloseTo(tabBoxes[0].x, 0);

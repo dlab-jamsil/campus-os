@@ -62,6 +62,7 @@ coordinator의 2026-12-02 확인에 따라 시안의 연결 탭은 원본 화살
 | POST `/v1/curriculum/publish` | 관리자; `{revision,publishedRevision}` → 게시 포인터가 갱신된 초안 |
 | GET `/v1/curriculum/history` | 관리자; `{id,action:SAVED\|PUBLISHED,revision,previousPublishedRevision,actorAccountId,changedAt}[]` |
 | GET `/v1/public/campuses/{campusId}/curriculum` | 공개 게시본 `{revision,content,layout,linkedContests}`. 개인 배치·bindings·감사 없음 |
+| GET `/v1/curriculum/course-map` | 교직원 전용. 게시된 과목별 `{nodeId,title,courseIds:number[]}[]`. 게시 전에는 빈 배열 |
 | GET `/v1/curriculum/timetable` | 인증; 게시한 수업 연결의 실제 ACTIVE 반을 투영한 시간표 |
 | GET/PUT `/v1/curriculum/students/{id}` | 조회: 같은 캠퍼스 관리자·STUDENT_RECORDS 담당 강사·학생 본인; 변경: 관리자·담당 강사 |
 | PUT `/v1/curriculum/students/batch` | `{items:[{studentId,placement}]}`; 1~100명 원자적 변경. 직원에게 배치 UI를 제공하지 않는다. |
@@ -70,7 +71,16 @@ coordinator의 2026-12-02 확인에 따라 시안의 연결 탭은 원본 화살
 한 LMS 수업은 한 보드 과정에만 연결한다. 반 이름·시간을 중복 입력하지 않는다. 시간표 응답은
 `nodeId,courseId,courseName,semesterId,startsOn,endsOn,dayOfWeek,startTime,durationMinutes,timezone`이다.
 날짜는 YYYY-MM-DD, 시간은 HH:mm:ss, endsOn은 nullable이며 timezone은 캠퍼스 설정이다.
-초안 상세의 시간표는 현재 게시본 기준이며 새 연결은 게시 후 적용된다.
+관리자 보드의 수업·교안 탭은 초안 연결, 미리보기의 시간표와 학생 화면은 게시된 연결을 사용한다.
+강사는 기본 학기의 담당 수업을 확인한다. 시간표 조회 권한이 없는 직원에게는 게시된 시간 안내를 제공한다.
+
+### 기존 과정 연결 이전
+
+1. 백엔드를 먼저 반영한다. 배포 자체는 데이터를 변경하지 않는다. 관리자가 기존 게시본과 저장된 초안의 차이를 확인한다. 게시하면 초안의 다른 변경도 함께 반영된다.
+2. 과정 보드에서 미연결 과정을 연다. 앞뒤 공백, 연속 공백, 영문 대소문자와 유니코드 정규화를 적용한 이름이 양쪽에서 유일하고 운영 중인 미연결 과정만 일괄 연결 후보가 된다. 이름이 다르거나 중복되면 과목을 선택해 기존 과정을 직접 지정한다.
+3. 기존 과정이 여러 개 연결된 과목은 그대로 둔다. 한 과정에 속한 반과 교안이 함께 표시된다. 기존 과정이 없는 과목에만 수업 설정을 새로 만든다. 수업 설정 생성과 수업·교안 편집은 보드 게시와 별도로 저장된다.
+4. 초안을 저장하고 과목별 수업·교안, 기존 대회 연결을 검토한다. 게시 전에는 이전 게시본이 유지된다. 게시 후 시간표와 기존 학습 단계에서 계산되는 학생 위치를 점검한다. 저장된 학생 배치나 교안 공개 범위는 변경하지 않는다.
+5. 잘못 연결된 경우 기존 연결로 되돌린 초안을 저장하고 다시 게시한다. 이전 게시 이력을 삭제하거나 수업과 교안을 재생성할 필요가 없다.
 
 placement는 `{revision,currentNodeId,currentStageIndex,nextNodeId,completedNodeIds}`다.
 현재·다음·단계는 nullable, 단계는 0부터, 완료는 빈 배열을 허용한다. 조회에는 studentId,

@@ -62,7 +62,7 @@ test("교안을 삭제하면 과정 연결과 추가 목록도 갱신한다", as
   await page.getByRole("dialog", { name: "교안을 삭제할까요?" }).getByRole("button", { name: "교안 삭제", exact: true }).click();
   await expect(page).toHaveURL(/\/lessons$/);
   await page.getByRole("link", { name: "커리큘럼", exact: true }).click();
-  await page.getByRole("link", { name: "과정 관리" }).click();
+  await page.getByRole("link", { name: "기존 과정·로드맵 설정" }).click();
   await page.getByRole("button", { name: "Python C1 수정" }).click();
   await courseDialog.getByRole("link", { name: "교안 연결 관리에서 순서와 학생 공개 설정하기" }).click();
   await expect(page.getByText("연결된 교안이 없습니다.", { exact: true })).toBeVisible();

@@ -184,7 +184,7 @@ test("강의실별 수업 드래그는 확인 후에만 남은 정규 회차를 
 });
 
 for (const width of [1280, 390, 320]) {
-  test(`${width}px 시간표의 두 과정 도구는 높이와 정렬이 같고 과정 관리는 목록으로 연결된다`, async ({ page }, info) => {
+  test(`${width}px 시간표의 두 과정 도구는 높이와 정렬이 같고 과정 관리는 보드로 연결된다`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
     const title = "토요 파이썬 프로젝트 심화 소프트웨어 개발 과정";
     await exceptionsMock(page, title);
@@ -216,7 +216,7 @@ for (const width of [1280, 390, 320]) {
     expect(second.x + second.width).toBeLessThanOrEqual(width);
     await page.screenshot({ path: info.outputPath(`tools-${width}.png`) });
     await catalog.click();
-    await expect(page).toHaveURL(/\/curriculum\?view=catalog/);
+    await expect(page).toHaveURL(/\/curriculum$/);
   });
 }
 
@@ -224,13 +224,13 @@ test("시간표에서 과정 관리로 연결하고 개인 색상을 선택하�
   await exceptionsMock(page);
   await page.goto("/schedule");
   await loginAs(page, "관리자");
-  await expect(page.getByRole("link", { name: "과정 관리" })).toHaveAttribute("href", "/curriculum?view=catalog");
+  await expect(page.getByRole("link", { name: "과정 관리" })).toHaveAttribute("href", "/curriculum");
   await page.getByRole("button", { name: "과정 색상" }).click();
-  const colors = page.getByRole("group", { name: "Python C1" });
+  const colors = page.getByRole("group", { name: "Python AI Studio 1" });
   await colors.getByRole("button", { name: "보라" }).click();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "토요일", exact: true }).click();
-  await expect(page.getByTitle("내 과정 색상")).toHaveText("Python C1");
+  await expect(page.getByTitle("내 과정 색상")).toHaveText("Python AI Studio 1");
   await page.getByRole("button", { name: "과정 색상" }).click();
   await colors.getByRole("button", { name: "자동" }).click();
   await page.keyboard.press("Escape");

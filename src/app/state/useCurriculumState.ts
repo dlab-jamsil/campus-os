@@ -135,6 +135,7 @@ export function useCurriculumState(requester: CourseRequester | null, access: Cu
     setCourses((current) => [...current.filter((item) => item.id !== finalCourse.id), finalCourse].sort((a, b) => a.name.localeCompare(b.name, "ko")));
     if (!input.id && finalCourse.status !== "보관됨") setSelectedCourseIdState(finalCourse.id);
     await refreshAfterWrite("수업", reloadCourses);
+    return finalCourse;
   });
   const deactivateCourseCommand = useAsyncCommand(async (course: CourseDefinition) => {
     if (!requester || !access.canEdit) throw new Error("수업 편집 권한이 없습니다.");

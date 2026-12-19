@@ -104,8 +104,8 @@ test("관리자는 수업 생성·전체 수정·학기 복제를 서버 확정 
   await page.getByRole("button", { name: "수업 추가", exact: true }).click();
   let dialog = page.getByRole("dialog", { name: "새 수업 추가" });
   const box = await dialog.boundingBox(); expect(box).not.toBeNull(); expect(box!.x).toBeGreaterThanOrEqual(0); expect(box!.x + box!.width).toBeLessThanOrEqual(390); expect(box!.height).toBeLessThanOrEqual(844);
-  await expect(dialog.getByLabel("로드맵 수업 선택")).toHaveValue("stage:91");
-  await expect(dialog.getByRole("option", { name: "정규 수업 과정 · 파이썬 · Python C1" })).toHaveCount(1);
+  await expect(dialog.getByLabel("과정 선택")).toHaveValue("stage:91");
+  await expect(dialog.getByRole("option", { name: "Python AI Studio 1 · 정규 수업 과정 · 파이썬", exact: true })).toHaveCount(1);
   await dialog.getByLabel("반 이름").fill("토요 Python C1 신규반"); await dialog.getByLabel("강의실").fill("LAB 3");
   await dialog.getByRole("button", { name: "수업 추가" }).click();
   await expect(page.getByText("토요 Python C1 신규반 수업을 추가했습니다.")).toBeVisible();
@@ -165,7 +165,7 @@ test("관리자는 빈 시간표 셀에서 요일·시각·강사를 채워 수�
   const editor = page.getByRole("form", { name: "학기 수업 추가" });
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(editor.getByLabel("반 이름")).toBeFocused();
-  await expect(editor.getByLabel("로드맵 수업 선택")).toHaveValue("stage:91");
+  await expect(editor.getByLabel("과정 선택")).toHaveValue("stage:91");
   await editor.getByLabel("반 이름").fill("월요 Python C1");
   await editor.getByLabel("반 이름").press("Enter");
 

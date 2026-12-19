@@ -35,13 +35,13 @@ export function ScheduleSemesterCreateModal({ isPending, onClose, onSave }: {
   </Modal>;
 }
 
-export function ScheduleClassCreateModal({ courses, instructors, isPending, onClose, onSave, programs, selectedSemesterId, semesters }: DirectoryProps & {
-  isPending: boolean; onClose: () => void; onSave: (input: CreateScheduleClassInput) => Promise<unknown>; selectedSemesterId: string;
+export function ScheduleClassCreateModal({ initialCourseId, courses, instructors, isPending, onClose, onSave, programs, selectedSemesterId, semesters }: DirectoryProps & {
+  initialCourseId?: string; isPending: boolean; onClose: () => void; onSave: (input: CreateScheduleClassInput) => Promise<unknown>; selectedSemesterId: string;
 }) {
   const feedback = useActionFeedback();
   const currentSemester = semesters.find((semester) => semester.id === selectedSemesterId) ?? semesters[0];
-  const choices = courseChoices(courses, programs);
-  const firstChoice = choices[0];
+  const choices = courseChoices(courses, programs, initialCourseId ? { courseId: initialCourseId, learningStageId: null } : undefined);
+  const firstChoice = choices.find(choice => choice.courseId === initialCourseId && !choice.learningStageId) ?? choices[0];
   const [draft, setDraft] = useState<CreateScheduleClassInput>({
     semesterId: currentSemester?.id ?? "", courseId: firstChoice?.courseId ?? "", learningStageId: firstChoice?.learningStageId ?? null, name: "",
     dayOfWeek: "SATURDAY", startTime: "10:00",
