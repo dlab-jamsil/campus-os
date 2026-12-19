@@ -218,7 +218,7 @@ export function useStudentDirectoryState(onNotify: (message: string) => void, re
   });
 
   return {
-    query: { data: { ...pageResult, detail, selectedId, filters: { keyword, grade, status } }, isLoading, detailLoading, error, retry, select, setKeyword, setGrade, setStatus, setPage,
+    query: { data: { ...pageResult, detail, selectedId, filters: { keyword, grade, status } }, isLoading, isInitialLoading: isLoading && pageResult === emptyPage, detailLoading, error, retry, select, setKeyword, setGrade, setStatus, setPage,
       spreadsheet: { data: { items: spreadsheetItems, details: spreadsheetDetails }, isLoading: spreadsheetLoading, error: spreadsheetError, load: loadSpreadsheet },
       operations: { data: operations, isLoading: operationsLoading, error: operationsError, retry: () => setOperationRetryKey((key) => key + 1) }, messageHistory, contactHistory },
     commands: { create, updateProfile, replaceGuardians, addClass, changeSmsConsent },

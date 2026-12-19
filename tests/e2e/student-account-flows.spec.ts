@@ -1,3 +1,4 @@
+import { checkStableSearch } from "./support/stable-search";
 import { expect, test, type Page, type Route } from "@playwright/test";
 
 type MockOptions = {
@@ -548,5 +549,14 @@ for (const width of [1280, 768, 390]) {
     await password.fill("");
     await confirmation.fill("");
 
+  });
+}
+
+for (const width of [1280, 768, 390]) {
+  test(`검색 중 입력창과 필터 위치 유지 · ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 720 : 844 });
+    await installAccountApi(page); await page.goto("/accounts"); await login(page);
+    await expect(page.getByRole("row", { name: /샘플학생01/ }).first()).toBeVisible();
+    await checkStableSearch(page, "학생 계정 검색", "계정 상태", "/accounts/students");
   });
 }

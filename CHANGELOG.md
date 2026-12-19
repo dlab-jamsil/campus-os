@@ -2,6 +2,8 @@
 
 ## 미출시
 
+- 학생 목록과 계정 관리에서 검색 결과를 기다리는 동안 입력창과 필터 위치가 유지된다. ([#97](https://github.com/dlab-jamsil/campus-os/issues/97))
+
 - 시간표에서 과정 관리와 개인별 과정 색상을 열고, 강의실별 보기에서 정규 수업을 빈칸에 끌어 남은 일정을 변경할 수 있다. 폐강 전에 영향을 확인하고, 교안을 삭제할 때 학습 기록 보존 여부를 안내한다. ([#93](https://github.com/dlab-jamsil/campus-os/issues/93))
 
 - 학생 교안 목차에서 완료한 페이지를 초록색 배경과 체크로 표시하고 읽기와 실습에 맞춰 완료 버튼을 구분한다. ([#98](https://github.com/dlab-jamsil/campus-os/issues/98))

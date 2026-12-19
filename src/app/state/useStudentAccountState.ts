@@ -205,7 +205,7 @@ export function useStudentAccountState(
         return (await getStudentAccounts(requester, { status: "issuance-pending", size: 1, signal })).totalElements;
       }, [requester]),
       data: { ...pageResult, filters: { keyword, status } },
-      isLoading,
+      isLoading, isInitialLoading: isLoading && pageResult === emptyPage,
       error,
       retry,
       setKeyword,
