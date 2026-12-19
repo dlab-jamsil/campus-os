@@ -2,6 +2,8 @@
 
 ## 미출시
 
+- 시간표에서 과정 보드와 같은 색상으로 수업을 구분하고 개인 색상을 자동으로 되돌릴 수 있다. ([#112](https://github.com/dlab-jamsil/campus-os/issues/112))
+
 - 과정 보드에서 수업과 교안을 확인하고 시간표로 이동해 수업을 추가할 수 있다. 관리자는 기존 과정 연결을 검토하고 초안 저장 후 게시할 수 있다. ([#109](https://github.com/dlab-jamsil/campus-os/issues/109))
 
 - 관리자가 공지에 이미지 한 장과 표시 기간을 지정하면 로비 태블릿에 공지가 순서대로 보인다. 등하원 완료 화면에는 별도의 한 줄 안내를 표시할 수 있다. ([#99](https://github.com/dlab-jamsil/campus-os/issues/99))

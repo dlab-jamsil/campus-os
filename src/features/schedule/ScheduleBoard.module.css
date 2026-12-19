@@ -206,6 +206,13 @@
   overflow-wrap: anywhere;
 }
 
+.sessionCard[data-board-lane="aistudio"] { --course-accent: var(--curriculum-ai-ink); --board-fill: var(--curriculum-ai); }
+.sessionCard[data-board-lane="common"] { --course-accent: var(--curriculum-common-ink); --board-fill: var(--curriculum-common); }
+.sessionCard[data-board-lane="python"] { --course-accent: var(--curriculum-python-ink); --board-fill: var(--curriculum-python); }
+.sessionCard[data-board-lane="data"] { --course-accent: var(--curriculum-data-ink); --board-fill: var(--curriculum-data); }
+.sessionCard[data-board-lane="maker"] { --course-accent: var(--curriculum-maker-ink); --board-fill: var(--curriculum-maker); }
+.sessionCard[data-board-lane]:not(.makeup):not(.cancelled) { background: var(--board-fill); }
+
 .toneGreen { --course-accent: var(--green-ink); }
 .toneBlue { --course-accent: var(--blue-ink); }
 .toneViolet { --course-accent: var(--violet-ink); }
