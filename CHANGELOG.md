@@ -15,6 +15,7 @@
 - 템플릿 추가에서 문자 작성과 뿌리오 승인 알림톡 연결을 선택하고 번호별로 학생 정보, 공개 피드백 미리보기와 보호자 리포트 링크를 지정할 수 있다. ([#69](https://github.com/dlab-jamsil/campus-os/issues/69))
 
 - 계정 관리 등에서 추가·편집·복사 동작을 아이콘으로 통일하고 학생 계정 일괄 발급 전 캠퍼스 전체 대상 수를 확인한다. 시간표와 학생 목록의 표시 범위를 선택하고 자주 쓰는 정보를 먼저 볼 수 있다. ([#627](https://github.com/dlab-jamsil/dlab-jamsil-campus/issues/627))
+- 공개 이슈·PR·댓글을 작성할 때 저장소 스킬과 템플릿에서 개인정보와 운영 정보의 공개 여부를 점검할 수 있다. ([#83](https://github.com/dlab-jamsil/campus-os/issues/83))
 - 운영 화면의 반복 설명과 내부 번호를 줄이고 메뉴와 제목을 통일한다. 피드백 작성과 편집을 구분하고 자격증 행 작업을 간소화한다. 교안 공개 범위, 권한 저장 시점, 학부모 링크 재발급 결과를 미리 알린다. ([#626](https://github.com/dlab-jamsil/dlab-jamsil-campus/issues/626))
 - 계정 검색어를 지워도 상태 필터를 유지하고, 주소 복사와 문자 발송 상태 새로고침을 설명이 있는 아이콘으로 표시한다. 공통 버튼과 입력창의 터치 영역을 맞춘다. ([#625](https://github.com/dlab-jamsil/dlab-jamsil-campus/issues/625))
 - 학생이 교안 목록에서 학습 사이트의 아이콘과 주소를 확인하고 새 탭으로 바로 열 수 있다. ([#49](https://github.com/dlab-jamsil/campus-os/issues/49))
