@@ -35,6 +35,20 @@ test("한 수업의 학생 이름표 두 개가 한 줄에 들어가고 명단 �
   await page.screenshot({ path: info.outputPath("timetable-desktop.png") });
   const cardWidth = (await card.boundingBox())!.width;
   await card.getByRole("button", { name: "학생 명단 편집" }).click();
+  await expect(card.getByText("학생 2명")).toBeVisible();
+  await expect(card.getByText("초5", { exact: true })).toHaveCount(2);
+  await expect(card.getByRole("link", { name: "김민준" })).toHaveAttribute("href", "/students?student=4&view=profile");
+  await expect(card.getByRole("button", { name: "김민준 초5 정규 수강에서 제외" })).toBeVisible();
+  const add = card.getByRole("button", { name: "학생 추가", exact: true });
+  await expect(add).toBeFocused();
+  await expect(card.getByRole("combobox")).toHaveCount(0);
+  for (const width of [1280, 768, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
+    await card.screenshot({ path: info.outputPath(`roster-${width}.png`) });
+    expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await add.click();
   await expect(card.getByRole("combobox")).toBeFocused();
   expect((await card.boundingBox())!.width).toBe(cardWidth);
   await expect(board.getByText("Young", { exact: true })).toHaveCSS("width", "240px");

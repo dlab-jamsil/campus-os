@@ -11,7 +11,7 @@ import { createScheduleBoardReadModel, isScheduleBoardRowNow, parseScheduleBoard
 import { getKoreaDateTimeParts } from "../../shared/lib/korea-date";
 import { ScheduleExceptionList } from "./ScheduleExceptionList";
 import nowStyles from "./ScheduleBoardNow.module.css";
-import { InlineRoster, RosterNames } from "./InlineRoster";
+import { InlineRoster, RosterNames, StudentGrade } from "./InlineRoster";
 import { ScheduleSessionDetail } from "./ScheduleSessionDetail";
 import { type BoardEditorCommands, type SlotPreset } from "./ScheduleInlineClass";
 import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
@@ -220,7 +220,7 @@ export function ScheduleBoard({ highlightNow = false, assignmentMode = false, as
               // Let the browser capture the drag image before updating layout or selection.
               dragFrame.current = requestAnimationFrame(() => studentMove.setSelected({ studentId: student.id, name: student.name, classId: session.classId })); }}
             onDragEnd={() => { if (dragFrame.current !== null) cancelAnimationFrame(dragFrame.current); studentMove.setSelected(null); }}
-          ><GripVertical size={13} aria-hidden="true" />{student.name}</button>) : <RosterNames roster={roster} />}
+          ><GripVertical size={13} aria-hidden="true" /><strong>{student.name}</strong><StudentGrade grade={student.grade} /></button>) : <RosterNames roster={roster} />}
         </div>}
         {canEditClass && <IconButton className={styles.detailsLink} data-slot-key={session.id} label="수업 수정"
           tooltip={session.className + " 수업 수정"} onClick={() => activate(session.id, session)}><Pencil size={16} aria-hidden="true" /></IconButton>}

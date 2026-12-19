@@ -1,5 +1,5 @@
 import { StudentLink } from "../../entities/StudyLinks";
-import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, UsersRound, Plus, X } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ClassRoster, EnrollmentCandidatePage } from "../../entities/schedule/api/student-assignment-repository";
@@ -17,9 +17,21 @@ type Props = {
   onRegularChange?: (roster: ClassRoster) => void;
 };
 
-export function RosterNames({ roster }: { roster: ScheduleRosterStudent[] }) {
+export function StudentGrade({ grade }: { grade: string }) {
+  return grade && grade !== "학년 미등록" ? <small className={styles.grade}>{grade}</small> : null;
+}
+
+export function RosterNames({ roster, removal }: {
+  roster: ScheduleRosterStudent[];
+  removal?: { label: string; pending: boolean; onRemove: (id: string) => void };
+}) {
   return <>{roster.map((student) => <span key={student.id} className={styles.student}>
-    <StudentLink {...student}/>{student.temporary && <small>임시</small>}
+    <StudentLink {...student} />
+    <StudentGrade grade={student.grade} />
+    {student.temporary && <small>임시</small>}
+    {removal && <button type="button" className={styles.remove} disabled={removal.pending}
+      aria-label={[student.name, student.grade, removal.label].filter(Boolean).join(" ")}
+      onClick={() => removal.onRemove(student.id)}><X aria-hidden="true" size={13} strokeWidth={3} /></button>}
   </span>)}</>;
 }
 
@@ -34,7 +46,7 @@ export function InlineRoster({ open, onOpen, onClose, ...props }: Props & {
   if (open) return <RosterEditor {...props} onClose={close} />;
   return <div className={styles.trigger}><RosterNames roster={props.roster} /><button ref={trigger} type="button" className={styles.add} aria-label="학생 명단 편집"
     title={props.className + " 학생 명단 편집"} onClick={onOpen}>
-    <Plus size={17} aria-hidden="true" />
+    <UsersRound size={16} aria-hidden="true" />
   </button></div>;
 }
 
@@ -53,6 +65,8 @@ function RosterEditor({ classId, className, sessionId, roster, commands, onRegul
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [enterKey, setEnterKey] = useState("");
+  const [adding, setAdding] = useState(false);
+  const addButton = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const busy = useRef(false);
   const attempt = useRef({ signature: "", key: "" });
@@ -61,7 +75,7 @@ function RosterEditor({ classId, className, sessionId, roster, commands, onRegul
   const load = commands.loadRoster.execute;
   const ready = resultKey === searchKey ? result : null;
 
-  useEffect(() => { input.current?.focus(); }, []);
+  useEffect(() => { (adding ? input : addButton).current?.focus(); }, [adding]);
   useEffect(() => {
     if (targetSession) return;
     let current = true;
@@ -72,6 +86,7 @@ function RosterEditor({ classId, className, sessionId, roster, commands, onRegul
   }, [classId, load, onRegularChange, targetSession, revision]);
 
   useEffect(() => {
+    if (!adding) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       search({ classId, query: name, sessionId: targetSession, size: 12, page, signal: controller.signal })
@@ -82,9 +97,9 @@ function RosterEditor({ classId, className, sessionId, roster, commands, onRegul
         });
     }, 140);
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [classId, name, page, search, searchKey, targetSession]);
+  }, [adding, classId, name, page, search, searchKey, targetSession]);
 
-  const regularStudents = regular?.items.map((s) => ({ id: s.studentId, name: s.studentName, temporary: s.temporary }));
+  const regularStudents = regular?.items.map((s) => ({ id: s.studentId, name: s.studentName, grade: s.grade, temporary: s.temporary }));
   const members = targetSession ? roster : regularStudents ?? [];
   const candidates = ready?.items ?? [];
   const canCreate = Boolean(name && ready?.canCreateTemporary);
@@ -125,7 +140,7 @@ function RosterEditor({ classId, className, sessionId, roster, commands, onRegul
     } finally {
       busy.current = false;
       setPending(false);
-      requestAnimationFrame(() => input.current?.focus({ preventScroll: true }));
+      requestAnimationFrame(() => (input.current ?? addButton.current)?.focus({ preventScroll: true }));
     }
   };
   const choose = (i: number) => {
@@ -143,17 +158,21 @@ function RosterEditor({ classId, className, sessionId, roster, commands, onRegul
 
   return <div className={styles.editor} role="group" aria-label={className + " 학생 편집"}
     onKeyDown={(event) => { if (event.key === "Escape" && !event.nativeEvent.isComposing && !busy.current) { event.stopPropagation(); onClose(); } }}>
-    <div className={styles.header}><strong>{sessionId ? "학생 명단" : "정규 수강생"}</strong>
+    <div className={styles.header}><strong>학생 {targetSession || regular ? members.length + "명" : "명단"}</strong>
       <button type="button" disabled={pending} aria-label="명단 편집 닫기" onClick={onClose}><X size={16} aria-hidden="true" /></button></div>
     {sessionId && <div className={styles.scopes} role="group" aria-label="적용 범위">
       {(["session", "regular"] as const).map((s) => <button key={s} type="button" disabled={pending}
         aria-pressed={scope === s} onClick={() => { setScope(s); setPage(0); setError(""); setIndex(-1); setEnterKey(""); input.current?.focus(); }}>
         {s === "session" ? "오늘만" : "정규 수강"}</button>)}</div>}
     <div className={styles.members}>
-      {members.map((student) => <button key={student.id} type="button" disabled={pending}
-        aria-label={student.name + (targetSession ? " 오늘 명단에서 제외" : " 정규 수강에서 제외")}
-        onClick={() => void write("remove", student.id)}>{student.name}{student.temporary && <small>임시</small>}<X aria-hidden="true" size={12} /></button>)}
+      <RosterNames roster={members} removal={{
+        label: targetSession ? "오늘 명단에서 제외" : "정규 수강에서 제외",
+        pending, onRemove: (id) => void write("remove", id),
+      }} />
+      {!adding && <button type="button" ref={addButton} className={styles.addStudent} disabled={pending}
+        onClick={() => setAdding(true)}><Plus size={14} aria-hidden="true" />학생 추가</button>}
     </div>
+    {adding && <>
     <input ref={input} type="text" autoComplete="off" maxLength={50} className={styles.input}
       aria-label="학생 이름 입력" placeholder="학생 이름 입력" role="combobox" aria-autocomplete="list"
       aria-controls={listId} aria-expanded={Boolean(ready && optionCount)} readOnly={pending}
@@ -184,6 +203,7 @@ function RosterEditor({ classId, className, sessionId, roster, commands, onRegul
       <IconButton label="다음" type="button" disabled={pending || page + 1 >= ready.totalPages} onClick={() => { setPage(page + 1); setIndex(-1); }}><ChevronRight aria-hidden="true" size={18} /></IconButton>
     </div>}
     {!error && <span role="status" className={styles.message}>{pending ? "저장 중…" : !ready ? "검색 중…" : !optionCount ? "추가할 원생이 없습니다." : ambiguous && activeIndex < 0 ? "동명이인입니다. 학년과 반을 확인해 선택하세요." : ""}</span>}
+    </>}
     {error && <div className={styles.message} role="alert">{error} <button type="button" onClick={() => { setError(""); setRevision((n) => n + 1); }}>다시 조회</button></div>}
   </div>;
 }
