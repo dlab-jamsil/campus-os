@@ -2,6 +2,8 @@
 
 ## 미출시
 
+- 관리자가 설정의 뿌리오 연동에서 등하원 알림톡 자동 발송을 켜거나 끌 수 있다. ([#94](https://github.com/dlab-jamsil/campus-os/issues/94))
+
 - 로비 태블릿에서 보호자 번호를 한 번 입력해 형제자매의 등하원을 따로 처리한다. 오늘 출결에서 하원 처리와 등하원 알림 결과를 확인하고 실패한 알림을 다시 보낼 수 있다. ([#78](https://github.com/dlab-jamsil/campus-os/issues/78))
 
 - 학생과 강사가 외부 교안을 바로가기 카드에서 열고, 편집 권한이 있으면 주소와 공개 범위를 수정하거나 삭제할 수 있다. ([#71](https://github.com/dlab-jamsil/campus-os/issues/71))
