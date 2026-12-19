@@ -173,7 +173,7 @@ export function ScheduleBoard({ highlightNow = false, assignmentMode = false, as
         else if (editable && onAssignClass) onAssignClass(session.classId);
         else confirmDiscard(() => setSelectedSession(session.type === "regular" ? nextClasses.get(session.classId) ?? session : session));
       };
-      return <div key={session.id} data-class-id={session.classId} role="group" aria-label={session.className + " 수업"}
+      return <div key={session.id} data-class-id={session.classId} data-board-lane={accent?.lane} role="group" aria-label={session.className + " 수업"}
         draggable={movable} title={movable ? "빈칸으로 끌어 남은 정규 회차 이동" : undefined}
         onDragStart={event => {
           if (!movable) return;
@@ -204,7 +204,7 @@ export function ScheduleBoard({ highlightNow = false, assignmentMode = false, as
           <strong>{session.className}</strong>
           {rosterVisible && <em>{roster.length}명</em>}
         </span>
-        <span title={accent?.trackLabel ? `${accent.trackLabel} 트랙 색상` : accent ? "내 과정 색상" : undefined}>{session.courseName}</span>
+        <span title={accent?.lane ? "과정 보드 색상" : accent?.trackLabel ? `${accent.trackLabel} 트랙 색상` : accent ? "내 과정 색상" : undefined}>{session.courseName}</span>
         <small>{byRoom ? session.instructor?.name ?? "강사 미배정" : displayRoom || "강의실 미정"}{session.type !== "regular" && ` · ${session.statusLabel}`}</small>
         {target && <span className={moveStyles.targetLabel}>이 반으로 이동</span>}
       </button>

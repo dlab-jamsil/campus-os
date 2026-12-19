@@ -18,6 +18,7 @@ import type { CourseDefinition, LearningProgram, RoadmapGroup } from "../../enti
 import type { AcademicSemester, CreateScheduleClassInput, CreateSemesterInput, DuplicateScheduleInput, ScheduleClass, UpdateScheduleClassInput, UpdateTodaySessionInput, UpdateSemesterInput } from "../../entities/schedule/api/schedule-repository";
 import type { ScheduleScope } from "../../entities/schedule/api/schedule-repository";
 import type { ScheduleSession } from "../../entities/schedule/api/schedule-mapper";
+import type { CurriculumLaneId } from "../../entities/curriculum/models";
 import { createCourseAccentMap } from "../../entities/schedule/schedule-course-accent";
 import type { InstructorAccount } from "../../entities/teacher/api/instructor-repository";
 import { ScheduleBoard, type ScheduleBoardView } from "../../features/schedule/ScheduleBoard";
@@ -30,7 +31,7 @@ import { SemesterSettingsModal } from "../../features/schedule/SemesterSettingsM
 import { LoadingSkeleton } from "../../shared/ui/LoadingSkeleton";
 import styles from "./SchedulePage.module.css";
 
-export function SchedulePage({ account, canManage, canSetDefault, commands, courses, defaultSemesterId, error, instructors, isLoading, mode, onRetry, onScopeChange, onSemesterChange, programs, roadmapGroups, scope, selectedSemester, selectedSemesterId, semesters, sessions, window }: {
+export function SchedulePage({ account, boardLanes, canManage, canSetDefault, commands, courses, defaultSemesterId, error, instructors, isLoading, mode, onRetry, onScopeChange, onSemesterChange, programs, roadmapGroups, scope, selectedSemester, selectedSemesterId, semesters, sessions, window }: {
   account: { campusId: string; id: string; name: string };
   canManage: boolean;
   canSetDefault: boolean;
@@ -59,6 +60,7 @@ export function SchedulePage({ account, canManage, canSetDefault, commands, cour
   onScopeChange: (scope: ScheduleScope) => void;
   onSemesterChange: (semesterId: string) => void;
   programs: LearningProgram[];
+  boardLanes: Record<string, CurriculumLaneId>;
   roadmapGroups: RoadmapGroup[];
   scope: ScheduleScope;
   selectedSemester: AcademicSemester | undefined;
@@ -123,7 +125,7 @@ export function SchedulePage({ account, canManage, canSetDefault, commands, cour
   const switchView = (view: typeof scheduleView) => {
     if (!saving) setScheduleView(view);
   };
-  const settings = useCourseColors(`schedule.colors.${account.campusId}.${account.id}`, useMemo(() => createCourseAccentMap(roadmapGroups), [roadmapGroups]));
+  const settings = useCourseColors(`schedule.colors.${account.campusId}.${account.id}`, useMemo(() => createCourseAccentMap(roadmapGroups, boardLanes), [roadmapGroups, boardLanes]));
   const assignmentClasses = useMemo(() => Array.from(new Map(sessions.filter((session) => session.type === "regular").map((session) => [session.classId, { id: session.classId, name: session.className }])).values()), [sessions]);
   useEffect(() => { setAssignmentMode(false); setAssignmentClassId(null); setEditingClass(null); }, [selectedSemesterId]);
   return <section className={styles.page}>
