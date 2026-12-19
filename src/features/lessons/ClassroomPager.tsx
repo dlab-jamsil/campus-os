@@ -7,6 +7,7 @@ export function ClassroomPager({
   previous,
   next,
   nextChapter,
+  readingPending,
   editing,
 }: {
   position?: React.ReactNode;
@@ -15,11 +16,12 @@ export function ClassroomPager({
   previous?: () => void;
   next?: () => void;
   nextChapter?: string;
+  readingPending?: boolean;
   editing: boolean;
 }) {
   const suffix = editing ? " 편집" : "";
   return (
-    <nav className={styles.pager} aria-label="페이지 이동">
+    <nav data-reading-pending={readingPending || undefined} className={styles.pager} aria-label="페이지 이동">
       <button
         aria-label={"이전 페이지" + suffix}
         disabled={!previous}

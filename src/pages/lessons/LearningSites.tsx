@@ -7,7 +7,7 @@ import styles from "./LearningSites.module.css";
 
 const configured = readLearningSites(import.meta.env.VITE_BRAND_LEARNING_SITES);
 type Site = { name: string; url: URL; icon: string; lesson: Lesson };
-type Props = { compact?: boolean; showEmpty?: boolean; query?: string; lessons: Lesson[]; staff: boolean; onEdit?: (lesson: Lesson) => void };
+type Props = { compact?: boolean; query?: string; lessons: Lesson[]; staff: boolean; onEdit?: (lesson: Lesson) => void };
 
 function SiteLink({ site, staff }: { site: Site; staff: boolean }) {
   const [loaded, setLoaded] = useState(false);
@@ -43,9 +43,9 @@ export function matchingSites(lessons: Lesson[], query = "") {
     `${lesson.title} ${lesson.summary} ${url.href}`.toLowerCase().includes(term));
 }
 
-export function LearningSites({ lessons, staff, onEdit, compact, query, showEmpty }: Props) {
+export function LearningSites({ lessons, staff, onEdit, compact, query }: Props) {
   const sites = matchingSites(lessons, query);
-  if (!sites.length) return showEmpty ? <p role="status">{query?.trim() ? "검색 결과가 없습니다." : "등록된 외부 자료가 없습니다."}</p> : null;
+  if (!sites.length) return null;
   return (
     <nav className={compact ? `${styles.sites} ${styles.compact}` : styles.sites} aria-labelledby="learning-sites-title">
       <h2 className={compact ? "sr-only" : undefined} id="learning-sites-title">학습 사이트 바로가기</h2>

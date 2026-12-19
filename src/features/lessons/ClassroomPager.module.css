@@ -29,7 +29,7 @@
   font-size: 13px;
   font-weight: 650;
 }
-.pager button:last-child {
+.pager:not([data-reading-pending]) button:last-child {
   background: var(--ink);
   color: white;
 }

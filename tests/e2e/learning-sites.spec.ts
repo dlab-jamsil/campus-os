@@ -60,12 +60,14 @@ test("강사도 학습 사이트 바로가기를 본다", async ({ page }) => {
   await loginAs(page, "Young 강사");
   await expect(page.getByTestId("lesson-library")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "학습 사이트 바로가기" })).toBeVisible();
-  await page.getByRole("button", { name: /^외부 자료/ }).click();
-  const search = page.getByRole("searchbox", { name: "외부 자료 검색" });
+  await expect(page.getByRole("button", { name: /^외부 자료/ })).toHaveCount(0);
+  const search = page.getByRole("searchbox", { name: "교안 검색" });
   await search.fill("CODE.example");
   await expect(page.getByRole("link", { name: /코딩 실습/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /문제 풀이/ })).toHaveCount(0);
   await search.fill("없는 주소");
-  await expect(page.getByText("검색 결과가 없습니다.")).toBeVisible();
+  await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("없는 주소");
   await expect(page.getByRole("navigation", { name: "학습 사이트 바로가기" })).toHaveCount(0);
+  await search.clear();
+  await expect(page.getByRole("link", { name: /문제 풀이/ })).toBeVisible();
 });

@@ -2,14 +2,13 @@ import { RotateCcw } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import type { CourseDefinition, Lesson, RoadmapGroup } from "../../entities/models";
+import type { CourseDefinition, RoadmapGroup } from "../../entities/models";
 import { LESSON_LIBRARY_PAGE_SIZE, type LessonLibraryAccess, type LessonLibraryQuery, type LessonLibrarySort, type LessonLibraryStatus, type LessonLibrarySummary } from "../../entities/lesson/library-summary";
 import { CoursePicker, type CoursePickerScope } from "../../features/lessons/CoursePicker";
 import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
 import { Pagination } from "../../shared/ui/Pagination";
 import { SegmentedControl } from "../../shared/ui/SegmentedControl";
 import { LessonLibraryAttention } from "./LessonLibraryAttention";
-import { LearningSites, matchingSites } from "./LearningSites";
 import { EmptyLessonLibrary } from "./LessonLibraryNotices";
 import { LessonLibraryRows } from "./LessonLibraryRows";
 import styles from "./LessonLibraryIndex.module.css";
@@ -21,8 +20,6 @@ type Props = {
   showMineFilter: boolean;
   /** 교안 생성·게시·삭제 뒤 목록을 다시 불러오기 위한 값입니다. */
   revision: unknown;
-  externalLessons: Lesson[];
-  onEditExternal?: (lesson: Lesson) => void;
   initialQuery?: string;
   onOpen: (input: { collection?: string; external?: string; view?: string }) => void;
 };
@@ -33,7 +30,7 @@ const statusOptions: { value: Lowercase<LessonLibraryStatus>; label: string }[] 
 const sortOptions: { value: LessonLibrarySort; label: string }[] = [{ value: "UPDATED_DESC", label: "최근 수정순" }, { value: "TITLE", label: "이름순" }];
 const LIST_KEYS = ["q", "course", "status", "sort", "p"] as const;
 
-export function LessonLibraryIndex({ access, courses, tracks, showMineFilter, revision, externalLessons, onEditExternal, initialQuery, onOpen }: Props) {
+export function LessonLibraryIndex({ access, courses, tracks, showMineFilter, revision, initialQuery, onOpen }: Props) {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const selectedCourse = params.get("course");
@@ -42,7 +39,6 @@ export function LessonLibraryIndex({ access, courses, tracks, showMineFilter, re
   const sort = sortOptions.find(option => option.value === params.get("sort"))?.value ?? "UPDATED_DESC";
   const page = Math.max(0, Number.parseInt(params.get("p") ?? "1", 10) - 1 || 0);
   const queryText = params.get("q") ?? initialQuery ?? "";
-  const externalTab = params.get("list") === "external";
   const query = useMemo<LessonLibraryQuery>(() => ({
     query: queryText,
     courseId: course === "mine" || course === "all" ? null : course,
@@ -51,9 +47,10 @@ export function LessonLibraryIndex({ access, courses, tracks, showMineFilter, re
     sort, page, size: LESSON_LIBRARY_PAGE_SIZE,
   }), [queryText, course, statusParam, sort, page]);
 
-  const update = useCallback((changes: Partial<Record<(typeof LIST_KEYS)[number] | "list", string | null>>, replace = false) => {
+  const update = useCallback((changes: Partial<Record<(typeof LIST_KEYS)[number], string | null>>, replace = false) => {
     setParams(current => {
       const next = new URLSearchParams(current);
+      next.delete("list");
       Object.entries(changes).forEach(([key, value]) => { if (value) next.set(key, value); else next.delete(key); });
       if (!("p" in changes)) next.delete("p");
       return next;
@@ -108,32 +105,23 @@ export function LessonLibraryIndex({ access, courses, tracks, showMineFilter, re
   const end = data ? Math.min(total, start + data.content.length - 1) : 0;
 
   return <div className={styles.index} data-testid="lesson-library-index">
-    {data && <LessonLibraryAttention attention={data.attention} onReview={() => void openOldestReview()} onShowAttention={() => update({ status: "attention", list: null })} onShowVisibility={() => navigate("/lessons?view=links&links=attention")} reviewBusy={reviewBusy} reviewError={reviewError} />}
-    <nav aria-label="교안 목록 구분" className={styles.tabs}>
-      <button aria-current={!externalTab ? "page" : undefined} onClick={() => update({ list: null })} type="button">교안{data && <em>{total}</em>}</button>
-      <button aria-current={externalTab ? "page" : undefined} onClick={() => update({ list: "external" })} type="button">외부 자료<em>{matchingSites(externalLessons, search).length}</em></button>
-    </nav>
-    {externalTab ? <>
-      <label className={styles.search}><span className="sr-only">외부 자료 검색</span><input onChange={event => setSearch(event.target.value)} placeholder="이름, 설명, 주소로 검색" type="search" value={search} /></label>
-      <LearningSites staff showEmpty query={search} onEdit={onEditExternal} lessons={externalLessons} />
-    </> : <>
-      <div className={styles.toolbar} role="search" aria-label="교안 찾기">
-        <label className={styles.search}><span className="sr-only">교안 검색</span><input onChange={event => setSearch(event.target.value)} placeholder="교안 이름으로 검색" type="search" value={search} /></label>
-        <div className={styles.course}><CoursePicker ariaLabel="과정 선택" courses={courses} onChange={value => update({ course: value === "all" ? null : value })} scopes={scopes} tracks={tracks} value={course} /></div>
-        <div className={styles.status}><SegmentedControl ariaLabel="교안 상태" onChange={value => update({ status: value === "all" ? null : value })} options={statusOptions} value={statusParam} /></div>
-        <label className={styles.sort}><span className="sr-only">정렬</span><select onChange={event => update({ sort: event.target.value === "UPDATED_DESC" ? null : event.target.value })} value={sort}>{sortOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-      </div>
-      {error ? <AsyncStateNotice error={error} isLoading={false} isPending={false} onRetry={() => setRetryKey(value => value + 1)} />
-        : !data ? <AsyncStateNotice error={null} isLoading isPending={false} />
-        : data.content.length === 0 ? <LibraryEmpty filtered={filtered} mine={query.scope === "MINE"} onReset={resetFilters} onShowAll={() => update({ course: null })} />
-        : <section aria-busy={loading} aria-label="교안" className={styles.list}>
-          <LessonLibraryRows items={data.content} onOpen={id => onOpen({ collection: id })} />
-          <div className={styles.pager}>
-            <span role="status">{start}–{end} / {total}개</span>
-            <Pagination disabled={loading} label="교안 페이지" onPageChange={next => update({ p: next ? String(next + 1) : null })} page={data.page} totalPages={data.totalPages} />
-          </div>
-        </section>}
-    </>}
+    {data && <LessonLibraryAttention attention={data.attention} onReview={() => void openOldestReview()} onShowAttention={() => update({ status: "attention" })} onShowVisibility={() => navigate("/lessons?view=links&links=attention")} reviewBusy={reviewBusy} reviewError={reviewError} />}
+    <div className={styles.toolbar} role="search" aria-label="교안 찾기">
+      <label className={styles.search}><span className="sr-only">교안 검색</span><input onChange={event => setSearch(event.target.value)} placeholder="교안 이름 또는 사이트 주소 검색" type="search" value={search} /></label>
+      <div className={styles.course}><CoursePicker ariaLabel="과정 선택" courses={courses} onChange={value => update({ course: value === "all" ? null : value })} scopes={scopes} tracks={tracks} value={course} /></div>
+      <div className={styles.status}><SegmentedControl ariaLabel="교안 상태" onChange={value => update({ status: value === "all" ? null : value })} options={statusOptions} value={statusParam} /></div>
+      <label className={styles.sort}><span className="sr-only">정렬</span><select onChange={event => update({ sort: event.target.value === "UPDATED_DESC" ? null : event.target.value })} value={sort}>{sortOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+    </div>
+    {error ? <AsyncStateNotice error={error} isLoading={false} isPending={false} onRetry={() => setRetryKey(value => value + 1)} />
+      : !data ? <AsyncStateNotice error={null} isLoading isPending={false} />
+      : data.content.length === 0 ? <LibraryEmpty filtered={filtered} mine={query.scope === "MINE"} onReset={resetFilters} onShowAll={() => update({ course: null })} />
+      : <section aria-busy={loading} aria-label="교안" className={styles.list}>
+        <LessonLibraryRows items={data.content} onOpen={id => onOpen({ collection: id })} />
+        <div className={styles.pager}>
+          <span role="status">{start}–{end} / {total}개</span>
+          <Pagination disabled={loading} label="교안 페이지" onPageChange={next => update({ p: next ? String(next + 1) : null })} page={data.page} totalPages={data.totalPages} />
+        </div>
+      </section>}
   </div>;
 }
 

@@ -33,16 +33,45 @@ test("실행은 채점하지 않고 직접 제출한 결과와 진도를 새로�
   await page.goto("/lessons");
   await expect(card).toContainText("25%");
   const resume = page.getByRole("region", { name: "이어서 학습" });
-  await expect(resume).toContainText("파이썬 기초 학습 순서 › 객체지향: class와 object 2쪽");
+  await expect(resume).toContainText("파이썬 기초 학습 순서 · 객체지향: class와 object");
+  await expect(resume).toContainText("2쪽 · 생성자와 self");
   await expect(resume).toContainText("1/4쪽 · 25% · 남은 3쪽");
+  for (const width of [1280, 768, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
+    const bar = resume.getByRole("progressbar");
+    await expect(bar).toHaveAttribute("value", "1");
+    await expect(bar).toHaveAttribute("max", "4");
+    expect((await bar.boundingBox())!.width).toBeGreaterThan(120);
+    expect((await resume.boundingBox())!.y).toBeLessThan((await card.boundingBox())!.y);
+    await page.screenshot({ path: `test-results/resume-${width}.png` });
+  }
   await resume.getByRole("button", { name: "이어서 학습", exact: true }).click();
   await expect(page).toHaveURL(/chapter=201.*page=402|page=402.*chapter=201/);
   await page.getByRole("button", { name: "목차 열기", exact: true }).click();
   await expect(page.getByLabel("교안 챕터와 페이지").getByRole("button", { name: /객체지향 정답/ })).toHaveAttribute("data-outcome", "success");
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "읽기 완료", exact: true }).click();
+  const complete = page.getByRole("button", { name: "읽기 완료", exact: true });
+  const hint = page.getByText(/다 읽었다면/);
+  await expect(complete).toHaveAccessibleDescription(/진도를 저장하세요/);
+  for (const width of [1280, 768, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
+    await expect(complete).toBeInViewport();
+    const box = (await complete.boundingBox())!;
+    const text = (await hint.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(box.x).toBeGreaterThanOrEqual(12);
+    if (width === 390) expect(text.y + text.height).toBeLessThanOrEqual(box.y);
+    else expect(text.x + text.width).toBeLessThanOrEqual(box.x);
+    await expect(page.getByRole("navigation", { name: "페이지 이동" })).toHaveAttribute("data-reading-pending", "true");
+    await page.screenshot({ path: `test-results/reading-${width}.png` });
+  }
+  await complete.press("Enter");
+  await expect(hint).toHaveCount(0);
   await page.getByRole("button", { name: "다음 페이지", exact: true }).click();
   await expect(page).toHaveURL(/page=403/);
+  await expect(complete).toBeVisible();
+  await expect(hint).toHaveCount(0);
   await page.getByRole("button", { name: "읽기 완료", exact: true }).click();
   await page.getByRole("button", { name: "다음 페이지", exact: true }).click();
   await expect(page).toHaveURL(/page=404/);

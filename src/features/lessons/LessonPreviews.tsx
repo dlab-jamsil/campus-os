@@ -89,8 +89,13 @@ export function StudentLessonPreview({ activeUnitId, lesson, onActiveUnitChange,
     if (!activeUnit?.id || !activeProgress || !onCompleteUnit) return;
     if (!activeProgress.completedAt && activeProgress.completionType === "READING") {
       setIsCompleting(true); setProgressError("");
-      try { const nextProgress = await onCompleteUnit({ lessonId: lesson.id, unitId: activeUnit.id }); setProgress(nextProgress); }
-      catch (cause) { setProgressError(cause instanceof Error ? cause.message : "페이지 완료를 저장하지 못했습니다."); return; }
+      try {
+        const nextProgress = await onCompleteUnit({ lessonId: lesson.id, unitId: activeUnit.id });
+        setProgress(nextProgress);
+        if (learning.readingHintKey && nextProgress.units.some(unit => unit.unitId === activeUnit.id && unit.completedAt)) {
+          try { localStorage.setItem(learning.readingHintKey, "seen"); } catch { /* 저장 제한 환경에서도 진도 저장은 유지한다. */ }
+        }
+      } catch (cause) { setProgressError(cause instanceof Error ? cause.message : "페이지 완료를 저장하지 못했습니다."); return; }
       finally { setIsCompleting(false); }
     }
   };
@@ -113,7 +118,7 @@ export function StudentLessonPreview({ activeUnitId, lesson, onActiveUnitChange,
         {activeUnit && (!onLoadProgress || activeProgress) && <StudentLessonUnit courseId={lesson.courseId} index={activeUnitIndex} lessonId={lesson.id} onRunCode={onRunCode} onSubmitCode={onSubmitCode} onSubmitted={onLoadProgress ? applySubmission : undefined} progress={activeProgress} runtimeQuery={runtimeQuery} total={units.length} tutoring={tutoring} unit={activeUnit}/>}
         {activeProgress && (
           <div aria-label="학습 상태" className={styles.statusBar}>
-            {!activeProgress.completedAt && activeProgress.completionType === "READING" && <button className="ghost-button" disabled={isCompleting} onClick={() => void continueLearning()} type="button">{isCompleting ? "저장 중…" : "읽기 완료"}</button>}
+            {!activeProgress.completedAt && activeProgress.completionType === "READING" && <ReadingAction key={learning.readingHintKey} hintKey={learning.readingHintKey} saving={isCompleting} onComplete={continueLearning} />}
             {activeProgress.completedAt && <span className={styles.lessonComplete}><CheckCircle2 aria-hidden="true" size={17} /> {activeProgress.finalResult === "INCORRECT" || activeProgress.finalResult === "EXECUTION_ERROR" || activeProgress.answers?.some(a => a.status === "INCORRECT" || a.status === "REVISION") ? "제출 완료" : "페이지 완료"}</span>}
             {!activeProgress.completedAt && activeProgress.answers?.some(a => a.status === "PENDING") && <span>선생님 확인 대기</span>}
           </div>
@@ -149,4 +154,16 @@ function StudentLessonUnit({ courseId, index, lessonId, onRunCode, onSubmitCode,
     </section>}
     </LessonStudyWorkspace>
   </section>;
+}
+
+function ReadingAction({ hintKey, saving, onComplete }: { hintKey?: string; saving: boolean; onComplete: () => Promise<void> }) {
+  const [showHint] = useState(() => {
+    try { return Boolean(hintKey && !localStorage.getItem(hintKey)); } catch { return true; }
+  });
+  return <>
+    {showHint && <small className={styles.hint} id="reading-hint">다 읽었다면 ‘읽기 완료’를 눌러 진도를 저장하세요.</small>}
+    <button className="primary-button" aria-describedby={showHint ? "reading-hint" : undefined} disabled={saving} onClick={() => void onComplete()} type="button">
+      <CheckCircle2 aria-hidden="true" size={17} />{saving ? "저장 중…" : "읽기 완료"}
+    </button>
+  </>;
 }

@@ -298,7 +298,7 @@ export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoa
         </div>
       </div>
       </ClassroomPaneProvider>
-      {currentUnit && !editing && <ClassroomPager editing={editing} index={selectedUnits.indexOf(currentUnit) + 1} total={selectedUnits.length}
+      {currentUnit && !editing && <ClassroomPager readingPending={isStudentMode && progressOverview.readingPending(selectedChapter?.id, currentUnit.id)} editing={editing} index={selectedUnits.indexOf(currentUnit) + 1} total={selectedUnits.length}
         previous={previous && (() => openChapterPage(previous.chapter, previous.pageId))} next={next && (() => openChapterPage(next.chapter, next.pageId))}
         nextChapter={next?.chapter.id !== selectedChapter?.id ? next?.chapter.title : undefined} />}
       {chapterModal}
@@ -313,7 +313,7 @@ export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoa
 
   if (hasDetailLink) return <UnavailableLesson loadState={loadState} onBack={() => setLocation({}, true)} />;
   return <section className={styles.workspace} data-testid="lesson-library">
-    {isStudentMode ? <LearningSites staff={false} lessons={standaloneExternal} query={query} /> : <LessonLibraryTools
+    {!isStudentMode && <LessonLibraryTools
       lessons={standaloneExternal} query={searchParams.get("q") ?? query} onEdit={canEditStudio ? setExternalModal : undefined}
       onLinks={courseLinks ? () => setLocation({ view: "links" }) : undefined}
       onProgress={collections.length ? () => collections.length === 1 ? setLocation({ collection: collections[0].id, view: "learning" }) : setChooseProgress(true) : undefined}
@@ -321,8 +321,8 @@ export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoa
     {isStudentMode && progressOverview.error && <div role="alert"><span>{progressOverview.error}</span><button className="ghost-button" onClick={progressOverview.retry} type="button">진도 다시 불러오기</button></div>}
     <AsyncStateNotice error={loadState.error} isLoading={loadState.isLoading} isPending={false} onRetry={loadState.retry} />
     {!isStudentMode && library
-      ? <LessonLibraryIndex access={library.access} courses={courseLinks?.courses ?? []} showMineFilter={library.showMineFilter} externalLessons={standaloneExternal} onEditExternal={canEditStudio ? setExternalModal : undefined} initialQuery={query} onOpen={setLocation} revision={collections} tracks={library.tracks} />
-      : <LessonLibraryContent hasSites={matchingSites(standaloneExternal, query).length > 0} collections={collections} visibleCollections={visibleCollections} visibleLessons={visibleLessons} query={query} loadState={loadState} onLoadMyLearning={onLoadMyLearning} setLocation={setLocation} />}
+      ? <LessonLibraryIndex access={library.access} courses={courseLinks?.courses ?? []} showMineFilter={library.showMineFilter} initialQuery={query} onOpen={setLocation} revision={collections} tracks={library.tracks} />
+      : <LessonLibraryContent sites={<LearningSites staff={false} lessons={standaloneExternal} query={query} />} hasSites={matchingSites(standaloneExternal, query).length > 0} collections={collections} visibleCollections={visibleCollections} visibleLessons={visibleLessons} query={query} loadState={loadState} onLoadMyLearning={onLoadMyLearning} setLocation={setLocation} />}
     {canEditStudio && chooseProgress && <Modal title="학습 현황을 볼 교안 선택" onClose={() => setChooseProgress(false)}>
       <div className={styles.progressChoices}>{collections.map(item => <button className="ghost-button" type="button" key={item.id} onClick={() => {
         setChooseProgress(false);
