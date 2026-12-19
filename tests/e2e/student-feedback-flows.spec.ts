@@ -95,6 +95,8 @@ test("학생 상세에서 자격증 이력을 저장하고 별도 화면에서 �
   const creator = page.getByRole("dialog", { name: "자격증 이력 추가" });
   await creator.getByLabel("자격증").selectOption({ label: "COS Pro 3급" });
   await creator.getByLabel("상태").selectOption("PLANNED");
+  await expect(creator.getByLabel("목표일")).toHaveCount(0);
+  await creator.getByLabel("상태").selectOption("PREPARING");
   await creator.getByLabel("목표일").fill("2027-02-15");
   await creator.getByRole("button", { name: "저장", exact: true }).click();
   await expect(page.getByText("COS Pro 3급", { exact: true }).first()).toBeVisible();
@@ -109,8 +111,8 @@ test("학생 상세에서 자격증 이력을 저장하고 별도 화면에서 �
   await expect(page.getByText("Python 기초 인증", { exact: true })).toBeVisible();
 
   expect(mock.getCertificationMutations()).toEqual(expect.arrayContaining([
-    expect.objectContaining({ path: "/api/v1/students/4/certifications/1301", method: "PUT", body: expect.objectContaining({ status: "ACQUIRED", acquiredAt: "2026-11-30", version: 0 }) }),
-    expect.objectContaining({ path: "/api/v1/students/4/certifications", method: "POST", body: expect.objectContaining({ certificationId: 1202, status: "PLANNED", targetDate: "2027-02-15" }) }),
+    expect.objectContaining({ path: "/api/v1/students/4/certifications/1301", method: "PUT", body: expect.objectContaining({ status: "ACQUIRED", acquiredAt: "2026-11-30", targetDate: "2026-12-20", version: 0 }) }),
+    expect.objectContaining({ path: "/api/v1/students/4/certifications", method: "POST", body: expect.objectContaining({ certificationId: 1202, status: "PREPARING", targetDate: "2027-02-15" }) }),
     expect.objectContaining({ path: "/api/v1/certifications", method: "POST", body: { name: "Python 기초 인증", issuer: "예시", description: "Python 핵심 개념을 확인합니다.", informationUrl: null } }),
   ]));
 });

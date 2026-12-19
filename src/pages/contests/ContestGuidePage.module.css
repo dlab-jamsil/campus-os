@@ -30,7 +30,10 @@
 .wide { grid-column: 1 / -1; }
 .layout { display: grid; grid-template-columns: minmax(240px, .38fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .contestList { display: grid; gap: 0; border: 1px solid var(--line); border-radius: var(--radius-panel); overflow: hidden; background: var(--surface); }
-.contestList button { display: grid; gap: 6px; padding: 16px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: var(--surface); color: var(--ink); text-align: left; }
+.contestItem { display: grid; min-width: 0; }
+.contestItem:not(:last-child) { border-bottom: 1px solid var(--line); }
+.shortcut { justify-self: start; padding: 0 16px; min-height: 44px; border: 0; background: transparent; color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.contestList .contestChoice { display: grid; gap: 6px; padding: 16px; border: 0; border-radius: 0; background: var(--surface); color: var(--ink); text-align: left; }
 .contestList button:hover { border-color: #24201d; }
 .contestList span { color: var(--brand); font-size: 11px; font-weight: 800; }
 .contestList strong { font-size: 17px; }
@@ -166,7 +169,6 @@
 .page, .layout, .detail, .contestList { min-width: 0; }
 .page { width: 100%; }
 .contestList button { min-width: 0; overflow-wrap: anywhere; }
-.contestList button:last-child { border-bottom: 0; }
 .contestList button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 .detail { overflow-wrap: anywhere; }
 .publishBar { flex-wrap: wrap; }

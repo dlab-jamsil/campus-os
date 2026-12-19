@@ -331,9 +331,10 @@ refresh token은 `sessionStorage`에 즉시 교체해 새로고침을 복원한�
 - `GET /v1/students/{studentId}/certifications?page=0&size=100`은 학생별 이력을 서버
   pagination으로 조회한다. `studentCertificationId`, `certificationId`, 상태, 목표일·취득일,
   내부 메모와 `version`을 이름으로 다시 만들지 않고 그대로 보존한다.
-- 학생 이력의 상태는 `PLANNED`, `PREPARING`, `ACQUIRED`만 허용한다. `ACQUIRED`는
+- 학생 이력의 상태는 `PLANNED`, `PREPARING`, `APPLIED`, `ACQUIRED`만 허용한다. `ACQUIRED`는
   `acquiredAt`이 필수이며 다른 상태로 바꾸면 취득일을 `null`로 보낸다. 목표일은 모든
-  상태에서 선택 사항이다.
+  상태에서 선택 사항이다. 화면에서는 준비 중에만 목표일을 입력하며 다른 상태로
+  저장할 때는 기존 목표일을 유지한다. 새 목표일·취득일과 대회 참가일은 한국 날짜 기준 오늘로 채운다.
 - 생성은 `POST /v1/students/{studentId}/certifications`, 변경은
   `PUT /v1/students/{studentId}/certifications/{recordId}`, 삭제는 같은 경로의
   `DELETE ?version=...`을 사용한다. `409 CERTIFICATION_VERSION_CONFLICT`이면 최신 목록과
