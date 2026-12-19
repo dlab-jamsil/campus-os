@@ -1,21 +1,30 @@
 .trigger, .editor { min-width: 0; color: var(--ink); font-size: 13px; }
 .trigger { display: flex; max-width: 100%; align-items: center; flex-wrap: wrap; gap: 4px; min-height: 32px; padding: 0; text-align: left; background: transparent; border: 0; border-radius: 4px; }
-.student { display: inline-block; max-width: 100%; padding: 3px 7px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--soft); color: var(--ink); font-size: 12px; font-weight: 550; line-height: 1.5; overflow-wrap: anywhere; }
-.trigger:hover .student, .trigger:focus-visible .student { border-color: var(--muted); }
+.student, .members .addStudent {
+  display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-height: 32px;
+  padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 6px;
+  background: var(--panel); color: var(--ink); font-size: 13px; font-weight: 650; line-height: 1.4;
+}
+.student { overflow-wrap: anywhere; }
+.student a { color: inherit; text-decoration: none; }
+.student a:hover, .student a:focus-visible { color: var(--brand-strong); text-decoration: underline; }
+.student small, .grade { color: var(--muted); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.members .student { padding: 0 0 0 7px; gap: 4px; }
+.student .remove { display: grid; place-items: center; flex: none; width: 26px; min-height: 30px; padding: 0; color: var(--muted); border: 0; background: transparent; }
+.student .remove:hover, .student .remove:focus-visible { color: var(--ink); background: var(--soft); }
+.members .addStudent:hover { border-color: var(--muted); background: var(--soft); }
 .editor strong { overflow-wrap: anywhere; }
 .trigger .add { border: 0; background: transparent; min-width: 28px; min-height: 28px; justify-content: center; display: inline-flex; align-items: center; gap: 2px; padding: 3px; color: var(--brand-strong); font-size: 12px; white-space: nowrap; }
-.trigger:hover .add, .trigger:focus-visible .add { text-decoration: underline; text-underline-offset: 3px; }
-.student small, .editor small { margin-inline-start: 3px; color: var(--muted); font-size: 11px; }
 .editor { width: 100%; max-width: 500px; padding: 8px; border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--panel); }
 .header, .scopes, .members { display: flex; align-items: center; gap: 4px; }
 .header { justify-content: space-between; margin-bottom: 4px; }
-.header button, .scopes button, .members button, .options button { font: inherit; color: var(--ink); background: transparent; border: 0; }
+.header button, .scopes button, .options button { font: inherit; color: var(--ink); background: transparent; border: 0; }
 .header button { display: grid; place-items: center; min-width: 32px; min-height: 32px; }
 .scopes { margin-bottom: 8px; }
-.scopes button, .members button { min-height: 32px; padding: 3px 7px; border: 1px solid var(--line); border-radius: 4px; }
+.scopes button { min-height: 32px; padding: 3px 7px; border: 1px solid var(--line); border-radius: 4px; }
 .scopes button[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand); color: var(--brand-strong); font-weight: 650; }
-.members { flex-wrap: wrap; }
-.members button { display: inline-flex; align-items: center; gap: 3px; margin-bottom: 6px; border-color: var(--line-strong); background: var(--soft); overflow-wrap: anywhere; max-width: 100%; }
+.members { flex-wrap: wrap; gap: 6px; }
+.members + .input { margin-top: 8px; }
 .editor input.input { display: block; width: 100%; min-width: 0; padding: 7px; min-height: 38px; background: var(--panel); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 4px; font: inherit; }
 .options { display: grid; max-height: 200px; overflow-y: auto; overscroll-behavior: contain; }
 .options button { display: grid; gap: 2px; padding: 8px 5px; text-align: left; border-bottom: 1px solid var(--line); }

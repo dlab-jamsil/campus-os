@@ -74,6 +74,13 @@
   background: #d8d5d1;
 }
 
+@media (min-width: 900px) {
+  .board {
+    width: auto;
+    grid-template-columns: var(--label-columns) repeat(var(--teacher-count, 1), minmax(9rem, 15rem));
+  }
+}
+
 .head,
 .dayCell,
 .timeCell,

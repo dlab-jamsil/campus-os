@@ -110,6 +110,7 @@ test("같은 요일과 시간의 두 수업은 각자 학생 이름표를 담고
       expect((await python.boundingBox())!.x).toBe((await scratch.boundingBox())!.x);
     }
     await scratch.getByRole("button", { name: "학생 명단 편집" }).click();
+    await scratch.getByRole("button", { name: "학생 추가", exact: true }).click();
     await expect(scratch.getByRole("combobox")).toBeFocused();
     await expect(python.getByRole("combobox")).toHaveCount(0);
     await scratch.getByRole("combobox").press("Escape");
@@ -135,6 +136,7 @@ test("학생 칸에서 한글 조합, 동명이인 선택, 미등록 이름의 E
   await page.getByRole("button", { name: "오늘 수업" }).click();
   await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: "학생 명단 편집" }).click();
   const editor = page.getByRole("group", { name: "토요 파이썬 학생 편집" });
+  await editor.getByRole("button", { name: "학생 추가", exact: true }).click();
   const input = editor.getByRole("combobox");
   await expect(input).toBeFocused();
   await expect(editor.getByRole("button", { name: "오늘만" })).toHaveAttribute("aria-pressed", "true");

@@ -1,4 +1,4 @@
-import { ChevronDown, GripVertical, ListTree, Pencil, Plus, Search } from "lucide-react";
+import { ChevronDown, CircleCheck, GripVertical, ListTree, Pencil, Plus, Search } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
 import type { ProgressSummary } from "../../entities/lesson/progress-summary";
 import { chapterKinds, pageMarks } from "../../entities/lesson/page-settings";
@@ -223,6 +223,7 @@ export function ClassroomCurriculum({
                         className={`${styles.page} selected-row`}
                         key={unit.id}
                         aria-current={unit.id === current.pageId ? "page" : undefined}
+                        data-completed={!editing && record?.completedAt ? "true" : undefined}
                         data-drop={indicator(unit.id)}
                         {...(editing ? rowEvents({ ...item, pageId: unit.id }) : {})}
                       >
@@ -240,6 +241,7 @@ export function ClassroomCurriculum({
                         >
                           <small>{unit.sequence}</small>
                           <span>{unit.title}{!editing && outcome && <small className={styles.subtitle}>{outcome.label}</small>}{!marks && unit.settings?.subtitle && <small className={styles.subtitle}>{unit.settings.subtitle}</small>}</span>
+                          {!editing && record?.completedAt && <CircleCheck aria-hidden="true" size={18} />}
                           {marks && <small className={styles.marks}>{[marks.type, marks.attachment && "첨부", marks.graded && "채점"].filter(Boolean).join(" · ")}</small>}
                         </button>
                       </div>

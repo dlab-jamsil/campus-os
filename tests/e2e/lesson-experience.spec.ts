@@ -51,7 +51,10 @@ test("객관식 재제출·단답형 정답·서술형 확인 대기를 저장�
   await page.goto("/lessons?collection=601&chapter=201&page=401"); await loginAs(page,"샘플학생01");
   await page.getByRole("button",{name:"다음 페이지",exact:true}).click(); await expect(page).toHaveURL(/page=402/);
   await page.getByRole("button",{name:"이전 페이지",exact:true}).click();
-  const choice=page.getByLabel("객관식 문제",{exact:true});await choice.getByLabel("input",{exact:true}).check();await choice.getByRole("button",{name:"채점하기",exact:true}).click();await expect(choice.getByRole("status")).toHaveText("다시 풀기");
+  const choice=page.getByLabel("객관식 문제",{exact:true});
+  await expect(choice).toBeVisible();
+  await expect(page.getByRole("button", {name: /^(읽기|활동) 완료$/})).toHaveCount(0);
+  await choice.getByLabel("input",{exact:true}).check();await choice.getByRole("button",{name:"채점하기",exact:true}).click();await expect(choice.getByRole("status")).toHaveText("다시 풀기");
   await choice.getByLabel("print",{exact:true}).check();await choice.getByRole("button",{name:"채점하기",exact:true}).click();await expect(choice.getByRole("status")).toHaveText("정답");
   await page.getByRole("tab", { name: /^문제 2/ }).click();
   const short=page.getByLabel("단답형 문제",{exact:true});await short.getByLabel("답안",{exact:true}).fill("Python");await short.getByRole("button",{name:"채점하기",exact:true}).click();await expect(short.getByRole("status")).toHaveText("정답");

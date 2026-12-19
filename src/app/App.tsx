@@ -3,7 +3,7 @@ import { isExceptionalApiError } from "../shared/api/api-error";
 import { useCommandFeedback } from "../shared/lib/command-feedback";
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Bell } from "lucide-react";
+import { Bell, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import type { PageId, UserRole } from "../entities/models";
 import { getAttendanceRoute, getAvailablePages, getPageFromPath, pagePaths, pageTitles, roleConfig } from "./navigation";
 import { canRequestFeedback, canRequestOperationLogs, canRequestSchedule, canRequestStudentDirectory, emptyAccountPermissions, getAccountPermissions } from "../entities/session/accounts";
@@ -32,6 +32,7 @@ export function App() {
   const pageHeading = usePageArrival();
   const { account: session, changePassword, login, logout, notice: sessionNotice, phase: sessionPhase, service } = useSession();
   const [previewRole, setPreviewRole] = useState<UserRole | null>(null);
+  const [wideSchedule, setWideSchedule] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const { notify, toast: notice, dismiss } = useToastNotice(session ? `${session.campusId}:${session.id}` : "");
   const role = previewRole ?? session?.role ?? "admin";
@@ -198,7 +199,7 @@ export function App() {
   if (location.pathname === "/change-password") return <PasswordChangePage displayName={session.displayName} required={false} onCancel={() => navigate(pagePaths[roleConfig[role].defaultPage])} onChangePassword={changePassword} onLogout={logout} />;
   if (activeExam) return <>{activeExamCompleted ? <AssessmentResultPage attempt={activeExam.attempt} detail={activeExam.detail} onExit={data.testing.query.closeAttempt} /> : <AssessmentExamPage attempt={activeExam.attempt} detail={activeExam.detail} error={data.testing.query.error ?? data.testing.commands.submit.error ?? data.testing.commands.refreshAttempt.error} isSubmitting={data.testing.commands.submit.isPending} onExit={data.testing.query.closeAttempt} onRefresh={() => data.testing.commands.refreshAttempt.execute(undefined)} onSaveAnswer={data.testing.commands.saveAnswer.execute} onSubmit={data.testing.commands.submit.execute} />}{toast}{secretModal}</>;
   return (
-    <><div className={`${styles.appShell} ${lessonFocus ? styles.lessonFocus : ""}`}>
+    <><div data-wide-schedule={activePage === "schedule" && wideSchedule || undefined} className={`${styles.appShell} ${lessonFocus ? styles.lessonFocus : ""}`}>
       {!lessonFocus && <SkipToContent target="campus-content" />}
       {!lessonFocus && <CampusNavigation
         messageSummary={data.messageNotifications.summary}
@@ -212,7 +213,13 @@ export function App() {
 
       <main className={styles.workspace} data-lesson-management={activePage === "lessons" && lessonManagement && lessonSearch.has("collection") && !lessonFocus || undefined} id="campus-content" tabIndex={-1}>
         {!lessonFocus && <header className={styles.topbar}>
-          <div>
+          <div className={styles.pageTitle}>
+            {activePage === "schedule" && <button className={`icon-button ${styles.toggleSidebar}`} type="button"
+              aria-label={wideSchedule ? "왼쪽 메뉴 펼치기" : "왼쪽 메뉴 접기"} aria-expanded={!wideSchedule}
+              title={wideSchedule ? "왼쪽 메뉴 펼치기" : "왼쪽 메뉴 접기"} aria-controls="primary-navigation"
+              onClick={() => setWideSchedule(wide => !wide)}>
+              {wideSchedule ? <PanelLeftOpen aria-hidden="true" size={19} /> : <PanelLeftClose aria-hidden="true" size={19} />}
+            </button>}
             <h1 ref={pageHeading} tabIndex={-1}>{currentTitle}</h1>
           </div>
           <div className={styles.topbarActions}>

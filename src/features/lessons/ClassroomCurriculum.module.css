@@ -173,3 +173,17 @@
 .marks { flex:none; margin-left:auto; padding-left:6px; font-size:11px; white-space:nowrap; }
 .emptyNote { margin:8px 12px; color:var(--muted); font-size:13px; }
 @media (max-width:640px) { .switcherNav button { min-height:44px; } }
+
+.page + .page { margin-top: 3px; }
+.panel .page[data-completed] {
+  background: var(--green);
+  border-radius: 8px;
+}
+.panel .page[data-completed][aria-current] {
+  box-shadow: inset 0 0 0 2px var(--brand-strong);
+}
+.page[data-completed] svg {
+  color: var(--green-ink);
+  flex: none;
+  margin-left: auto;
+}

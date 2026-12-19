@@ -122,7 +122,7 @@ function gradeButton(unit, block, editor, parent) {
           passed +
           "/" +
           rule.tests.length +
-          " 통과 · " + (isGraded(unit) ? percent + "점" : "성적 제외") + " · " +
+          " 통과 · " + (isGraded(unit) ? percent + "점 · " : "") +
           (success ? "정답입니다." : "다시 풀어 보세요.");
       } finally {
         check.disabled = false;
