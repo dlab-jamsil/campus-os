@@ -136,3 +136,11 @@
   .attempt { justify-content: flex-start; text-align: start; }
   .contacts .status { grid-row: 1; grid-column: 2; }
 }
+
+.contactRequest {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 6px 12px; width: 100%; padding: 14px 16px; text-align: left;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--status-warn-bg);
+  color: var(--ink); cursor: pointer; overflow-wrap: anywhere;
+}
+.contactRequest:hover { border-color: currentColor; }

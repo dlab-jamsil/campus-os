@@ -25,7 +25,7 @@ export type ParentCredentials = { code?: string; phoneLast4: string; remember?: 
 export type ParentChallenge = { challengeToken: string; expiresAt: string };
 export type ParentSession = { sessionToken: string; expiresAt: string };
 
-export type ParentMakeupCandidate = { sessionId: number; className: string; instructorName: string; date: string; startsAt: string; endsAt: string; room: string | null; past: boolean; excluded: boolean };
-export type ParentMakeupCandidates = { makeupId: number; version: number; timezone: string; from: string; through: string; state: "PREPARING" | "SHARED" | "CLOSED"; message: string | null; items: ParentMakeupCandidate[] };
+export type ParentMakeupCandidate = { slotKey?: string; replacedDate?: string; sessionId: number; className: string; instructorName: string; date: string; startsAt: string; endsAt: string; room: string | null; past: boolean; excluded: boolean };
+export type ParentMakeupCandidates = { contactRequested?: boolean; makeupId: number; version: number; timezone: string; from: string; through: string; state: "PREPARING" | "SHARED" | "CLOSED"; message: string | null; items: ParentMakeupCandidate[] };
 
 export type ParentReportAttendance = { from: string; through: string; total: number; present: number; late: number; absent: number; unconfirmed: number; scheduledMakeups: number; completedMakeups: number; entries: { date: string; sessionNumber: number; status: "PRESENT" | "LATE" | "ABSENT" | "NOT_ARRIVED"; makeupStatus: "SCHEDULED" | "COMPLETED" | null }[] };

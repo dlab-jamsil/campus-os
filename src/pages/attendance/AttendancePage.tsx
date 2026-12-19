@@ -52,12 +52,20 @@ type AttendancePageProps = Pick<PageProps, "onNotify" | "query"> & {
 };
 
 export function AttendancePage({ onCheckout, onRetryNotice, canReadStudents, batchSaving, makeupSelection, date, error, initialDate, initialStatusFilter = "전체", initialView = "attendance", isLoading, makeupRows, makeupSummary, onDateChange, onOpenKiosk, onRetry, onSaveMakeup, onNotify, onUpdateAttendance, onUpdateAttendanceBatch, pendingKeys, query = "", rows, summary }: AttendancePageProps) {
-  const [, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const changeDate = (next: string) => { if (!next) return; onDateChange(next); setSearchParams((current) => { const params = new URLSearchParams(current); params.set("date", next); return params; }); };
   const [view, setView] = useState<"attendance" | "makeup">(initialView);
   const [statusFilter, setStatusFilter] = useState(initialStatusFilter);
   const [timeFilter, setTimeFilter] = useState("전체");
-  const [makeupFilter, setMakeupFilter] = useState("진행 중");
+  const requestedFilter = searchParams.get("makeupStatus");
+  const makeupFilter = requestedFilter && ["연락 요청", "일정 필요", "예정", "완료", "전체"].includes(requestedFilter) ? requestedFilter : "진행 중";
+  const setMakeupFilter = (status: string) => {
+    const params = new URLSearchParams(searchParams);
+    params.set("view", "makeup");
+    if (status === "진행 중") params.delete("makeupStatus");
+    else params.set("makeupStatus", status);
+    setSearchParams(params, { replace: true });
+  };
   const [advanceOpen, setAdvanceOpen] = useState(false);
   const [editingMakeup, setEditingMakeup] = useState<MakeupRow | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
@@ -109,7 +117,7 @@ export function AttendancePage({ onCheckout, onRetryNotice, canReadStudents, bat
   };
   const visibleMakeups = makeupRows.filter((row) => {
     const keyword = `${row.student} ${row.grade} ${row.course} ${row.teacher} ${row.reason} ${row.status}`.toLowerCase();
-    const statusMatched = makeupFilter === "전체" || (makeupFilter === "진행 중" ? ["일정 필요", "예정"].includes(row.status) : row.status === makeupFilter);
+    const statusMatched = makeupFilter === "연락 요청" ? row.contactRequested : makeupFilter === "전체" || (makeupFilter === "진행 중" ? ["일정 필요", "예정"].includes(row.status) : row.status === makeupFilter);
     return (!normalizedQuery || keyword.includes(normalizedQuery)) && statusMatched;
   });
   const checkedCount = summary.totalCount ? summary.checkedCount : rows.filter((row) => row.status === "출석" || row.status === "지각").length;
@@ -160,8 +168,8 @@ export function AttendancePage({ onCheckout, onRetryNotice, canReadStudents, bat
         <>
           <div className={styles.makeupSummary} aria-label="보강 현황"><div><span>일정 필요</span><strong>{pendingScheduleCount}건</strong></div><div><span>예정</span><strong>{scheduledCount}건</strong></div><div><span>완료</span><strong>{completedCount}건</strong></div></div>
           <article className={`section-panel ${styles.makeupTablePanel}`}>
-            <div className={styles.toolbar}><div className={styles.filterTabs}>{["진행 중", "일정 필요", "예정", "완료", "전체"].map((status) => <button className={makeupFilter === status ? styles.active : ""} key={status} onClick={() => setMakeupFilter(status)} type="button">{status}</button>)}</div><span>{visibleMakeups.length}건 표시</span></div>
-            <div className={styles.makeupTableShell}><div className={styles.makeupTable} role="table" aria-label="보강 관리 목록"><div className={styles.makeupTableHead} role="row"><span>학생</span><span>결석 수업</span><span>결석일/사유</span><span>보강 일정</span><span>담당</span><span>상태</span><span>보호자 안내</span><span /></div>{visibleMakeups.map((row) => <div className={styles.makeupTableRow} key={row.id} role="row"><div><strong>{row.student}</strong><span>{row.grade}</span></div><span title={row.course}>{row.course}</span><div><span>{row.absentDate}</span><small>{row.reason}</small></div><span>{row.scheduledDate === "-" ? "미정" : `${row.scheduledDate} ${row.scheduledTime}`}</span><span>{row.teacher}</span><StatusBadge status={row.status} /><StatusBadge status={row.notice} /><div className={styles.rowActions}>{row.status !== "완료" && row.status !== "보강 안 함" && <IconButton label={row.status === "일정 필요" ? "일정 잡기" : "일정 수정"} onClick={() => setEditingMakeup(row)} type="button">{row.status === "일정 필요" ? <CalendarPlus aria-hidden="true" size={17} /> : <Pencil aria-hidden="true" size={17} />}</IconButton>}{row.status === "일정 필요" && <button onClick={async () => { if (await runAsyncAction(() => onSaveMakeup({ ...row, status: "보강 안 함", notice: "해당 없음" }), onNotify)) onNotify(`${row.student} 보강을 진행하지 않는 것으로 처리했습니다`); }} type="button">보강 안 함</button>}{row.status === "예정" && <button onClick={async () => { if (await runAsyncAction(() => onSaveMakeup({ ...row, status: "완료" }), onNotify)) onNotify(`${row.student} 보강을 완료 처리했습니다`); }} type="button">완료</button>}</div></div>)}</div></div>
+            <div className={styles.toolbar}><div className={styles.filterTabs}>{["진행 중", ...(makeupFilter === "연락 요청" || makeupRows.some(row => row.contactRequested) ? ["연락 요청"] : []), "일정 필요", "예정", "완료", "전체"].map((status) => <button className={makeupFilter === status ? styles.active : ""} key={status} onClick={() => setMakeupFilter(status)} type="button">{status}</button>)}</div><span>{visibleMakeups.length}건 표시</span></div>
+            <div className={styles.makeupTableShell}><div className={styles.makeupTable} role="table" aria-label="보강 관리 목록"><div className={styles.makeupTableHead} role="row"><span>학생</span><span>결석 수업</span><span>결석일/사유</span><span>보강 일정</span><span>담당</span><span>상태</span><span>보호자 안내</span><span /></div>{visibleMakeups.map((row) => <div className={styles.makeupTableRow} key={row.id} role="row"><div><strong>{row.student}</strong><span>{row.grade}</span></div><span title={row.course}>{row.course}</span><div><span>{row.absentDate}</span><small>{row.reason}</small></div><span>{row.contactRequested ? <StatusBadge status="연락 요청" tone="warn" /> : row.scheduledDate === "-" ? "미정" : `${row.scheduledDate} ${row.scheduledTime}`}</span><span>{row.teacher}</span><StatusBadge status={row.status} /><StatusBadge status={row.notice} /><div className={styles.rowActions}>{row.status !== "완료" && row.status !== "보강 안 함" && <IconButton label={row.status === "일정 필요" ? "일정 잡기" : "일정 수정"} onClick={() => setEditingMakeup(row)} type="button">{row.status === "일정 필요" ? <CalendarPlus aria-hidden="true" size={17} /> : <Pencil aria-hidden="true" size={17} />}</IconButton>}{row.status === "일정 필요" && <button onClick={async () => { if (await runAsyncAction(() => onSaveMakeup({ ...row, status: "보강 안 함", notice: "해당 없음" }), onNotify)) onNotify(`${row.student} 보강을 진행하지 않는 것으로 처리했습니다`); }} type="button">보강 안 함</button>}{row.status === "예정" && <button onClick={async () => { if (await runAsyncAction(() => onSaveMakeup({ ...row, status: "완료" }), onNotify)) onNotify(`${row.student} 보강을 완료 처리했습니다`); }} type="button">완료</button>}</div></div>)}</div></div>
           </article>
         </>
       )}

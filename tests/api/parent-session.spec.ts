@@ -79,15 +79,17 @@ test("공유 projection은 내부 초안·메모·연락처 원문을 UI 모델�
   expect(() => parseParentReport({ ...context, sharedAt: null })).toThrow();
 });
 
-test("보강 후보 GET과 선택 POST만 학부모 세션으로 허용한다", async () => {
+test("보강 후보 GET과 선택·연락 요청 POST만 학부모 세션으로 허용한다", async () => {
   const { service, calls } = setup();
   try {
     await service.verify(credentials);
     await service.request("/v1/parent/makeups/1/candidates");
+    await service.request("/v1/parent/makeups/1/contact-request", { method: "POST", body: { version: 2 } });
+    expect(new Headers(calls.at(-1)!.init.headers).get("x-parent-session")).toBe("parent-secret");
     await service.request("/v1/parent/makeups/1/selection", { method: "POST", body: { sessionId: 2, version: 3 }, headers: { Authorization: "Bearer operating", "X-Parent-Session": "forged" } });
     expect(new Headers(calls.at(-1)!.init.headers).get("x-parent-session")).toBe("parent-secret");
     expect(new Headers(calls.at(-1)!.init.headers).has("authorization")).toBe(false);
-    for (const [path, method] of [["/v1/parent/makeups/1/selection", "GET"], ["/v1/parent/makeups/1/candidates", "POST"], ["/v1/parent/makeups/1/cancel", "POST"], ["/v1/attendance/makeups/1/registration", "PUT"]] as const) {
+    for (const [path, method] of [["/v1/parent/makeups/1/contact-request", "GET"], ["/v1/parent/makeups/1/selection", "GET"], ["/v1/parent/makeups/1/candidates", "POST"], ["/v1/parent/makeups/1/cancel", "POST"], ["/v1/attendance/makeups/1/registration", "PUT"]] as const) {
       await expect(service.request(path, { method })).rejects.toThrow("Unsupported parent read");
     }
   } finally { service.clear(); }
