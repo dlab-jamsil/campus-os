@@ -29,6 +29,7 @@ export type StudentAccountsPanelProps = {
       totalPages: number;
       filters: { keyword: string; status?: StudentAccountStatus };
     };
+    isInitialLoading: boolean;
     isLoading: boolean;
     error: Error | null;
     retry: () => void;
@@ -81,7 +82,6 @@ export function StudentAccountsPanel({ query, commands }: StudentAccountsPanelPr
   return (
     <section className={styles.page}>
       {issueError && <p className={styles.commandError} role="alert">{issueError}</p>}
-      <AsyncStateNotice error={query.error} isLoading={query.isLoading} isPending={false} onRetry={query.retry} />
       <article className={`section-panel ${styles.listPanel}`}>
         <div className={styles.toolbar}>
           <SearchField
@@ -103,7 +103,7 @@ export function StudentAccountsPanel({ query, commands }: StudentAccountsPanelPr
             <option value="issuance-pending">발급 전</option>
             <option value="locked">잠김</option>
           </select>
-          <span>{totalElements}개 계정</span>
+          <span role="status">{query.isLoading ? "검색 중" : `${totalElements}개 계정`}</span>
           <IconButton label="미발급 계정 발급" tooltip="캠퍼스 전체 미발급 계정 발급" disabled={isPending} onClick={() => setConfirming(true)}>
             <KeyRound aria-hidden="true" size={17} />
           </IconButton>
@@ -112,6 +112,7 @@ export function StudentAccountsPanel({ query, commands }: StudentAccountsPanelPr
             void issuePending();
           }} />}
         </div>
+        <AsyncStateNotice error={query.error} isLoading={query.isInitialLoading} isPending={false} onRetry={query.retry} />
         {!query.isLoading && items.length === 0
           ? <div className="empty-state">조건에 맞는 학생 계정이 없습니다.</div>
           : (

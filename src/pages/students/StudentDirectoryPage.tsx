@@ -86,7 +86,7 @@ type Props = {
   registrationSessions: ScheduleSession[];
   query: {
     data: { items: StudentDirectoryItem[]; page: number; totalElements: number; totalPages: number; detail: StudentDetail | null; selectedId: string | null; filters: { keyword: string; grade: string; status?: StudentStatusDto } };
-    isLoading: boolean; detailLoading: boolean; error: Error | null; retry: () => void; select: (id: string | null) => void;
+    isInitialLoading: boolean; isLoading: boolean; detailLoading: boolean; error: Error | null; retry: () => void; select: (id: string | null) => void;
     setKeyword: (value: string) => void; setGrade: (value: string) => void; setStatus: (value?: StudentStatusDto) => void; setPage: (value: number) => void;
     spreadsheet: { data: { items: StudentDirectoryItem[]; details: Record<string, StudentDetail> }; isLoading: boolean; error: Error | null; load: (filters: { keyword: string; grade: string; status?: StudentStatusDto }) => Promise<void> };
     operations: { data: { items: StudentOperation[]; totalElements: number }; isLoading: boolean; error: Error | null; retry: () => void }; messageHistory: FeedbackDeliveryHistory[]; contactHistory: FeedbackContact[];
@@ -130,7 +130,6 @@ export function StudentDirectoryPage({ assessment, stageNames, operationSummary,
   if (isProfile && selectedId) return selectedPanel;
 
   return <section className={styles.page} data-selected={Boolean(selectedId)}>
-    <AsyncStateNotice error={query.error} isLoading={query.isLoading} isPending={false} onRetry={query.retry} />
     <article className={`section-panel ${styles.panel}`}>
       <div className={styles.directoryActions}>
         <div className={styles.viewSwitch} role="group" aria-label="학생 목록 보기 방식">
@@ -146,7 +145,8 @@ export function StudentDirectoryPage({ assessment, stageNames, operationSummary,
       </div>
     </article>
     <div className={styles.workspace}><article className={`section-panel ${styles.panel}`}>
-      <p className={styles.resultsSummary}>{totalElements}명{operationSummary.list.data?.scope === "ASSIGNED" && " · 담당 학생 기준"}</p>
+      <AsyncStateNotice error={query.error} isLoading={query.isInitialLoading} isPending={false} onRetry={query.retry} />
+      <p className={styles.resultsSummary} role="status">{query.isLoading ? "검색 중" : `${totalElements}명`}{operationSummary.list.data?.scope === "ASSIGNED" && " · 담당 학생 기준"}</p>
       {operationSummary.list.error && <OperationFailure error={operationSummary.list.error} onRetry={operationSummary.list.retry} />}
       {!query.isLoading && items.length === 0 ? <div className="empty-state">권한 범위와 조건에 맞는 학생이 없습니다.</div> : viewMode === "spreadsheet" ? <StudentSpreadsheetView details={query.spreadsheet.data.details} error={query.spreadsheet.error} isLoading={query.spreadsheet.isLoading} onRetry={() => query.spreadsheet.load(filters)} onSelect={selectStudent} rows={query.spreadsheet.data.items} /> : <div className={styles.table} role="table" aria-label="학생 목록">
         <div className={styles.head} role="row"><span>학생</span><span>보호자</span><span>수강 과정</span><span>단계</span><span>상태</span><span>최근 4주 출결{operationSummary.list.data?.items[0] && <small>{operationSummary.list.data.items[0].attendanceSummary.from} ~ {operationSummary.list.data.items[0].attendanceSummary.to}</small>}</span><span>미작성 피드백</span></div>

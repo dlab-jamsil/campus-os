@@ -1,11 +1,12 @@
 .trigger, .editor { min-width: 0; color: var(--ink); font-size: 13px; }
 .trigger { display: flex; max-width: 100%; align-items: center; flex-wrap: wrap; gap: 4px; min-height: 32px; padding: 0; text-align: left; background: transparent; border: 0; border-radius: 4px; }
+.trigger[data-board=true] { display: contents; }
 .student, .members .addStudent {
   display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-height: 32px;
   padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 6px;
   background: var(--panel); color: var(--ink); font-size: 13px; font-weight: 650; line-height: 1.4;
 }
-.student { overflow-wrap: anywhere; }
+.student { word-break: keep-all; overflow-wrap: anywhere; }
 .student a { color: inherit; text-decoration: none; }
 .student a:hover, .student a:focus-visible { color: var(--brand-strong); text-decoration: underline; }
 .student small, .grade { color: var(--muted); font-size: 12px; font-weight: 500; white-space: nowrap; }
@@ -31,7 +32,7 @@
 .options button:hover, .options button[aria-selected="true"] { background: var(--soft); box-shadow: inset 2px 0 var(--brand); }
 .options span, .message { color: var(--muted); font-size: 12px; }
 .message:not(:empty) { display: block; margin-top: 5px; }
-@media (pointer: coarse) { .trigger, .editor button, .editor input.input { min-height: 44px; } }
+@media (pointer: coarse) { .trigger .add, .editor button, .editor input.input { min-height: 44px; } }
 
 .pagination { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 4px; font-size: 12px; }
 .pagination button { padding: 4px 6px; border: 0; background: transparent; color: var(--brand-strong); }

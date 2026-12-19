@@ -4,6 +4,8 @@
 
 - 관리자가 공지에 이미지 한 장과 표시 기간을 지정하면 로비 태블릿에 공지가 순서대로 보인다. 등하원 완료 화면에는 별도의 한 줄 안내를 표시할 수 있다. ([#99](https://github.com/dlab-jamsil/campus-os/issues/99))
 
+- 학생 목록과 계정 관리에서 검색 결과를 기다리는 동안 입력창과 필터 위치가 유지된다. ([#97](https://github.com/dlab-jamsil/campus-os/issues/97))
+
 - 시간표에서 과정 관리와 개인별 과정 색상을 열고, 강의실별 보기에서 정규 수업을 빈칸에 끌어 남은 일정을 변경할 수 있다. 폐강 전에 영향을 확인하고, 교안을 삭제할 때 학습 기록 보존 여부를 안내한다. ([#93](https://github.com/dlab-jamsil/campus-os/issues/93))
 
 - 학생 교안 목차에서 완료한 페이지를 초록색 배경과 체크로 표시하고 읽기와 실습에 맞춰 완료 버튼을 구분한다. ([#98](https://github.com/dlab-jamsil/campus-os/issues/98))
@@ -24,6 +26,7 @@
 
 - JavaScript 웹 실습에서 흰 배경 위의 버튼 이름과 입력값이 선명하게 보인다. ([#66](https://github.com/dlab-jamsil/campus-os/issues/66))
 - 웹 실습에서 실행을 멈췄다가 이어서 실행하고, 초기화한 코드를 되돌릴 수 있다. ([#68](https://github.com/dlab-jamsil/campus-os/issues/68))
+- 시간표의 과정 관리와 과정 색상 버튼을 정렬하고, 수업 카드에서 반복 문구를 빼고 긴 이름이 인원수와 겹치지 않게 했다. ([#106](https://github.com/dlab-jamsil/campus-os/issues/106))
 
 - JavaScript 교안에서 웹 예제 코드를 고치면 입력창과 버튼을 포함한 화면이 자동으로 갱신된다. ([#63](https://github.com/dlab-jamsil/campus-os/issues/63))
 - HTML·CSS 실습은 입력을 잠시 멈추면 미리보기를 갱신한다. 자동 갱신을 끄고 직접 새로고침할 수도 있다. ([#56](https://github.com/dlab-jamsil/campus-os/issues/56))
