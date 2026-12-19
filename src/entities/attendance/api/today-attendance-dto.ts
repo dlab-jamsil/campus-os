@@ -34,6 +34,17 @@ export type AttendanceStatusDto = (typeof attendanceStatusDtoValues)[number];
 export type AttendanceSmsStatusDto = (typeof attendanceSmsStatusDtoValues)[number];
 export type GuardianRelationshipDto = (typeof guardianRelationshipDtoValues)[number];
 
+const parseNotice = (value: unknown, path: string) => {
+  if (value == null) return null;
+  const row = asRecord(value, path);
+  const id = asNullableId(row.deliveryId ?? null, path + ".deliveryId");
+  return {
+    kind: asEnum(row.kind, ["ARRIVAL", "LATE", "ABSENCE", "DEPARTURE"] as const, path + ".kind"),
+    status: asEnum(row.status, ["PENDING", "SENDING", "SENT", "FAILED", "SKIPPED", "UNKNOWN", "CANCELED"] as const, path + ".status"),
+    deliveryId: id == null ? null : String(id),
+  };
+};
+
 export type TodayAttendanceItemDto = {
   version: number;
   attendanceId: number | null;
@@ -47,6 +58,10 @@ export type TodayAttendanceItemDto = {
   instructorId: number | null;
   instructorName: string | null;
   scheduledAt: IsoTime;
+  checkedOutAt: IsoInstant | null;
+  canCheckout: boolean;
+  attendanceNotice: ReturnType<typeof parseNotice>;
+  departureNotice: ReturnType<typeof parseNotice>;
   checkedAt: IsoInstant | null;
   inputSource: AttendanceInputSource;
   status: AttendanceStatusDto;
@@ -86,6 +101,10 @@ const parseAttendanceItem = (value: unknown, path: string): TodayAttendanceItemD
     instructorId: asNullableId(record.instructorId, `${path}.instructorId`),
     instructorName: asNullableString(record.instructorName, `${path}.instructorName`),
     scheduledAt: asIsoTime(record.scheduledAt, `${path}.scheduledAt`),
+    checkedOutAt: asNullableIsoInstant(record.checkedOutAt ?? null, path + ".checkedOutAt"),
+    canCheckout: record.canCheckout === true,
+    attendanceNotice: parseNotice(record.attendanceNotice, path + ".attendanceNotice"),
+    departureNotice: parseNotice(record.departureNotice, path + ".departureNotice"),
     checkedAt: asNullableIsoInstant(record.checkedAt, `${path}.checkedAt`),
     inputSource: parseAttendanceInputSource(record.inputSource),
     status: asEnum(record.status, attendanceStatusDtoValues, `${path}.status`),

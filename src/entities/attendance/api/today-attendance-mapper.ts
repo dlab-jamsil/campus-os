@@ -21,6 +21,10 @@ export type TodayAttendance = {
   course: { id: string; name: string };
   instructor: { id: string; name: string } | null;
   scheduledAt: IsoTime;
+  checkedOutAt: TodayAttendanceItemDto["checkedOutAt"];
+  canCheckout: TodayAttendanceItemDto["canCheckout"];
+  attendanceNotice: TodayAttendanceItemDto["attendanceNotice"];
+  departureNotice: TodayAttendanceItemDto["departureNotice"];
   checkedAt: IsoInstant | null;
   inputSource: AttendanceInputSource;
   status: AttendanceStatus;
@@ -85,6 +89,10 @@ const mapAttendanceItem = (dto: TodayAttendanceItemDto): TodayAttendance => ({
     ? null
     : { id: String(dto.instructorId), name: dto.instructorName ?? "미배정" },
   scheduledAt: dto.scheduledAt,
+  checkedOutAt: dto.checkedOutAt,
+  canCheckout: dto.canCheckout,
+  attendanceNotice: dto.attendanceNotice,
+  departureNotice: dto.departureNotice,
   checkedAt: dto.checkedAt,
   status: attendanceStatusMap[dto.status].value,
   statusLabel: attendanceStatusMap[dto.status].label,

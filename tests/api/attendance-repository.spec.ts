@@ -5,7 +5,7 @@ import {
   getTodayAttendance,
   lookupKioskGuardians,
   resolveKioskGuardian,
-  checkInKioskCandidate,
+  recordKioskVisit,
   type AttendanceRequester,
 } from "../../src/entities/attendance/api/attendance-repository";
 import type { ApiResponse } from "../../src/shared/api/api-client";
@@ -34,14 +34,14 @@ const item = (enrollmentId: number, sessionId: number, status = "NOT_ARRIVED") =
 
 test("키오스크는 뒤 4자리로 보호자를 고른 뒤 출석 후보 token을 사용한다", async () => {
   const calls: Array<{ path: string; options: unknown }> = [];
-  const requester: AttendanceRequester = { async request<T>(path, options): Promise<ApiResponse<T>> { calls.push({ path, options }); if (path.endsWith("/lookup")) return response({ guardians: [{ guardianSelectionToken: "22222222-2222-4222-8222-222222222222", guardianName: "김보호" }, { guardianSelectionToken: "33333333-3333-4333-8333-333333333333", guardianName: null, relationship: "FATHER" }] } as T); if (path.includes("/guardians/")) return response([{ candidateToken: "11111111-1111-4111-8111-111111111111", maskedStudentName: "샘*생01", grade: "초5", courseName: "Python C1", scheduledAt: "10:00:00" }] as T); return response({ id: 1, enrollmentId: 2, classSessionId: 3, status: "PRESENT", checkedAt: "2026-08-22T01:01:00Z", version: 1, inputSource: "OPERATOR", modifiedByName: "Young" } as T); } };
+  const requester: AttendanceRequester = { async request<T>(path, options): Promise<ApiResponse<T>> { calls.push({ path, options }); if (path.endsWith("/lookup?includeCheckout=true")) return response({ guardians: [{ guardianSelectionToken: "22222222-2222-4222-8222-222222222222", guardianName: "김보호" }, { guardianSelectionToken: "33333333-3333-4333-8333-333333333333", guardianName: null, relationship: "FATHER" }] } as T); if (path.includes("/guardians/")) return response([{ candidateToken: "11111111-1111-4111-8111-111111111111", studentName: "샘플학생01", studentKey: "66666666-6666-4666-8666-666666666666", action: "CHECK_IN", maskedStudentName: "샘*생01", grade: "초5", courseName: "Python C1", scheduledAt: "10:00:00" }] as T); return response({ id: 1, enrollmentId: 2, classSessionId: 3, status: "PRESENT", checkedAt: "2026-08-22T01:01:00Z", version: 1, inputSource: "OPERATOR", modifiedByName: "Young" } as T); } };
   const guardians = await lookupKioskGuardians(requester, "5678");
   const candidates = await resolveKioskGuardian(requester, guardians[0].guardianSelectionToken);
-  await checkInKioskCandidate(requester, candidates[0].candidateToken);
+  await recordKioskVisit(requester, candidates[0]);
   expect(guardians[0]).toMatchObject({ guardianName: "김보호", relationship: null });
   expect(guardians[1]).toMatchObject({ guardianName: null, relationship: "FATHER" });
   expect(candidates[0]).toMatchObject({ maskedStudentName: "샘*생01", scheduledAt: "10:00" });
-  expect(calls[0]).toEqual({ path: "/v1/attendance/kiosk/lookup", options: { method: "POST", body: { phoneLastFour: "5678" } } });
+  expect(calls[0]).toEqual({ path: "/v1/attendance/kiosk/lookup?includeCheckout=true", options: { method: "POST", body: { phoneLastFour: "5678" } } });
   expect(calls[1].path).toContain(guardians[0].guardianSelectionToken);
   expect(calls[2].path).toContain(candidates[0].candidateToken);
 });

@@ -2,7 +2,8 @@ import { useMakeupSelectionState } from "./useMakeupSelectionState";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AttendanceRow, MakeupRow } from "../../entities/models";
 import { getKoreaDateTimeParts } from "../../shared/lib/korea-date";
-import { isAttendanceConflict, changeAttendance, changeAttendanceBatch, getTodayAttendance, type AttendanceBatchResult, type AttendanceRequester, type TodayAttendanceResult } from "../../entities/attendance/api/attendance-repository";
+import { retryMessageDelivery } from "../../entities/messages/api/message-repository";
+import { checkoutAttendance, isAttendanceConflict, changeAttendance, changeAttendanceBatch, getTodayAttendance, type AttendanceBatchResult, type AttendanceRequester, type TodayAttendanceResult } from "../../entities/attendance/api/attendance-repository";
 import { completeMakeup, getMakeups, requestMakeupNotice, scheduleMakeup, skipMakeup, type MakeupResult } from "../../entities/attendance/api/makeup-repository";
 import { getPrimaryGuardianPhone } from "../../entities/student/api/student-directory-repository";
 import { isApiError } from "../../shared/api/api-error";
@@ -93,10 +94,35 @@ export function useAttendanceState(onNotify: (message: string) => void, requeste
         }
       })
       .finally(() => {
-        if (!controller.signal.aborted && dateRef.current === date && requestGenerationRef.current === generation) setAttendanceLoading(false);
+        // 다른 행의 저장이 조회 결과를 대체해도 전체 로딩은 이 effect가 종료한다.
+        if (!controller.signal.aborted && dateRef.current === date) setAttendanceLoading(false);
       });
     return () => controller.abort();
   }, [date, load, retryKey, requester]);
+
+  useEffect(() => {
+    if (!requester || attendanceLoading || pendingKeys.length) return;
+    const pending = attendanceRows.some(row => [row.attendanceNotice, row.departureNotice]
+      .some(notice => notice?.status === "PENDING" || notice?.status === "SENDING"));
+    if (!pending) return;
+    const controller = new AbortController();
+    const generation = requestGenerationRef.current;
+    const refresh = () => {
+      if (document.hidden || controller.signal.aborted || pendingKeysRef.current.size) return;
+      void load(date, generation, controller.signal).catch(() => {
+        if (!controller.signal.aborted && generation === requestGenerationRef.current) {
+          onNotify("알림 상태를 갱신하지 못했습니다. 출결을 다시 불러와 주세요.");
+        }
+      });
+    };
+    const timer = window.setTimeout(refresh, 5000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [attendanceLoading, attendanceRows, date, load, onNotify, pendingKeys, requester]);
 
   useEffect(() => {
     if (!requester) {
@@ -116,6 +142,23 @@ export function useAttendanceState(onNotify: (message: string) => void, requeste
       .finally(() => { if (active) setMakeupLoading(false); });
     return () => { active = false; };
   }, [requester, retryKey]);
+
+  const processNotice = useAsyncCommand(async ({ row, deliveryId }: { row: AttendanceRow; deliveryId?: string }) => {
+    if (!requester) throw new Error("출결을 다시 불러와 주세요.");
+    const key = row.enrollmentId + ":" + row.sessionId;
+    if (pendingKeysRef.current.has(key)) throw new Error("처리 중입니다.");
+    pendingKeysRef.current.add(key);
+    setPendingKeys([...pendingKeysRef.current]);
+    const mutationDate = dateRef.current;
+    try {
+      if (deliveryId) await retryMessageDelivery(requester, deliveryId);
+      else await checkoutAttendance(requester, row);
+    } finally {
+      pendingKeysRef.current.delete(key);
+      setPendingKeys([...pendingKeysRef.current]);
+      if (dateRef.current === mutationDate) setRetryKey((previous) => previous + 1);
+    }
+  });
 
   const setClassAttendance = useAsyncCommand(async (input: AttendanceInput) => {
     if (requester) {
@@ -244,7 +287,7 @@ export function useAttendanceState(onNotify: (message: string) => void, requeste
       retry: () => setRetryKey((key) => key + 1),
       setDate: selectDate,
     },
-    commands: { setAttendanceBatch, setClassAttendance, saveMakeup },
+    commands: { processNotice, setAttendanceBatch, setClassAttendance, saveMakeup },
     revealGuardianPhone,
   };
 }

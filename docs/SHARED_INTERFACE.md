@@ -55,3 +55,9 @@
 공통 foundation과 버튼·패널, 로그인·설정, Python 학습 셸부터 적용한다. 기존 페이지의 전용 스타일은 소유 파일에서 점진적으로 이 계약에 맞추며, 강제 override 파일이나 전면 프레임워크 전환을 추가하지 않는다.
 
 1280×720, 768px 태블릿, 390×844에서 실제 브라우저로 확인한다. 인접 컨트롤의 높이·간격, 긴 한국어, 키보드 포커스, 200% 글자 확대와 reduced motion을 함께 확인한다. Python은 light/dark 모두 확인한다. 스크린샷과 실제 geometry 검사에 더해 저장소가 요구하는 기능·DB 검증을 수행하고 mock과 실제 DB 근거를 구분한다.
+
+## 등하원 알림 (#78, backend #468)
+
+오늘 출결에 checkedOutAt(UTC 시각), attendanceNotice와 departureNotice(종류 kind, 상태 status, 실패 건 deliveryId)가 추가된다. 없으면 null이다. canCheckout이 true인 행은 PUT /v1/attendance/enrollments/{enrollmentId}/sessions/{sessionId}/checkout 에 version을 보내고 명단을 갱신한다. 실패 건은 기존 메시지 재시도 권한과 API를 따른다.
+
+백엔드 #468과 V106을 먼저 배포한다. 태블릿은 보호자 조회와 학생 후보 조회에 모두 includeCheckout=true를 보내고 studentName과 과정, 시작 시각을 표시한다. action이 CHECK_IN이면 check-in, CHECK_OUT이면 한 번 더 확인하고 check-out을 호출한다. DONE이면 하원 완료로 표시한다. 같은 응답의 studentKey로 처리한 학생을 제외하고 형제자매를 이어서 선택한다. 입력·선택 중 30초간 조작이 없거나 완료 후 5초가 지나면 초기화한다. 최근 두 건은 가린 이름으로 화면 메모리에만 남긴다.

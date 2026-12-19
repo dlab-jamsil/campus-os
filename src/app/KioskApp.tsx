@@ -28,5 +28,5 @@ export function KioskApp() {
   }
   if (!account) return <LoginPage notice={notice} onLogin={login} />;
   if (!canUseKiosk) return <SessionRestoreGate />;
-  return <KioskPage isPending={commands.lookup.isPending || commands.resolveGuardian.isPending || commands.checkIn.isPending} onCheckIn={commands.checkIn.execute} onExit={() => { deactivateKioskMode(); return logout().finally(() => navigate("/login", { replace: true })); }} onLookup={commands.lookup.execute} onResolveGuardian={commands.resolveGuardian.execute} />;
+  return <KioskPage isPending={commands.lookup.isPending || commands.resolveGuardian.isPending || commands.record.isPending} onRecord={commands.record.execute} onExit={() => { deactivateKioskMode(); return logout().finally(() => navigate("/login", { replace: true })); }} onLookup={commands.lookup.execute} onResolveGuardian={commands.resolveGuardian.execute} />;
 }
