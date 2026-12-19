@@ -26,7 +26,7 @@ export function ContestRegistrationsPanel({ registrations, contestId, contestNam
   const failed = registrations.failed.includes(contestId);
   const sorted = items ? [...active(items), ...items.filter((item) => item.registrationStatus === "CANCELLED")] : [];
   return <section aria-labelledby="contest-registrations-heading" className={styles.panel}>
-    <header><h3 id="contest-registrations-heading">{contestName} 참가 학생 {items ? `${active(items).length}명` : ""}</h3>{actions && <IconButton label="참가 학생 추가" onClick={() => setEditing(null)} type="button"><UserPlus aria-hidden="true" size={18} /></IconButton>}</header>
+    <header><h3 id="contest-registrations-heading">{contestName} 참가 학생 {items ? `${active(items).length}명` : ""}</h3>{actions && <button className="ghost-button" disabled={failed || !items} onClick={() => setEditing(null)} type="button"><UserPlus aria-hidden="true" size={18} />참가 학생 추가</button>}</header>
     {failed && <div className={styles.error} role="alert"><span>참가 명단을 불러오지 못했습니다.</span><button className="ghost-button" onClick={registrations.retry} type="button">다시 불러오기</button></div>}
     {!failed && !items && <p className={styles.note} role="status">{registrations.isLoading ? "참가 명단을 불러오는 중입니다." : "참가 명단이 없습니다."}</p>}
     {items && !items.length && <p className={styles.note}>아직 접수 명단에 등록한 학생이 없습니다.</p>}
@@ -35,7 +35,11 @@ export function ContestRegistrationsPanel({ registrations, contestId, contestNam
       <span className={styles.result}>{contestResultText(item) ?? "결과 미연결"}</span>
       <StatusBadge status={contestRegistrationStatusLabel[item.registrationStatus]} tone={statusTone[item.registrationStatus]} />{actions && <IconButton label={`${item.studentName} 접수 수정`} onClick={() => setEditing(item)}><Pencil aria-hidden="true" size={16} /></IconButton>}
     </li>)}</ul>}
-    <p className={styles.note}>접수 상태와 대회 결과는 따로 기록합니다. 참가 학생 수는 취소한 접수를 제외합니다.</p>
-    {editing !== undefined && actions && <ContestRegistrationEditor initial={editing} contestId={contestId} actions={actions} onClose={() => setEditing(undefined)} />}
+    <p className={styles.note}>학생을 추가하거나 수정할 때 예선 통과, 본선 진출, 수상 결과도 기록할 수 있습니다.</p>
+    {editing !== undefined && actions && <ContestRegistrationEditor key={editing?.id ?? "new"} initial={editing} openExisting={(id) => {
+      const existing = items?.find((item) => item.studentId === id);
+      if (existing) setEditing(existing);
+      return !!existing;
+    }} contestId={contestId} actions={actions} onClose={() => setEditing(undefined)} />}
   </section>;
 }

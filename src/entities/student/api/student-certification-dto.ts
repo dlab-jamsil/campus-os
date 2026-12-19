@@ -14,7 +14,7 @@ import {
   type IsoInstant,
 } from "../../../shared/api/wire-contract";
 
-export const certificationStatusDtoValues = ["PLANNED", "PREPARING", "ACQUIRED"] as const;
+export const certificationStatusDtoValues = ["PLANNED", "PREPARING", "APPLIED", "ACQUIRED"] as const;
 export type CertificationStatusDto = (typeof certificationStatusDtoValues)[number];
 
 export type CertificationMasterDto = {

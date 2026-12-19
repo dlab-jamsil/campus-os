@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { getStudents } from "../../entities/student/api/student-directory-repository";
-import { getStudentContestRecords } from "../../entities/student/api/student-contest-record-repository";
+import { createStudentContestRecord, updateStudentContestRecord, getStudentContestRecords, type StudentContestRecord, type StudentContestRecordInput } from "../../entities/student/api/student-contest-record-repository";
 import { deleteContestRegistration, saveContestRegistration, type ContestRegistration, type SaveContestRegistration } from "../../entities/contest/contest-registrations";
 import type { ContestRequester } from "../../entities/contest/contest-repository";
 import { isApiError } from "../../shared/api/api-error";
@@ -28,5 +28,13 @@ export function useContestRegistrationCommands(requester: ContestRequester | nul
   }, [authorized]);
   const loadRegistrationResults = useCallback(async (studentId: string, contestId: string, signal?: AbortSignal) =>
     (await getStudentContestRecords(authorized(), studentId, signal)).filter((record) => record.contestId === contestId && record.studentId === studentId), [authorized]);
-  return { saveRegistration, removeRegistration, searchRegistrationStudents, loadRegistrationResults };
+  const saveResult = useAsyncCommand(async ({ studentId, record, input }: {
+    studentId: string; record: StudentContestRecord | null; input: StudentContestRecordInput;
+  }) => {
+    if (!record) return createStudentContestRecord(authorized(), studentId, input);
+    const updated = await updateStudentContestRecord(authorized(), studentId, record.id, record.version, input);
+    retry();
+    return updated;
+  });
+  return { saveResult, saveRegistration, removeRegistration, searchRegistrationStudents, loadRegistrationResults };
 }
