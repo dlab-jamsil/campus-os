@@ -444,3 +444,70 @@ test("연동 조회 실패 후 새로고침하면 미설정 채널과 승인 양
   await panel.getByLabel("받을 휴대전화 번호").fill("01000000000");
   await expect(panel.getByRole("button", { name: "발송 내용 확인" })).toBeDisabled();
 });
+
+test("등하원 알림톡은 운영 연결과 양식을 확인하고 관리자 확인 후에만 자동 발송을 바꾼다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installSettingsApi(page);
+  let live = false;
+  let mixed = false;
+  let conflict = false;
+  const writes: unknown[] = [];
+  const settings = { version: 3, enabled: false, startsAt: "08:30:00", endsAt: "20:00:00", absenceAfterMinutes: 25 };
+  await page.route("**/api/v1/messages/integration", route => route.fulfill({ json: {
+    smsLive: false, alimtalkLive: live, smsTest: false, alimtalkTest: true, smsContent: "", templates: [],
+  } }));
+  await page.route("**/api/v1/messages/templates", route => route.fulfill({ json: [11, 12].map(id => ({
+    id, code: String(id), name: String(id), content: "안내", channel: "ALIMTALK", active: true, version: 1,
+    defaultChannelPolicy: "ALIMTALK_ONLY", alimtalkSendable: true,
+  })) }));
+  await page.route("**/api/v1/campus/settings/attendance-notifications", route => {
+    if (route.request().method() === "PUT") {
+      const input = route.request().postDataJSON();
+      writes.push(input);
+      if (conflict) return route.fulfill({ status: 409, json: { message: "설정 변경" } });
+      settings.enabled = input.enabled;
+      settings.version++;
+    }
+    const ids: Record<string, number> = { ARRIVAL: 11, DEPARTURE: 12, ...(mixed ? { LATE: 11 } : {}) };
+    return route.fulfill({ json: { ...settings, templates: ["ARRIVAL", "DEPARTURE", "ABSENCE", "LATE"].map(kind => ({
+      kind, templateId: ids[kind] ?? null, supported: true, state: ids[kind] ? "READY" : "NOT_CONNECTED",
+    })) } });
+  });
+  await page.goto("/settings");
+  await login(page);
+  const toggle = page.getByRole("switch", { name: "등하원 알림톡 자동 발송" });
+  const refresh = page.getByRole("button", { name: "연동 상태 새로고침" });
+  await expect(toggle).toBeDisabled();
+  for (const [width, height] of [[1280, 720], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    const box = await toggle.boundingBox();
+    const text = await page.getByText("등하원 알림톡 자동 발송", { exact: true }).boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    expect(box!.x).toBeGreaterThan(text!.x + text!.width);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+  }
+  live = true;
+  await refresh.click();
+  await expect(toggle).toBeEnabled();
+  await toggle.press("Space");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("08:30–20:00");
+  await dialog.getByText("취소").click();
+  expect(writes).toHaveLength(0);
+  await toggle.click();
+  await dialog.getByText("자동 발송 켜기").click();
+  await expect(toggle).toBeChecked();
+  expect(writes).toEqual([{ ...settings, version: 3, enabled: true, templates: { ARRIVAL: 11, DEPARTURE: 12 } }]);
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  expect(writes[1]).toMatchObject({ enabled: false, version: 4 });
+  conflict = true;
+  await toggle.click();
+  await dialog.getByText("자동 발송 켜기").click();
+  await expect(page.getByText(/다른 관리자가 출석 알림/)).toBeVisible();
+  mixed = true;
+  await refresh.click();
+  await expect(page.getByText(/다른 알림도 연결/)).toBeVisible();
+  await expect(toggle).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

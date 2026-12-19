@@ -4,9 +4,10 @@ import type { IntegrationState, MessageIntegration, TestChannel } from "../../en
 import { isApiError } from "../../shared/api/api-error";
 import { IconButton } from "../../shared/ui/IconButton";
 import { useConfirmation } from "../../shared/ui/useConfirmation";
+import { AttendanceTalkSwitch } from "./AttendanceTalkSwitch";
 import styles from "./MessageIntegrationPanel.module.css";
 
-const mode = (live: boolean, test: boolean) => live ? "운영 발송 켜짐" : test ? "테스트만 가능" : "미설정";
+const mode = (live: boolean, test: boolean) => live ? "운영 연동 완료" : test ? "테스트만 가능" : "미설정";
 const unknown = "접수 여부를 알 수 없습니다. 다시 보내기 전에 뿌리오 발송 내역을 확인해 주세요.";
 
 export function MessageIntegrationPanel({ api }: { api: MessageIntegration }) {
@@ -71,6 +72,7 @@ export function MessageIntegrationPanel({ api }: { api: MessageIntegration }) {
         <div><dt>알림톡</dt><dd>{state.alimtalkTest && !state.alimtalkLive && !state.templates.length ? "승인 양식 필요" : mode(state.alimtalkLive, state.alimtalkTest)}</dd></div>
         {state.sender && <div><dt>실제 발신번호</dt><dd>{state.sender}</dd></div>}
       </dl>
+      <AttendanceTalkSwitch key={reload} requester={api.requester} live={state.alimtalkLive} />
       {(state.smsTest || state.alimtalkTest) && <details>
         <summary data-disclosure>테스트 발송</summary>
         <fieldset disabled={pending}>
