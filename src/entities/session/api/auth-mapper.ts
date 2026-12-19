@@ -2,7 +2,7 @@ import type { AccountCapabilityDto, AccountResponseDto, AccountRoleDto, AccountS
 
 export type AccountRole = "admin" | "teacher" | "staff" | "student";
 export type AccountStatus = "issuance-pending" | "active" | "locked" | "inactive";
-export type AccountCapability = "attendance-manage" | "student-records" | "feedback-write" | "schedule-edit" | "materials-edit";
+export type AccountCapability = "attendance-manage" | "student-records" | "feedback-write" | "schedule-edit" | "materials-edit" | "student-account-create";
 
 export type SessionTokens = {
   accessToken: string;
@@ -47,6 +47,7 @@ const capabilityMap: Record<AccountCapabilityDto, AccountCapability> = {
   STUDENT_RECORDS: "student-records",
   FEEDBACK_WRITE: "feedback-write",
   SCHEDULE_EDIT: "schedule-edit",
+  STUDENT_ACCOUNT_CREATE: "student-account-create",
   MATERIALS_EDIT: "materials-edit",
 };
 
@@ -55,6 +56,7 @@ export const accountCapabilityLabels: Record<AccountCapability, string> = {
   "student-records": "학생 기록",
   "feedback-write": "피드백 작성",
   "schedule-edit": "시간표 수정",
+  "student-account-create": "학생 계정 생성",
   "materials-edit": "교안 수정",
 };
 

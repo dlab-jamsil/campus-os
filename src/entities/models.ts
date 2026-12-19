@@ -148,6 +148,7 @@ export type TeacherPermissions = {
   attendanceManage: boolean;
   studentRecords: boolean;
   feedbackWrite: boolean;
+  studentAccountCreate: boolean;
   materialsEdit: boolean;
 };
 

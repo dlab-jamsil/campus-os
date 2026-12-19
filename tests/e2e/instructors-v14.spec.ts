@@ -19,10 +19,12 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     await expect(page.getByText(/(?:계정 )?ID \d+/)).toHaveCount(0);
     await expect(page.getByText("010-1234-5678", { exact: true })).toBeVisible();
     expect(detailRequests).toHaveLength(2);
-    await expect(page.getByRole("checkbox")).toHaveCount(5);
+    await expect(page.getByRole("checkbox")).toHaveCount(3);
+    await expect(page.getByText(/담당 수업 출결, 담당 학생 기록, 보호자 피드백/)).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: /담당 수업 출결|담당 학생 기록|보호자 피드백/ })).toHaveCount(0);
     await expect(page.locator(".button-brand")).toHaveCount(1);
     const list = page.getByRole("article", { name: "강사 목록", exact: true });
-    const permission = page.locator("article").filter({ has: page.getByRole("checkbox", { name: "담당 수업 출결" }) });
+    const permission = page.locator("article").filter({ has: page.getByRole("checkbox", { name: "학생 계정 생성" }) });
     const [left, right] = await Promise.all([list.boundingBox(), permission.boundingBox()]);
     expect(left).not.toBeNull(); expect(right).not.toBeNull();
     if (viewport.width === 1280) {

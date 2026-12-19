@@ -7,6 +7,7 @@ export const defaultTeacherPermissions: TeacherPermissions = {
   attendanceManage: true,
   studentRecords: true,
   feedbackWrite: true,
+  studentAccountCreate: false,
   materialsEdit: false,
 };
 

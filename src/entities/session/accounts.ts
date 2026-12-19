@@ -23,12 +23,13 @@ export const getAccountPermissions = (account: AuthenticatedAccount): TeacherPer
     studentRecords: account.role === "admin" || capabilities.has("student-records"),
     feedbackWrite: account.role === "admin" || capabilities.has("feedback-write"),
     scheduleEdit: account.role === "admin" || capabilities.has("schedule-edit"),
+    studentAccountCreate: account.role === "teacher" && capabilities.has("student-account-create"),
     materialsEdit: account.role === "admin" || capabilities.has("materials-edit"),
   };
 };
 
 export const emptyAccountPermissions: TeacherPermissions = {
-  attendanceManage: false, studentRecords: false, feedbackWrite: false, scheduleEdit: false, materialsEdit: false,
+  studentAccountCreate: false, attendanceManage: false, studentRecords: false, feedbackWrite: false, scheduleEdit: false, materialsEdit: false,
 };
 
 export const canRequestSchedule = (account: AuthenticatedAccount) => account.role === "admin"

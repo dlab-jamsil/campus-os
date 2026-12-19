@@ -75,9 +75,10 @@ test("강사 capability 전체 교체 후 서버 최신 목록을 다시 표시�
   await page.goto("/instructors");
   await loginAs(page, "관리자");
   await page.getByRole("article", { name: "강사 목록" }).getByRole("button", { name: /Young.*young/ }).click();
-  await page.getByRole("checkbox", { name: "보호자 피드백" }).click();
-  await expect.poll(() => mock.getInstructorMutations()).toEqual([["STUDENT_RECORDS", "FEEDBACK_WRITE"]]);
-  await expect(page.getByRole("checkbox", { name: "보호자 피드백" })).toBeChecked();
+  await expect(page.getByRole("button", { name: /Young.*추가 권한 0개/ })).toBeVisible();
+  await page.getByRole("checkbox", { name: "학생 계정 생성" }).click();
+  await expect.poll(() => mock.getInstructorMutations()).toEqual([["STUDENT_RECORDS", "STUDENT_ACCOUNT_CREATE"]]);
+  await expect(page.getByRole("checkbox", { name: "학생 계정 생성" })).toBeChecked();
 });
 
 test("관리자는 강사를 추가하고 한 번만 표시되는 임시 비밀번호를 확인한다", async ({ page }) => {
@@ -112,7 +113,7 @@ test("관리자는 강사 기록을 보존한 채 계정을 비활성화하고 �
   await expect(deactivateDialog.getByText(/담당 반과 과거 수업·출결 기록은 삭제하지 않습니다/)).toBeVisible();
   await deactivateDialog.getByRole("button", { name: "계정 비활성화", exact: true }).click();
   await expect(page.getByText(/이 계정은 로그인할 수 없습니다/)).toBeVisible();
-  await expect(page.getByRole("checkbox", { name: "담당 학생 기록" })).toBeDisabled();
+  await expect(page.getByRole("checkbox", { name: "학생 계정 생성" })).toBeDisabled();
 
   await page.getByRole("button", { name: "계정 복구", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "계정 복구", exact: true }).click();
@@ -176,13 +177,13 @@ test("강사 목록 재조회가 실패해도 PUT 응답 권한을 유지하고 
   await page.goto("/instructors");
   await loginAs(page, "관리자");
   await page.getByRole("article", { name: "강사 목록" }).getByRole("button", { name: /Young.*young/ }).click();
-  await page.getByRole("checkbox", { name: "보호자 피드백" }).click();
-  await expect(page.getByRole("checkbox", { name: "보호자 피드백" })).toBeChecked();
+  await page.getByRole("checkbox", { name: "학생 계정 생성" }).click();
+  await expect(page.getByRole("checkbox", { name: "학생 계정 생성" })).toBeChecked();
   await expect(page.getByText(/저장된 권한은 화면에 반영했습니다/).first()).toBeVisible();
 
-  await page.getByRole("checkbox", { name: "담당 수업 출결" }).click();
+  await page.getByRole("checkbox", { name: "교안 수정" }).click();
   await expect.poll(() => mock.getInstructorMutations()).toEqual([
-    ["STUDENT_RECORDS", "FEEDBACK_WRITE"],
-    ["STUDENT_RECORDS", "FEEDBACK_WRITE", "ATTENDANCE_MANAGE"],
+    ["STUDENT_RECORDS", "STUDENT_ACCOUNT_CREATE"],
+    ["STUDENT_RECORDS", "STUDENT_ACCOUNT_CREATE", "MATERIALS_EDIT"],
   ]);
 });
