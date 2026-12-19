@@ -112,7 +112,7 @@ export function ExecutableCodeBlock({ fillAvailableSpace = false, blockId, cours
     {actions}
     {editor}
     <div className={styles.runnerOutput} role="region" aria-label="실행 입력과 결과" tabIndex={0}>
-    {executable && <details className={styles.standardInput}><summary>표준 입력이 필요해요</summary><textarea aria-label={`${labels[language]} 표준 입력`} onChange={(event) => setInput(event.target.value)} placeholder="프로그램에 전달할 값을 줄마다 입력하세요." value={input} /></details>}
+    {executable && <details className={styles.standardInput}><summary data-disclosure>표준 입력이 필요해요</summary><textarea aria-label={`${labels[language]} 표준 입력`} onChange={(event) => setInput(event.target.value)} placeholder="프로그램에 전달할 값을 줄마다 입력하세요." value={input} /></details>}
     {feedback}
     {previewable && <iframe key={previewVersion} referrerPolicy="no-referrer" className={styles.codePreview} sandbox="" srcDoc={previewDocument} title={`${labels[language]} 미리보기`} />}
     <section aria-label="터미널" aria-live="polite" className={styles.terminal} hidden={executable && !result && !error && !isRunning} data-ok={Boolean(result?.ok)}>

@@ -35,9 +35,9 @@ for (const width of [1280, 768, 390]) test(`${width}px 양식 안내·다운로�
   const download = await downloadPromise; const content = await bytes(download);
   expect(download.suggestedFilename()).toBe("교안-작성-양식.md");
   await page.screenshot({ path: `.impeccable/review/markdown-guide-${width}.png`, fullPage: true });
-  await guide.getByText("작성 예시와 지원 형식 보기", { exact: true }).click();
+  await guide.getByText("작성 예시와 지원 형식", { exact: true }).click();
   await expect(guide.getByLabel("Markdown 작성 예시")).toContainText("# 파이썬 첫걸음");
-  await guide.getByText("작성 예시와 지원 형식 보기", { exact: true }).click();
+  await guide.getByText("작성 예시와 지원 형식", { exact: true }).click();
   await page.getByLabel("Markdown 파일 선택", { exact: true }).setInputFiles({ name: download.suggestedFilename(), mimeType: "text/markdown", buffer: content });
   await expect(page.getByRole("heading", { name: "1. 화면에 출력하기", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "2. 직접 연습하기", exact: true })).toBeVisible();

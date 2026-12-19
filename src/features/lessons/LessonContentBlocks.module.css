@@ -139,6 +139,7 @@
 .runnerOutput:focus-visible { outline: 2px solid var(--code-focus-ring); outline-offset: -2px; }
 @media (min-width: 901px) { .workspaceRunner { height: 100%; } }
 .standardInput { border-top: 1px solid #433c37; }
+.standardInput summary[data-disclosure]::after { color: inherit; }
 .standardInput summary { padding: 10px 14px; cursor: pointer; color: #d8d0ca; font-size: 12px; }
 .standardInput textarea { width: calc(100% - 28px); min-height: 72px; margin: 0 14px 12px; padding: 10px; resize: vertical; border: 1px solid #615850; border-radius: 6px; background: #292420; color: #fff; font: 14px/1.65 var(--font-code); }
 .runnerActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 10px 12px; border-top: 1px solid #414753; background: #21252b; }

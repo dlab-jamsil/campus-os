@@ -180,7 +180,7 @@ export function ManagedClassroomHome({ tab, onTab, onOpenLearningPage, isPending
           {openCount ? <p>{campusWide ? `수강 여부와 관계없이 챕터 ${openCount}개를 볼 수 있어요.` : `전체 학생에게 공개하면 수강하지 않은 학생도 챕터 ${openCount}개를 볼 수 있어요.`}</p>
             : <p>전체 학생에게 공개할 챕터가 없어요. 챕터를 학생 공개로 바꾸고 반·단계 제한을 해제해 주세요.</p>}
           {restricted.length > 0 && <details>
-            <summary>반·단계 제한이 있는 챕터 {restricted.length}개</summary>
+            <summary data-disclosure>반·단계 제한이 있는 챕터 {restricted.length}개</summary>
             {restricted.map(chapter => <div key={chapter.id}>{chapter.title} <button type="button" className="ghost-button" disabled={busy || chapter.version === undefined} onClick={() => void clearRestrictions(chapter)}>제한 해제</button></div>)}
           </details>}
         </div>

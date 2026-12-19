@@ -62,6 +62,6 @@ export function MakeupScheduleModal({ actions, makeup, sourceDate, onClose, onSa
       else await actions.direct({ ...input, studentId: source.studentId!, enrollmentId: source.enrollmentId!, absentSessionId: source.sessionId! });
       onSaved("보강 일정을 확정했습니다. 출결은 수업 후 처리해 주세요."); onClose();
     })} />}
-    {makeup?.status === "예정" && mode === "register" && <details><summary>확정 일정 취소</summary><label className={styles.field}><span>취소 사유</span><textarea maxLength={500} value={reason} onChange={event => setReason(event.target.value)} /></label><p>일정 필요 상태로 돌아가며 후보는 다시 안내해야 합니다. 이미 발송된 문자는 취소되지 않습니다.</p><button type="button" disabled={disabled || !reason.trim()} onClick={() => void mutate(async () => { await actions.cancel(makeup.id, reason, data!.version); onSaved("보강 확정을 취소했습니다."); onClose(); })}>확정 취소</button></details>}
+    {makeup?.status === "예정" && mode === "register" && <details><summary data-disclosure>확정 일정 취소</summary><label className={styles.field}><span>취소 사유</span><textarea maxLength={500} value={reason} onChange={event => setReason(event.target.value)} /></label><p>일정 필요 상태로 돌아가며 후보는 다시 안내해야 합니다. 이미 발송된 문자는 취소되지 않습니다.</p><button type="button" disabled={disabled || !reason.trim()} onClick={() => void mutate(async () => { await actions.cancel(makeup.id, reason, data!.version); onSaved("보강 확정을 취소했습니다."); onClose(); })}>확정 취소</button></details>}
   </Modal>;
 }

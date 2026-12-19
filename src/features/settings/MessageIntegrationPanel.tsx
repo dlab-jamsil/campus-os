@@ -72,7 +72,7 @@ export function MessageIntegrationPanel({ api }: { api: MessageIntegration }) {
         {state.sender && <div><dt>실제 발신번호</dt><dd>{state.sender}</dd></div>}
       </dl>
       {(state.smsTest || state.alimtalkTest) && <details>
-        <summary>테스트 발송</summary>
+        <summary data-disclosure>테스트 발송</summary>
         <fieldset disabled={pending}>
           <label>발송 방식<select value={channel} onChange={e => { setChannel(e.target.value as TestChannel); setResult(""); }}>
             {state.smsTest && <option value="SMS">문자</option>}

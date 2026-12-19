@@ -61,7 +61,7 @@ export function MessageHistory(props: MessagesPageProps) {
     <p className={styles.help}>현재 조회된 수신자 결과입니다. 접수됨은 발송 업체의 접수 상태이며 실제 도착을 보장하지 않습니다.</p>
     {groups.length === 0 && !detailLoading && <div className="empty-state">{selectedId && detail?.status === "SCHEDULED" ? "예약된 발송입니다. 발송이 시작되면 수신자 결과가 표시됩니다." : selectedId && visible[0]?.status === "CANCELED" ? "예약을 취소한 발송입니다. 문자를 보내지 않았습니다." : studentId ? `불러온 기록 중 이 학생의 발송 결과가 없습니다.${!selectedId && hasOlderCampaigns ? " 이전 기록 더 보기로 더 찾아볼 수 있어요." : ""}` : "발송 기록이 없습니다."}</div>}
     {problems.length > 0 ? <section aria-label="문제 건"><h4>먼저 확인해 주세요</h4>{problems.map(renderRow)}</section> : groups.length > 0 && <div className={styles.clear}>{groups.every(item => item.final.status === "SENT") ? "모두 접수됨" : "확인할 문제는 없습니다. 접수 중인 건은 새로고침해 주세요."}</div>}
-    {normal.length > 0 && <details className={styles.normal}><summary>접수·대기 내역 {normal.length}건 · 펼쳐 보기</summary>{normal.map(renderRow)}</details>}
+    {normal.length > 0 && <details className={styles.normal}><summary data-disclosure>접수·대기 내역 {normal.length}건</summary>{normal.map(renderRow)}</details>}
     {!selectedId && hasOlderCampaigns && <div className={styles.older}><span>최근 {campaigns.length.toLocaleString("ko-KR")}건을 불러왔어요{props.totalCampaigns > campaigns.length ? ` · 전체 ${props.totalCampaigns.toLocaleString("ko-KR")}건` : ""}</span><button className="ghost-button" disabled={olderCampaignsLoading} onClick={() => void feedback.run(props.onLoadOlderCampaigns)} type="button">{olderCampaignsLoading ? "불러오는 중…" : "이전 기록 더 보기"}</button></div>}
     {reconciling && <ReconciliationSheet group={reconciling} isPending={isPending} onClose={() => setReconciling(null)} onReconcile={onReconcile} />}
   </section>;
