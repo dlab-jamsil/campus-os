@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { Lesson, LessonCollection } from "../../entities/models";
 import { unitRate, type LoadMyLearning, type MyLearningCollection, type MyLearningState } from "../../entities/lesson/my-learning";
@@ -9,6 +9,7 @@ import styles from "./LessonLibraryContent.module.css";
 
 /** 학생 교안 목록. 관리자·강사 목록은 LessonLibraryIndex가 맡습니다. */
 type LessonLibraryContentProps = {
+  sites: ReactNode;
   hasSites: boolean;
   collections: LessonCollection[];
   visibleCollections: LessonCollection[];
@@ -29,13 +30,13 @@ const groups: { state: MyLearningState; label: string }[] = [
 
 type Row = { collection: LessonCollection; chapters: Lesson[]; learning?: MyLearningCollection };
 
-export function LessonLibraryContent({ hasSites, collections, visibleCollections, visibleLessons, query, loadState, onLoadMyLearning, setLocation }: LessonLibraryContentProps) {
+export function LessonLibraryContent({ sites, hasSites, collections, visibleCollections, visibleLessons, query, loadState, onLoadMyLearning, setLocation }: LessonLibraryContentProps) {
   const learning = useMyLearning(onLoadMyLearning, collections);
   const [toggled, setToggled] = useState<Partial<Record<MyLearningState, boolean>>>({});
   const normalizedQuery = (query ?? "").trim().toLowerCase();
   const rows: Row[] = visibleCollections.map((collection) => ({ collection, chapters: lessonsInCollection(collection, visibleLessons), learning: learning.data?.collections.find((item) => item.collectionId === collection.id) }))
     .filter(({ collection, chapters }) => !normalizedQuery || `${collection.title} ${collection.summary} ${chapters.map((lesson) => `${lesson.title} ${lesson.summary}`).join(" ")}`.toLowerCase().includes(normalizedQuery));
-  if (loadState.error || loadState.isLoading) return null;
+  if (loadState.error || loadState.isLoading) return sites;
   if (rows.length === 0 && !hasSites) return <EmptyLessonLibrary searching={Boolean(normalizedQuery)} student />;
 
   const resume = learning.data?.continue;
@@ -47,7 +48,7 @@ export function LessonLibraryContent({ hasSites, collections, visibleCollections
       ? `${chapters.length}챕터 · ${pages}쪽${learning.error ? " · 진도 미확인" : ""}`
       : progress.state === "NOT_STARTED" ? `${progress.totalChapterCount}챕터 · ${progress.totalUnitCount}쪽`
       : progress.state === "DONE" ? `${progress.totalChapterCount}챕터 모두 완료 · 마지막 학습 ${agoLabel(progress.lastLearnedAt)}`
-      : `${progress.completedChapterCount}/${progress.totalChapterCount}챕터 · 마지막 학습 ${agoLabel(progress.lastLearnedAt)}`;
+      : `${progress.completedChapterCount}/${progress.totalChapterCount}챕터 · ${progress.completedUnitCount}/${progress.totalUnitCount}쪽 완료 · 마지막 학습 ${agoLabel(progress.lastLearnedAt)}`;
     const rate = progress ? unitRate(progress.completedUnitCount, progress.totalUnitCount) : null;
     return <li key={collection.id}><button className={styles.row} type="button" onClick={() => setLocation({ collection: collection.id })}>
       <span className={styles.rowText}><strong>{collection.title}</strong><small>{meta}</small></span>
@@ -61,12 +62,15 @@ export function LessonLibraryContent({ hasSites, collections, visibleCollections
     <div className={styles.studentLibrary}>
       {!normalizedQuery && resume && <section className={styles.resume} aria-labelledby="lesson-resume-title">
         <div>
-          <span className={styles.eyebrow} id="lesson-resume-title">이어서 학습</span>
-          <strong className={styles.resumeWhere}>{resume.collectionTitle} <span aria-hidden="true">›</span> {resume.chapterTitle} {resume.unitSequence}쪽</strong>
+          <span className="sr-only" id="lesson-resume-title">이어서 학습</span>
+          <small>{resume.collectionTitle} · {resume.chapterTitle}</small>
+          <strong className={styles.resumeWhere}>{resume.unitSequence}쪽{resume.unitTitle && resume.unitTitle !== `${resume.unitSequence}쪽` && ` · ${resume.unitTitle}`}</strong>
+          <progress aria-label="이어서 학습 진행률" max={Math.max(1, resume.totalUnitCount)} value={resume.completedUnitCount} />
           <small>{resume.completedUnitCount}/{resume.totalUnitCount}쪽 · {unitRate(resume.completedUnitCount, resume.totalUnitCount)}% · 남은 {Math.max(0, resume.totalUnitCount - resume.completedUnitCount)}쪽</small>
         </div>
         <button className="primary-button" type="button" onClick={() => setLocation({ collection: resume.collectionId, chapter: resume.lessonId, page: resume.unitId })}>이어서 학습</button>
       </section>}
+      {sites}
       {learning.loading && <p className={styles.progressNote} role="status">진도를 불러오는 중…</p>}
       {learning.error && <div className={styles.progressNote} role="alert"><span>{learning.error} 교안은 열 수 있습니다.</span><button className="ghost-button" type="button" onClick={learning.retry}>진도 다시 불러오기</button></div>}
       {learning.data ? groups.map(({ state, label }) => {

@@ -33,5 +33,9 @@ export function useLessonProgressOverview(lessons: Lesson[], enabled: boolean, l
     detailUpdates.current[progress.lessonId] = progress;
     setData(current => ({ ...current, [progress.lessonId]: progress }));
   }, []);
-  return { data, loading: Boolean(scope && loadedScope !== scope && !error), error, retry: () => setRetry(value => value + 1), update };
+  function readingPending(chapterId: string | undefined, unitId: string | undefined) {
+    const unit = chapterId && data[chapterId]?.units.find(item => item.unitId === unitId);
+    return Boolean(unit && unit.completionType === "READING" && !unit.completedAt);
+  }
+  return { data, readingPending, loading: Boolean(scope && loadedScope !== scope && !error), error, retry: () => setRetry(value => value + 1), update };
 }

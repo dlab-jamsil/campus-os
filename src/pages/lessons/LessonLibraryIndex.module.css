@@ -1,25 +1,5 @@
 .index { display: grid; gap: var(--space-4); min-width: 0; }
 
-.tabs { display: flex; gap: var(--space-6); border-bottom: 1px solid var(--line); }
-.tabs button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  margin-bottom: -1px;
-  padding: 0;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: var(--text-body-sm);
-  cursor: pointer;
-}
-.tabs button[aria-current="page"] { border-bottom-color: var(--ink); color: var(--ink); font-weight: 600; }
-.tabs button:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); }
-.tabs em { color: var(--muted); font-size: var(--text-caption); font-style: normal; font-variant-numeric: tabular-nums; font-weight: 400; }
-
 .toolbar {
   display: grid;
   grid-template-columns: minmax(200px, 1fr) minmax(200px, 260px) auto 140px;
@@ -81,5 +61,4 @@
 
 @media (max-width: 720px) {
   .index { gap: var(--space-3); }
-  .tabs { gap: var(--space-5); }
 }

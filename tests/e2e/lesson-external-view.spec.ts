@@ -70,7 +70,7 @@ for (const role of ["샘플학생01", "Young 강사", "관리자"]) test(`${role
     }
   }
   if (role !== "관리자") return expect(edit).toHaveCount(0);
-  await page.getByRole("button", { name: /^외부 자료/ }).click();
+  await expect(page.getByRole("button", { name: /^외부 자료/ })).toHaveCount(0);
   await expect(sites.getByRole("link", { name: /Python 실습실/ })).toHaveCount(1);
   await page.route("**/api/v1/lessons/909*", route => {
     const request = route.request();

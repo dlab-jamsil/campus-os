@@ -3,9 +3,9 @@
 
 .resume { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:6px 16px; padding:18px 20px; border:1px solid var(--line); border-radius:var(--radius-panel); background:var(--surface); }
 .resume > div { display:grid; gap:4px; min-width:0; }
-.eyebrow { color:var(--muted); font-size:var(--text-caption); font-weight:600; }
 .resumeWhere { color:var(--ink); font-size:18px; line-height:1.4; overflow-wrap:anywhere; }
-.resume small { color:var(--muted); font-size:var(--text-body-sm); font-variant-numeric:tabular-nums; }
+.resume progress { width: 100%; max-width: 420px; height: 10px; accent-color: var(--brand); }
+.resume small { overflow-wrap:anywhere; color:var(--muted); font-size:var(--text-body-sm); font-variant-numeric:tabular-nums; }
 
 .progressNote { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); margin:0; color:var(--muted); font-size:var(--text-body-sm); }
 
@@ -25,7 +25,7 @@
 .rowText { display:grid; gap:2px; min-width:0; grid-column:1; }
 .rowText strong { font-size:15px; line-height:1.4; overflow-wrap:anywhere; }
 .rowText small { color:var(--muted); font-size:var(--text-caption); line-height:1.5; }
-.row progress { grid-column:2; width:100%; height:6px; accent-color:var(--ink); }
+.row progress { grid-column:2; width:100%; height:10px; accent-color:var(--brand); }
 .rate { grid-column:3; color:var(--ink); font-size:var(--text-body-sm); font-weight:600; font-variant-numeric:tabular-nums; text-align:right; }
 .openIcon { grid-column:4; color:var(--muted); }
 
