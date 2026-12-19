@@ -328,3 +328,4 @@
 @media (max-width: 760px) { .detailsLink { min-height: 44px; } }
 
 .sessionButton[aria-expanded="true"] { background: var(--soft); outline: 1px solid var(--line-strong); outline-offset: -1px; }
+.sessionCard[draggable=true] .sessionButton { cursor: grab; }

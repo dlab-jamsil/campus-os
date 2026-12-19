@@ -19,7 +19,7 @@ for (const width of [1280, 768, 390]) test(`${width}px 편집 강사가 비공�
   await page.getByRole("button", { name: "교안 설정", exact: true }).click();
   await remove.click();
   const dialog = page.getByRole("dialog", { name: "교안을 삭제할까요?" });
-  await expect(dialog).toContainText("2개 챕터와 5개 페이지와 첨부 자료가 삭제됩니다. 학생의 학습 기록이 있으면 삭제할 수 없습니다.");
+  await expect(dialog).toContainText("2개 챕터와 5개 페이지와 첨부 자료를 더 이상 열 수 없습니다. 학생의 학습 기록은 보존됩니다.");
   await expect(dialog.getByRole("button", { name: "취소", exact: true })).toBeFocused();
   await dialog.evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)));
   const box = await dialog.boundingBox();
@@ -62,7 +62,7 @@ test("교안을 삭제하면 과정 연결과 추가 목록도 갱신한다", as
   await page.getByRole("dialog", { name: "교안을 삭제할까요?" }).getByRole("button", { name: "교안 삭제", exact: true }).click();
   await expect(page).toHaveURL(/\/lessons$/);
   await page.getByRole("link", { name: "커리큘럼", exact: true }).click();
-  await page.getByRole("link", { name: "수업 기준정보" }).click();
+  await page.getByRole("link", { name: "과정 관리" }).click();
   await page.getByRole("button", { name: "Python C1 수정" }).click();
   await courseDialog.getByRole("link", { name: "교안 연결 관리에서 순서와 학생 공개 설정하기" }).click();
   await expect(page.getByText("연결된 교안이 없습니다.", { exact: true })).toBeVisible();

@@ -162,3 +162,40 @@ test("직원은 지난 회차 변경 없이 연결 없는 보강을 등록한다
   await page.getByLabel("보강·휴강 조회 날짜").fill("2026-09-05");
   await expect(page.getByRole("button", { name: /9\/6.*토요 파이썬 보강/ })).toBeVisible();
 });
+
+test("강의실별 수업 드래그는 확인 후에만 남은 정규 회차를 변경한다", async ({ page }) => {
+  const mock = await exceptionsMock(page);
+  await page.goto("/schedule");
+  await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "토요일", exact: true }).click();
+  const card = page.getByRole("group", { name: "토요 파이썬 수업", exact: true });
+  const empty = page.getByRole("button", { name: "토요일 13:00 LAB 1 수업 추가" });
+  await card.dragTo(empty);
+  const dialog = page.getByRole("dialog", { name: "정규 수업 이동" });
+  await expect(dialog).toContainText("13:00");
+  await dialog.getByRole("button", { name: "취소" }).click();
+  expect(mock.writes).toHaveLength(0);
+  await card.dragTo(empty);
+  await dialog.getByLabel("적용 시작일").fill("2026-09-05");
+  await dialog.getByRole("button", { name: "남은 회차 이동" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(mock.writes).toHaveLength(1);
+  expect(mock.writes[0]).toMatchObject({ path: "/api/v1/academic/classes/46007/schedule-from", body: { effectiveFrom: "2026-09-05", dayOfWeek: "SATURDAY", startTime: "13:00", room: "LAB 1", version: 3 } });
+});
+
+test("시간표에서 과정 관리로 연결하고 개인 색상을 선택하고 해제한다", async ({ page }) => {
+  await exceptionsMock(page);
+  await page.goto("/schedule");
+  await loginAs(page, "관리자");
+  await expect(page.getByRole("link", { name: "과정 관리" })).toHaveAttribute("href", "/curriculum?view=catalog");
+  await page.getByRole("button", { name: "과정 색상" }).click();
+  const colors = page.getByRole("group", { name: "Python C1" });
+  await colors.getByRole("button", { name: "보라" }).click();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "토요일", exact: true }).click();
+  await expect(page.getByTitle("내 과정 색상")).toHaveText("Python C1");
+  await page.getByRole("button", { name: "과정 색상" }).click();
+  await colors.getByRole("button", { name: "자동" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTitle("내 과정 색상")).toHaveCount(0);
+});
