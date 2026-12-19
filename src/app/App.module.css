@@ -55,3 +55,12 @@
   .lessonFocus { height: auto; min-height: 100vh; overflow: visible; }
   .lessonFocus .workspace { height: auto; min-height: 100vh; overflow: visible; padding: 0; }
 }
+
+.pageTitle { display: flex; align-items: center; gap: 10px; }
+@media (min-width: 900px) {
+  .appShell[data-wide-schedule="true"] { grid-template-columns: minmax(0, 1fr); }
+  .appShell[data-wide-schedule="true"] > aside { display: none; }
+}
+@media (max-width: 899px) {
+  .pageTitle .toggleSidebar { display: none; }
+}
