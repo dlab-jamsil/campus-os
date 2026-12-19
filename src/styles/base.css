@@ -1,6 +1,5 @@
 /* Document reset, typography defaults and focus behavior. */
 :root {
-  scrollbar-gutter: stable;
   font-family: var(--font-ui);
   font-synthesis: none;
   text-rendering: optimizeLegibility;

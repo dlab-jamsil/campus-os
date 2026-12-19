@@ -5,6 +5,7 @@
 .roles button { min-height: 44px; padding: 8px 4px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); font: inherit; font-weight: 700; }
 .roles button[aria-current] { border-bottom-color: var(--brand); color: var(--ink); }
 .panel { padding: 0; overflow: hidden; }
+:root:has(.toolbar) { scrollbar-gutter: stable; }
 .toolbar { display: grid; grid-template-columns: minmax(0, 1fr) 150px auto; gap: 12px; align-items: center; padding: 16px; border-bottom: 1px solid var(--line); }
 .toolbar select {
   min-width: 0;

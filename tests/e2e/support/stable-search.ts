@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
 export async function checkStableSearch(page: Page, label: string, filter: string, endpoint: string) {
+  await expect(page.locator("html")).toHaveCSS("scrollbar-gutter", "stable");
   const input = page.getByLabel(label, { exact: true });
   const select = page.getByLabel(filter, { exact: true });
   await input.focus();
