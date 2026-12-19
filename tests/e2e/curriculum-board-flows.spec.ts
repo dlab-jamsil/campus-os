@@ -186,3 +186,50 @@ test("배치 표는 단계 시작·진단 기록을 보여 주고 미배치 학�
   await expect(page.getByRole("complementary", { name: "커리큘럼 미배치 0명" })).toContainText("이 페이지에는 미배치 학생이 없습니다.");
   await expect(unplacedRow.getByRole("cell").nth(3)).toHaveText("12월 2일");
 });
+
+const concurrentCourses = { currentNodeId: null, enrolledNodeIds: ["ais1", "pas1"], nextNodeId: null, legacyCurrentStageId: null };
+for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
+  test(`${viewport.width}px 동시 수강 과정은 모두 현재 위치로 표시한다`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await installCurriculumBoardMock(page, { placement: concurrentCourses });
+    await page.goto("/progress"); await loginAs(page, "샘플학생01");
+    const graph = page.getByLabel("커리큘럼 연결 보드");
+    for (const id of concurrentCourses.enrolledNodeIds) {
+      await expect(graph.locator(`[data-node="${id}"]`)).toContainText("지금");
+    }
+    await expect(page.getByText("아직 배정된 커리큘럼", { exact: false })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "배우는 내용 보기" })).toHaveCount(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect(await graph.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await expect(page.getByRole("region", { name: "지금 배우는 과정" })).toHaveCount(1);
+    await page.getByRole("button", { name: "Python AI Studio 1 배우는 내용 보기" }).click();
+    await expect(page.getByRole("dialog", { name: "Python AI Studio 1", exact: true })).toBeVisible();
+  });
+}
+
+test("동시 수강 학생은 두 과정에서 검색되고 미배치에서 제외된다", async ({ page }) => {
+  await installCurriculumBoardMock(page, { placementsByStudent: { 4: concurrentCourses } });
+  await page.goto("/curriculum?view=placements"); await loginAs(page, "관리자");
+  const row = page.getByRole("row").filter({ hasText: "샘플학생01" });
+  const filter = page.getByLabel("현재 페이지 과정");
+  for (const id of concurrentCourses.enrolledNodeIds) {
+    await filter.selectOption(id);
+    await expect(row).toContainText("Python AI Studio 1");
+  }
+  await filter.selectOption("none");
+  await expect(row).toHaveCount(0);
+});
+
+test("학생 홈에서 동시 수강 과정을 순차 과정으로 오인하지 않는다", async ({ page }) => {
+  await installCurriculumBoardMock(page, { placement: concurrentCourses });
+  await page.goto("/dashboard"); await loginAs(page, "샘플학생01");
+  const summary = page.getByLabel("지금 배우는 과정");
+  await expect(summary.locator("strong")).toHaveCount(2);
+  await expect(summary).toContainText("Python AI Studio 1");
+});
+
+test("직접 지정을 해제한 학생도 수강 중인 한 과정은 홈에 표시된다", async ({ page }) => {
+  await installCurriculumBoardMock(page, { placement: { ...concurrentCourses, revision: 1, enrolledNodeIds: ["pas1"] } });
+  await page.goto("/dashboard"); await loginAs(page, "샘플학생01");
+  await expect(page.getByRole("list", { name: "학습 위치" }).locator("[aria-current=step]")).toContainText("Python AI Studio 1");
+});
