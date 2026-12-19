@@ -1,8 +1,8 @@
 import { lessonPreviewDocument } from "./lesson-preview";
 import { CodeSessionOptions, CodeSessionWorkspace } from "./CodeSessionPanel";
 import { useCodeSession } from "./useCodeSession";
-import { CheckCircle2, Play, RotateCcw, TerminalSquare } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { CheckCircle2, Play, RefreshCw, RotateCcw, TerminalSquare } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { LessonCodeLanguage, LessonCodeRunInput, LessonCodeRunResult, LessonCodeRuntimeQuery, LessonCodeSubmissionInput, LessonCodeSubmissionResult, LessonTutoringAccess } from "../../entities/models";
 import { LessonCodeEditor } from "./LessonCodeEditor";
 import { LessonTutoringBar } from "./LessonTutoringBar";
@@ -78,6 +78,12 @@ export function ExecutableCodeBlock({ fillAvailableSpace = false, blockId, cours
   const interactive = language === "python" && runtime?.interactive === true && session.available;
   const previewable = (language === "html" || language === "css") && runtime?.mode === "preview" && runtime.available;
   const [previewVersion, setPreviewVersion] = useState(0);
+  const [autoPreview, setAutoPreview] = useState(true);
+  useEffect(() => {
+    if (!previewable || !autoPreview || code === previewCode) return;
+    const timer = window.setTimeout(() => setPreviewCode(code), 300);
+    return () => window.clearTimeout(timer);
+  }, [autoPreview, code, previewable, previewCode]);
   const refreshPreview = () => {
     setPreviewCode(code);
     setPreviewVersion(version => version + 1);
@@ -94,9 +100,13 @@ export function ExecutableCodeBlock({ fillAvailableSpace = false, blockId, cours
       {(collaboration, readOnly) => <LessonCodeEditor fillAvailableSpace={fillAvailableSpace || interactive} readOnly={readOnly || isRunning} key={collaboration?.id ?? "individual"} extensions={collaboration ? [collaboration.extension] : []} language={language} onChange={(value) => { revision.current += 1; setCode(value); setResult(null); setSubmission(null); setSubmissionId(""); }} value={collaboration?.value ?? code} />}
     </LessonTutoringBar>;
   const actions = <div className={styles.runnerActions}>
+      {previewable && <label className={styles.autoPreview}>
+        <input type="checkbox" checked={autoPreview} onChange={event => setAutoPreview(event.target.checked)} />
+        자동 미리보기
+      </label>}
       {interactive && <CodeSessionOptions gui={gui} onGui={setGuiOverride} screen={screenSize} onScreen={setScreenSize} disabled={isRunning || isSubmitting} />}
       <button className="ghost-button" disabled={!codeReady || isRunning || isSubmitting || code === initialCode} onClick={reset} type="button"><RotateCcw size={15} /> 초기화</button>
-      {previewable ? <button className={styles.runButton} disabled={isSubmitting || !code.trim()} onClick={refreshPreview} type="button"><Play aria-hidden="true" size={15} /> 미리보기 새로고침</button>
+      {previewable ? <button className={styles.runButton} disabled={isSubmitting} aria-label="미리보기 새로고침" onClick={refreshPreview} type="button"><RefreshCw aria-hidden="true" size={15} /> 새로고침</button>
         : <button className={styles.runButton} disabled={!codeReady || !executable || isRunning || isSubmitting || !code.trim()} onClick={() => void run()} title={executable ? undefined : runtimeMessage} type="button"><Play aria-hidden="true" size={15} /> {isRunning ? "실행 중…" : "실행"}</button>}
       {interactive && isRunning && <button type="button" onClick={session.stop}>중지</button>}
       {onSubmit && <button className="primary-button" disabled={!codeReady || !executable || !code.trim() || isRunning || isSubmitting} onClick={() => void submit()} type="button"><CheckCircle2 aria-hidden="true" size={15} /> {isSubmitting ? "채점 중…" : "채점하기"}</button>}

@@ -30,10 +30,21 @@ for (const [width, height, language] of [[1280, 720, "html"], [768, 1024, "html"
     if (language === "css") {
       await expect(frame.locator("main")).toHaveCSS("color", "rgb(255, 0, 0)");
       await expect(frame.locator("p")).toHaveCount(0);
+      await runner.locator(".cm-content[contenteditable=true]").fill("main{color:blue}");
+      await expect(frame.locator("main")).toHaveCSS("color", "rgb(0, 0, 255)");
       return;
     }
     await expect(frame.getByText("초기화")).toHaveAttribute("type", "button");
-    await runner.locator(".cm-content[contenteditable=true]").fill(html);
+    const auto = runner.getByRole("checkbox", { name: "자동 미리보기" });
+    await expect(auto).toBeChecked();
+    const editor = runner.locator(".cm-content[contenteditable=true]");
+    await editor.fill("<p>자동 반영</p>");
+    await expect(frame.getByText("자동 반영")).toBeVisible();
+    await page.clock.install();
+    await auto.press("Space");
+    await editor.fill(html);
+    await page.clock.runFor(500);
+    await expect(frame.getByText("자동 반영")).toBeVisible();
     await runner.getByRole("button", { name: "미리보기 새로고침" }).click();
     await expect(frame.getByText("초기화")).toHaveAttribute("type", "reset");
     const input = frame.locator("input");

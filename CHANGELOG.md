@@ -11,6 +11,7 @@
 - JavaScript 웹 실습에서 흰 배경 위의 버튼 이름과 입력값이 선명하게 보인다. ([#66](https://github.com/dlab-jamsil/campus-os/issues/66))
 
 - JavaScript 교안에서 웹 예제 코드를 고치면 입력창과 버튼을 포함한 화면이 자동으로 갱신된다. ([#63](https://github.com/dlab-jamsil/campus-os/issues/63))
+- HTML·CSS 실습은 입력을 잠시 멈추면 미리보기를 갱신한다. 자동 갱신을 끄고 직접 새로고침할 수도 있다. ([#56](https://github.com/dlab-jamsil/campus-os/issues/56))
 - 새 알림톡은 기본적으로 알림톡만 발송하며, 실패 시 문자 발송을 선택한 경우에만 대체 문자를 입력한다. ([#69](https://github.com/dlab-jamsil/campus-os/issues/69))
 
 - 교안 정답 안내는 1.5초 뒤 닫힌다. ([#59](https://github.com/dlab-jamsil/campus-os/issues/59))
