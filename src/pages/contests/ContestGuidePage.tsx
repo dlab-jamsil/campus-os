@@ -1,3 +1,4 @@
+import { ContestQuickEntry } from "./ContestQuickEntry";
 import { Trophy } from "lucide-react";
 import { CalendarDays, CheckCircle2, ExternalLink, Flag, Pencil, Plus, RefreshCw, SearchCheck, Trash2, X } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
@@ -43,6 +44,8 @@ const contestDraftError = (draft: SaveContestInput) => {
 
 export function ContestGuidePage({ commands, mode, query }: { commands: ContestState["commands"]; mode: "admin" | "student" | "staff" | "teacher"; query: ContestState["query"] }) {
   const feedback = useActionFeedback();
+  const [quickId, setQuickId] = useState<string | null>(null);
+  const canRegister = query.canReadRegistrations && query.canManageRegistrations;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<ContestGuide | null>(null);
@@ -56,10 +59,17 @@ export function ContestGuidePage({ commands, mode, query }: { commands: ContestS
     {mode === "admin" && query.canReview && <nav aria-label="대회 관리 보기" className={styles.viewTabs}><button aria-current={adminView === "guides" ? "page" : undefined} onClick={() => setAdminView("guides")} type="button">게시 정보</button><button aria-current={adminView === "review" ? "page" : undefined} onClick={() => setAdminView("review")} type="button">수집 정보 <span>{query.candidates.filter((item) => item.status === "PENDING").length}</span></button></nav>}
     {mode === "admin" && adminView === "review" ? <ContestReviewPanel commands={commands} contests={query.data} candidates={query.candidates} error={query.reviewError} onRetry={query.retry} sources={query.sources} /> : <>
     {mode === "student" && <section className={styles.scheduleNotice} aria-labelledby="contest-schedule-heading"><CalendarDays size={20} /><div><h3 id="contest-schedule-heading">캠퍼스 참가 일정</h3><p>{selected?.schedule[0] ?? "현재 LMS에 확정 등록된 단체 참가 일정이 없습니다."}</p></div></section>}
-    {mode === "admin" && <div className={styles.adminActions}><IconButton label="새 대회" tone="primary" className={editing ? "" : "button-brand"} onClick={() => { setSelectedId(null); setEditing(true); }} type="button"><Trophy aria-hidden="true" size={17} /></IconButton>{selected && <IconButton label="선택 대회 수정" onClick={() => setEditing(true)} type="button"><Pencil aria-hidden="true" size={17} /></IconButton>}</div>}
+    {(mode === "admin" || canRegister) && <div className={styles.adminActions}>
+      {canRegister && !editing && <button type="button" className="primary-button" disabled={!query.data.length} onClick={() => setQuickId("")}>학생 신청·수상 등록</button>}
+      {mode === "admin" && <><IconButton label="새 대회" tone="primary" className={editing ? "" : "button-brand"} onClick={() => { setSelectedId(null); setEditing(true); }} type="button"><Trophy aria-hidden="true" size={17} /></IconButton>{selected && <IconButton label="선택 대회 수정" onClick={() => setEditing(true)} type="button"><Pencil aria-hidden="true" size={17} /></IconButton>}</>}
+    </div>}
+    {canRegister && quickId !== null && <ContestQuickEntry initialId={quickId} contests={query.data} registrations={query.registrations} actions={commands} onClose={() => setQuickId(null)} />}
     {editing && <ContestEditor initial={selectedId ? selected : null} isPending={commands.save.isPending} onCancel={() => setEditing(false)} onSave={async (input) => { const saved = await commands.save.execute(input) as ContestGuide; setSelectedId(saved.id); setEditing(false); }} />}
     {!editing && <section className={styles.layout}>
-      <nav aria-label="대회 선택" className={styles.contestList}>{query.data.map((contest) => <button className="selected-row" aria-current={contest.id === selected?.id ? "page" : undefined} key={contest.id} onClick={() => setSelectedId(contest.id)} type="button"><span>{contest.organizer}</span><strong>{contest.name}</strong><p>{contest.summary}</p><SchedulePreview schedule={contest.schedule} />{mode === "admin" && <StatusBadge status={statusLabel[contest.status]} />}{query.canReadRegistrations && <ContestRegistrationCount contestId={contest.id} registrations={query.registrations} />}</button>)}</nav>
+      <nav aria-label="대회 선택" className={styles.contestList}>{query.data.map((contest) => <div key={contest.id} role="group" aria-label={contest.name} className={styles.contestItem}>
+        <button className={`selected-row ${styles.contestChoice}`} aria-current={contest.id === selected?.id ? "page" : undefined} onClick={() => setSelectedId(contest.id)} type="button"><span>{contest.organizer}</span><strong>{contest.name}</strong><p>{contest.summary}</p><SchedulePreview schedule={contest.schedule} />{mode === "admin" && <StatusBadge status={statusLabel[contest.status]} />}{query.canReadRegistrations && <ContestRegistrationCount contestId={contest.id} registrations={query.registrations} />}</button>
+        {canRegister && <button type="button" className={styles.shortcut} onClick={() => { setSelectedId(contest.id); setQuickId(contest.id); }}>신청·수상 등록</button>}
+      </div>)}</nav>
       {!selected ? query.error ? null : <div className="empty-state">{query.isLoading ? "대회 정보를 불러오는 중입니다." : mode === "admin" ? "새 대회를 등록해 주세요." : "게시된 대회 정보가 없습니다."}</div> : <article className={styles.detail}>
         <header><div><span className={styles.organizer}>{selected.organizer}</span><h2>{selected.name}</h2><p>{selected.summary}</p></div><a className={mode === "student" ? "primary-button button-brand" : "ghost-button"} href={selected.officialUrl} rel="noreferrer" target="_blank">공식 일정 확인 <ExternalLink aria-hidden="true" size={15} /></a></header>
         {mode === "admin" && <div className={styles.publishBar}><StatusBadge status={statusLabel[selected.status]} /><span>최근 수정 <time dateTime={selected.updatedAt}>{formatKoreaDateTime(selected.updatedAt)}</time></span>{selected.status !== "PUBLISHED" && <button className="primary-button" disabled={commands.publish.isPending} onClick={() => void feedback.run(() => commands.publish.execute({ id: selected.id, version: selected.version }))} type="button">학생에게 게시</button>}{selected.status === "PUBLISHED" && <button className="ghost-button" disabled={commands.end.isPending} onClick={() => void feedback.run(() => commands.end.execute({ id: selected.id, version: selected.version }))} type="button">보관</button>}<button className="danger-button" disabled={commands.remove.isPending} onClick={() => setDeleteTarget(selected)} type="button"><Trash2 size={15} /> 삭제</button></div>}

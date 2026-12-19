@@ -17,6 +17,7 @@ async function checkWidths(page: Page, dialog: Locator, name: string) {
 }
 
 test("자격증 목록에서 신청을 기록하고 기존 메모를 유지한 채 취득으로 변경한다", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-18T16:00:00Z"));
   await page.unroute("**/api/v1/**"); await installAuthMock(page);
   await page.goto("/certifications"); await loginWithCredentials(page, "staff");
   const open = page.getByRole("row").filter({ hasText: "COS Pro 3급" }).getByRole("button", { name: "신청·취득 등록" });
@@ -49,7 +50,13 @@ test("자격증 목록에서 신청을 기록하고 기존 메모를 유지한 �
   await expect(dialog.getByLabel("내부 메모")).toHaveCount(0);
   await expect(save).toBeDisabled();
   await selectStudent(dialog);
+  await expect(dialog.getByLabel("목표일")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "준비 중" }).click();
+  await expect(dialog.getByLabel("목표일")).toHaveValue("2026-12-19");
   await dialog.getByRole("button", { name: "취득" }).click();
+  await expect(dialog.getByLabel("목표일")).toHaveCount(0);
+  await expect(dialog.getByLabel("취득일 (필수)")).toHaveValue("2026-12-19");
+  await dialog.getByLabel("취득일 (필수)").clear();
   await expect(save).toBeDisabled();
   await dialog.getByLabel("취득일 (필수)").fill("2026-08-23");
   await checkWidths(page, dialog, "cert");
@@ -59,6 +66,7 @@ test("자격증 목록에서 신청을 기록하고 기존 메모를 유지한 �
 });
 
 test("본선 진출 저장 뒤 접수 연결만 재시도하고 같은 기록에 수상명을 저장한다", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-18T16:00:00Z"));
   await page.unroute("**/api/v1/**"); await installAuthMock(page);
   let rows: Record<string, unknown>[] = []; let attempts = 0;
   const results: string[] = [];
@@ -73,14 +81,24 @@ test("본선 진출 저장 뒤 접수 연결만 재시도하고 같은 기록에
   });
   await page.goto("/contests"); await loginWithCredentials(page, "staff");
   const panel = page.getByRole("region", { name: /NYPC 참가 학생/ });
-  await panel.getByRole("button", { name: "참가 학생 추가" }).click();
+  const start = page.getByRole("button", { name: "학생 신청·수상 등록" });
+  const shortcut = page.getByRole("navigation", { name: "대회 선택" }).getByRole("group", { name: /NYPC/ }).getByRole("button", { name: "신청·수상 등록" });
+  for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
+    await page.setViewportSize({ width, height });
+    await expect(start).toBeInViewport();
+    await expect(shortcut).toBeVisible();
+  }
+  await start.click();
   const dialog = page.getByRole("dialog");
+  await dialog.getByRole("combobox", { name: "대회 선택" }).fill("NYPC");
+  await dialog.getByRole("option", { name: /NYPC/ }).click();
   await selectStudent(dialog);
-  await dialog.getByRole("button", { name: "새 결과 기록" }).click();
-  await dialog.getByLabel("대회 결과").selectOption("FINALIST");
+  await dialog.getByRole("button", { name: "수상 등록", exact: true }).click();
+  await expect(dialog.getByLabel("대회 결과")).toHaveValue("AWARDED");
+  await expect(dialog.getByLabel("참가일 (필수)")).toHaveValue("2026-12-19");
   await dialog.getByRole("button", { name: /선택한 학생 .* 변경/ }).click();
   await expect(dialog.getByRole("combobox", { name: "학생 검색" })).toBeFocused();
-  await expect(dialog.getByLabel("접수 상태")).toHaveValue("PREPARING");
+  await expect(dialog.getByLabel("접수 상태")).toHaveValue("SUBMITTED");
   await expect(dialog.getByLabel("대회 결과")).toHaveCount(0);
   await selectStudent(dialog);
   await dialog.getByRole("button", { name: "새 결과 기록" }).click();
@@ -92,7 +110,7 @@ test("본선 진출 저장 뒤 접수 연결만 재시도하고 같은 기록에
   await expect(dialog.getByRole("alert")).toContainText("결과는 저장됐지만");
   await dialog.getByRole("button", { name: "접수 저장" }).click();
   await expect(panel.getByRole("button", { name: "샘플학생01 접수 수정" })).toBeVisible();
-  await panel.getByRole("button", { name: "참가 학생 추가" }).click();
+  await shortcut.click();
   await selectStudent(dialog);
   await expect(page.getByRole("dialog", { name: "접수 수정" })).toBeVisible();
   await dialog.getByRole("button", { name: "새 결과 기록" }).click();
@@ -113,4 +131,28 @@ test("본선 진출 저장 뒤 접수 연결만 재시도하고 같은 기록에
   await checkWidths(page, dialog, "contest");
   await save.click(); await expect(dialog).toHaveCount(0);
   expect(results).toEqual(["FINALIST", "FINALIST", "AWARDED"]);
+});
+
+for (const award of [false, true]) test(`대회 목록에서 ${award ? "수상과 접수를 함께" : "결과 없이 신청만"} 등록한다`, async ({ page }) => {
+  await page.unroute("**/api/v1/**");
+  await installAuthMock(page);
+  const submissions: unknown[] = [];
+  await page.route("**/api/v1/contests/1401/registrations", route => {
+    if (route.request().method() === "GET") return route.fulfill({ json: [] });
+    const body = route.request().postDataJSON();
+    submissions.push(body);
+    return route.fulfill({ status: 201, json: { ...body, id: 3101, contestId: 1401, studentName: "샘플학생01", version: 0 } });
+  });
+  await page.goto("/contests"); await loginWithCredentials(page, "staff");
+  await page.getByRole("group", { name: /NYPC/ }).getByRole("button", { name: "신청·수상 등록" }).click();
+  const dialog = page.getByRole("dialog");
+  await selectStudent(dialog);
+  if (award) {
+    await dialog.getByRole("button", { name: "수상 등록", exact: true }).click();
+    await dialog.getByLabel("수상명 (필수)").fill("최우수상");
+    await checkWidths(page, dialog, "quick");
+  }
+  await dialog.getByRole("button", { name: award ? "접수 및 결과 저장" : "접수 저장" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(submissions).toEqual([{ studentId: 4, registrationStatus: "SUBMITTED", resultRecordId: award ? expect.any(Number) : null }]);
 });

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { getKoreaDateTimeParts } from "../../shared/lib/korea-date";
+import { type ReactNode, useEffect, useState } from "react";
 import { contestRegistrationStatusLabel, type ContestRegistration, type ContestRegistrationStatus, type SaveContestRegistration } from "../../entities/contest/contest-registrations";
 import { StudentRecordPicker, type SearchStudents } from "../../features/student-records/StudentRecordPicker";
 import { contestResultLabels, type StudentContestRecord, type StudentContestRecordInput, type ContestResult } from "../../entities/student/api/student-contest-record-repository";
@@ -16,10 +17,12 @@ export type RegistrationActions = {
   loadRegistrationResults: (studentId: string, contestId: string, signal?: AbortSignal) => Promise<StudentContestRecord[]>;
 };
 
-export function ContestRegistrationEditor({ contestId, initial, actions, openExisting, onClose }: { openExisting: (id: string) => boolean; contestId: string; initial: ContestRegistration | null; actions: RegistrationActions; onClose: () => void }) {
+export function ContestRegistrationEditor({ contestPicker, ready = true, contestId, initial, actions, openExisting, onClose }: { contestPicker?: ReactNode; ready?: boolean; openExisting: (id: string) => boolean; contestId: string; initial: ContestRegistration | null; actions: RegistrationActions; onClose: () => void }) {
+  const title = initial ? "접수 수정" : contestPicker ? "학생 신청·수상 등록" : "참가 학생 추가";
+  const defaultStatus = contestPicker ? "SUBMITTED" : "PREPARING";
   const [studentId, setStudentId] = useState(initial?.studentId ?? "");
   const [draft, setDraft] = useState<StudentContestRecordInput | null>(null);
-  const [status, setStatus] = useState<ContestRegistrationStatus>(initial?.registrationStatus ?? "PREPARING");
+  const [status, setStatus] = useState<ContestRegistrationStatus>(initial?.registrationStatus ?? defaultStatus);
   const [resultId, setResultId] = useState(initial?.resultRecordId ?? "");
   const [results, setResults] = useState<StudentContestRecord[]>([]);
   const [loading, setLoading] = useState(false);
@@ -37,11 +40,11 @@ export function ContestRegistrationEditor({ contestId, initial, actions, openExi
   const run = async (action: () => Promise<void>) => { setError(null); try { await action(); onClose(); } catch (cause) { setError(cause instanceof Error ? cause.message : "저장하지 못했습니다."); } };
   const selected = results.find((item) => item.id === resultId) ?? null;
   const [previous, setPrevious] = useState({ resultId, status });
-  const editResult = (record: StudentContestRecord | null) => {
+  const editResult = (record: StudentContestRecord | null, result: ContestResult = "PARTICIPATED") => {
     setPrevious({ resultId, status });
     setConfirmDelete(false);
     setResultId(record?.id ?? "");
-    setDraft({ contestId, contestName: null, participatedOn: record?.participatedOn ?? "", result: record?.result ?? "PARTICIPATED",
+    setDraft({ contestId, contestName: null, participatedOn: record?.participatedOn ?? getKoreaDateTimeParts().date, result: record?.result ?? result,
       award: record?.award ?? null, division: record?.division ?? null, memo: record?.memo ?? null });
     if (status === "PREPARING") setStatus("SUBMITTED");
   };
@@ -66,12 +69,14 @@ export function ContestRegistrationEditor({ contestId, initial, actions, openExi
     }
   };
   const invalidResult = draft && (!draft.participatedOn || (draft.result === "AWARDED" && !draft.award?.trim()));
-  return <Modal ariaLabel={initial ? "접수 수정" : "참가 학생 추가"} title={initial ? "접수 수정" : "참가 학생 추가"} dismissible={!pending} onClose={onClose}>
+  return <Modal ariaLabel={title} title={title} dismissible={!pending} onClose={onClose}>
     <div className={styles.form}>
+      {contestPicker}
+      {(ready || studentId) && <>
       {initial ? <p><strong>{initial.studentName}</strong> · {initial.grade ?? "학년 미등록"}</p> : <>
         <StudentRecordPicker search={actions.searchRegistrationStudents} value={studentId} disabled={pending} onChange={(id) => {
           if (id && openExisting(id)) return;
-          if (studentId && studentId !== id) setStatus("PREPARING");
+          if (studentId && studentId !== id) setStatus(defaultStatus);
           setStudentId(id); setResultId(""); setResults([]); setDraft(null); setLoading(!!id); setError(null); setResultError(null);
         }} />
       </>}
@@ -82,6 +87,7 @@ export function ContestRegistrationEditor({ contestId, initial, actions, openExi
       {loading && <p role="status">결과 기록을 불러오는 중입니다.</p>}
       {status === "CANCELLED" && <p>취소한 접수의 결과 연결은 해제됩니다.</p>}
       {studentId && !loading && !resultError && status !== "CANCELLED" && !draft && <div>
+        {!selected && <button type="button" className="ghost-button" disabled={pending} onClick={() => editResult(null, "AWARDED")}>수상 등록</button>}
         <button type="button" className="ghost-button" disabled={pending} onClick={() => editResult(null)}>새 결과 기록</button>
         {selected && <button type="button" className="ghost-button" disabled={pending} onClick={() => editResult(selected)}>결과 수정</button>}
       </div>}
@@ -100,7 +106,8 @@ export function ContestRegistrationEditor({ contestId, initial, actions, openExi
       </fieldset>}
       {resultError && <p role="alert">{resultError}</p>}{error && <p role="alert">{error}</p>}
       {initial && !draft && <div><button className="ghost-button" disabled={pending} onClick={() => setConfirmDelete(!confirmDelete)} type="button">잘못 등록한 접수 삭제</button>{confirmDelete && <div><p>접수 명단에서 삭제합니다. 참가 취소는 접수 상태를 ‘취소’로 바꿔 주세요. 연결된 결과 기록은 삭제하지 않습니다.</p><button className="danger-button" disabled={pending} onClick={() => void run(() => actions.removeRegistration.execute(initial))} type="button">접수 삭제 확인</button></div>}</div>}
-      <footer><button className="ghost-button" disabled={pending} onClick={onClose} type="button">취소</button><button className="primary-button" disabled={pending || !studentId || loading || !!resultError || !!invalidResult || (!!resultId && !selected)} onClick={() => void run(save)} type="button">{pending ? "저장 중…" : draft ? "접수 및 결과 저장" : "접수 저장"}</button></footer>
+      </>}
+      <footer><button className="ghost-button" disabled={pending} onClick={onClose} type="button">취소</button><button className="primary-button" disabled={pending || !ready || !studentId || loading || !!resultError || !!invalidResult || (!!resultId && !selected)} onClick={() => void run(save)} type="button">{pending ? "저장 중…" : draft ? "접수 및 결과 저장" : "접수 저장"}</button></footer>
     </div>
   </Modal>;
 }

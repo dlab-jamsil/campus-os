@@ -6,7 +6,7 @@ import styles from "./CertificationPages.module.css";
 
 const dateText = (item: StudentCertificationCatalogItem) => item.status === "ACQUIRED"
   ? (item.acquiredAt ? `${item.acquiredAt} 취득` : "취득일 확인 중")
-  : (item.targetDate ? `${item.targetDate} 목표` : "목표일 미정");
+  : item.status !== "PREPARING" ? "" : (item.targetDate ? `${item.targetDate} 목표` : "목표일 미정");
 
 export function StudentCertificationPage({ items, error, isLoading, onRetry }: { items: StudentCertificationCatalogItem[]; error: Error | null; isLoading: boolean; onRetry: () => void }) {
   return <section className={styles.page}>

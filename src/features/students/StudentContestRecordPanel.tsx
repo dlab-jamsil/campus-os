@@ -1,3 +1,4 @@
+import { getKoreaDateTimeParts } from "../../shared/lib/korea-date";
 import { Pencil, Plus, Trophy } from "lucide-react";
 import { useState } from "react";
 import { contestResultLabels, contestResults, type ContestResult, type StudentContestRecord, type StudentContestRecordInput } from "../../entities/student/api/student-contest-record-repository";
@@ -24,10 +25,10 @@ type Props = {
 
 const FREE_TEXT = "__free__";
 type Draft = StudentContestRecordInput & { recordId: string | null; version: number; source: string };
-const today = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+
 const emptyDraft = (contests: ContestOption[]): Draft => ({
   recordId: null, version: 0, source: contests.length ? "" : FREE_TEXT, contestId: null, contestName: "",
-  participatedOn: today(), division: null, result: "PARTICIPATED", award: null, memo: null,
+  participatedOn: getKoreaDateTimeParts().date, division: null, result: "PARTICIPATED", award: null, memo: null,
 });
 
 export function StudentContestRecordPanel({ canManage, records, contests, error, isLoading, isPending, onRetry, onCreate, onUpdate, onDelete }: Props) {

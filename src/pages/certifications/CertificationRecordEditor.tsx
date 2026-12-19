@@ -1,3 +1,4 @@
+import { certificationDates, withCertificationStatus } from "../../entities/student/certification-dates";
 import { SearchableSelect } from "../../shared/ui/SearchableSelect";
 import { useEffect, useState } from "react";
 import { statusLabels, type CertificationMaster, type StudentCertification } from "../../entities/student/api/student-certification-mapper";
@@ -44,7 +45,7 @@ export function CertificationRecordEditor({ initialId, masters, actions, onClose
     if (!master || !input || !id || pending) return;
     setError("");
     try {
-      await saveForStudent.execute({ id, record, input: { ...input, memo: input.memo?.trim() || null, acquiredAt: input.status === "ACQUIRED" ? input.acquiredAt : null } });
+      await saveForStudent.execute({ id, record, input: { ...input, memo: input.memo?.trim() || null, ...certificationDates(input, record?.targetDate) } });
       onClose();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "기록을 저장하지 못했습니다."); }
   };
@@ -70,9 +71,9 @@ export function CertificationRecordEditor({ initialId, masters, actions, onClose
           <div>{Object.entries(statusLabels).map(([value, label]) =>
             <button key={value} type="button" aria-pressed={input.status === value}
               className={input.status === value ? "primary-button" : "ghost-button"}
-              onClick={() => setInput({ ...input, status: value as StudentCertificationInput["status"] })}>{label}</button>)}</div>
+              onClick={() => setInput(withCertificationStatus(input, value as StudentCertificationInput["status"]))}>{label}</button>)}</div>
         </fieldset>
-        <label>목표일<input disabled={pending} type="date" value={input.targetDate ?? ""} onChange={(event) => setInput({ ...input, targetDate: event.target.value || null })} /></label>
+        {input.status === "PREPARING" && <label>목표일<input disabled={pending} type="date" value={input.targetDate ?? ""} onChange={(event) => setInput({ ...input, targetDate: event.target.value || null })} /></label>}
         {input.status === "ACQUIRED" && <label>취득일 (필수)<input required disabled={pending} type="date" value={input.acquiredAt ?? ""} onChange={(event) => setInput({ ...input, acquiredAt: event.target.value || null })} /></label>}
         <label>내부 메모<textarea disabled={pending} rows={2} maxLength={500} value={input.memo ?? ""} onChange={(event) => setInput({ ...input, memo: event.target.value })} /></label>
       </>}
