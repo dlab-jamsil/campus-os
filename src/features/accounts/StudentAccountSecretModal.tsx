@@ -4,8 +4,9 @@ import { Modal } from "../../shared/ui/Modal";
 import styles from "./StudentAccountSecretModal.module.css";
 import { brand, brandPublicOrigin } from "../../shared/config/brand";
 
-export function StudentAccountSecretModal({ secret, onClose }: {
+export function StudentAccountSecretModal({ secret, onClose, delegated = false }: {
   secret: StudentAccountSecret;
+  delegated?: boolean;
   onClose: () => void;
 }) {
   const [copyNotice, setCopyNotice] = useState("");
@@ -24,7 +25,7 @@ export function StudentAccountSecretModal({ secret, onClose }: {
     : "임시 비밀번호를 재발급했습니다";
 
   return <Modal className={styles.modal} dismissible={false} eyebrow="학생 계정 비밀번호" onClose={onClose} title={title}>
-    <p className={styles.notice}>임시 비밀번호는 이 창에서만 확인할 수 있습니다. 안전하게 전달한 뒤 창을 닫아 주세요.</p>
+    <p className={styles.notice}>임시 비밀번호는 이 창에서만 확인할 수 있습니다. 안전하게 전달한 뒤 창을 닫아 주세요.{delegated && " 재발급은 관리자에게 요청해 주세요."}</p>
     <p className={styles.guide}>접속 주소: <a href={loginUrl} rel="noreferrer" target="_blank">{loginUrl}</a><br />첫 로그인에서 비밀번호를 변경한 뒤 홈의 수강 중인 과정을 열어 주세요.</p>
     <div className={styles.list}>
       {accounts.map((account) => <div className={styles.row} key={account.accountId}>

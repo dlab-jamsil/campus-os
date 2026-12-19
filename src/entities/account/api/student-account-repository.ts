@@ -70,6 +70,12 @@ export const issuePendingStudentAccounts = async (
   return { items: parsed.items.map(mapIssuedStudentAccount), issuedCount: parsed.issuedCount };
 };
 
+export const canCreateStudentAccount = async (requester: StudentAccountRequester, studentId: string, signal: AbortSignal) => {
+  const response = await requester.request(`/v1/accounts/students/by-student/${toNumericId(studentId, "학생 ID")}/creation-available`, { signal });
+  if (typeof response.data !== "boolean") throw new Error("계정 생성 가능 여부를 확인하지 못했습니다.");
+  return response.data;
+};
+
 export const getStudentAccount = async (requester: StudentAccountRequester, studentId: string, signal?: AbortSignal): Promise<StudentAccount> => {
   const response = await requester.request(`/v1/accounts/students/by-student/${toNumericId(studentId, "학생 ID")}`, { signal });
   return mapStudentAccount(parseStudentAccountResponse(response.data));

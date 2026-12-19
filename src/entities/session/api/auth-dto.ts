@@ -17,6 +17,7 @@ export const accountCapabilityDtoValues = [
   "FEEDBACK_WRITE",
   "SCHEDULE_EDIT",
   "MATERIALS_EDIT",
+  "STUDENT_ACCOUNT_CREATE",
 ] as const;
 
 export type AccountRoleDto = (typeof accountRoleDtoValues)[number];

@@ -76,7 +76,7 @@ export function StudentAccountCreateForm({ creation, student, onClose }: {
     </div>}
     <label><span>로그인 아이디</span><input aria-describedby={loginIdHint} name="loginId" spellCheck={false} autoCapitalize="none" autoComplete="off" disabled={pending} maxLength={100} onChange={(event) => setLoginId(event.target.value)} required value={loginId} /></label>
     <p id={loginIdHint}>영문·숫자로 시작하는 3~100자. 영문, 숫자, 점(.), 밑줄(_), 하이픈(-)을 사용할 수 있습니다.</p>
-    <p>임시 비밀번호는 생성 후 한 번 표시됩니다. 이미 계정이 있는 학생은 계정 관리에서 재발급해 주세요.</p>
+    <p>임시 비밀번호는 계정을 만든 직후 한 번만 표시됩니다.</p>
     {error && <p className={styles.error} role="alert">{error}</p>}
     <div className={styles.actions}><button className="ghost-button" disabled={pending} onClick={onClose} type="button">취소</button><button className="primary-button" disabled={pending || !studentId || !loginId.trim()} type="submit">{pending ? "생성 중…" : "학생 계정 만들기"}</button></div>
   </form>;

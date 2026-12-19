@@ -8,12 +8,13 @@ import { useAsyncCommand } from "./async-command";
 
 const permissionCapabilities: Record<keyof TeacherPermissions, AccountCapability> = {
   attendanceManage: "attendance-manage", studentRecords: "student-records", feedbackWrite: "feedback-write",
-  scheduleEdit: "schedule-edit", materialsEdit: "materials-edit",
+  studentAccountCreate: "student-account-create", scheduleEdit: "schedule-edit", materialsEdit: "materials-edit",
 };
 const permissionsFor = (instructor: InstructorAccount): TeacherPermissions => ({
   attendanceManage: instructor.capabilities.includes("attendance-manage"),
   studentRecords: instructor.capabilities.includes("student-records"),
   feedbackWrite: instructor.capabilities.includes("feedback-write"),
+  studentAccountCreate: instructor.capabilities.includes("student-account-create"),
   scheduleEdit: instructor.capabilities.includes("schedule-edit"),
   materialsEdit: instructor.capabilities.includes("materials-edit"),
 });

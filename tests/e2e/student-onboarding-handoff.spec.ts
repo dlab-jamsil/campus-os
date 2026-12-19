@@ -81,3 +81,39 @@ test("계정 변경 이력은 요청할 때만 읽고 수행자와 변경 내역
   await page.getByRole("button", { name: "계정 목록으로 돌아가기" }).click();
   await expect(history).toHaveCount(0);
 });
+
+for (const delegated of [false, true]) {
+  test(`강사의 담당 학생 계정 생성 권한 ${delegated ? "있음" : "없음"}`, async ({ page }) => {
+    await page.unroute("**/api/v1/**");
+    await installAuthMock(page, { capabilities: ["ATTENDANCE_MANAGE", "STUDENT_RECORDS", "FEEDBACK_WRITE", ...(delegated ? ["STUDENT_ACCOUNT_CREATE" as const] : [])] });
+    let created = false;
+    const calls: string[] = [];
+    await page.route("**/api/v1/accounts/students/**", route => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname.split("/students/")[1];
+      calls.push(request.method() + " " + path);
+      if (path === "by-student/4/creation-available") return route.fulfill({ contentType: "application/json", body: JSON.stringify(!created) });
+      if (path === "by-student/4" && request.method() === "POST") {
+        expect(request.postDataJSON()).toEqual({ loginId: "student-4" });
+        created = true;
+        return route.fulfill({ status: 201, json: { accountId: 902, studentId: 4, loginId: "student-4", temporaryPassword: "NewStudent123", status: "ACTIVE", version: 0 } });
+      }
+      return route.fulfill({ status: 403 });
+    });
+    await page.goto("/students"); await loginAs(page, "Young 강사");
+    await page.getByRole("row", { name: /샘플학생01/ }).click();
+    const panel = page.getByRole("region", { name: "학생 로그인 계정" });
+    if (delegated) {
+      await panel.getByRole("button", { name: "학생 계정 만들기" }).click();
+      const form = page.getByRole("dialog", { name: "학생 계정 만들기" });
+      await form.getByLabel("로그인 아이디").fill("Student-4");
+      await form.getByRole("button", { name: "학생 계정 만들기" }).click();
+      const secret = page.getByRole("dialog", { name: "1개 계정을 발급했습니다" });
+      await expect(secret.getByLabel("student-4 임시 비밀번호")).toHaveText("NewStudent123");
+      await expect(secret).toContainText("재발급은 관리자에게 요청해 주세요.");
+      await secret.getByRole("button", { name: "확인 후 닫기" }).click();
+    }
+    await expect(panel).toHaveCount(0);
+    expect(calls).toEqual(delegated ? ["GET by-student/4/creation-available", "POST by-student/4", "GET by-student/4/creation-available"] : []);
+  });
+}
