@@ -44,7 +44,7 @@ export function InlineRoster({ open, onOpen, onClose, ...props }: Props & {
     requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
   };
   if (open) return <RosterEditor {...props} onClose={close} />;
-  return <div className={styles.trigger}><RosterNames roster={props.roster} /><button ref={trigger} type="button" className={styles.add} aria-label="학생 명단 편집"
+  return <div className={styles.trigger} data-board={!props.sessionId}><RosterNames roster={props.roster} /><button ref={trigger} type="button" className={styles.add} aria-label="학생 명단 편집"
     title={props.className + " 학생 명단 편집"} onClick={onOpen}>
     <UsersRound size={16} aria-hidden="true" />
   </button></div>;

@@ -25,4 +25,5 @@
 }
 
 @media (max-width: 760px), (pointer: coarse) { .semesterControls > button, .semesterSelect select { min-height: var(--control-touch-height); } }
-.courseTools { display: flex; align-items: center; gap: 12px; font-weight: 600; }
+.courseTools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.courseTools > :is(a, button) { border-color: var(--line-strong); background: var(--panel); text-decoration: none; white-space: nowrap; }

@@ -1,10 +1,10 @@
 import type { Page } from "@playwright/test";
 import { expect, installAuthMock, loginAs, loginWithCredentials, test } from "./support/core-flow-fixture";
 
-async function exceptionsMock(page: Page) {
+async function exceptionsMock(page: Page, className = "토요 파이썬") {
   await installAuthMock(page, { capabilities: ["SCHEDULE_EDIT"] });
   const slot = { dayOfWeek: "SATURDAY", startsAt: "10:00:00", endsAt: "12:00:00", room: "LAB 1", version: 3 };
-  const base = { classId: 46007, className: "토요 파이썬", courseId: 71, courseName: "Python C1", instructorId: 2, instructorName: "Young", startsAt: "10:00:00", endsAt: "12:00:00", room: "LAB 1", sessionType: "REGULAR", status: "SCHEDULED", version: 0, classSlot: slot, roster: [{ studentId: 4, studentName: "샘플학생01", grade: "초5" }] };
+  const base = { classId: 46007, className, courseId: 71, courseName: "Python C1", instructorId: 2, instructorName: "Young", startsAt: "10:00:00", endsAt: "12:00:00", room: "LAB 1", sessionType: "REGULAR", status: "SCHEDULED", version: 0, classSlot: slot, roster: [{ studentId: 4, studentName: "샘플학생01", grade: "초5" }] };
   let items = [{ ...base, sessionId: 46009, date: "2026-08-22" }, { ...base, sessionId: 46010, date: "2026-08-29" }, { ...base, sessionId: 46013, date: "2026-09-05" }];
   const writes: { method: string; path: string; body: Record<string, unknown> }[] = [];
   let fail = "";
@@ -182,6 +182,43 @@ test("강의실별 수업 드래그는 확인 후에만 남은 정규 회차를 
   expect(mock.writes).toHaveLength(1);
   expect(mock.writes[0]).toMatchObject({ path: "/api/v1/academic/classes/46007/schedule-from", body: { effectiveFrom: "2026-09-05", dayOfWeek: "SATURDAY", startTime: "13:00", room: "LAB 1", version: 3 } });
 });
+
+for (const width of [1280, 390, 320]) {
+  test(`${width}px 시간표의 두 과정 도구는 높이와 정렬이 같고 과정 관리는 목록으로 연결된다`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
+    const title = "토요 파이썬 프로젝트 심화 소프트웨어 개발 과정";
+    await exceptionsMock(page, title);
+    const studentName = "긴학생이름줄바꿈확인용학생";
+    await page.route("**/academic/classes/46007/roster", route => route.fulfill({ json: {
+      classId: 46007, activeCount: 1, items: [{ enrollmentId: 902, enrollmentVersion: 0,
+        studentId: 4, studentName, grade: "초5", status: "ENROLLED", effectiveFrom: "2026-08-24" }],
+    } }));
+    await page.goto("/schedule");
+    await loginAs(page, "관리자");
+    const card = page.getByRole("group", { name: title + " 수업", exact: true });
+    await expect(card.getByText(studentName, { exact: true })).toBeVisible();
+    const board = page.getByRole("region", { name: "토요일 강의실별 시간표" });
+    expect(await board.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    const heading = card.getByText(title, { exact: true });
+    await expect(heading).toBeVisible();
+    const box = (await heading.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual((await card.getByText("1명", { exact: true }).boundingBox())!.x);
+    expect(await card.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    const catalog = page.getByRole("link", { name: "과정 관리" });
+    const colors = page.getByRole("button", { name: "과정 색상" });
+    await expect(colors).toBeVisible();
+    await expect(catalog).toHaveCSS("text-decoration-line", "none");
+    const first = (await catalog.boundingBox())!;
+    const second = (await colors.boundingBox())!;
+    expect(first.y).toBe(second.y);
+    expect(first.height).toBe(second.height);
+    expect(second.x + second.width).toBeLessThanOrEqual(width);
+    await page.screenshot({ path: info.outputPath(`tools-${width}.png`) });
+    await catalog.click();
+    await expect(page).toHaveURL(/\/curriculum\?view=catalog/);
+  });
+}
 
 test("시간표에서 과정 관리로 연결하고 개인 색상을 선택하고 해제한다", async ({ page }) => {
   await exceptionsMock(page);

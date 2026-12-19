@@ -36,7 +36,7 @@ export function CourseColors({ sessions, settings }: { sessions: ScheduleSession
   const courses = new Map(sessions.map(item => [item.courseId, item.courseName]));
   if (!courses.size) return null;
   return <>
-    <button type="button" className={styles.trigger} onClick={() => setOpen(true)}><Palette size={16} aria-hidden="true"/>과정 색상</button>
+    <button type="button" className="ghost-button" onClick={() => setOpen(true)}><Palette size={16} aria-hidden="true"/>과정 색상</button>
     {open && <Modal title="과정 색상" onClose={() => setOpen(false)}>
       <p role="status">{settings.temporary ? "브라우저에 저장할 수 없어 이번 화면에만 적용됩니다." : "이 브라우저의 내 요일 시간표에만 적용됩니다. 자동을 선택하면 트랙 색상을 따릅니다."}</p>
       {Array.from(courses, ([id, name]) => <div className={styles.row} key={id} role="group" aria-label={name}>

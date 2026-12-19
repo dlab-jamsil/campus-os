@@ -74,6 +74,15 @@
   background: #d8d5d1;
 }
 
+@media (max-width: 410px) {
+  .panel { padding: 8px; container-type: inline-size; }
+  .boardScroll { --day-width: 38px; }
+  .board {
+    --available: calc(100cqi - var(--time-offset) - var(--time-width) - 3px);
+    grid-template-columns: var(--label-columns) repeat(var(--teacher-count, 1), clamp(9rem, var(--available), 15rem));
+  }
+}
+
 @media (min-width: 900px) {
   .board {
     width: auto;
@@ -193,6 +202,7 @@
   background: transparent;
   color: inherit;
   text-align: left;
+  word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
@@ -218,8 +228,10 @@
   display: block;
 }
 
+.sessionButton .cardHeading { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; }
+
 .sessionButton strong {
-  padding-right: 20px;
+  color: var(--ink);
   margin: 2px 0;
   font-size: 12px;
   font-weight: 650;
@@ -232,22 +244,13 @@
   line-height: 1.45;
 }
 
-.sessionButton .courseName {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-
 .sessionButton .sessionDate {
   color: #5e5149;
   font-weight: 650;
 }
 
 .sessionButton em {
-  position: absolute;
-  top: 6px;
-  right: 7px;
+  white-space: nowrap;
   color: var(--muted);
   font-size: 12px;
   font-style: normal;
