@@ -70,6 +70,8 @@ UI 또는 문구 변경이면 추가로 읽습니다.
 
 ## GitHub 협업
 
+- 공개 이슈·PR·댓글을 작성하거나 수정할 때는 게시 전 `.agents/skills/public-github-review/SKILL.md`에 따라 제목·본문·링크와 첨부 자료를 검토합니다.
+
 - 모든 구현은 이슈와 연결하고, 브랜치는
   `feature|fix|docs|refactor|test|chore/<issue-number>-<slug>` 형식을 사용합니다.
 - 커밋과 PR 제목은 `<type>: <summary>` 형식을 사용합니다.
