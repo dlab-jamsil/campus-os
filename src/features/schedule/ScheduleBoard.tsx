@@ -200,10 +200,12 @@ export function ScheduleBoard({ highlightNow = false, assignmentMode = false, as
         type="button"
       >
         {session.type === "makeup" && <span className={styles.sessionDate}>{formatSessionDate(session.date)} · 보강</span>}
-        <strong>{session.className}</strong>
-        <span className={styles.courseName} title={accent?.trackLabel ? `${accent.trackLabel} 트랙 색상` : accent ? "내 과정 색상" : undefined}>{session.courseName}</span>
-        <small>{byRoom ? session.instructor?.name ?? "강사 미배정" : displayRoom || "강의실 미정"} · {session.type === "regular" ? "학기 정규 수업" : session.statusLabel}</small>
-        {rosterVisible && <em>{roster.length}명</em>}
+        <span className={styles.cardHeading}>
+          <strong>{session.className}</strong>
+          {rosterVisible && <em>{roster.length}명</em>}
+        </span>
+        <span title={accent?.trackLabel ? `${accent.trackLabel} 트랙 색상` : accent ? "내 과정 색상" : undefined}>{session.courseName}</span>
+        <small>{byRoom ? session.instructor?.name ?? "강사 미배정" : displayRoom || "강의실 미정"}{session.type !== "regular" && ` · ${session.statusLabel}`}</small>
         {target && <span className={moveStyles.targetLabel}>이 반으로 이동</span>}
       </button>
         <div className={styles.sessionFooter}>

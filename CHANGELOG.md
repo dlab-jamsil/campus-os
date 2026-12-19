@@ -22,6 +22,7 @@
 
 - JavaScript 웹 실습에서 흰 배경 위의 버튼 이름과 입력값이 선명하게 보인다. ([#66](https://github.com/dlab-jamsil/campus-os/issues/66))
 - 웹 실습에서 실행을 멈췄다가 이어서 실행하고, 초기화한 코드를 되돌릴 수 있다. ([#68](https://github.com/dlab-jamsil/campus-os/issues/68))
+- 시간표의 과정 관리와 과정 색상 버튼을 정렬하고, 수업 카드에서 반복 문구를 빼고 긴 이름이 인원수와 겹치지 않게 했다. ([#106](https://github.com/dlab-jamsil/campus-os/issues/106))
 
 - JavaScript 교안에서 웹 예제 코드를 고치면 입력창과 버튼을 포함한 화면이 자동으로 갱신된다. ([#63](https://github.com/dlab-jamsil/campus-os/issues/63))
 - HTML·CSS 실습은 입력을 잠시 멈추면 미리보기를 갱신한다. 자동 갱신을 끄고 직접 새로고침할 수도 있다. ([#56](https://github.com/dlab-jamsil/campus-os/issues/56))

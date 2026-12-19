@@ -25,7 +25,7 @@ export function ScheduleBoardPanel({ commands, preset, session, sessions, onClos
   return <aside className={styles.panel} aria-label="학기 수업 패널"
     onKeyDown={(event) => { if (event.key === "Escape" && !event.defaultPrevented) { event.stopPropagation(); close(); } }}>
     <header className={styles.header}>
-      <div><span>학기 정규 수업</span><h3 ref={heading} tabIndex={-1}>{session?.className ?? "수업 추가"}</h3></div>
+      <h3 ref={heading} tabIndex={-1}>{session?.className ?? "수업 추가"}</h3>
       <button className="ghost-button" type="button" disabled={pending} onClick={close}>닫기</button>
     </header>
     {editing ? <ScheduleInlineClass commands={commands} preset={preset} classId={session?.classId}

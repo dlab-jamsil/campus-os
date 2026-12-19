@@ -79,7 +79,7 @@ test("반복 정규 수업은 학기 반 카드 하나로 표시한다", async (
 
   const classCard = page.getByRole("button", { name: /토요 파이썬/ });
   await expect(classCard).toHaveCount(1);
-  await expect(classCard).toContainText("학기 정규 수업");
+  await expect(classCard).not.toContainText("학기 정규 수업");
   await expect(classCard).not.toContainText("8/29");
 });
 

@@ -157,7 +157,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     const time = board.getByText("시간", { exact: true });
     expect((await time.boundingBox())!.x + (await time.boundingBox())!.width).toBeLessThanOrEqual((await head.boundingBox())!.x);
     const card = board.getByRole("group", { name: "토요 파이썬 수업" });
-    await expect(card).toContainText("Young · 학기 정규 수업");
+    await expect(card.getByText("Young", { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
 
     await board.getByRole("button", { name: "토요일 13:00 LAB 1 수업 추가" }).click();

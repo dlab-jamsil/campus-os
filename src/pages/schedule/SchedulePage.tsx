@@ -1,5 +1,5 @@
 import { UserRoundPlus } from "lucide-react";
-import { BookPlus } from "lucide-react";
+import { BookOpen, BookPlus } from "lucide-react";
 import { CalendarPlus, Plus, Settings2 } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
 import type { SessionExceptionInput } from "../../entities/schedule/api/session-exception-repository";
@@ -128,7 +128,12 @@ export function SchedulePage({ account, canManage, canSetDefault, commands, cour
       </div>
     </div>
     {feedback.notice}
-    <div className={styles.context}><span>{selectedSemester ? `${selectedSemester.startDate} 시작 · ${selectedSemester.weekCount}주` : "학기 관리에서 첫 학기를 만들어 주세요."}</span><span>{!defaultSemesterId ? "현재 학기 미설정" : selectedSemesterId === defaultSemesterId ? "현재 학기" : "다른 학기 조회 중"}{!canEditViewedSemester ? " · 읽기 전용" : ""}</span><div className={styles.courseTools}><Link to="/curriculum?view=catalog">과정 관리</Link>{scheduleView === "board" && <CourseColors sessions={sessions} settings={settings} />}</div></div>
+    <div className={styles.context}><span>{selectedSemester ? `${selectedSemester.startDate} 시작 · ${selectedSemester.weekCount}주` : "학기 관리에서 첫 학기를 만들어 주세요."}</span><span>{!defaultSemesterId ? "현재 학기 미설정" : selectedSemesterId === defaultSemesterId ? "현재 학기" : "다른 학기 조회 중"}{!canEditViewedSemester ? " · 읽기 전용" : ""}</span>
+      <div className={styles.courseTools}>
+        <Link className="ghost-button" to="/curriculum?view=catalog"><BookOpen size={16} aria-hidden="true" />과정 관리</Link>
+        {scheduleView === "board" && <CourseColors sessions={sessions} settings={settings} />}
+      </div>
+    </div>
     {settingsOpen && <SemesterSettingsModal semester={selectedSemester} canSetDefault={canSetDefault} isDefault={selectedSemesterId === defaultSemesterId} isPending={commands.updateSemester.isPending || commands.setDefaultSemester.isPending} onClose={() => setSettingsOpen(false)} onCreate={() => { setSettingsOpen(false); setCreateSemesterOpen(true); }} onDuplicate={() => { setSettingsOpen(false); setDuplicateOpen(true); }} onSave={commands.updateSemester.execute} onDelete={canSetDefault && selectedSemester ? () => { setSettingsOpen(false); setDeletingSemester(selectedSemester); } : undefined} onSetDefault={commands.setDefaultSemester.execute} />}
     {deletingSemester && <SemesterDeleteModal semester={deletingSemester} onClose={() => setDeletingSemester(null)} onLoad={commands.loadSemesterDeletionPreview.execute} onDelete={commands.deleteSemester.execute} isPending={commands.deleteSemester.isPending} />}
     {isLoading ? <LoadingSkeleton label="시간표를 불러오는 중" rows={6} variant="table" />
