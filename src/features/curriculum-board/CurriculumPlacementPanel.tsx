@@ -1,3 +1,4 @@
+import { currentNodes } from "../../entities/curriculum/current-nodes";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
 import { PlacementSummaryCounts } from "./PlacementSummaryCounts";
@@ -49,8 +50,8 @@ export function CurriculumPlacementPanel({ focus, stageNames = {}, onLoadSummary
   useEffect(() => { const controller = new AbortController(); setFocused(null); void loadFocused(controller.signal).catch(() => { if (!controller.signal.aborted) setError("해당 학생의 위치를 불러오지 못했습니다. 목록에서 학생을 찾아 배치해 주세요."); }); return () => controller.abort(); }, [loadFocused]);
   const assessmentQuery = useKeyedResources(onLoadAssessments ? "placements" : null, directory.items.map(s => s.id), onLoadAssessments ?? null);
   const assessments = useMemo(() => Object.fromEntries(Object.entries(assessmentQuery.data).map(([id, items]) => [id, latestAssessment(items)])), [assessmentQuery.data]);
-  const unplaced = directory.items.filter(s => placements[s.id] && placements[s.id].currentNodeId === null);
-  const visible = directory.items.filter(s => filter === "all" || (filter === "none" ? placements[s.id]?.currentNodeId === null : placements[s.id]?.currentNodeId === filter));
+  const unplaced = directory.items.filter(s => placements[s.id] && !currentNodes(placements[s.id]).length);
+  const visible = directory.items.filter(s => filter === "all" || (placements[s.id] && (filter === "none" ? !currentNodes(placements[s.id]).length : currentNodes(placements[s.id]).some(id => id === filter))));
   const selectedPlacements = selected.flatMap(id => placements[id] ? [placements[id]] : []);
   const editingPlacements = (editing ?? []).flatMap(id => placements[id] ? [placements[id]] : []);
   const save = async (items: CurriculumBatchInput) => {
@@ -69,8 +70,13 @@ export function CurriculumPlacementPanel({ focus, stageNames = {}, onLoadSummary
     {(error || directory.error) && <p role="alert">{error || directory.error?.message}</p>}
     {(loading || directory.isLoading) && <p role="status">학생 위치를 불러오는 중입니다.</p>}
     <div className={styles.layout}><div className={styles.main}><div className={styles.tableScroll}><table><caption className="sr-only">학생별 커리큘럼 위치와 진단 기록</caption><thead><tr><th><span className="sr-only">선택</span></th><th>학생</th><th>현재 과정·단계</th><th>단계 시작</th><th>진단·테스트</th><th>이력</th></tr></thead><tbody>{visible.map(student => {
-      const p = placements[student.id]; const course = board.content.courses.find(c => c.id === p?.currentNodeId); const started = p ? stageStartedAt(p) : null;
-      return <tr key={student.id}><td><input aria-label={`${student.name} 선택`} type="checkbox" disabled={!p || loading} checked={selected.includes(student.id)} onChange={() => setSelected(items => items.includes(student.id) ? items.filter(id => id !== student.id) : [...items, student.id])} /></td><td className={styles.student}><strong>{student.name}</strong><span>{student.grade}</span></td><td>{p ? course?.title ?? "미배치" : "위치 확인 필요"}{p?.currentStageIndex != null && <span>{course?.stages?.[p.currentStageIndex]?.name}</span>}{p?.levelUp && <LevelUpProgress value={p.levelUp} board={board} />}{p && !p.levelUp && <span>다음 {board.content.courses.find(c => c.id === p.nextNodeId)?.title ?? "미지정"}</span>}{p && p.completedNodeIds.length > 0 && <span>마친 과정 {p.completedNodeIds.map(id => board.content.courses.find(c => c.id === id)?.title ?? id).join(", ")}</span>}{p?.legacyCurrentStageId && <span>기존 학습 이력 유지</span>}</td><td className={styles.date}>{p?.currentNodeId ? formatKoreaShortDate(started) ?? <span className={styles.muted}>기록 없음</span> : <span className={styles.muted}>—</span>}</td><td><div className={styles.assessment}>{assessmentCell(student.id)}</div></td><td><button className="ghost-button" type="button" disabled={!p} onClick={() => p && onOpen(p)}>위치·이력 보기</button></td></tr>;
+      const p = placements[student.id]; const ids = currentNodes(p); const started = p ? stageStartedAt(p) : null;
+      const titles = ids.map(id => {
+        const course = board.content.courses.find(c => c.id === id);
+        const stage = id === p.currentNodeId && p.currentStageIndex != null ? course?.stages?.[p.currentStageIndex]?.name : null;
+        return [course?.title, stage].filter(Boolean).join(" · ");
+      }).join(", ");
+      return <tr key={student.id}><td><input aria-label={`${student.name} 선택`} type="checkbox" disabled={!p || loading} checked={selected.includes(student.id)} onChange={() => setSelected(items => items.includes(student.id) ? items.filter(id => id !== student.id) : [...items, student.id])} /></td><td className={styles.student}><strong>{student.name}</strong><span>{student.grade}</span></td><td>{p ? titles || "미배치" : "위치 확인 필요"}{p?.levelUp && <LevelUpProgress currentIds={ids} value={p.levelUp} board={board} />}{p && !p.levelUp && !ids.some(id => id === p.nextNodeId) && <span>다음 {board.content.courses.find(c => c.id === p.nextNodeId)?.title ?? "미지정"}</span>}{p && p.completedNodeIds.length > 0 && <span>마친 과정 {p.completedNodeIds.map(id => board.content.courses.find(c => c.id === id)?.title ?? id).join(", ")}</span>}{p?.legacyCurrentStageId && <span>기존 학습 이력 유지</span>}</td><td className={styles.date}>{p?.currentNodeId ? formatKoreaShortDate(started) ?? <span className={styles.muted}>기록 없음</span> : <span className={styles.muted}>—</span>}</td><td><div className={styles.assessment}>{assessmentCell(student.id)}</div></td><td><button className="ghost-button" type="button" disabled={!p} onClick={() => p && onOpen(p)}>위치·이력 보기</button></td></tr>;
     })}</tbody></table>
     {!visible.length && !loading && !directory.isLoading && <p className={styles.tableEmpty}>조건에 맞는 학생이 없습니다.</p>}</div>
     <div className={styles.toolbar}><IconButton label="이전" type="button" disabled={directory.page === 0} onClick={() => directory.onPage(directory.page - 1)}><ChevronLeft aria-hidden="true" size={18} /></IconButton><span>{directory.page + 1} / {Math.max(1, directory.totalPages)}</span><IconButton label="다음" type="button" disabled={directory.page + 1 >= directory.totalPages} onClick={() => directory.onPage(directory.page + 1)}><ChevronRight aria-hidden="true" size={18} /></IconButton></div></div>
