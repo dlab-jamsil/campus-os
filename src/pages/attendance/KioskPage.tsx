@@ -1,3 +1,4 @@
+import type { KioskNotice } from "../../entities/dashboard/api/dashboard-repository";
 import { LogOut } from "lucide-react";
 import { useState } from "react";
 import type {
@@ -10,6 +11,7 @@ import { brand } from "../../shared/config/brand";
 import { BrandMark } from "../../shared/ui/BrandMark";
 
 type KioskPageProps = {
+  notices: KioskNotice[];
   isPending: boolean;
   onRecord: (candidate: KioskCandidate) => Promise<unknown>;
   onExit: () => Promise<void>;
@@ -18,6 +20,7 @@ type KioskPageProps = {
 };
 
 export function KioskPage({
+  notices,
   isPending,
   onRecord,
   onExit,
@@ -33,6 +36,7 @@ export function KioskPage({
       </header>
       <section className={styles.stage}>
         <KioskCheckinFlow
+          notices={notices}
           isPending={isPending}
           onRecord={onRecord}
           onLookup={onLookup}

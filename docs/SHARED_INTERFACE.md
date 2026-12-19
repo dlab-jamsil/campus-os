@@ -61,3 +61,11 @@
 오늘 출결에 checkedOutAt(UTC 시각), attendanceNotice와 departureNotice(종류 kind, 상태 status, 실패 건 deliveryId)가 추가된다. 없으면 null이다. canCheckout이 true인 행은 PUT /v1/attendance/enrollments/{enrollmentId}/sessions/{sessionId}/checkout 에 version을 보내고 명단을 갱신한다. 실패 건은 기존 메시지 재시도 권한과 API를 따른다.
 
 백엔드 #468과 V106을 먼저 배포한다. 태블릿은 보호자 조회와 학생 후보 조회에 모두 includeCheckout=true를 보내고 studentName과 과정, 시작 시각을 표시한다. action이 CHECK_IN이면 check-in, CHECK_OUT이면 한 번 더 확인하고 check-out을 호출한다. DONE이면 하원 완료로 표시한다. 같은 응답의 studentKey로 처리한 학생을 제외하고 형제자매를 이어서 선택한다. 입력·선택 중 30초간 조작이 없거나 완료 후 5초가 지나면 초기화한다. 최근 두 건은 가린 이름으로 화면 메모리에만 남긴다.
+
+## 로비 태블릿 공지
+
+백엔드 #476과 V108을 먼저 적용한다. 관리자는 대시보드의 전체·학생 공지에서 ‘태블릿에 표시’를 선택한다. 대시보드에는 저장 직후 게시되고 태블릿은 지정한 시작일 0시부터 표시한다. 두 화면의 종료일은 같다. 날짜는 한국 시간 기준이다.
+
+- 제목 30자, 내용 90자, 선택 입력인 등하원 완료 안내 40자까지 허용한다. 이미지는 JPG·PNG·WebP 한 장(최대 5MB)을 받아 긴 변 960px 이하 JPEG로 축소한다. 이미지가 없어도 제목과 내용만으로 의미가 전달되도록 작성한다.
+- 태블릿은 GET /v1/announcements/kiosk에서 고정 우선, 최신순으로 최대 10건을 받아 7초마다 전환한다. 점 버튼으로 직접 이동할 수 있다. 1분마다 또는 화면에 복귀할 때 다시 조회한다.
+- 공지가 없거나 조회에 실패하면 기존 최근 등하원 영역을 유지한다. 등하원 완료 화면에는 순서상 첫 번째로 작성된 완료 안내 한 줄만 표시한다. 이미지와 문구는 알림톡으로 전송하지 않는다.

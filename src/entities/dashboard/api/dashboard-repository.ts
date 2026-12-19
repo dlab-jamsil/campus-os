@@ -30,8 +30,10 @@ export type Dashboard = AdminDashboard | InstructorDashboard | StudentDashboard;
 export type UserNotification = { id: number; category: string; title: string; body: string; actionPath: string | null; readAt: string | null; createdAt: string; version: number };
 export type NotificationPage = { items: UserNotification[]; page: number; size: number; totalElements: number; totalPages: number; unreadCount: number };
 export type AnnouncementAudience = "ALL" | "OPERATOR" | "INSTRUCTOR" | "STUDENT";
-export type Announcement = { id: number; title: string; content: string; audience: AnnouncementAudience; pinned: boolean; publishedAt: string; expiresAt: string | null; authorAccountId: number; authorName: string };
-export type CreateAnnouncementInput = { title: string; content: string; audience: AnnouncementAudience; pinned: boolean; expiresAt: string | null };
+export type KioskDisplay = { startsAt: string; tag: string; completion: string | null; image: string | null };
+export type KioskNotice = Omit<KioskDisplay, "startsAt"> & { title: string; content: string; expiresAt: string };
+export type Announcement = { kiosk?: KioskDisplay | null; id: number; title: string; content: string; audience: AnnouncementAudience; pinned: boolean; publishedAt: string; expiresAt: string | null; authorAccountId: number; authorName: string };
+export type CreateAnnouncementInput = { kiosk?: KioskDisplay; title: string; content: string; audience: AnnouncementAudience; pinned: boolean; expiresAt: string | null };
 
 const object = (value: unknown, label: string) => {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`${label} 응답 형식이 올바르지 않습니다.`);
@@ -88,11 +90,26 @@ const parseNotificationPage = (value: unknown): NotificationPage => {
   return { items: dto.items.map(parseNotification), page: number(dto.page, "페이지"), size: number(dto.size, "페이지 크기"),
     totalElements: number(dto.totalElements, "전체 알림 수"), totalPages: number(dto.totalPages, "전체 페이지 수"), unreadCount: number(dto.unreadCount, "미확인 알림 수") };
 };
+function noticeFields(dto: Record<string, unknown>) {
+  const image = nullableString(dto.image, "공지 이미지");
+  return { tag: string(dto.tag, "구분"), completion: nullableString(dto.completion, "완료 안내"),
+    image: image?.startsWith("data:image/jpeg;base64,") ? image : null };
+}
+
+export async function getKioskNotices(requester: AuthenticatedRequester, signal: AbortSignal): Promise<KioskNotice[]> {
+  const response = await requester.request("/v1/announcements/kiosk", { signal });
+  return asArray(response.data, "태블릿 공지").map(value => {
+    const dto = object(value, "공지");
+    return { ...noticeFields(dto), title: string(dto.title, "제목"), content: string(dto.content, "내용"), expiresAt: string(dto.expiresAt, "종료 시각") };
+  });
+}
+
 const parseAnnouncement = (value: unknown): Announcement => {
   const dto = object(value, "공지");
+  const kiosk = dto.kiosk == null ? null : object(dto.kiosk, "태블릿 표시");
   const audience = string(dto.audience, "공지 대상");
   if (!(["ALL", "OPERATOR", "INSTRUCTOR", "STUDENT"] as string[]).includes(audience)) throw new Error("공지 대상 형식이 올바르지 않습니다.");
-  return { id: number(dto.id, "공지 ID"), title: string(dto.title, "공지 제목"), content: string(dto.content, "공지 내용"),
+  return { kiosk: kiosk && { ...noticeFields(kiosk), startsAt: string(kiosk.startsAt, "시작 시각") }, id: number(dto.id, "공지 ID"), title: string(dto.title, "공지 제목"), content: string(dto.content, "공지 내용"),
     audience: audience as AnnouncementAudience, pinned: boolean(dto.pinned, "공지 고정 여부"), publishedAt: string(dto.publishedAt, "게시 시각"),
     expiresAt: nullableString(dto.expiresAt, "만료 시각"), authorAccountId: number(dto.authorAccountId, "작성자 ID"), authorName: string(dto.authorName, "작성자") };
 };

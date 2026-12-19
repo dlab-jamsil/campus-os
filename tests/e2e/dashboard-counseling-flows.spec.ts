@@ -398,3 +398,35 @@ test("모바일 공지 목록은 최초 게시 후 7일 미만인 글에만 NEW�
   await recent.click();
   await expect(page.getByRole("dialog", { name: "최근 공지" })).toBeVisible();
 });
+
+test("관리자는 태블릿 공지 이미지를 미리 보고 제거하거나 저장할 수 있다", async ({ page }) => {
+  await page.goto("/"); await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "공지 등록", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "공지 등록" });
+  await dialog.getByLabel("제목").fill("토요일 휴강");
+  await dialog.getByLabel("내용").fill("이번 주 토요일은 쉬어요.");
+  await dialog.getByLabel("태블릿에 표시").check();
+  const submit = dialog.getByRole("button", { name: "공지 등록", exact: true });
+  await expect(submit).toBeDisabled();
+  await dialog.getByLabel("게시 종료일").fill("2098-12-31");
+  const file = { name: "notice.png", mimeType: "image/png", buffer: await page.screenshot() };
+  const upload = dialog.locator('input[type="file"]');
+  await upload.setInputFiles(file);
+  await expect(dialog.locator("img")).toBeVisible();
+  for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
+    await page.setViewportSize({ width, height });
+    await dialog.locator("img").scrollIntoViewIfNeeded();
+    expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await expect(dialog.locator("img")).toBeInViewport();
+  }
+  await dialog.getByText("이미지 제거").click();
+  await expect(dialog.locator("img")).toHaveCount(0);
+  await upload.setInputFiles(file);
+  await expect(dialog.locator("img")).toBeVisible();
+  const request = page.waitForRequest(req => req.url().endsWith("/announcements") && req.method() === "POST");
+  await submit.click();
+  const data = (await request).postDataJSON();
+  expect(data.kiosk.image).toMatch(/^data:image\/jpeg;base64,/);
+  expect(data.kiosk.image.length).toBeLessThanOrEqual(160000);
+  await expect(dialog).toHaveCount(0);
+});

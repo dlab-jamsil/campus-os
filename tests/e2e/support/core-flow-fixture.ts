@@ -359,6 +359,7 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
       notificationReadAt = "2026-08-25T02:00:00Z";
       return route.fulfill({ json: { id: 801, category: "OPERATION", title: "운영 기록 확인", body: "다음 수업 전 확인해 주세요.", actionPath: "/operations", readAt: notificationReadAt, createdAt: "2026-08-25T01:00:00Z", version: 2 } });
     }
+    if (path.endsWith("/announcements/kiosk")) return route.fulfill({ json: [] });
     if (path.endsWith("/announcements") && request.method() === "GET") return route.fulfill({ json: announcements });
     if (path.endsWith("/announcements") && request.method() === "POST") {
       const body = request.postDataJSON() as Record<string, unknown>;
