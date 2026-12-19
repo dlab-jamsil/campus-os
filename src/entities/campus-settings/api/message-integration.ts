@@ -10,6 +10,7 @@ const path = "/v1/messages/integration";
 
 export function createMessageIntegration(requester: CampusSettingsRequester) {
   return {
+    requester,
     async load(signal: AbortSignal) {
       const { data } = await requester.request<IntegrationState>(path, { signal });
       if (!data || ![data.smsLive, data.alimtalkLive, data.smsTest, data.alimtalkTest].every(flag => typeof flag === "boolean")

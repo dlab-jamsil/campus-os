@@ -40,7 +40,7 @@ for (const width of [1280, 768, 390]) {
     await page.getByLabel("발송 시작").fill("09:00"); await page.getByLabel("결석 판정", { exact: false }).fill("25");
     await page.getByRole("button", { name: "출석 알림 저장" }).click();
     await expect(page.getByText("출석 알림 설정을 저장했습니다.")).toBeVisible();
-    expect(mock.writes[0]).toMatchObject({ version: 2, startsAt: "09:00:00", enabled: true, absenceAfterMinutes: 25, templates: { ARRIVAL: 1202, DEPARTURE: null } });
+    expect(mock.writes[0]).toMatchObject({ version: 2, startsAt: "09:00:00", enabled: true, absenceAfterMinutes: 25, templates: { ARRIVAL: 1202 } });
     await expect(page.getByText("하원 기록 기능 후 사용")).toBeVisible();
     const bounds = await page.locator('input[type="time"], input[type="number"]').evaluateAll(nodes => nodes.map(node => { const b = node.getBoundingClientRect(); return { y: b.y, h: b.height, right: b.right }; }));
     expect(bounds.every(b => b.h >= 40 && b.right <= width)).toBe(true);

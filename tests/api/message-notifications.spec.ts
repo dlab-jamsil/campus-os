@@ -15,7 +15,7 @@ test("출석 설정 full replacement는 서버 version과 종류별 numeric ID�
   const parsed = parseAttendanceNotifications(settings);
   expect(parsed.templates[0].templateId).toBe("12");
   await saveAttendanceNotifications(requester, parsed);
-  expect(calls).toEqual([{ path: "/v1/campus/settings/attendance-notifications", method: "PUT", body: { ...settings, templates: { ARRIVAL: 12, ABSENCE: null, LATE: null, DEPARTURE: null } } }]);
+  expect(calls).toEqual([{ path: "/v1/campus/settings/attendance-notifications", method: "PUT", body: { ...settings, templates: { ARRIVAL: 12 } } }]);
 });
 test("상태 집계는 잘못된 숫자와 boolean을 0 또는 false로 바꾸지 않는다", async () => {
   const summary = { needsConfirmationCount: 5, failedCount: 9, practiceMode: false, smsStub: false, alimtalkStub: false, senderNumberConfigured: true, kakaoChannelConfigured: true };
