@@ -235,4 +235,8 @@ test("시간표에서 과정 관리로 연결하고 개인 색상을 선택하�
   await colors.getByRole("button", { name: "자동" }).click();
   await page.keyboard.press("Escape");
   await expect(page.getByTitle("내 과정 색상")).toHaveCount(0);
+  await expect(page.getByTitle("과정 보드 색상").first()).toHaveText("Python AI Studio 1");
+  const card = page.locator('[data-board-lane="python"]').first();
+  await expect(card).toHaveCSS("background-color", "rgb(207, 214, 246)");
+  await expect(card).toHaveCSS("border-top-color", "rgb(52, 70, 157)");
 });
