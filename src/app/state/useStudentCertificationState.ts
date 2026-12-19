@@ -1,3 +1,4 @@
+import { getStudents } from "../../entities/student/api/student-directory-repository";
 import { useCallback, useEffect, useState } from "react";
 import type { CertificationMaster, StudentCertification, StudentCertificationCatalogItem } from "../../entities/student/api/student-certification-mapper";
 import {
@@ -81,6 +82,35 @@ export function useStudentCertificationState(
     if (isApiError(cause) && cause.status === 409) { retry(); learning.retry(); }
   };
 
+  const operator = useCallback(() => {
+    if (!requester || !canReadMasters || (role !== "admin" && role !== "staff")) throw new Error("학생 자격증 편집 권한이 없습니다.");
+    return requester;
+  }, [requester, canReadMasters, role]);
+  const search = useCallback(async (keyword: string, signal?: AbortSignal) => {
+    const page = await getStudents(operator(), { keyword, page: 0, size: 20, signal });
+    return { items: page.items, total: page.totalElements };
+  }, [operator]);
+  const findRecord = useCallback(async (id: string, certificationId: string, signal: AbortSignal) => {
+    for (let index = 0; ; index++) {
+      const page = await getStudentCertifications(operator(), id, signal, index);
+      const record = page.items.find((item) => item.certificationId === certificationId);
+      if (record || index + 1 >= page.totalPages) return record ?? null;
+    }
+  }, [operator]);
+  const saveForStudent = useAsyncCommand(async ({ id, record, input }: {
+    id: string; record: StudentCertification | null; input: StudentCertificationInput;
+  }) => {
+    const { status, targetDate, acquiredAt, memo } = input;
+    try {
+      if (record) await updateStudentCertification(operator(), id, record.id, record.version, { status, targetDate, acquiredAt, memo });
+      else await createStudentCertification(operator(), id, input);
+    } catch (cause) {
+      if (isApiError(cause) && cause.status === 409) throw new Error("학생 기록이 변경되었습니다. 학생을 다시 선택해 주세요.");
+      throw cause;
+    }
+    learning.retry();
+    onNotify("학생 자격증을 저장했습니다.");
+  });
   const createRecord = useAsyncCommand(async (input: StudentCertificationInput) => {
     if (!requester || !studentId) throw new Error("학생 자격증 API에 연결되어 있지 않습니다.");
     try { await createStudentCertification(requester, studentId, input); }
@@ -125,6 +155,7 @@ export function useStudentCertificationState(
 
   return {
     query: { data: { records, masters, catalog }, isLoading, error, retry, learning },
+    studentEditor: { search, findRecord, saveForStudent },
     commands: { createRecord, updateRecord, deleteRecord, createMaster, updateMaster, replaceCourses },
   };
 }

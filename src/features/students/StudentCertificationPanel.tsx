@@ -27,7 +27,7 @@ type Props = {
 type Draft = StudentCertificationInput & { recordId: string | null; version: number };
 const emptyDraft = (): Draft => ({ recordId: null, version: 0, certificationId: "", status: "PREPARING", targetDate: null, acquiredAt: null, memo: null });
 const statusOptions: { value: CertificationStatusDto; label: string }[] = [
-  { value: "PLANNED", label: "응시 예정" }, { value: "PREPARING", label: "준비 중" }, { value: "ACQUIRED", label: "취득" },
+  { value: "PLANNED", label: "응시 예정" }, { value: "PREPARING", label: "준비 중" }, { value: "APPLIED", label: "신청 완료" }, { value: "ACQUIRED", label: "취득" },
 ];
 
 const dateLabel = (record: StudentCertification) => {

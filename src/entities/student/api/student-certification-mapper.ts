@@ -1,8 +1,9 @@
 import type { CertificationMasterDto, CertificationStatusDto, StudentCertificationCatalogDto, StudentCertificationDto } from "./student-certification-dto";
 
-const statusLabels: Record<CertificationStatusDto, string> = {
+export const statusLabels: Record<CertificationStatusDto, string> = {
   PLANNED: "응시 예정",
   PREPARING: "준비 중",
+  APPLIED: "신청 완료",
   ACQUIRED: "취득",
 };
 

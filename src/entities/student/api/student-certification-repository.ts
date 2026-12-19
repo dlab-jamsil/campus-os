@@ -27,8 +27,8 @@ export const getMyCertificationCatalog = async (requester: CertificationRequeste
   return parseStudentCertificationCatalogDto(response.data).map(mapStudentCertificationCatalogItem);
 };
 
-export const getStudentCertifications = async (requester: CertificationRequester, studentId: string, signal?: AbortSignal) => {
-  const response = await requester.request(`/v1/students/${encodeURIComponent(studentId)}/certifications?page=0&size=100`, { signal });
+export const getStudentCertifications = async (requester: CertificationRequester, studentId: string, signal?: AbortSignal, pageIndex = 0) => {
+  const response = await requester.request(`/v1/students/${encodeURIComponent(studentId)}/certifications?page=${pageIndex}&size=100`, { signal });
   const page = parseStudentCertificationPageDto(response.data);
   return { ...page, items: page.items.map(mapStudentCertification) };
 };
