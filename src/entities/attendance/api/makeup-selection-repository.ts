@@ -13,14 +13,17 @@ export const parseCandidates = (value: unknown): MakeupCandidates => {
     sharedAt: asNullableIsoInstant(v.sharedAt, "sharedAt"), message: asNullableString(v.message, "message"),
     items: asArray(v.items, "items").map((value) => {
       const c = asRecord(value);
-      return { sessionId: String(asId(c.sessionId, "sessionId")), classId: String(asId(c.classId, "classId")), className: asString(c.className, "className"),
+      return { ...(c.slotKey == null ? {} : {
+        slotKey: asString(c.slotKey, "slotKey"), kind: asEnum(c.kind, ["BEFORE", "AFTER", "CROSS"] as const, "kind"),
+        ...(c.replacedDate == null ? {} : { replacedDate: asIsoDate(c.replacedDate, "replacedDate") }),
+      }), sessionId: String(asId(c.sessionId, "sessionId")), classId: String(asId(c.classId, "classId")), className: asString(c.className, "className"),
         courseId: String(asId(c.courseId, "courseId")), instructorId: String(asId(c.instructorId, "instructorId")), instructorName: asString(c.instructorName, "instructorName"),
         date: asIsoDate(c.date, "date"), startsAt: asIsoTime(c.startsAt, "startsAt"), endsAt: asIsoTime(c.endsAt, "endsAt"), room: asNullableString(c.room, "room"),
         excluded: asBoolean(c.excluded, "excluded"), past: asBoolean(c.past, "past") };
     }),
   };
 };
-export const getCandidates = async (requester: AttendanceRequester, makeupId: string) => parseCandidates((await requester.request(`${root}/${id(makeupId)}/candidates`)).data);
+export const getCandidates = async (requester: AttendanceRequester, makeupId: string) => parseCandidates((await requester.request(`${root}/${id(makeupId)}/candidates?hourly=true`)).data);
 export const getCandidateHistory = async (requester: AttendanceRequester, makeupId: string): Promise<MakeupCandidateHistory[]> => {
   const response = await requester.request(`${root}/${id(makeupId)}/candidate-history`);
   return asArray(response.data, "history").map((value) => {
@@ -36,8 +39,8 @@ const reasonText = (reason: string) => {
 };
 export const excludeCandidate = async (requester: AttendanceRequester, makeupId: string, sessionId: string, excluded: boolean, reason: string, version: number) =>
   parseCandidates((await requester.request(`${root}/${id(makeupId)}/candidates/${id(sessionId)}/exclusion`, { method: "PUT", body: { excluded, reason: reasonText(reason), version } })).data);
-export const shareCandidates = async (requester: AttendanceRequester, makeupId: string, sendNotice: boolean, version: number) =>
-  parseCandidates((await requester.request(`${root}/${id(makeupId)}/share`, { method: "PUT", body: { sendNotice, version } })).data);
+export const shareCandidates = async (requester: AttendanceRequester, makeupId: string, sendNotice: boolean, version: number, slotKeys?: string[]) =>
+  parseCandidates((await requester.request(`${root}/${id(makeupId)}/share`, { method: "PUT", body: { sendNotice, version, ...(slotKeys && { slotKeys }) } })).data);
 const validateRegistration = (value: unknown) => {
   const v = asRecord(value);
   asId(v.id, "id"); asNonNegativeInteger(v.version, "version");

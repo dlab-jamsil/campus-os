@@ -106,8 +106,8 @@ export function createParentSessionService(transport: ApiClient, entryToken: str
     async request<T>(path: string, options: ApiRequestOptions = {}): Promise<ApiResponse<T>> {
       const method = options.method ?? "GET";
       const read = method === "GET" && (/^\/v1\/parent\/(summary|curriculum|reports|report-plans|schedule|attendance|makeups|works)(?:\?|$)/.test(path) || /^\/v1\/parent\/makeups\/[1-9]\d*\/candidates$/.test(path));
-      const select = method === "POST" && /^\/v1\/parent\/makeups\/[1-9]\d*\/selection$/.test(path);
-      if (!read && !select) throw new Error("Unsupported parent read");
+      const makeupWrite = method === "POST" && /^\/v1\/parent\/makeups\/[1-9]\d*\/(?:selection|contact-request)$/.test(path);
+      if (!read && !makeupWrite) throw new Error("Unsupported parent read");
       if (!sessionToken || state.phase !== "active" || Date.parse(state.expiresAt!) <= Date.now()) { if (state.phase === "active") reset("expired"); throw invalidSession(); }
       const generation = state.generation;
       const signal = options.signal ? AbortSignal.any([options.signal, controller.signal]) : controller.signal;

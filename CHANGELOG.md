@@ -2,6 +2,8 @@
 
 ## 미출시
 
+- 날짜별 시간표를 보며 수업 전후와 같은 과정의 보강 시간을 선택해 안내하거나 직접 확정할 수 있다. 보호자의 보강 연락 요청은 대시보드와 보강 관리에서 확인할 수 있다. ([#115](https://github.com/dlab-jamsil/campus-os/issues/115))
+
 - 자격증 목록 상단과 자격증별로 신청·취득을 등록하고, 자격증과 대회에서 이름을 입력하면 바로 학생을 선택할 수 있다. ([#116](https://github.com/dlab-jamsil/campus-os/issues/116))
 
 - 자격증과 대회 화면에서 학생을 검색해 자격증 신청·취득과 대회 접수·진출·수상을 기록할 수 있다. ([#111](https://github.com/dlab-jamsil/campus-os/issues/111))

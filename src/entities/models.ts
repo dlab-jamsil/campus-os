@@ -107,6 +107,8 @@ export type AttendanceRow = {
 };
 
 export type MakeupRow = {
+  contactRequested?: boolean;
+  originalInstructorId?: string;
   id: string;
   attendanceId?: string;
   enrollmentId?: string;

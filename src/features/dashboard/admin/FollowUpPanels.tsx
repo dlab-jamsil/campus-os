@@ -99,6 +99,16 @@ export function ContactPanel({ canManageAttendance, error, onRetry, isLoading, i
 
 const weekday = (iso: string) => ["일", "월", "화", "수", "목", "금", "토"][new Date(`${iso}T12:00:00Z`).getUTCDay()];
 
+export function MakeupContactNotice({ rows, onOpen }: { rows: MakeupRow[]; onOpen: () => void }) {
+  const contacts = rows.filter(row => row.contactRequested);
+  if (!contacts.length) return null;
+  const names = [...new Set(contacts.map(row => row.student))];
+  return <button type="button" className={styles.contactRequest} onClick={onOpen}>
+    <strong>보강 연락 요청 {contacts.length}건</strong>
+    <span>{names.slice(0, 2).join(", ")}{names.length > 2 && ` 외 ${names.length - 2}명`}</span>
+  </button>;
+}
+
 export function ScheduleChangePanel({ canManageAttendance, error, onRetry, isLoading, makeups, onOpenMakeups, today }: { canManageAttendance: boolean; error: Error | null; onRetry: () => void; isLoading: boolean; makeups: MakeupRow[]; onOpenMakeups: () => void; today: string }) {
   const weekEnd = new Date(`${today}T12:00:00Z`);
   weekEnd.setUTCDate(weekEnd.getUTCDate() + 6);

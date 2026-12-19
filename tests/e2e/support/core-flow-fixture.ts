@@ -35,6 +35,7 @@ export type AuthMockOptions = {
   initialFeedbackVersion?: number;
   includeHistoricalFeedback?: boolean;
   manyFeedbackTargets?: boolean;
+  makeupContact?: boolean;
   failOperationStudentCandidates?: boolean;
   curriculumListFailureOnce?: boolean;
   curriculumMutationStatusOnce?: 403 | 404 | 409;
@@ -1320,7 +1321,7 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
     if (path.endsWith("/attendance/makeups") && request.method() === "GET") {
       return route.fulfill({ json: {
         items: [
-          { id: 701, attendanceId: 801, enrollmentId: 51, studentId: 4, studentName: "샘플학생01", grade: "초5", courseName: "Python C1", absentDate: "2026-08-20", absenceReason: "학교 행사", assignedAccountId: null, assignedAccountName: null, replacementCourseId: null, replacementCourseName: null, replacementClassSessionId: null, scheduledAt: null, status: "REQUESTED", skipReason: null, noticeStatus: "NOT_SENT", noticeRequestedAt: null, completedAt: null, version: 0 },
+          { id: 701, contactRequested: options.makeupContact, originalInstructorId: 2, attendanceId: 801, enrollmentId: 51, studentId: 4, studentName: "샘플학생01", grade: "초5", courseName: "Python C1", absentDate: "2026-08-20", absenceReason: "학교 행사", assignedAccountId: null, assignedAccountName: null, replacementCourseId: null, replacementCourseName: null, replacementClassSessionId: null, scheduledAt: null, status: "REQUESTED", skipReason: null, noticeStatus: "NOT_SENT", noticeRequestedAt: null, completedAt: null, version: 0 },
           { id: 702, attendanceId: 802, enrollmentId: 52, studentId: 5, studentName: "이서윤", grade: "초5", courseName: "Python C1", absentDate: "2026-08-21", absenceReason: "가족 일정", assignedAccountId: 2, assignedAccountName: "Young", replacementCourseId: 71, replacementCourseName: "Python C1", replacementClassSessionId: null, scheduledAt: "2026-08-27T06:00:00Z", status: "SCHEDULED", skipReason: null, noticeStatus: "REQUESTED", noticeRequestedAt: "2026-08-25T01:00:00Z", completedAt: null, version: 1 },
         ],
         summary: { requestedCount: 1, scheduledCount: 1, completedCount: 0 },

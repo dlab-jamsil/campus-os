@@ -42,12 +42,12 @@ function VerifiedParent({ service, onClose }: { service: ParentSessionService; o
   if (!tab && !makeupId) return <Navigate to="/parent/home" replace />;
   return <div className={styles.shell}><SkipToContent target="parent-content" />
     <header className={styles.header}><div><BrandMark className={styles.logo} decorative /><span>{summary?.campusName || parentCampusContact.name}</span></div><button type="button" onClick={onClose}>확인 마치기</button></header>
-    <div className={styles.title}><p>{summary ? `${summary.studentName}의 학습 기록` : "우리 아이 학습 기록"}</p><h1 ref={heading} tabIndex={-1}>{makeupId ? "보강 시간 선택" : tab?.label}</h1></div>
+    <div className={styles.title}><p>{makeupId ? summary?.studentName : summary ? `${summary.studentName}의 학습 기록` : "우리 아이 학습 기록"}</p><h1 ref={heading} tabIndex={-1}>{makeupId ? "보강 시간 선택" : tab?.label}</h1></div>
     <main id="parent-content" className={`${styles.main} ${route === "curriculum" ? styles.boardMain : ""}`} tabIndex={-1}>
       <ParentQueryState query={data.summary} label="학습 요약을" />
       {route === "curriculum" && <ParentCurriculumPage query={data.curriculum} />}
       {makeupId ? <ParentMakeupSelection key={makeupId} service={service} id={makeupId} onSelected={() => { data.summary.retry(); data.makeups.retry(); data.schedule.retry(); }} /> : summary && <>{route === "home" && <ParentHomePage guidanceScope={guidanceScope} summary={summary} curriculum={data.curriculum} attendance={data.attendance} makeups={data.makeups} />}{route === "reports" && <ParentReportsPage reports={data.reports} plans={data.plans} latest={summary.latestReport} timezone={summary.timezone} openList={!!(location.state as { openList?: boolean } | null)?.openList} />}{route === "works" && <ParentWorksPage query={data.works} timezone={summary.timezone} />}{route === "schedule" && <ParentSchedulePage schedule={data.schedule} makeups={data.makeups} timezone={summary.timezone} />}</>}
-      <footer className={styles.footer}><ParentContact /><p>선생님이 공유한 기록을 읽는 공간입니다.</p></footer>
+      {!makeupId && <footer className={styles.footer}><ParentContact /><p>선생님이 공유한 기록을 읽는 공간입니다.</p></footer>}
     </main>
     <nav className={styles.tabs} aria-label="학부모 메뉴">{parentTabs.map((item, index) => { const Icon = icons[index]; return <NavLink to={item.path} key={item.path}><Icon size={20} aria-hidden="true" /><span>{item.label}</span></NavLink>; })}</nav>
   </div>;

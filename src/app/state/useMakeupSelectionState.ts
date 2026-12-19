@@ -15,7 +15,7 @@ export function useMakeupSelectionState(requester: AttendanceRequester | null, o
       candidates: (id) => getCandidates(authorized(), id),
       history: (id) => getCandidateHistory(authorized(), id),
       exclude: async (id, session, excluded, reason, version) => { const result = await excludeCandidate(authorized(), id, session, excluded, reason, version); onChanged(); return result; },
-      share: async (id, notice, version) => { const result = await shareCandidates(authorized(), id, notice, version); onChanged(); return result; },
+      share: async (id, notice, version, slotKeys) => { const result = await shareCandidates(authorized(), id, notice, version, slotKeys); onChanged(); return result; },
       register: async (id, input, version) => { await registerMakeup(authorized(), id, input, version); onChanged(); },
       direct: async (input) => { await directMakeup(authorized(), input); onChanged(); },
       cancel: async (id, reason, version) => { await cancelMakeup(authorized(), id, reason, version); onChanged(); },

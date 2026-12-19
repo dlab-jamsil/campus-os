@@ -1,7 +1,7 @@
-import { expect, expectDialogFitsViewport, loginAs, test } from "./support/core-flow-fixture";
+import { expect, expectDialogFitsViewport, installAuthMock, loginAs, loginWithCredentials, test } from "./support/core-flow-fixture";
 import type { Page } from "@playwright/test";
 
-async function selectionMock(page: Page, options: { empty?: boolean; forbidden?: boolean; conflict?: boolean } = {}) {
+async function selectionMock(page: Page, options: { hourly?: boolean; empty?: boolean; forbidden?: boolean; conflict?: boolean } = {}) {
   const calls: { path: string; body: Record<string, unknown> }[] = [];
   let version = 0;
   let state = "PREPARING";
@@ -18,7 +18,7 @@ async function selectionMock(page: Page, options: { empty?: boolean; forbidden?:
     if (path.endsWith("candidate-history")) return route.fulfill({ json: history });
     if (route.request().method() === "PUT") {
       const body = route.request().postDataJSON(); calls.push({ path, body });
-      if (conflict) { conflict = false; version++; return route.fulfill({ status: 409, json: { message: "Conflict" } }); }
+      if (conflict) { conflict = false; if (!options.hourly) version++; return route.fulfill({ status: 409, json: { message: "Conflict" } }); }
       expect(body.version).toBe(version);
       version++;
       if (path.endsWith("exclusion")) {
@@ -29,7 +29,11 @@ async function selectionMock(page: Page, options: { empty?: boolean; forbidden?:
       if (path.endsWith("share")) state = "SHARED";
       if (path.endsWith("registration") || path.endsWith("cancel")) return route.fulfill({ json: { id: 701, version, status: path.endsWith("cancel") ? "REQUESTED" : "SCHEDULED", replacementSessionId: body.replacementSessionId ?? null, scheduledAt: null, reason: body.reason } });
     }
-    return route.fulfill({ json: { makeupId: 701, version, timezone: "Asia/Seoul", from: "2026-11-30", through: "2026-12-13", items: options.empty ? [] : items, state, sharedAt: state === "SHARED" ? "2026-12-05T00:00:00Z" : null, message: state === "PREPARING" ? "학원에서 보강 시간을 정리하고 있어요" : null } });
+    return route.fulfill({ json: { makeupId: 701, version, timezone: "Asia/Seoul", from: "2026-11-30", through: "2026-12-13", items: options.empty ? [] : options.hourly ? [
+      { ...items[0], date: "2026-08-25", slotKey: "first", kind: "CROSS", endsAt: "16:00:00" },
+      { ...items[0], date: "2026-08-25", slotKey: "last", kind: "CROSS", startsAt: "15:50:00" },
+      { ...items[1], date: "2026-09-03", slotKey: "before", kind: "BEFORE", endsAt: "18:00:00", replacedDate: "2026-08-27" },
+    ].slice(options.conflict && !conflict ? 1 : 0) : items, state, sharedAt: state === "SHARED" ? "2026-12-05T00:00:00Z" : null, message: state === "PREPARING" ? "학원에서 보강 시간을 정리하고 있어요" : null } });
   });
   return calls;
 }
@@ -172,4 +176,70 @@ test("후보 이력은 목록에 없는 회차와 행위자의 내부 ID를 표�
   await expect(dialog.getByText("수업 일정 변경", { exact: true })).toBeVisible();
   await expect(dialog.locator("details small")).toHaveText(new Date("2026-12-05T00:00:00Z").toLocaleString("ko-KR", { timeZone: "Asia/Seoul" }));
   await expect(dialog).not.toContainText(/987654|876543|765432|담당 계정/);
+});
+
+for (const width of [1280, 390]) {
+  test(width + "px 보강 후보를 시간별로 확인한 뒤 선택한 시간만 안내한다", async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const calls = await selectionMock(page, { hourly: true });
+    const dialog = await openCandidates(page);
+    await expect(dialog.getByText(/휴강 대체/)).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "보호자에게 공개" })).toBeDisabled();
+    await dialog.getByLabel(/15:00–16:00/).uncheck();
+    await dialog.getByLabel(/강사·교실/).check();
+    await expectDialogFitsViewport(page, dialog);
+    await page.screenshot({ path: "/tmp/makeup-hours-" + width + ".png" });
+    await dialog.getByRole("button", { name: "보호자에게 공개" }).click();
+    await expect.poll(() => calls[0]?.body).toEqual({ slotKeys: ["last", "before"], sendNotice: false, version: 0 });
+  });
+}
+
+test("하루 시간표를 확인하고 협의한 한 시간을 직접 확정한다", async ({ page }) => {
+  const calls = await selectionMock(page, { hourly: true });
+  const dialog = await openCandidates(page);
+  await dialog.getByRole("button", { name: "시간표 보기" }).first().click();
+  await expect(dialog.getByRole("button", { name: "시간표 닫기" })).toBeVisible();
+  await dialog.getByLabel(/전체 선택/).uncheck();
+  await expect(dialog.getByLabel(/16:00–17:00/)).not.toBeChecked();
+  await dialog.getByRole("button", { name: "직접 확정" }).click();
+  await dialog.getByRole("button", { name: "보호자 안내" }).click();
+  await expect(dialog.getByLabel(/16:00–17:00/)).not.toBeChecked();
+  await dialog.getByLabel("문자 발송 요청").check();
+  await dialog.getByRole("button", { name: "직접 확정" }).click();
+  await expect(dialog.getByLabel("문자 발송 요청")).not.toBeChecked();
+  await dialog.getByRole("radio", { name: /15:00–16:00/ }).check();
+  await dialog.getByRole("radio", { name: /16:00–17:00/ }).check();
+  await expect(dialog.getByRole("radio").first()).not.toBeChecked();
+  await expect(dialog.getByText("실제 보강 시간 15:50–16:50")).toBeVisible();
+  await dialog.getByLabel("확정 사유").fill("학부모와 협의");
+  await dialog.getByRole("button", { name: "보강 확정", exact: true }).click();
+  await expect.poll(() => calls[0]?.body).toEqual({ replacementSessionId: 901, slotKey: "last", reason: "학부모와 협의", sendNotice: false, version: 0 });
+});
+
+for (const account of ["admin", "young"]) {
+  test(account + " 대시보드에서 미배정 보강의 연락 요청만 열 수 있다", async ({ page }) => {
+    await page.unroute("**/api/v1/**");
+    await installAuthMock(page, { makeupContact: true, capabilities: ["ATTENDANCE_MANAGE"] });
+    await page.goto("/dashboard");
+    await loginWithCredentials(page, account);
+    await page.getByRole("button", { name: /보강 연락 요청 1건.*샘플학생01/ }).click();
+    const table = page.getByRole("table", { name: "보강 관리 목록" });
+    await expect(table.getByText("연락 요청")).toBeVisible();
+    await expect(table.getByText("이서윤")).toHaveCount(0);
+    await page.getByRole("button", { name: "진행 중", exact: true }).click();
+    await expect(page).not.toHaveURL(/makeupStatus/);
+    await expect(table.getByText("이서윤")).toBeVisible();
+  });
+}
+
+test("보강 버전이 같아도 시간표에서 사라진 후보를 재전송하지 않는다", async ({ page }) => {
+  const calls = await selectionMock(page, { hourly: true, conflict: true });
+  const dialog = await openCandidates(page);
+  await dialog.getByLabel(/강사·교실/).check();
+  await dialog.getByRole("button", { name: "보호자에게 공개" }).click();
+  await dialog.getByRole("button", { name: "최신 내용 다시 불러오기" }).click();
+  await expect(dialog.getByLabel(/15:00–16:00/)).toHaveCount(0);
+  await dialog.getByLabel(/강사·교실/).check();
+  await dialog.getByRole("button", { name: "보호자에게 공개" }).click();
+  await expect.poll(() => calls[1]?.body.slotKeys).toEqual(["last", "before"]);
 });

@@ -2,6 +2,7 @@ import type { MakeupRow } from "../../models";
 import type { AttendanceRequester } from "./attendance-repository";
 import {
   asArray,
+  asBoolean,
   asEnum,
   asId,
   asIsoDate,
@@ -21,6 +22,8 @@ type MakeupStatus = (typeof makeupStatuses)[number];
 type NoticeStatus = (typeof noticeStatuses)[number];
 
 type MakeupDto = {
+  originalInstructorId?: number;
+  contactRequested?: boolean;
   id: number;
   attendanceId: number;
   enrollmentId: number;
@@ -72,6 +75,8 @@ const parseMakeup = (value: unknown, path = "response"): MakeupDto => {
     replacementCourseId: asNullableId(item.replacementCourseId, `${path}.replacementCourseId`),
     replacementCourseName: asNullableString(item.replacementCourseName, `${path}.replacementCourseName`),
     scheduledAt: asNullableIsoInstant(item.scheduledAt, `${path}.scheduledAt`),
+    originalInstructorId: item.originalInstructorId == null ? undefined : asId(item.originalInstructorId, `${path}.originalInstructorId`),
+    contactRequested: item.contactRequested == null ? undefined : asBoolean(item.contactRequested, `${path}.contactRequested`),
     status: asEnum(item.status, makeupStatuses, `${path}.status`),
     noticeStatus: asEnum(item.noticeStatus, noticeStatuses, `${path}.noticeStatus`),
     version: asNonNegativeInteger(item.version, `${path}.version`),
@@ -95,6 +100,8 @@ const scheduleParts = (scheduledAt: string | null) => {
 
 const mapMakeup = (item: MakeupDto): MakeupRow => ({
   id: String(item.id),
+  ...(item.originalInstructorId && { originalInstructorId: String(item.originalInstructorId) }),
+  ...(item.status === "REQUESTED" && item.contactRequested && { contactRequested: true }),
   attendanceId: String(item.attendanceId),
   enrollmentId: String(item.enrollmentId),
   studentId: String(item.studentId),
