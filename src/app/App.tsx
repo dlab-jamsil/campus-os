@@ -56,8 +56,9 @@ export function App() {
     profilePortfolio: authenticated && directoryRequester && (authenticated.role === "admin" || authenticated.role === "teacher") ? { requester: directoryRequester, scopeKey: `${authenticated.id}:${authenticated.campusId}`, canReview: authenticated.role === "admin" || authenticated.role === "teacher" } : null,
     portfolio: authenticated && requirements.portfolio && authenticated.role === "student" && authenticated.studentId ? { requester: service, scopeKey: `${authenticated.id}:${authenticated.campusId}`, studentId: authenticated.studentId, canReview: false } : authenticated && requirements.portfolio && (authenticated.role === "admin" || (authenticated.role === "teacher" && accountPermissions.studentRecords)) ? { requester: service, scopeKey: `${authenticated.id}:${authenticated.campusId}`, studentId: null, canReview: true } : null,
     accountRequester,
+    creationRequester: accountPermissions.studentAccountCreate ? directoryRequester : null,
     handoffRequester: authenticated?.role === "admin" ? (accountRequester ?? directoryRequester) : null,
-    accountScopeKey: authenticated?.role === "admin" ? `${authenticated.id}:${authenticated.campusId}` : null,
+    accountScopeKey: authenticated && (authenticated.role === "admin" || accountPermissions.studentAccountCreate) ? `${authenticated.id}:${authenticated.campusId}` : null,
     assessment: assessmentAccess,
     attendanceRequester,
     campusSettings: settingsRequester && session ? { requester: settingsRequester, scopeKey: `${session.id}:${session.campusId}` } : null,
@@ -188,7 +189,7 @@ export function App() {
     }
   };
 
-  const secretModal = <>{data.studentAccountHandoff.secretDialog.data && <StudentAccountSecretModal onClose={data.studentAccountHandoff.secretDialog.dismiss} secret={data.studentAccountHandoff.secretDialog.data} />}{data.studentAccounts.secretDialog.data && <StudentAccountSecretModal onClose={data.studentAccounts.secretDialog.dismiss} secret={data.studentAccounts.secretDialog.data} />}{data.managedAccounts.secretDialog.data && <ManagedAccountSecretModal onClose={data.managedAccounts.secretDialog.dismiss} secret={data.managedAccounts.secretDialog.data} />}</>;
+  const secretModal = <>{data.studentAccountHandoff.secretDialog.data && <StudentAccountSecretModal delegated={accountPermissions.studentAccountCreate} onClose={data.studentAccountHandoff.secretDialog.dismiss} secret={data.studentAccountHandoff.secretDialog.data} />}{data.studentAccounts.secretDialog.data && <StudentAccountSecretModal onClose={data.studentAccounts.secretDialog.dismiss} secret={data.studentAccounts.secretDialog.data} />}{data.managedAccounts.secretDialog.data && <ManagedAccountSecretModal onClose={data.managedAccounts.secretDialog.dismiss} secret={data.managedAccounts.secretDialog.data} />}</>;
   if (sessionPhase === "restoring") return <><SessionRestoreGate />{secretModal}</>;
   if (sessionPhase === "password-change-required" && session) {
     return <><PasswordChangePage displayName={session.displayName} onChangePassword={changePassword} onLogout={logout} />{secretModal}</>;

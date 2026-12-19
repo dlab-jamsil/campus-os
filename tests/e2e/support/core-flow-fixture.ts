@@ -712,7 +712,7 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
       const next = state === "IN_PROGRESS" ? units.find(unit => !unit.completedAt) : undefined;
       const lastLearnedAt = units.map(unit => unit.completedAt).filter((value): value is string => Boolean(value)).sort().at(-1) ?? null;
       return route.fulfill({ json: {
-        continue: next ? { collectionId: lessonCollection.id, collectionTitle: lessonCollection.title, lessonId: next.chapter.lessonId, chapterTitle: next.chapter.title, unitId: next.unitId, unitSequence: next.sequence, unitTitle: `${next.sequence}쪽`, completedUnitCount: completed, totalUnitCount: units.length } : null,
+        continue: next ? { collectionId: lessonCollection.id, collectionTitle: lessonCollection.title, lessonId: next.chapter.lessonId, chapterTitle: next.chapter.title, unitId: next.unitId, unitSequence: next.sequence, unitTitle: next.unitId === 402 ? "생성자와 self" : `${next.sequence}쪽`, completedUnitCount: completed, totalUnitCount: units.length } : null,
         collections: [{ collectionId: lessonCollection.id, title: lessonCollection.title, state, completedUnitCount: completed, totalUnitCount: units.length,
           completedChapterCount: chapters.filter(chapter => chapter.units.length > 0 && chapter.units.every(unit => unit.completedAt)).length, totalChapterCount: chapters.length, lastLearnedAt }],
       } });

@@ -118,11 +118,7 @@ test("관리자는 처리할 것과 교안 20개 단위 목록을 첫 화면에�
   await page.getByRole("combobox", { name: "정렬" }).selectOption({ label: "이름순" });
   await expect.poll(() => requests.at(-1)?.get("sort")).toBe("TITLE");
 
-  const tabs = page.getByRole("navigation", { name: "교안 목록 구분" });
-  await tabs.getByRole("button", { name: /^외부 자료/ }).click();
-  await expect(page).toHaveURL(/list=external/);
-  await expect(table).toHaveCount(0);
-  await tabs.getByRole("button", { name: /^교안/ }).click();
+  await expect(page.getByRole("navigation", { name: "교안 목록 구분" })).toHaveCount(0);
   await expect(table).toBeVisible();
 
   await attentionArea.getByRole("button", { name: "답안 확인" }).click();

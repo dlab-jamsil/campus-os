@@ -3,8 +3,11 @@
 ## 미출시
 
 - 관리자가 설정의 뿌리오 연동에서 등하원 알림톡 자동 발송을 켜거나 끌 수 있다. ([#94](https://github.com/dlab-jamsil/campus-os/issues/94))
+- 강사의 기본 업무와 추가 권한을 구분한다. 학생 계정 생성 권한이 있으면 담당 학생 화면에서 계정이 없는 학생의 로그인 아이디를 만들 수 있다. ([#90](https://github.com/dlab-jamsil/campus-os/issues/90))
 
 - 로비 태블릿에서 보호자 번호를 한 번 입력해 형제자매의 등하원을 따로 처리한다. 오늘 출결에서 하원 처리와 등하원 알림 결과를 확인하고 실패한 알림을 다시 보낼 수 있다. ([#78](https://github.com/dlab-jamsil/campus-os/issues/78))
+
+- 학생이 교안 목록 맨 위에서 최근 학습 위치와 진행률을 보고 첫 읽기 완료 방법을 안내받는다. 강사와 관리자는 상단에서 외부 교안을 바로 찾는다. ([#89](https://github.com/dlab-jamsil/campus-os/issues/89))
 
 - 학생과 강사가 외부 교안을 바로가기 카드에서 열고, 편집 권한이 있으면 주소와 공개 범위를 수정하거나 삭제할 수 있다. ([#71](https://github.com/dlab-jamsil/campus-os/issues/71))
 - 교안과 외부 자료 사이를 이동해도 검색어를 유지하고, 공개 범위에 맞는 사이트만 표시한다. 외부 교안 상세에서도 권한에 따라 수정하거나 삭제할 수 있다. ([#80](https://github.com/dlab-jamsil/campus-os/issues/80))

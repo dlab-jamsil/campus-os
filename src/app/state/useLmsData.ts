@@ -51,6 +51,7 @@ export function useLmsData(
     portfolio?: PortfolioAccess | null;
     profilePortfolio?: Omit<PortfolioAccess, "studentId"> | null;
     accountRequester: StudentAccountRequester | null;
+    creationRequester: StudentAccountRequester | null;
     handoffRequester: StudentAccountRequester | null;
     accountScopeKey: string | null;
     assessment: AssessmentAccess;
@@ -125,7 +126,7 @@ export function useLmsData(
   });
   const runtimeQuery = useLessonRuntimeState(access.lessonRuntime);
   const teachers = useTeacherState(onNotify, teacherRequester);
-  const studentAccountHandoff = useStudentAccountHandoff(access.handoffRequester, studentDirectory.query.data.selectedId, access.accountScopeKey, () => studentAccounts.query.retry());
+  const studentAccountHandoff = useStudentAccountHandoff(access.handoffRequester, access.creationRequester, studentDirectory.query.data.selectedId, access.accountScopeKey, () => studentAccounts.query.retry());
   const studentAccounts = useStudentAccountState(onNotify, accountRequester, studentAccountHandoff.query.retry);
   const operations = useOperationState(onNotify, operationRequester);
   const data = {

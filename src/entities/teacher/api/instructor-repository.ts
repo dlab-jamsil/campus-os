@@ -35,6 +35,7 @@ const capabilityToDto: Record<AccountCapability, AccountCapabilityDto> = {
   "student-records": "STUDENT_RECORDS",
   "feedback-write": "FEEDBACK_WRITE",
   "schedule-edit": "SCHEDULE_EDIT",
+  "student-account-create": "STUDENT_ACCOUNT_CREATE",
   "materials-edit": "MATERIALS_EDIT",
 };
 
