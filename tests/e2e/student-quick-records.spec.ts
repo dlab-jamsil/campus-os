@@ -2,9 +2,8 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, installAuthMock, loginWithCredentials, test } from "./support/core-flow-fixture";
 
 async function selectStudent(dialog: Locator) {
-  await dialog.getByLabel("학생 이름").fill("샘플학생");
-  await dialog.getByRole("button", { name: "검색", exact: true }).click();
-  await dialog.getByLabel("학생 선택").selectOption("4");
+  await dialog.getByRole("combobox", { name: "학생 검색" }).fill("샘플학생");
+  await dialog.getByRole("option", { name: /샘플학생01/ }).click();
 }
 
 async function checkWidths(page: Page, dialog: Locator, name: string) {
@@ -20,16 +19,33 @@ async function checkWidths(page: Page, dialog: Locator, name: string) {
 test("자격증 목록에서 신청을 기록하고 기존 메모를 유지한 채 취득으로 변경한다", async ({ page }) => {
   await page.unroute("**/api/v1/**"); await installAuthMock(page);
   await page.goto("/certifications"); await loginWithCredentials(page, "staff");
-  const open = page.getByRole("row").filter({ hasText: "COS Pro 3급" }).getByRole("button", { name: "학생 기록" });
-  const dialog = page.getByRole("dialog", { name: "학생 자격증 기록" });
+  const open = page.getByRole("row").filter({ hasText: "COS Pro 3급" }).getByRole("button", { name: "신청·취득 등록" });
+  const dialog = page.getByRole("dialog", { name: "학생 신청·취득 등록" });
   const save = dialog.getByRole("button", { name: "기록 저장" });
-  await open.click(); await selectStudent(dialog);
+  const start = page.getByRole("button", { name: "학생 신청·취득 등록" });
+  for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
+    await page.setViewportSize({ width, height });
+    await expect(start).toBeInViewport();
+    const box = (await start.boundingBox())!;
+    const add = (await page.getByRole("button", { name: "자격증 추가" }).boundingBox())!;
+    expect(box.x + box.width).toBeLessThan(add.x);
+    expect(add.x + add.width).toBeLessThanOrEqual(width);
+    await expect(open).toBeVisible();
+  }
+  await start.click();
+  await dialog.getByRole("combobox", { name: "자격증 선택" }).fill("COS Pro 3급");
+  await dialog.getByRole("option", { name: /COS Pro 3급/ }).click();
+  const search = dialog.getByRole("combobox", { name: "학생 검색" });
+  await search.fill("샘플학생01");
+  await expect(dialog.getByRole("option", { name: /샘플학생01/ })).toBeVisible();
+  await search.press("Enter");
   await expect(dialog.getByRole("button", { name: "신청 완료" })).toHaveAttribute("aria-pressed", "true");
   await dialog.getByLabel("내부 메모").fill("응시 확인");
   await save.click(); await expect(dialog).toHaveCount(0);
   await open.click(); await selectStudent(dialog);
   await expect(dialog.getByLabel("내부 메모")).toHaveValue("응시 확인");
-  await dialog.getByLabel("학생 이름").fill("다른학생");
+  await dialog.getByRole("button", { name: /선택한 학생 .* 변경/ }).click();
+  await expect(dialog.getByRole("combobox", { name: "학생 검색" })).toBeFocused();
   await expect(dialog.getByLabel("내부 메모")).toHaveCount(0);
   await expect(save).toBeDisabled();
   await selectStudent(dialog);
@@ -62,7 +78,8 @@ test("본선 진출 저장 뒤 접수 연결만 재시도하고 같은 기록에
   await selectStudent(dialog);
   await dialog.getByRole("button", { name: "새 결과 기록" }).click();
   await dialog.getByLabel("대회 결과").selectOption("FINALIST");
-  await dialog.getByLabel("학생 이름").fill("다른학생");
+  await dialog.getByRole("button", { name: /선택한 학생 .* 변경/ }).click();
+  await expect(dialog.getByRole("combobox", { name: "학생 검색" })).toBeFocused();
   await expect(dialog.getByLabel("접수 상태")).toHaveValue("PREPARING");
   await expect(dialog.getByLabel("대회 결과")).toHaveCount(0);
   await selectStudent(dialog);

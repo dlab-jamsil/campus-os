@@ -35,7 +35,8 @@ export function CertificationManagementPage({ studentEditor, masters, learning, 
   onCreate: (input: CertificationMasterInput) => Promise<void>;
   onUpdate: (input: CertificationMasterInput & { id: string; active: boolean; version: number }) => Promise<void>;
 }) {
-  const [selected, setSelected] = useState<CertificationMaster | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const activeMasters = masters.filter(master => master.active);
   const [courseMaster, setCourseMaster] = useState<CertificationMaster | null>(null);
   const [courseSnapshot, setCourseSnapshot] = useState<CertificationLearningData | null>(null);
   const feedback = useActionFeedback();
@@ -58,7 +59,9 @@ export function CertificationManagementPage({ studentEditor, masters, learning, 
   };
 
   return <section className={styles.page}>
-    <div className={styles.intro}><div aria-label="자격증 상태" className={styles.filters} role="group"><button aria-pressed={!activeOnly} onClick={() => setActiveOnly(false)} type="button">전체 {masters.length}</button><button aria-pressed={activeOnly} onClick={() => setActiveOnly(true)} type="button">사용 중 {masters.filter((master) => master.active).length}</button></div>{canManage && <IconButton label="자격증 추가" tone="primary" className="button-brand" onClick={() => setDraft(emptyDraft())} type="button"><BadgePlus aria-hidden="true" size={17} /></IconButton>}</div>
+    <div className={styles.intro}><div aria-label="자격증 상태" className={styles.filters} role="group"><button aria-pressed={!activeOnly} onClick={() => setActiveOnly(false)} type="button">전체 {masters.length}</button><button aria-pressed={activeOnly} onClick={() => setActiveOnly(true)} type="button">사용 중 {masters.filter((master) => master.active).length}</button></div>{canManage && <div className={styles.toolbar}>
+      <button type="button" className="primary-button" disabled={!activeMasters.length} onClick={() => setSelected("")}>학생 신청·취득 등록</button>
+      <IconButton label="자격증 추가" onClick={() => setDraft(emptyDraft())} type="button"><BadgePlus aria-hidden="true" size={17} /></IconButton></div>}</div>
     <AsyncStateNotice error={error} isLoading={isLoading} isPending={false} onRetry={onRetry} />
     {feedback.notice}
     {!!learning?.failed.length && <p role="alert">일부 학습 데이터를 불러오지 못했습니다. <button className="ghost-button" onClick={learning.retry} type="button">학습 데이터 다시 불러오기</button></p>}
@@ -68,8 +71,10 @@ export function CertificationManagementPage({ studentEditor, masters, learning, 
         <span role="columnheader">자격증</span><span role="columnheader">연결 과정</span><span role="columnheader">준비 학생</span><span role="columnheader">소개</span><span role="columnheader">상태</span><span role="columnheader">공식 안내</span><span className={styles.actionsHeader} role="columnheader">관리</span>
       </div>
       <div className={styles.tableBody} role="rowgroup">{visibleMasters.map((master) => <div className={styles.managementRow} key={master.id} role="row">
-        <div className={styles.nameCell} role="cell"><span className={styles.mobileLabel}>자격증</span><strong>{master.name}</strong><span>{master.issuer || "발급 기관 미등록"}</span></div>
-        <LearningCells onRecord={canManage && master.active ? () => setSelected(master) : undefined} learning={learning} id={master.id} />
+        <div className={styles.nameCell} role="cell"><span className={styles.mobileLabel}>자격증</span><strong>{master.name}</strong><span>{master.issuer || "발급 기관 미등록"}</span>
+          {canManage && master.active && <button type="button" className={styles.recordButton} onClick={() => setSelected(master.id)}>신청·취득 등록</button>}
+        </div>
+        <LearningCells learning={learning} id={master.id} />
         <div className={`${styles.cell} ${styles.descriptionCell}`} role="cell"><span className={styles.mobileLabel}>소개</span><p>{master.description || "소개가 없습니다."}</p></div>
         <div className={styles.cell} role="cell"><span className={styles.mobileLabel}>상태</span><StatusBadge status={master.active ? "사용 중" : "보관됨"} /></div>
         <div className={`${styles.cell} ${styles.linkCell}`} role="cell"><span className={styles.mobileLabel}>공식 안내</span>{master.informationUrl ? <a className="icon-button" aria-label={master.name + " 공식 안내 열기 (새 창)"} title="공식 안내 열기 (새 창)" href={master.informationUrl} rel="noreferrer" target="_blank"><ExternalLink aria-hidden="true" size={17} /></a> : <span className={styles.muted}>미등록</span>}</div>
@@ -78,7 +83,7 @@ export function CertificationManagementPage({ studentEditor, masters, learning, 
         </IconButton><PermanentDeleteButton input={{ target: "certification", id: master.id }} name={master.name} impact="자격증 종류를 삭제합니다. 취득 기록이 있으면 삭제할 수 없습니다." /></div> : <span className={styles.muted}>조회 전용</span>}</div>
       </div>)}</div>
     </div>}
-    {selected && <CertificationRecordEditor master={selected} actions={studentEditor} onClose={() => setSelected(null)} />}
+    {selected !== null && <CertificationRecordEditor initialId={selected} masters={activeMasters} actions={studentEditor} onClose={() => setSelected(null)} />}
     {courseMaster && courseSnapshot && <CertificationCoursesEditor key={courseMaster.id} {...courseProps} name={courseMaster.name} initial={learning?.data[courseMaster.id] ?? courseSnapshot} onClose={() => setCourseMaster(null)} />}
     {draft && <Modal ariaLabel={draft.id ? "자격증 수정" : "자격증 추가"} className={styles.modal} dismissible={!isPending} onClose={() => setDraft(null)} title={draft.id ? "자격증 수정" : "자격증 추가"}><p className={styles.modalDescription}>저장한 내용은 학생 자격증 안내에 표시됩니다.</p><div className={styles.form}>
       <label><span>자격증 이름</span><input autoComplete="off" name="certificationName" value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></label>
@@ -89,12 +94,12 @@ export function CertificationManagementPage({ studentEditor, masters, learning, 
   </section>;
 }
 
-function LearningCells({ learning, id, onRecord }: { onRecord?: () => void; learning?: KeyedResources<CertificationLearningData>; id: string }) {
+function LearningCells({ learning, id }: { learning?: KeyedResources<CertificationLearningData>; id: string }) {
   const data = learning?.data[id];
   const unavailable = !learning || learning.failed.includes(id) ? "확인 불가" : !data ? (learning.isLoading ? "확인 중" : "—") : null;
   const courses = data?.courses ?? [];
   return <>
     <div className={styles.cell} role="cell"><span className={styles.mobileLabel}>연결 과정</span>{unavailable ? <span className={styles.muted}>{unavailable}</span> : courses.length ? <span className={styles.courseNames}>{courses.map((course) => course.name).join(", ")}</span> : <span className={styles.muted}>연결 없음</span>}</div>
-    <div className={`${styles.cell} ${styles.countCell}`} role="cell"><span className={styles.mobileLabel}>준비 학생</span>{unavailable ? <span className={styles.muted}>{unavailable}</span> : <span>{data!.preparingStudentCount}명<small className={styles.scope}>{data!.scope === "ASSIGNED_STUDENTS" ? "담당 학생 기준" : "캠퍼스 전체 기준"}</small></span>}{onRecord && <button type="button" className={styles.recordButton} onClick={onRecord}>학생 기록</button>}</div>
+    <div className={`${styles.cell} ${styles.countCell}`} role="cell"><span className={styles.mobileLabel}>준비 학생</span>{unavailable ? <span className={styles.muted}>{unavailable}</span> : <span>{data!.preparingStudentCount}명<small className={styles.scope}>{data!.scope === "ASSIGNED_STUDENTS" ? "담당 학생 기준" : "캠퍼스 전체 기준"}</small></span>}</div>
   </>;
 }

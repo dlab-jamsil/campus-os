@@ -1,2 +1,3 @@
-.search { display: flex; align-items: end; gap: 8px; min-width: 0; }
-.search label { flex: 1; min-width: 0; }
+.field { display: grid; gap: 8px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.chosen { display: flex; align-items: center; justify-content: space-between; gap: 8px; overflow-wrap: anywhere; }
+.chosen button { flex-shrink: 0; }

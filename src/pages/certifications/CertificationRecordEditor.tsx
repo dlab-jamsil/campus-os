@@ -1,3 +1,4 @@
+import { SearchableSelect } from "../../shared/ui/SearchableSelect";
 import { useEffect, useState } from "react";
 import { statusLabels, type CertificationMaster, type StudentCertification } from "../../entities/student/api/student-certification-mapper";
 import type { StudentCertificationInput } from "../../entities/student/api/student-certification-repository";
@@ -14,9 +15,11 @@ export type StudentEditor = {
   };
 };
 
-export function CertificationRecordEditor({ master, actions, onClose }: {
-  master: CertificationMaster; actions: StudentEditor; onClose: () => void;
+export function CertificationRecordEditor({ initialId, masters, actions, onClose }: {
+  initialId: string; masters: CertificationMaster[]; actions: StudentEditor; onClose: () => void;
 }) {
+  const [masterId, setMasterId] = useState(initialId);
+  const master = masters.find(item => item.id === masterId);
   const [id, setId] = useState("");
   const [record, setRecord] = useState<StudentCertification | null>(null);
   const [input, setInput] = useState<StudentCertificationInput | null>(null);
@@ -24,32 +27,42 @@ export function CertificationRecordEditor({ master, actions, onClose }: {
   const { findRecord, saveForStudent } = actions;
   const pending = saveForStudent.isPending;
   useEffect(() => {
-    if (!id) return;
+    if (!id || !masterId) return;
     const controller = new AbortController();
-    void findRecord(id, master.id, controller.signal).then((current) => {
+    void findRecord(id, masterId, controller.signal).then((current) => {
       if (controller.signal.aborted) return;
       setRecord(current);
       setInput({
-        certificationId: master.id, status: current?.status ?? "APPLIED",
+        certificationId: masterId, status: current?.status ?? "APPLIED",
         targetDate: current?.targetDate ?? null, acquiredAt: current?.acquiredAt ?? null, memo: current?.memo ?? null,
       });
     }).catch(() => { if (!controller.signal.aborted) setError("기록을 불러오지 못했습니다. 학생을 다시 선택해 주세요."); });
     return () => controller.abort();
-  }, [id, master.id, findRecord]);
+  }, [id, masterId, findRecord]);
 
   const save = async () => {
-    if (!input || !id || pending) return;
+    if (!master || !input || !id || pending) return;
     setError("");
     try {
       await saveForStudent.execute({ id, record, input: { ...input, memo: input.memo?.trim() || null, acquiredAt: input.status === "ACQUIRED" ? input.acquiredAt : null } });
       onClose();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "기록을 저장하지 못했습니다."); }
   };
-  return <Modal title={master.name + " · 학생 기록"} ariaLabel="학생 자격증 기록" dismissible={!pending} onClose={onClose}>
+  return <Modal title="학생 신청·취득 등록" ariaLabel="학생 신청·취득 등록" dismissible={!pending} onClose={onClose}>
     <div className={styles.editor}>
-      <StudentRecordPicker search={actions.search} value={id} disabled={pending} onChange={(next) => {
+      <div role="group" aria-label="자격증" className={styles.editor}>
+        <span>자격증</span>
+        <SearchableSelect ariaLabel="자격증 선택" placeholder="자격증을 선택하세요" listPlacement="inline"
+          value={master?.id ?? ""} autoFocus={!initialId} disabled={pending}
+          options={masters.map(item => ({ value: item.id, label: item.name, description: item.issuer ?? undefined }))}
+          onChange={next => {
+            if (next === masterId) return;
+            setMasterId(next); setInput(null); setRecord(null); setError("");
+          }} />
+      </div>
+      {master && <StudentRecordPicker search={actions.search} value={id} disabled={pending} onChange={(next) => {
         setId(next); setRecord(null); setInput(null); setError("");
-      }} />
+      }} />}
       {id && !input && !error && <p role="status">기록을 불러오는 중입니다.</p>}
       {input && <>
         <fieldset disabled={pending}>
@@ -66,7 +79,7 @@ export function CertificationRecordEditor({ master, actions, onClose }: {
       {error && <p role="alert">{error}</p>}
       <footer>
         <button type="button" className="ghost-button" disabled={pending} onClick={onClose}>취소</button>
-        <button type="button" className="primary-button" disabled={pending || !input || (input.status === "ACQUIRED" && !input.acquiredAt)} onClick={() => void save()}>기록 저장</button>
+        <button type="button" className="primary-button" disabled={pending || !master || !input || (input.status === "ACQUIRED" && !input.acquiredAt)} onClick={() => void save()}>기록 저장</button>
       </footer>
     </div>
   </Modal>;
