@@ -93,9 +93,9 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
     !templateId && !content.trim() && "발송 내용",
     alimtalk && policy !== "ALIMTALK_ONLY" && !fallback.trim() && "대체 문자",
     selectedTemplate?.channel === "ALIMTALK" && policy !== "SMS_ONLY" && !selectedTemplate.alimtalkSendable && (withCode ? "알림톡 템플릿 승인" : "보내는 방법(문자만)"),
-    ...commonNames.filter(name => !variableValue(variables, name).trim()).map(name => `변수 ${name}`),
+    ...commonNames.filter(name => !variableValue(variables, name).trim()),
     personalized && !isStudentTarget && "대상(학생 선택)",
-    missingStudentCount > 0 && `학생별 변수(${missingStudentCount}명)`,
+    missingStudentCount > 0 && `학생별 입력 누락(${missingStudentCount}명)`,
     !scheduleValid && "예약 시각(현재 이후)",
   ].filter((item): item is string => Boolean(item));
   const valid = missing.length === 0;
@@ -150,10 +150,10 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
       {!templateId && <label className={styles.wideField}><span>발송 내용</span><textarea maxLength={2000} onChange={(event) => setContent(event.target.value)} rows={5} value={content} /></label>}
       {templateId && <div className={styles.templatePreview}><MessageSquareText size={18} /><p>{selectedTemplate?.content}</p></div>}
       {!withCode && policy !== "ALIMTALK_ONLY" && selectedTemplate?.channel === "ALIMTALK" && <label className={styles.wideField}><span>대체 문자</span><textarea maxLength={2000} value={fallback} onChange={event => setFallback(event.target.value)} /><small>알림톡이 확정 실패했을 때 보낼 문자입니다. 문자만 선택해도 이 내용을 보냅니다.</small></label>}
-      {variableNames.length > 0 && <section className={styles.variableGroup} aria-label="템플릿 변수">
-        <h4>템플릿 변수</h4>
+      {variableNames.length > 0 && <section className={styles.variableGroup} aria-label="직접 입력할 내용">
+        <h4>직접 입력할 내용</h4>
         <div className={styles.formGrid}>{variableNames.map(name => <div className={styles.variableField} key={name}>
-          {individualNames.includes(name) ? <strong>{name}</strong> : <label><span>변수 {name}</span>
+          {!individualNames.includes(name) && <label><span>{name} (공통)</span>
             <input maxLength={100} onChange={event => {
               const value = event.target.value;
               setVariables(current => ({ ...current, [name]: value }));
@@ -170,6 +170,7 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
           ? <p className={styles.help}>발송 대상에서 학생을 먼저 선택해 주세요.</p>
           : selectedStudents.map(student => <fieldset className={styles.studentVariableFields} key={student.id}>
             <legend>{studentLabel(student)}</legend>
+            <small>{individualNames.filter(name => variableValue(studentValues[student.id], name).trim()).length} / {individualNames.length}개 입력</small>
             <div className={styles.formGrid}>{individualNames.map(name => <label key={name}>
               <span>{name}</span>
               <textarea maxLength={100} rows={2} value={variableValue(studentValues[student.id], name)} onChange={event => {
@@ -205,7 +206,7 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
         <span>{policyLabels[policy]}</span>
         {(!personalized || previewStudent) && <p>{templateId ? previewText(alimtalk && policy === "SMS_ONLY" ? fallback : selectedTemplate?.content ?? "") : content}</p>}
         {alimtalk && policy === "ALIMTALK_FIRST" && (!personalized || previewStudent) && <p>대체 문자: {previewText(fallback)}</p>}
-        {templateId && <small>보호자 이름과 미리 보기에 표시되지 않은 자동 변수는 발송할 때 채웁니다.</small>}
+        {templateId && <small>보호자 이름 등 연결된 정보는 미리 보기에 없어도 발송할 때 자동으로 채워집니다.</small>}
         <span>{scheduledAt ? `${scheduledAt.replace("T", " ")} (현재 기기 시간대) 예약` : "즉시 발송"}</span>
         <button className="primary-button button-brand" disabled={!valid || isPending || !recipientsReady} onClick={() => void feedback.run(submit)} type="button"><Send aria-hidden="true" size={16} />{isPending ? "접수 중…" : scheduledAt ? "예약하기" : "발송 접수"}</button>
       </section>}

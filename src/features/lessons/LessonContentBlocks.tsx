@@ -58,7 +58,7 @@ export function LessonContentBlocks({ blocks, lessonId, onRunCode, onSelectCode,
     const block=blocks[i];
     const end=block.foldEnd ? blocks.findIndex((other,index)=>index>i && other.id===block.foldEnd) : -1;
     if(block.type==="heading" && end>i) {
-      rows.push(<details className={styles.disclosure} key={block.id}><summary><LessonInlineText text={block.text}/></summary><div>{blocks.slice(i+1,end+1).map((child,index)=>renderBlock(child,i+index+1))}</div></details>);
+      rows.push(<details className={styles.disclosure} key={block.id}><summary data-disclosure><LessonInlineText text={block.text}/></summary><div>{blocks.slice(i+1,end+1).map((child,index)=>renderBlock(child,i+index+1))}</div></details>);
       i=end;
     } else rows.push(renderBlock(block,i));
   }

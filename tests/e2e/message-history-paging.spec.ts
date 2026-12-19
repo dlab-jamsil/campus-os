@@ -61,7 +61,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     await expect(more).toHaveCount(0);
     expect(pages).toEqual([0, 1, 2]);
     await expect(page.getByRole("region", { name: "예약된 발송 2건" })).toBeVisible();
-    await expect(page.getByText("접수·대기 내역 5건 · 펼쳐 보기")).toBeVisible();
+    await expect(page.getByText("접수·대기 내역 5건")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
     await studentFilter.selectOption("");

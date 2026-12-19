@@ -49,7 +49,7 @@ for (const { width, height } of [{ width: 1280, height: 720 }, { width: 390, hei
     const students = page.getByRole("list", { name: "발송 대상 학생" }).getByRole("checkbox");
     await students.nth(0).check();
     await students.nth(1).check();
-    await page.getByLabel("변수 수업일").fill("12월 14일");
+    await page.getByLabel("수업일 (공통)").fill("12월 14일");
     await page.getByRole("checkbox", { name: "학습내용 학생별로 입력" }).check();
     await page.getByRole("checkbox", { name: "다음목표 학생별로 입력" }).check();
 
@@ -58,9 +58,11 @@ for (const { width, height } of [{ width: 1280, height: 720 }, { width: 390, hei
     await first.getByLabel("학습내용").fill("반복문");
     await first.getByLabel("다음목표").fill("중첩 반복문");
     await second.getByLabel("학습내용").fill("함수");
+    await expect(first.getByText("2 / 2개 입력")).toBeVisible();
+    await expect(second.getByText("1 / 2개 입력")).toBeVisible();
     const confirm = page.getByRole("button", { name: "발송 내용 확인" });
     await expect(confirm).toBeDisabled();
-    await expect(page.getByText(/학생별 변수\(1명\)/)).toBeVisible();
+    await expect(page.getByText(/학생별 입력 누락\(1명\)/)).toBeVisible();
     await second.getByLabel("다음목표").fill("반환값");
     await confirm.click();
 
@@ -235,9 +237,9 @@ test("보호자 확인번호는 직접 입력하지 않고 알림톡으로만 �
   await page.getByRole("combobox", { name: "템플릿", exact: true }).selectOption("1202");
   await expect(page.getByRole("radio", { name: /^알림톡만/ })).toBeChecked();
   await expect(page.getByRole("radio", { name: /^문자만/ })).toBeDisabled();
-  await expect(page.getByLabel("변수 parentCode")).toHaveCount(0);
+  await expect(page.getByLabel("parentCode (공통)")).toHaveCount(0);
   await page.getByLabel("제목", { exact: true }).fill("피드백");
-  await page.getByLabel("변수 내용").fill("잘했습니다");
+  await page.getByLabel("내용 (공통)").fill("잘했습니다");
   await page.getByRole("list", { name: "발송 대상 학생" }).getByRole("checkbox").first().check();
   await page.getByRole("button", { name: "발송 내용 확인" }).click();
   await page.getByRole("button", { name: "발송 접수", exact: true }).click();

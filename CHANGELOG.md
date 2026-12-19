@@ -15,6 +15,7 @@
 - JavaScript 교안에서 웹 예제 코드를 고치면 입력창과 버튼을 포함한 화면이 자동으로 갱신된다. ([#63](https://github.com/dlab-jamsil/campus-os/issues/63))
 - HTML·CSS 실습은 입력을 잠시 멈추면 미리보기를 갱신한다. 자동 갱신을 끄고 직접 새로고침할 수도 있다. ([#56](https://github.com/dlab-jamsil/campus-os/issues/56))
 - 새 알림톡은 기본적으로 알림톡만 발송하며, 실패 시 문자 발송을 선택한 경우에만 대체 문자를 입력한다. ([#69](https://github.com/dlab-jamsil/campus-os/issues/69))
+- 문자 작성 시 공통 입력과 학생별 입력을 구분하고, 접힌 상세 정보에 펼침 안내를 표시한다. ([#81](https://github.com/dlab-jamsil/campus-os/issues/81))
 
 - 교안 정답 안내는 1.5초 뒤 닫힌다. ([#59](https://github.com/dlab-jamsil/campus-os/issues/59))
 - 템플릿 추가에서 문자 작성과 뿌리오 승인 알림톡 연결을 선택하고 번호별로 학생 정보, 공개 피드백 미리보기와 보호자 리포트 링크를 지정할 수 있다. ([#69](https://github.com/dlab-jamsil/campus-os/issues/69))
