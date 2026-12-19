@@ -1,5 +1,5 @@
 import { StudentLink } from "../../entities/StudyLinks";
-import { ChevronLeft, ChevronRight, Pencil, Plus, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, UsersRound, Plus, X } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ClassRoster, EnrollmentCandidatePage } from "../../entities/schedule/api/student-assignment-repository";
@@ -46,7 +46,7 @@ export function InlineRoster({ open, onOpen, onClose, ...props }: Props & {
   if (open) return <RosterEditor {...props} onClose={close} />;
   return <div className={styles.trigger}><RosterNames roster={props.roster} /><button ref={trigger} type="button" className={styles.add} aria-label="학생 명단 편집"
     title={props.className + " 학생 명단 편집"} onClick={onOpen}>
-    <Pencil size={15} aria-hidden="true" />
+    <UsersRound size={16} aria-hidden="true" />
   </button></div>;
 }
 
