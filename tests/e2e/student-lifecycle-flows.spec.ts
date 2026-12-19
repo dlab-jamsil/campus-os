@@ -1,3 +1,4 @@
+import { checkStableSearch } from "./support/stable-search";
 import { expect, installAuthMock, loginAs, loginWithCredentials, test } from "./support/core-flow-fixture";
 import { installLifecycleMock, lifecyclePeriod, lifecycleSnapshot } from "./support/student-lifecycle-fixture";
 
@@ -241,3 +242,12 @@ test("휴대폰의 등록·편집 입력은 터치 크기를 유지하고 글자
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await expect(page.getByRole("button", { name: "변경 내용 확인", exact: true })).toBeVisible();
 });
+
+for (const width of [1280, 768, 390]) {
+  test(`검색 중 입력창과 필터 위치 유지 · ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 720 : 844 });
+    await installLifecycleMock(page); await page.goto("/students"); await loginAs(page, "관리자");
+    await expect(page.getByRole("row", { name: /샘플학생01/ }).first()).toBeVisible();
+    await checkStableSearch(page, "학생 검색", "학년 필터", "/students");
+  });
+}

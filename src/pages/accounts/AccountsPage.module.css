@@ -34,7 +34,7 @@
   .toolbar select { min-height: var(--control-touch-height); }
 }
 
-.toolbar > span {
+.toolbar > span { min-inline-size: 6em; font-variant-numeric: tabular-nums;
   color: var(--muted);
   font-size: 13px;
   font-weight: 800;

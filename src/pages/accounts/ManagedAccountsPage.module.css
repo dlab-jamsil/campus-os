@@ -15,7 +15,7 @@
   .toolbar select { min-height: var(--control-touch-height); }
 }
 
-.toolbar > span { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.toolbar > span { min-inline-size: 6em; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; white-space: nowrap; }
 .tableShell { overflow-x: auto; }
 .table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
 .table th, .table td { text-align: left; padding: 14px 16px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
