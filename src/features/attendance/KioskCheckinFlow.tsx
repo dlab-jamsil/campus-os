@@ -1,3 +1,5 @@
+import type { KioskNotice } from "../../entities/dashboard/api/dashboard-repository";
+import { KioskNoticeCard } from "../../entities/dashboard/ui/KioskNoticeCard";
 import { isApiError } from "../../shared/api/api-error";
 import { CheckCircle2, ChevronDown, Delete, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -24,13 +26,14 @@ function Clock() {
 }
 
 type KioskCheckinFlowProps = {
+  notices: KioskNotice[];
   isPending: boolean;
   onRecord: (candidate: KioskCandidate) => Promise<unknown>;
   onLookup: (phoneLastFour: string) => Promise<KioskGuardianMatch[]>;
   onResolveGuardian: (token: string) => Promise<KioskCandidate[]>;
 };
 
-export function KioskCheckinFlow({ isPending, onRecord, onLookup, onResolveGuardian }: KioskCheckinFlowProps) {
+export function KioskCheckinFlow({ notices, isPending, onRecord, onLookup, onResolveGuardian }: KioskCheckinFlowProps) {
   const [phone, setPhone] = useState("");
   const [guardians, setGuardians] = useState<KioskGuardianMatch[] | null>(null);
   const [candidates, setCandidates] = useState<KioskCandidate[] | null>(null);
@@ -109,11 +112,13 @@ export function KioskCheckinFlow({ isPending, onRecord, onLookup, onResolveGuard
     }
   }
 
+  const completion = notices.find(item => item.completion)?.completion;
   const options = candidates ?? guardians;
   return (
     <div className={s.flow}>
       <section className={s.left}>
         <Clock />
+        {!!notices.length && <KioskNoticeCard notices={notices} />}
         <div className={s.pinbox}>
           <h1 className={s.label}>보호자 전화번호 뒤 4자리를 입력해 주세요</h1>
           <div className={s.pinrow}>
@@ -124,7 +129,7 @@ export function KioskCheckinFlow({ isPending, onRecord, onLookup, onResolveGuard
           </div>
           <div className={s.msg} role="alert">{error}</div>
         </div>
-        <div className={s.recent}>
+        {!notices.length && <div className={s.recent}>
           <button className={s.rhead} aria-expanded={expanded} onClick={() => setExpanded(!expanded)} type="button">최근 등하원<ChevronDown /></button>
           {expanded && <ul className={s.rlist}>
             {recent.map((entry, i) => <li key={i}>
@@ -132,7 +137,7 @@ export function KioskCheckinFlow({ isPending, onRecord, onLookup, onResolveGuard
               <b>{entry.name}</b><time>{entry.at}</time>
             </li>)}
           </ul>}
-        </div>
+        </div>}
       </section>
       <div className={s.pad} aria-label="전화번호 숫자 키패드" role="group">
         {["1","2","3","4","5","6","7","8","9","delete","0"].map(key => key === "delete" ?
@@ -144,6 +149,7 @@ export function KioskCheckinFlow({ isPending, onRecord, onLookup, onResolveGuard
         {completed ? <div className={s.center} role="status">
           <CheckCircle2 className={s.check} size={78} />
           <h2 id="visit-title">{completed.studentName} 학생, {labels[completed.action]} 확인됐어요.</h2>
+          {completion && <p>{completion}</p>}
           <div className={s.btns}>
             <button type="button" onClick={reset}>다음 학생</button>
             {!!candidates?.length && <button className={s.primary} type="button" onClick={() => setCompleted(null)}>형제자매 이어서 하기</button>}

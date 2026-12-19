@@ -27,3 +27,9 @@
 @media (max-width: 700px) {
   .formRow { grid-template-columns: 1fr; }
 }
+.editor { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; margin: 0; border: 1px solid var(--line); border-radius: 16px; font-size: var(--text-body-sm); }
+.editor small { color: var(--muted); overflow-wrap: anywhere; }
+.editor input[type="file"] { display: block; max-width: 100%; margin-top: 8px; }
+.editor legend { font-weight: 700; padding-inline: 4px; }
+.form { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 540px) { .editor .formRow { grid-template-columns: minmax(0, 1fr); } }
