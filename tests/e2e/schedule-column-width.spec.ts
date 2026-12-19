@@ -54,7 +54,7 @@ test("한 수업의 학생 이름표 두 개가 한 줄에 들어가고 명단 �
   await expect(board.getByText("Young", { exact: true })).toHaveCSS("width", "240px");
 });
 
-test("여러 강사의 시간표는 요일·시간을 고정하고 넘치는 열까지 이동해 편집할 수 있다", async ({ page }) => {
+test("시간표 메뉴를 접어 모든 강사를 보고 좁은 화면에서도 요일과 시간을 고정해 편집한다", async ({ page }, info) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.route("**/api/v1/accounts/instructors", route => route.fulfill({ json:
     ["Anna", "Ben", "Cole", "Zoe"].map((displayName, i) => ({
@@ -71,7 +71,19 @@ test("여러 강사의 시간표는 요일·시간을 고정하고 넘치는 열
     const time = board.getByText("시간", { exact: true });
     const day = board.getByText("요일", { exact: true });
     const last = board.getByText("Zoe", { exact: true });
-    await expect(last).toHaveCSS("width", "240px");
+    const sidebar = page.getByRole("complementary", { name: "주 메뉴" });
+    await page.getByRole("button", { name: "왼쪽 메뉴 접기" }).click();
+    await expect(sidebar).toBeHidden();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    expect(await board.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+    await page.screenshot({ path: info.outputPath(view + "-wide.png") });
+    await board.getByRole("button", { name: /Zoe 강사 수업 추가/ }).first().click();
+    await expect(page.getByLabel("반 이름")).toBeFocused();
+    await page.getByLabel("반 이름").press("Escape");
+    await page.getByRole("button", { name: "왼쪽 메뉴 펼치기" }).click();
+    await expect(sidebar).toBeVisible();
+    await page.setViewportSize({ width: 768, height: 720 });
+    await expect(page.getByRole("button", { name: "왼쪽 메뉴 접기" })).toHaveCount(0);
     const timeLeft = (await time.boundingBox())!.x;
     const dayLeft = view === "평일" ? (await day.boundingBox())!.x : undefined;
     await board.focus();
@@ -86,6 +98,7 @@ test("여러 강사의 시간표는 요일·시간을 고정하고 넘치는 열
     await expect(last).toHaveCSS("width", "240px");
     await expect(board.getByText("Young", { exact: true })).toHaveCSS("width", "240px");
     await page.getByLabel("반 이름").press("Escape");
+    await page.setViewportSize({ width: 1280, height: 720 });
   }
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
