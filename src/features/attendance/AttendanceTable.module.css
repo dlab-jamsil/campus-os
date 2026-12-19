@@ -47,3 +47,9 @@
 .student strong { overflow-wrap: anywhere; }
 @media (pointer: coarse) { .groupAction { min-height: 44px; } }
 .profileLink { color: var(--ink); text-decoration: underline; min-height: 40px; display: inline-flex; align-items: center; }
+
+.checkout, .notice { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; font-size: 13px; }
+.checkout { margin-top: 6px; margin-left: auto; width: fit-content; }
+.notice span { white-space: nowrap; }
+button.checkout, .notice button { border: 1px solid var(--line); background: var(--surface); color: inherit; border-radius: 8px; padding: 0 12px; min-height: 44px; cursor: pointer; font-weight: 600; }
+button.checkout:hover, .notice button:hover { background: var(--soft); }

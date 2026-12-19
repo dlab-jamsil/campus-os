@@ -78,6 +78,10 @@ export type OperationLog = Row & {
 };
 
 export type AttendanceRow = {
+  checkedOutAt?: string;
+  canCheckout?: boolean;
+  attendanceNotice?: import("./attendance/api/today-attendance-dto").TodayAttendanceItemDto["attendanceNotice"];
+  departureNotice?: import("./attendance/api/today-attendance-dto").TodayAttendanceItemDto["departureNotice"];
   version: number;
   inputSource: AttendanceInputSource;
   id: string;

@@ -1263,7 +1263,7 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
       return route.fulfill({ json: { guardians: options.singleKioskGuardian ? guardians.slice(0, 1) : guardians } });
     }
     if (path.endsWith("/attendance/kiosk/guardians/22222222-2222-4222-8222-222222222222/candidates") && request.method() === "POST") {
-      return route.fulfill({ json: [{ candidateToken: "11111111-1111-4111-8111-111111111111", maskedStudentName: "샘*생01", grade: "초5", courseName: "Python C1", scheduledAt: "10:00:00" }] });
+      return route.fulfill({ json: [{ candidateToken: "11111111-1111-4111-8111-111111111111", studentName: "샘플학생01", studentKey: "66666666-6666-4666-8666-666666666666", action: "CHECK_IN", maskedStudentName: "샘*생01", grade: "초5", courseName: "Python C1", scheduledAt: "10:00:00" }] });
     }
     if (path.endsWith("/attendance/kiosk/candidates/11111111-1111-4111-8111-111111111111/check-in") && request.method() === "POST") {
       attendanceStatus = "PRESENT"; attendanceSmsStatus = "FAILED";

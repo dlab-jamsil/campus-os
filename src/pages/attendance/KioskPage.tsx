@@ -11,7 +11,7 @@ import { BrandMark } from "../../shared/ui/BrandMark";
 
 type KioskPageProps = {
   isPending: boolean;
-  onCheckIn: (token: string) => Promise<unknown>;
+  onRecord: (candidate: KioskCandidate) => Promise<unknown>;
   onExit: () => Promise<void>;
   onLookup: (phoneLastFour: string) => Promise<KioskGuardianMatch[]>;
   onResolveGuardian: (token: string) => Promise<KioskCandidate[]>;
@@ -19,7 +19,7 @@ type KioskPageProps = {
 
 export function KioskPage({
   isPending,
-  onCheckIn,
+  onRecord,
   onExit,
   onLookup,
   onResolveGuardian,
@@ -29,17 +29,16 @@ export function KioskPage({
     <main className={styles.page}>
       <header className={styles.header}>
         <div className={styles.brand}><BrandMark className={styles.logo} /><div><strong>{brand.shortName}</strong><span>로비 출석</span></div></div>
-        <button disabled={isExiting || isPending} onClick={async () => { setIsExiting(true); await onExit(); }} type="button"><LogOut size={17} /> {isExiting ? "종료 중" : "태블릿 모드 종료"}</button>
+        <button disabled={isExiting || isPending} onClick={async () => { if (!window.confirm("태블릿 모드를 종료하고 로그아웃할까요?")) return; setIsExiting(true); await onExit(); }} type="button"><LogOut size={17} /> {isExiting ? "종료 중" : "태블릿 모드 종료"}</button>
       </header>
       <section className={styles.stage}>
         <KioskCheckinFlow
           isPending={isPending}
-          onCheckIn={onCheckIn}
+          onRecord={onRecord}
           onLookup={onLookup}
           onResolveGuardian={onResolveGuardian}
         />
       </section>
-      <footer>입력한 번호는 출석 확인에만 사용하며 이 화면에 남기지 않습니다.</footer>
     </main>
   );
 }

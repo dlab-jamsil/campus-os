@@ -39,7 +39,7 @@ export const attendanceSaveFailureMessage = (cause: unknown) => {
   return "저장 결과를 확인하지 못했습니다. 선택은 유지했습니다. 다시 저장하기 전에 최신 명단을 확인해 주세요.";
 };
 export type KioskGuardianMatch = { guardianSelectionToken: string; guardianName: string | null; relationship: string | null };
-export type KioskCandidate = { candidateToken: string; maskedStudentName: string; grade: string; courseName: string; scheduledAt: string };
+export type KioskCandidate = { candidateToken: string; studentKey: string; studentName: string; action: "CHECK_IN" | "CHECK_OUT" | "DONE"; maskedStudentName: string; grade: string; courseName: string; scheduledAt: string };
 
 export type TodayAttendanceResult = {
   rows: AttendanceRow[];
@@ -86,6 +86,10 @@ const toAttendanceRow = (item: ReturnType<typeof mapTodayAttendancePage>["items"
   course: item.course.name,
   teacher: item.instructor?.name ?? "미배정",
   scheduledAt: item.scheduledAt.slice(0, 5),
+  checkedOutAt: item.checkedOutAt ? toDisplayTime(item.checkedOutAt) : undefined,
+  canCheckout: item.canCheckout,
+  attendanceNotice: item.attendanceNotice,
+  departureNotice: item.departureNotice,
   checkedAt: toDisplayTime(item.checkedAt),
   status: item.statusLabel as AttendanceRow["status"],
   guardian: item.guardian.relationship || item.guardian.name || item.guardian.maskedPhone
@@ -148,6 +152,14 @@ const parseMutationResult = (value: unknown) => {
   };
 };
 
+export const checkoutAttendance = async (requester: AttendanceRequester, row: AttendanceRow) => {
+  if (!row.enrollmentId || !row.sessionId || !row.canCheckout) throw new Error("하원할 학생의 출결을 확인해 주세요.");
+  await requester.request(
+    `/v1/attendance/enrollments/${encodeURIComponent(row.enrollmentId)}/sessions/${encodeURIComponent(row.sessionId)}/checkout`,
+    { method: "PUT", body: { version: asNonNegativeInteger(row.version, "request.version") } },
+  );
+};
+
 export const changeAttendance = async (
   requester: AttendanceRequester,
   input: AttendanceMutation,
@@ -193,7 +205,7 @@ export const lookupKioskGuardians = async (
   requester: AttendanceRequester,
   phoneLastFour: string,
 ): Promise<KioskGuardianMatch[]> => {
-  const response = await requester.request("/v1/attendance/kiosk/lookup", {
+  const response = await requester.request("/v1/attendance/kiosk/lookup?includeCheckout=true", {
     method: "POST",
     body: { phoneLastFour },
   });
@@ -216,13 +228,16 @@ export const resolveKioskGuardian = async (
   token: string,
 ): Promise<KioskCandidate[]> => {
   const response = await requester.request(
-    `/v1/attendance/kiosk/guardians/${encodeURIComponent(token)}/candidates`,
+    `/v1/attendance/kiosk/guardians/${encodeURIComponent(token)}/candidates?includeCheckout=true`,
     { method: "POST" },
   );
   return asArray(response.data, "response").map((value, index) => {
     const item = asRecord(value, `response[${index}]`);
     return {
       candidateToken: parseToken(item.candidateToken, `response[${index}].candidateToken`),
+      studentKey: parseToken(item.studentKey, `response[${index}].studentKey`),
+      studentName: asString(item.studentName, `response[${index}].studentName`),
+      action: asEnum(item.action, ["CHECK_IN", "CHECK_OUT", "DONE"] as const, `response[${index}].action`),
       maskedStudentName: asString(item.maskedStudentName, `response[${index}].maskedStudentName`),
       grade: asNullableString(item.grade, `response[${index}].grade`) ?? "학년 미등록",
       courseName: asString(item.courseName, `response[${index}].courseName`),
@@ -230,4 +245,12 @@ export const resolveKioskGuardian = async (
     };
   });
 };
-export const checkInKioskCandidate = async (requester: AttendanceRequester, token: string) => parseMutationResult((await requester.request(`/v1/attendance/kiosk/candidates/${encodeURIComponent(token)}/check-in`, { method: "POST" })).data);
+export const recordKioskVisit = async (requester: AttendanceRequester, candidate: KioskCandidate) => {
+  if (candidate.action === "DONE") throw new Error("이미 하원했어요.");
+  const action = candidate.action === "CHECK_OUT" ? "check-out" : "check-in";
+  const response = await requester.request(
+    `/v1/attendance/kiosk/candidates/${encodeURIComponent(candidate.candidateToken)}/${action}`,
+    { method: "POST" },
+  );
+  return parseMutationResult(response.data);
+};

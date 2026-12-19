@@ -36,19 +36,20 @@ test("강사는 로비 태블릿에서 번호 뒤 4자리와 보호자 선택으
   await expect(page.getByRole("complementary", { name: "주 메뉴" })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   for (const digit of "5678") await page.getByRole("button", { name: digit, exact: true }).click();
-  await expect(page.getByLabel("보호자 전화번호 뒤 4자리")).toHaveValue("5678");
+  await expect(page.getByLabel("전화번호 4자리 입력")).toBeVisible();
   await page.getByRole("button", { name: "출석 확인", exact: true }).click();
   await expect(page.getByRole("heading", { name: "보호자를 선택해 주세요" })).toBeVisible();
   await expect(page.getByRole("button", { name: "김보호 보호자" })).toBeVisible();
   await expect(page.getByRole("button", { name: "아버지", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "김보호 보호자" }).click();
-  await page.getByRole("button", { name: /샘\*생01.*Python C1/ }).click();
-  await expect(page.getByText("샘*생01 학생, 등원 확인됐어요.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /샘플학생01.*Python C1/ }).click();
+  await expect(page.getByText("샘플학생01 학생, 등원 확인됐어요.", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "다음 학생", exact: true }).click();
-  await expect(page.getByLabel("보호자 전화번호 뒤 4자리")).toHaveValue("");
+  await expect(page.getByLabel("전화번호 0자리 입력")).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  page.once("dialog", dialog => void dialog.accept());
   await page.getByRole("button", { name: "태블릿 모드 종료", exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole("heading", { name: "로그인" })).toBeVisible();
@@ -252,4 +253,57 @@ test("관리자는 출결 화면에서 수업 전체나 미도착 학생을 골�
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(bulk.getByRole("button", { name: "출석", exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test("한 번호로 형제자매의 등원과 하원을 따로 처리하고 완료된 학생은 다시 선택하지 않는다", async ({ page }) => {
+  await page.unroute("**/api/v1/**");
+  await installAuthMock(page, { singleKioskGuardian: true });
+  const candidate = (id: number, key: number, studentName: string, action: string) => ({
+    candidateToken: `${id}1111111-1111-4111-8111-111111111111`,
+    studentKey: `${key}6666666-6666-4666-8666-666666666666`,
+    studentName, maskedStudentName: studentName[0] + "*" + studentName[2],
+    action, grade: "초5", courseName: "수업 " + id, scheduledAt: "10:00:00",
+  });
+  const visits: string[] = [];
+  await page.route("**/kiosk/guardians/*/candidates?includeCheckout=true", route => route.fulfill({ json: [
+    candidate(1,1,"김하준","CHECK_IN"), candidate(2,1,"김하준","CHECK_IN"),
+    candidate(3,2,"김하윤","CHECK_OUT"), candidate(4,3,"김지우","DONE"),
+  ] }));
+  await page.route("**/kiosk/candidates/*/check-*", route => {
+    visits.push(new URL(route.request().url()).pathname.split("/").pop()!);
+    return route.fulfill({ json: { id: 46010, enrollmentId: 46008, classSessionId: 46009, status: "PRESENT", checkedAt: "2026-08-22T01:01:00Z", modifiedByName: "Young", version: 1, inputSource: "KIOSK" } });
+  });
+  await page.goto("/");
+  await loginAs(page, "Young 강사");
+  await page.getByRole("link", { name: "출결", exact: true }).click();
+  await page.getByRole("button", { name: "태블릿 모드 열기" }).click();
+  const button = (name: string | RegExp) => page.getByRole("button", { name, exact: true });
+  for (const [width,height] of [[390,844],[768,1024],[1280,720],[1024,540]]) {
+    await page.setViewportSize({ width, height });
+    await expect(button("출석 확인")).toBeInViewport({ ratio: 1 });
+    const box = await button("출석 확인").boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(60);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  await button("5").click();
+  await button("한 자리 지우기").click();
+  await expect(button("출석 확인")).toBeDisabled();
+  for (const digit of "5678") await button(digit).click();
+  await button("출석 확인").click();
+  await expect(button(/김지우.*하원 완료/)).toBeDisabled();
+  await expect(button("다시 입력")).toBeInViewport({ ratio: 1 });
+  await button(/김하준.*수업 1.*등원/).click();
+  await button("형제자매 이어서 하기").click();
+  await expect(page.getByText("김하준")).toHaveCount(0);
+  await button(/김하윤.*하원/).click();
+  await button("돌아가기").click();
+  expect(visits).toEqual(["check-in"]);
+  await button(/김하윤.*하원/).click();
+  await button("하원하기").click();
+  await expect(page.getByText("김하윤 학생, 하원 확인됐어요.")).toBeVisible();
+  expect(visits).toEqual(["check-in", "check-out"]);
+  await expect(button("형제자매 이어서 하기")).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 7500 });
+  await expect(page.getByText("김*윤")).toBeVisible();
+  await expect(page.getByText("김하윤", { exact: false })).toHaveCount(0);
 });

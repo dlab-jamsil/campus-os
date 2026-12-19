@@ -1,5 +1,6 @@
 import {
-  checkInKioskCandidate,
+  recordKioskVisit,
+  type KioskCandidate,
   lookupKioskGuardians,
   resolveKioskGuardian,
   type AttendanceRequester,
@@ -15,9 +16,9 @@ export function useKioskAttendanceState(requester: AttendanceRequester | null) {
     if (!requester) throw new Error("출결 API에 연결된 계정에서만 사용할 수 있습니다.");
     return resolveKioskGuardian(requester, token);
   });
-  const checkIn = useAsyncCommand(async (token: string) => {
+  const record = useAsyncCommand(async (candidate: KioskCandidate) => {
     if (!requester) throw new Error("출결 API에 연결된 계정에서만 사용할 수 있습니다.");
-    return checkInKioskCandidate(requester, token);
+    return recordKioskVisit(requester, candidate);
   });
-  return { lookup, resolveGuardian, checkIn };
+  return { lookup, resolveGuardian, record };
 }
