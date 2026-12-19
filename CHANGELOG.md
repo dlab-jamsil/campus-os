@@ -2,6 +2,8 @@
 
 ## 미출시
 
+- 자격증 목록 상단과 자격증별로 신청·취득을 등록하고, 자격증과 대회에서 이름을 입력하면 바로 학생을 선택할 수 있다. ([#116](https://github.com/dlab-jamsil/campus-os/issues/116))
+
 - 자격증과 대회 화면에서 학생을 검색해 자격증 신청·취득과 대회 접수·진출·수상을 기록할 수 있다. ([#111](https://github.com/dlab-jamsil/campus-os/issues/111))
 
 - 시간표에서 과정 보드와 같은 색상으로 수업을 구분하고 개인 색상을 자동으로 되돌릴 수 있다. ([#112](https://github.com/dlab-jamsil/campus-os/issues/112))

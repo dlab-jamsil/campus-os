@@ -56,8 +56,8 @@ test("직원은 접수를 추가하고 같은 대회 결과를 연결·해제하
   const panel = page.getByRole("region", { name: /NYPC 참가 학생/ });
   await panel.getByRole("button", { name: "참가 학생 추가" }).click();
   let dialog = page.getByRole("dialog", { name: "참가 학생 추가" });
-  await dialog.getByLabel("학생 이름").fill("샘플학생"); await dialog.getByRole("button", { name: "검색", exact: true }).click();
-  await dialog.getByLabel("학생 선택").selectOption("4");
+  await dialog.getByRole("combobox", { name: "학생 검색" }).fill("샘플학생");
+  await dialog.getByRole("option", { name: /샘플학생01/ }).click();
   await expect(dialog.getByLabel("결과 기록 연결").getByRole("option")).toHaveCount(2);
   await dialog.getByLabel("결과 기록 연결").selectOption("4701");
   await dialog.getByLabel("접수 상태").selectOption("SUBMITTED");
