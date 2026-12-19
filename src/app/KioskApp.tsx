@@ -1,3 +1,4 @@
+import { useKioskNotices } from "./state/useKioskNotices";
 import { useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { emptyAccountPermissions, getAccountPermissions } from "../entities/session/accounts";
@@ -14,6 +15,7 @@ export function KioskApp() {
   const { account, changePassword, login, logout, notice, phase, service } = useSession();
   const permissions = useMemo(() => account ? getAccountPermissions(account) : emptyAccountPermissions, [account]);
   const canUseKiosk = Boolean(account && account.role !== "student" && (account.role === "admin" || permissions.attendanceManage));
+  const notices = useKioskNotices(phase === "authenticated" && canUseKiosk ? service : null);
   const commands = useKioskAttendanceState(phase === "authenticated" && canUseKiosk ? service : null);
 
   useEffect(() => {
@@ -28,5 +30,5 @@ export function KioskApp() {
   }
   if (!account) return <LoginPage notice={notice} onLogin={login} />;
   if (!canUseKiosk) return <SessionRestoreGate />;
-  return <KioskPage isPending={commands.lookup.isPending || commands.resolveGuardian.isPending || commands.record.isPending} onRecord={commands.record.execute} onExit={() => { deactivateKioskMode(); return logout().finally(() => navigate("/login", { replace: true })); }} onLookup={commands.lookup.execute} onResolveGuardian={commands.resolveGuardian.execute} />;
+  return <KioskPage notices={notices} isPending={commands.lookup.isPending || commands.resolveGuardian.isPending || commands.record.isPending} onRecord={commands.record.execute} onExit={() => { deactivateKioskMode(); return logout().finally(() => navigate("/login", { replace: true })); }} onLookup={commands.lookup.execute} onResolveGuardian={commands.resolveGuardian.execute} />;
 }

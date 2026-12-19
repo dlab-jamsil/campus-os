@@ -26,6 +26,19 @@ test("강사는 로비 태블릿에서 번호 뒤 4자리와 보호자 선택으
   await page.goto("/"); await loginAs(page, "Young 강사");
   await page.getByRole("button", { name: "메뉴 열기", exact: true }).click();
   await page.getByRole("link", { name: "출결", exact: true }).click();
+  const image = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 200;
+    canvas.height = 320;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#5866aa";
+    ctx.fillRect(0, 0, 200, 320);
+    return canvas.toDataURL("image/jpeg");
+  });
+  const notice = { title: "다음 주 토요일 휴강", tag: "휴강", content: "다음 주 토요일에는 수업이 없어요.", completion: "다음 주는 쉬어요.", image, expiresAt: "2099-01-01T00:00:00Z" };
+  await page.route("**/api/v1/announcements/kiosk", route => route.fulfill({ json: [
+    notice, { ...notice, title: "작품 전시회", tag: "행사", content: "작품을 전시합니다. ".repeat(8), completion: null },
+  ] }));
   await page.getByRole("button", { name: "태블릿 모드 열기", exact: true }).click();
 
   await expect(page).toHaveURL(/\/kiosk$/);
@@ -35,6 +48,23 @@ test("강사는 로비 태블릿에서 번호 뒤 4자리와 보호자 선택으
   await expect(page).toHaveURL(/\/kiosk$/);
   await expect(page.getByRole("complementary", { name: "주 메뉴" })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  const card = page.getByRole("region", { name: "태블릿 공지" });
+  await expect(card.getByText(notice.title)).toBeVisible();
+  await expect(card.locator("img")).toHaveJSProperty("naturalHeight", 320);
+  for (const [width, height] of [[1024, 600], [1280, 720], [390, 844], [768, 1024]]) {
+    await page.setViewportSize({ width, height });
+    if (process.env.KIOSK_CAPTURE) await page.screenshot({ path: test.info().outputPath("notice-" + width + ".png"), animations: "disabled" });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await expect(page.getByRole("button", { name: "출석 확인", exact: true })).toBeInViewport({ ratio: 1 });
+  }
+  await card.getByLabel("2번째 공지").click();
+  await expect(card.getByText("작품 전시회")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const copy = card.locator("p").locator("..");
+  await copy.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  expect(await copy.evaluate(el => el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 1)).toBe(true);
+  await expect(card.locator("img")).toBeInViewport();
+  await page.setViewportSize({ width: 768, height: 1024 });
   for (const digit of "5678") await page.getByRole("button", { name: digit, exact: true }).click();
   await expect(page.getByLabel("전화번호 4자리 입력")).toBeVisible();
   await page.getByRole("button", { name: "출석 확인", exact: true }).click();
@@ -45,6 +75,7 @@ test("강사는 로비 태블릿에서 번호 뒤 4자리와 보호자 선택으
   await page.getByRole("button", { name: /샘플학생01.*Python C1/ }).click();
   await expect(page.getByText("샘플학생01 학생, 등원 확인됐어요.", { exact: true })).toBeVisible();
 
+  await expect(page.getByText(notice.completion)).toBeVisible();
   await page.getByRole("button", { name: "다음 학생", exact: true }).click();
   await expect(page.getByLabel("전화번호 0자리 입력")).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
