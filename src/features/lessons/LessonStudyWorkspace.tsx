@@ -81,7 +81,7 @@ export function LessonStudyWorkspace({ children, allowResubmit, unit, blocks, co
     </div>}
     <ClassroomPanes split={exercises.length > 0} activityOnly={exercises.length > 0 && mobilePane === "activity"}>
     <section data-paper tabIndex={0} aria-label="교안 설명" className={styles.explanationPane}>
-      <header className={styles.workspaceUnitHeading}><span>{pageLabel}</span><h3 style={heading?.align ? {textAlign:heading.align} : undefined}><LessonInlineText text={heading?.text || pageTitle || "제목 없는 페이지"}/></h3>{unit.settings?.subtitle && <p>{unit.settings.subtitle}</p>}{unit.settings && ["code","quiz"].includes(unit.settings.lessonType) && <small>{unit.settings.graded ? "성적 반영" : "성적 제외"}</small>}</header>
+      <header className={styles.workspaceUnitHeading}><span>{pageLabel}</span><h3 style={heading?.align ? {textAlign:heading.align} : undefined}><LessonInlineText text={heading?.text || pageTitle || "제목 없는 페이지"}/></h3>{unit.settings?.subtitle && <p>{unit.settings.subtitle}</p>}{unit.settings && (!isStudent || unit.settings.graded) && ["code","quiz"].includes(unit.settings.lessonType) && <small>{unit.settings.graded ? "성적 반영" : "성적 제외"}</small>}</header>
       <LessonContentBlocks blocks={readingBlocks} lessonId={lessonId} unitId={unitId} />
       {children}
     </section>

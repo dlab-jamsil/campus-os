@@ -48,10 +48,22 @@ test("실행은 채점하지 않고 직접 제출한 결과와 진도를 새로�
   await resume.getByRole("button", { name: "이어서 학습", exact: true }).click();
   await expect(page).toHaveURL(/chapter=201.*page=402|page=402.*chapter=201/);
   await page.getByRole("button", { name: "목차 열기", exact: true }).click();
-  await expect(page.getByLabel("교안 챕터와 페이지").getByRole("button", { name: /객체지향 정답/ })).toHaveAttribute("data-outcome", "success");
+  const outline = page.getByLabel("교안 챕터와 페이지");
+  const done = outline.getByRole("button", { name: /객체지향 완료/ });
+  await expect(done).toHaveAttribute("data-outcome", "success");
+  await expect(done.locator("svg")).toBeVisible();
+  await expect(done.locator("..")).toHaveCSS("background-color", "rgb(228, 245, 235)");
+  await expect(outline).not.toContainText("성적 제외");
+  await page.screenshot({ path: "test-results/outline-390.png" });
   await page.keyboard.press("Escape");
   const complete = page.getByRole("button", { name: "읽기 완료", exact: true });
   const hint = page.getByText(/다 읽었다면/);
+  await expect(complete).toHaveCount(0);
+  await expect(hint).toHaveCount(0);
+  await page.getByRole("button", { name: "활동 완료", exact: true }).click();
+  await expect(page.getByLabel("학습 상태")).toHaveText("페이지 완료");
+  await page.getByRole("button", { name: "다음 페이지", exact: true }).click();
+  await expect(page).toHaveURL(/page=403/);
   await expect(complete).toHaveAccessibleDescription(/진도를 저장하세요/);
   for (const width of [1280, 768, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
@@ -67,15 +79,17 @@ test("실행은 채점하지 않고 직접 제출한 결과와 진도를 새로�
     await page.screenshot({ path: `test-results/reading-${width}.png` });
   }
   await complete.press("Enter");
+  await expect(page.getByLabel("학습 상태")).toHaveText("페이지 완료");
   await expect(hint).toHaveCount(0);
   await page.getByRole("button", { name: "다음 페이지", exact: true }).click();
-  await expect(page).toHaveURL(/page=403/);
-  await expect(complete).toBeVisible();
-  await expect(hint).toHaveCount(0);
-  await page.getByRole("button", { name: "읽기 완료", exact: true }).click();
-  await page.getByRole("button", { name: "다음 페이지", exact: true }).click();
+  await page.setViewportSize({ width: 1280, height: 720 });
   await expect(page).toHaveURL(/page=404/);
-  await page.getByRole("button", { name: "읽기 완료", exact: true }).click();
+  const openOutline = page.getByRole("button", { name: "목차 열기", exact: true });
+  if (await openOutline.isVisible()) await openOutline.click();
+  await expect(outline.locator("[data-completed]")).toHaveCount(3);
+  await page.mouse.move(600, 400);
+  await page.screenshot({ path: "test-results/outline-1280.png" });
+  await page.getByRole("button", { name: "활동 완료", exact: true }).click();
   await page.getByRole("button", { name: "교안 목록", exact: true }).click();
   await expect(page.getByRole("region", { name: "이어서 학습" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "완료" })).toContainText("1챕터 모두 완료");
