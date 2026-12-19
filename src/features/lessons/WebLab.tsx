@@ -2,6 +2,8 @@ import { useEffect, useRef, useMemo, useState } from "react";
 import { LessonCodeEditor } from "./LessonCodeEditor";
 import { useWebLab } from "./useWebLab";
 import type { WebExample } from "./web-lab";
+import { RefreshCw, Play, RotateCcw, Square } from "lucide-react";
+import runner from "./LessonContentBlocks.module.css";
 import styles from "./WebLab.module.css";
 
 export default function WebLab({ example, active }: { example: WebExample; active: boolean }) {
@@ -14,23 +16,31 @@ export default function WebLab({ example, active }: { example: WebExample; activ
   }, []);
   const [code, setCode] = useState(example.code);
   const [revision, restart] = useState(0);
+  const [previous, setPrevious] = useState<string>();
   const [paused, pause] = useState(false);
   const [answers, setAnswers] = useState<string[]>([]);
   const prompts = useMemo(() => Array.from(code.matchAll(/\bprompt\s*\(\s*["']([^"']{0,64})["']/g)).slice(0, 4), [code]);
   const { view, error, inputs, interact } = useWebLab(example, code, active && visible && !paused, revision, answers);
   function reset(original: boolean) {
-    if (original) setCode(example.code);
+    if (original) {
+      setPrevious(code !== example.code ? code : undefined);
+      setCode(example.code);
+    }
     setAnswers([]);
     restart(r => r + 1);
     pause(false);
   }
   return <section ref={lab} className={styles.lab} aria-label="JavaScript 웹 실습">
-    <div className={styles.tools}>
-      <button type="button" onClick={() => reset(true)}>원래 코드</button>
-      <button type="button" onClick={() => reset(false)}>다시 시작</button>
-      <button type="button" onClick={() => pause(!paused)}>{paused ? "자동 실행 켜기" : "중지"}</button>
+    <div className={runner.runnerActions}>
+      {previous !== undefined
+        ? <button type="button" onClick={() => { setCode(previous); setPrevious(undefined); }}>초기화 취소</button>
+        : <button type="button" aria-label="원래 코드로 초기화" title="원래 코드로 초기화" onClick={() => reset(true)}><RotateCcw aria-hidden="true" size={16} /></button>}
+      <button type="button" aria-label={paused ? "자동 실행 켜기" : "중지"} title={paused ? "자동 실행 켜기" : "중지"} onClick={() => pause(!paused)}>
+        {paused ? <Play aria-hidden="true" size={16} /> : <Square aria-hidden="true" size={16} />}
+      </button>
+      <button className={runner.runButton} type="button" onClick={() => reset(false)}><RefreshCw aria-hidden="true" size={15} /> 다시 시작</button>
     </div>
-    <LessonCodeEditor fillAvailableSpace language="javascript" ariaLabel="웹 화면 JavaScript 코드" value={code} onChange={setCode} />
+    <LessonCodeEditor fillAvailableSpace language="javascript" ariaLabel="웹 화면 JavaScript 코드" value={code} onChange={value => { setPrevious(undefined); setCode(value); }} />
     <div className={styles.screen} aria-label="웹 화면" role="region">
       <small>{paused ? "실행을 중지했어요." : "수정하면 자동으로 다시 실행돼요."}
         {code.includes("localStorage") && " 저장한 값은 다시 실행할 때 지워져요."}</small>

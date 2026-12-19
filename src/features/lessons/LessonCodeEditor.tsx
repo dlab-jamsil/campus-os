@@ -23,7 +23,7 @@ export function LessonCodeEditor({ ariaLabel, fillAvailableSpace = false, extens
         indentOnInput: true,
         lineNumbers: true,
       }}
-      extensions={[...(support ? [support] : []), ...extensions, EditorView.contentAttributes.of({ "aria-label": label })]}
+      extensions={[...(support ? [support] : []), ...extensions, ...(["html", "css", "javascript"].includes(language) ? [EditorView.lineWrapping] : []), EditorView.contentAttributes.of({ "aria-label": label })]}
       editable={!readOnly}
       readOnly={readOnly}
       height="100%"

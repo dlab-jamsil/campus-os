@@ -37,17 +37,19 @@ for (const [width, height] of [[1280,720], [768,1024], [390,844]]) {
     const a = screen.getByLabel("a", {exact:true}), b = screen.getByLabel("b", {exact:true});
     const divide = screen.getByRole("button", {name:"/"});
     await expect(a).toHaveValue("9");
-    const tools = ["원래 코드", "다시 시작", "중지"].map(name => page.getByRole("button", {name, exact:true}));
-    for (const control of [...tools, a, b]) {
-      await expect(control).toHaveCSS("color", "rgb(20, 24, 31)");
-      await expect(control).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    const tools = ["원래 코드로 초기화", "다시 시작", "중지"].map(name => page.getByRole("button", {name, exact:true}));
+    const boxes = await Promise.all(tools.map(tool => tool.boundingBox()));
+    for (const box of boxes) {
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+      expect(box!.y).toBe(boxes[0]!.y);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
     }
-    await tools[0].hover();
-    await expect(tools[0]).toHaveCSS("background-color", "rgb(255, 244, 239)");
-    await expect(tools[0]).toHaveCSS("color", "rgb(20, 24, 31)");
+    await expect(tools[1]).toHaveCSS("background-color", "rgb(245, 247, 250)");
+    await expect(a).toHaveCSS("color", "rgb(20, 24, 31)");
+    await expect(b).toHaveCSS("background-color", "rgb(255, 255, 255)");
     await divide.hover();
-    await expect(divide).toHaveCSS("background-color", "rgb(169, 52, 25)");
-    await expect(divide).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(divide).toHaveCSS("background-color", "rgb(220, 228, 239)");
+    await expect(divide).toHaveCSS("color", "rgb(25, 48, 75)");
     await a.fill("");
     await a.pressSequentially("12345");
     await expect(a).toHaveValue("12345");
@@ -76,6 +78,8 @@ for (const [width, height] of [[1280,720], [768,1024], [390,844]]) {
     await expect(a).toHaveCount(0);
     await page.getByRole("button",{name:"원래 코드"}).click();
     await expect(a).toHaveValue("9");
+    await page.getByRole("button",{name:"초기화 취소"}).press("Enter");
+    await expect(screen.getByText("바뀐 화면")).toBeVisible();
     await page.getByRole("tab",{name:"웹 실습"}).press("ArrowRight");
     await expect(page.getByRole("tab",{name:"콘솔 실습"})).toBeFocused();
     await expect(page.getByLabel("실행할 JavaScript 코드")).toContainText("console.log");
