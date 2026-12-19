@@ -13,7 +13,7 @@ export type SlotPreset = ScheduleBoardSlotPreset & { instructorId: string | null
 export type BoardEditorCommands = {
   changeException: (input: SessionExceptionInput) => Promise<unknown>;
   reload: () => void;
-  semesterId: string;
+  semesterId: string; semesterStart?: string;
   courses: CourseDefinition[];
   programs: LearningProgram[];
   pending: boolean;
@@ -92,7 +92,7 @@ function ClassFields({ commands, preset, loaded, onClose, onCancel, onReload }: 
       <button className="primary-button" disabled={!valid} type="submit">{commands.pending ? "저장 중" : loaded ? "학기 반 저장" : "학기 반 추가"}</button>
     </div>
     {loaded && <div className={styles.more}>
-      <button disabled={commands.pending} type="button" onClick={() => confirmDiscard(() => { onClose(); commands.onAdvanced(loaded); })}>전체 설정</button>
+      <button disabled={commands.pending} type="button" onClick={() => confirmDiscard(() => { onClose(); commands.onAdvanced(loaded); })}>전체 설정 및 삭제</button>
     </div>}
   </form>;
 }

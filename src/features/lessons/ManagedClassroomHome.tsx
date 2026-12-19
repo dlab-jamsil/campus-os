@@ -118,7 +118,7 @@ export function ManagedClassroomHome({ tab, onTab, onOpenLearningPage, isPending
   const deleteChapter = async (chapter: Lesson) => {
     if (!canDelete || busy || !isCurrent() || collection.version === undefined || chapter.version === undefined) return;
     clearNotice();
-    if (!await confirm({ title: "챕터를 삭제할까요?", description: `‘${chapter.title}’의 ${chapter.units?.length ?? 0}개 페이지와 첨부 자료가 삭제됩니다. 되돌릴 수 없습니다. 학생의 진도·답안·제출 기록이 있으면 삭제할 수 없습니다. 작성 상태를 초안으로 바꿔 보관해 주세요.`, confirmLabel: "챕터 삭제" }) || !isCurrent()) return;
+    if (!await confirm({ title: "챕터를 삭제할까요?", description: `‘${chapter.title}’의 ${chapter.units?.length ?? 0}개 페이지와 첨부 자료를 더 이상 열 수 없습니다. 학생의 진도·답안·제출 기록은 보존됩니다. 삭제는 되돌릴 수 없습니다.`, confirmLabel: "챕터 삭제" }) || !isCurrent()) return;
     setSaving(true); clearNotice();
     try {
       await onDeleteChapter({ collectionId: collection.id, version: collection.version, lessonId: chapter.id, lessonVersion: chapter.version });
@@ -130,7 +130,7 @@ export function ManagedClassroomHome({ tab, onTab, onOpenLearningPage, isPending
     if (!canDelete || busy || !isCurrent() || deletionBlocked || collection.version === undefined) return;
     clearNotice();
     const pagesKnown = chapters.length === collection.lessonIds.length && chapters.every(chapter => chapter.units !== undefined);
-    const contents = hasChapters ? ` ${collection.lessonIds.length}개 챕터${pagesKnown ? `와 ${chapters.reduce((total, chapter) => total + (chapter.units?.length ?? 0), 0)}개 페이지` : "의 모든 페이지"}와 첨부 자료가 삭제됩니다. 학생의 학습 기록이 있으면 삭제할 수 없습니다.` : "";
+    const contents = hasChapters ? ` ${collection.lessonIds.length}개 챕터${pagesKnown ? `와 ${chapters.reduce((total, chapter) => total + (chapter.units?.length ?? 0), 0)}개 페이지` : "의 모든 페이지"}와 첨부 자료를 더 이상 열 수 없습니다. 학생의 학습 기록은 보존됩니다.` : "";
     if (!await confirm({ title: "교안을 삭제할까요?", description: `‘${collection.title}’ 교안을 삭제합니다.${contents} 되돌릴 수 없어요.${dirty ? " 저장하지 않은 제목과 설명도 사라집니다." : ""}`, confirmLabel: "교안 삭제" }) || !isCurrent()) return;
     setSaving(true); setDeletingCollection(true); setError("");
     try {
@@ -195,7 +195,7 @@ export function ManagedClassroomHome({ tab, onTab, onOpenLearningPage, isPending
     </form>
   </div>;
   const footer = canDelete ? <footer className={styles.deleteCollection}>
-      <div><strong>교안 삭제</strong><p id="collection-delete-hint">{deletionBlocked ? "교안을 비공개로 전환한 뒤 삭제할 수 있어요." : hasChapters ? "챕터와 자료가 삭제되며 되돌릴 수 없습니다. 학습 기록이 있으면 삭제할 수 없으므로 비공개 상태로 보관해 주세요." : "챕터가 없는 교안입니다. 삭제하면 되돌릴 수 없어요."}</p></div>
+      <div><strong>교안 삭제</strong><p id="collection-delete-hint">{deletionBlocked ? "교안을 비공개로 전환한 뒤 삭제할 수 있어요." : hasChapters ? "학생의 학습 기록은 보존됩니다. 삭제는 되돌릴 수 없습니다." : "챕터가 없는 교안입니다. 삭제하면 되돌릴 수 없어요."}</p></div>
       <button className={`ghost-button ${styles.danger}`} aria-describedby="collection-delete-hint" disabled={busy || deletionBlocked || collection.version === undefined} onClick={() => void deleteCollection()} type="button">교안 삭제</button>
     </footer> : null;
   return <section className={shell.shell} aria-label="교안 관리">

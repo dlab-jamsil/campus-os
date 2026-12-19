@@ -1,3 +1,4 @@
+import { ScheduleClassClosure, type ClassClosureCommands } from "./ScheduleClassClosure";
 import { PermanentDeleteButton } from "../../entities/deletion/ui/PermanentDeleteButton";
 import { CourseNodeSelect, courseChoices } from "./CourseNodeSelect";
 import { useActionFeedback } from "../../shared/ui/useActionFeedback";
@@ -61,28 +62,16 @@ export function ScheduleClassCreateModal({ courses, instructors, isPending, onCl
   </Modal>;
 }
 
-export function ScheduleClassEditModal({ courses, instructors, isDeleting, isPending, onClose, onDelete, onSave, programs, scheduleClass, semesters }: DirectoryProps & {
-  isDeleting: boolean; isPending: boolean; onClose: () => void;
-  onDelete: (input: Pick<ScheduleClass, "id" | "name" | "version">) => Promise<unknown>;
+export function ScheduleClassEditModal({ courses, instructors, closure, isPending, onClose, onSave, programs, scheduleClass, semesters }: DirectoryProps & {
+  closure: ClassClosureCommands; isPending: boolean; onClose: () => void;
   onSave: (input: UpdateScheduleClassInput) => Promise<unknown>; scheduleClass: ScheduleClass;
 }) {
   const feedback = useActionFeedback();
   const [draft, setDraft] = useState<UpdateScheduleClassInput>(scheduleClass);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [closing, setClosing] = useState(false);
   const choices = courseChoices(courses, programs, scheduleClass);
   const valid = draft.courseId && draft.name.trim() && Boolean(draft.startTime);
-  if (confirmingDelete) return <Modal ariaLabel="수업 삭제 확인" className={styles.modal} onClose={isDeleting ? () => undefined : onClose} title="수업을 삭제할까요?">
-    <div className={styles.deleteConfirm}>
-      <strong>{scheduleClass.name}</strong>
-      <p>이 수업은 현재 시간표와 학생 배정 목록에서 제거됩니다. 이미 남긴 출결·수업 기록은 삭제되지 않습니다.</p>
-      <span>삭제 후에는 이 화면에서 되돌릴 수 없습니다.</span>
-    </div>
-    {feedback.notice}<div className={styles.actions}>
-      <button className="ghost-button" disabled={isDeleting} onClick={() => { feedback.clear(); setConfirmingDelete(false); }} type="button">수정 화면으로</button>
-      <button className={styles.dangerButton} disabled={isDeleting} onClick={() => { void feedback.run(() => onDelete(scheduleClass).then(onClose)); }} type="button">{isDeleting ? "삭제 중" : "수업 삭제"}</button>
-    </div>
-  </Modal>;
-  return <Modal ariaLabel="수업 수정" className={styles.modal} onClose={onClose} title="수업 수정"><PermanentDeleteButton input={{ target: "academicClass", id: scheduleClass.id }} name={scheduleClass.name} impact="반과 아직 진행하지 않은 예정 회차를 삭제합니다. 수강·출결·진행한 수업 등 이력이 있으면 삭제할 수 없습니다." onDeleted={onClose} />
+  return <Modal ariaLabel="수업 수정" className={styles.modal} onClose={onClose} dismissible={!closing} title="수업 수정"><PermanentDeleteButton input={{ target: "academicClass", id: scheduleClass.id }} name={scheduleClass.name} impact="반과 아직 진행하지 않은 예정 회차를 삭제합니다. 수강·출결·진행한 수업 등 이력이 있으면 삭제할 수 없습니다." onDeleted={onClose} />
     <div className={styles.grid}>
       <label><span>학기</span><select disabled value={draft.semesterId}>{semesters.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
       <CourseNodeSelect choices={choices} draft={draft} onChange={setDraft} />
@@ -92,9 +81,10 @@ export function ScheduleClassEditModal({ courses, instructors, isDeleting, isPen
       <label><span>강사</span><select onChange={(event) => setDraft({ ...draft, instructorId: event.target.value || null })} value={draft.instructorId ?? ""}><option value="">미배정</option>{instructors.map((item) => <option key={item.id} value={item.id}>{item.displayName}</option>)}</select></label>
       <label><span>강의실</span><input onChange={(event) => setDraft({ ...draft, room: event.target.value })} value={draft.room} /></label>
     </div>
-    {feedback.notice}<div className={`${styles.actions} ${styles.editActions}`}>
-      <button className={styles.deleteTrigger} disabled={isPending} onClick={() => { feedback.clear(); setConfirmingDelete(true); }} type="button">수업 삭제</button>
-      <div><button className="ghost-button" onClick={onClose} type="button">취소</button><button className="primary-button" disabled={!valid || isPending} onClick={() => { void feedback.run(() => onSave(draft).then(onClose)); }} type="button">{isPending ? "저장 중" : "수정 저장"}</button></div>
+    {feedback.notice}
+    <ScheduleClassClosure classId={scheduleClass.id} commands={closure} disabled={isPending} onClosed={onClose} onBusyChange={setClosing} />
+    <div className={styles.actions}>
+      <button className="ghost-button" disabled={closing} onClick={onClose} type="button">취소</button><button className="primary-button" disabled={!valid || isPending || closing} onClick={() => { void feedback.run(() => onSave(draft).then(onClose)); }} type="button">{isPending ? "저장 중" : "수정 저장"}</button>
     </div>
   </Modal>;
 }

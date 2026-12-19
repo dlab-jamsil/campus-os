@@ -77,7 +77,7 @@ for (const viewport of viewports) {
     await expect(tabs).toHaveCount(3);
     const tabBoxes = await Promise.all((await tabs.all()).map(async (tab) => (await tab.boundingBox())!));
     for (const box of tabBoxes) expect(box.y).toBeCloseTo(tabBoxes[0].y, 0);
-    const catalog = (await page.getByRole("link", { name: "수업 기준정보" }).boundingBox())!;
+    const catalog = (await page.getByRole("link", { name: "과정 관리" }).boundingBox())!;
     const reload = page.getByRole("button", { name: "다시 불러오기" });
     const reloadBox = (await reload.boundingBox())!;
     expect(reloadBox.width).toBe(40);

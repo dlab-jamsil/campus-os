@@ -1,3 +1,4 @@
+import { ClassMoveDialog, type ClassMove } from "./ClassMoveDialog";
 import { regularClasses } from "../../entities/StudyLinks";
 import { GripVertical, Pencil, Plus, RefreshCw } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
@@ -68,6 +69,8 @@ export function ScheduleBoard({ highlightNow = false, assignmentMode = false, as
   const [selectedSession, setSelectedSession] = useState<ScheduleSession | null>(null);
   const [active, setActive] = useState<{ key: string; preset: SlotPreset; session?: ScheduleSession } | null>(null);
   const [rosterCell, setRosterCell] = useState<string | null>(null);
+  const dragged = useRef<ScheduleSession | null>(null);
+  const [move, setMove] = useState<ClassMove | null>(null);
   const boardElement = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(getKoreaDateTimeParts);
   useEffect(() => {
@@ -141,12 +144,24 @@ export function ScheduleBoard({ highlightNow = false, assignmentMode = false, as
       if (editableCell && preset) return <button
         aria-label={`${row.day}요일 ${preset.startTime} ${column.name}${byRoom ? "" : " 강사"} 수업 추가`}
         className={styles.emptyCellButton} data-slot-key={key}
+        onDragOver={event => {
+          if (dragged.current && byRoom && !editor?.pending) { event.preventDefault(); event.dataTransfer.dropEffect = "move"; }
+        }}
+        onDrop={event => {
+          const source = dragged.current;
+          if (!source || !byRoom || editor?.pending) return;
+          event.preventDefault();
+          dragged.current = null;
+          confirmDiscard(() => { setActive(null); setMove({ source, target: preset }); });
+        }}
         onClick={() => activate(key)} type="button"
       ><Plus aria-hidden="true" size={15} /></button>;
       return <div className={styles.emptyCell} aria-label="수업 없음">—</div>;
     }
     return <div className={styles.sessionStack}>{items.map((session) => {
       const canEditClass = editableCell && session.type === "regular";
+      const movable = canEditClass && byRoom && !editor?.pending && Boolean(session.classSlot)
+        && sessions.some(item => item.classId === session.classId && item.type === "regular" && item.date >= now.date && item.status === "scheduled");
       const displayRoom = scheduleSessionRoom(session);
       const accent = courseAccents[session.courseId];
       const editable = assignmentMode && canManageRoster(session);
@@ -159,6 +174,14 @@ export function ScheduleBoard({ highlightNow = false, assignmentMode = false, as
         else confirmDiscard(() => setSelectedSession(session.type === "regular" ? nextClasses.get(session.classId) ?? session : session));
       };
       return <div key={session.id} data-class-id={session.classId} role="group" aria-label={session.className + " 수업"}
+        draggable={movable} title={movable ? "빈칸으로 끌어 남은 정규 회차 이동" : undefined}
+        onDragStart={event => {
+          if (!movable) return;
+          dragged.current = session;
+          event.dataTransfer.setData("application/x-schedule-class", session.id);
+          event.dataTransfer.effectAllowed = "move";
+        }}
+        onDragEnd={() => { dragged.current = null; }}
         className={classNames(
           styles.sessionCard,
           accent && styles.courseTone,
@@ -178,7 +201,7 @@ export function ScheduleBoard({ highlightNow = false, assignmentMode = false, as
       >
         {session.type === "makeup" && <span className={styles.sessionDate}>{formatSessionDate(session.date)} · 보강</span>}
         <strong>{session.className}</strong>
-        <span className={styles.courseName} title={accent ? `${accent.trackLabel} 트랙 색상` : undefined}>{session.courseName}</span>
+        <span className={styles.courseName} title={accent?.trackLabel ? `${accent.trackLabel} 트랙 색상` : accent ? "내 과정 색상" : undefined}>{session.courseName}</span>
         <small>{byRoom ? session.instructor?.name ?? "강사 미배정" : displayRoom || "강의실 미정"} · {session.type === "regular" ? "학기 정규 수업" : session.statusLabel}</small>
         {rosterVisible && <em>{roster.length}명</em>}
         {target && <span className={moveStyles.targetLabel}>이 반으로 이동</span>}
@@ -260,6 +283,7 @@ export function ScheduleBoard({ highlightNow = false, assignmentMode = false, as
         })}
       </div>
     </div>
+    {move && editor && <ClassMoveDialog move={move} editor={editor} sessions={sessions} minimumDate={editor.semesterStart && editor.semesterStart > now.date ? editor.semesterStart : now.date} onClose={() => setMove(null)} />}
     {editing && editor && <ScheduleBoardPanel key={editing.key} commands={editor} preset={editing.preset} sessions={sessions} session={editing.session} onClose={closeEditor} />}
     </div>}
     {selectedSession && <ScheduleSessionDetail pending={editor?.pending} canAssign={mode === "admin" && Boolean(onAssignClass)} onAssign={() => { const target = selectedSession; setSelectedSession(null); onAssignClass?.(target.classId); }} onClose={() => setSelectedSession(null)} rosterVisible={rosterVisible} session={sessions.find((item) => item.id === selectedSession.id) ?? selectedSession}>{editor && <ScheduleSessionEditor fixed commands={editor} sessions={sessions} session={sessions.find((item) => item.id === selectedSession.id) ?? selectedSession} />}</ScheduleSessionDetail>}

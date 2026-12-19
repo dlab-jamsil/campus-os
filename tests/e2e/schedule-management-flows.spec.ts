@@ -176,7 +176,7 @@ test("관리자는 빈 시간표 셀에서 요일·시각·강사를 채워 수�
   }));
 });
 
-test("관리자는 수업 수정에서 기록 보존 안내를 확인한 뒤 시간표 수업을 삭제한다", async ({ page }) => {
+test("관리자는 수업 수정에서 기록 보존 안내를 확인한 뒤 시간표 수업을 폐강한다", async ({ page }) => {
   const mock = await installAuthMock(page);
   await page.goto("/schedule");
   await loginAs(page, "관리자");
@@ -186,12 +186,12 @@ test("관리자는 수업 수정에서 기록 보존 안내를 확인한 뒤 시
 
   await page.getByRole("button", { name: "전체 설정" }).click();
   const editDialog = page.getByRole("dialog", { name: "수업 수정" });
-  await editDialog.getByRole("button", { name: "수업 삭제" }).click();
-  const confirmDialog = page.getByRole("dialog", { name: "수업 삭제 확인" });
-  await expect(confirmDialog).toContainText("출결·수업 기록은 삭제되지 않습니다");
-  await confirmDialog.getByRole("button", { name: "수업 삭제" }).click();
+  await editDialog.getByRole("button", { name: "반 폐강" }).click();
+  const confirmDialog = editDialog.getByRole("region", { name: "반 폐강 확인" });
+  await expect(confirmDialog).toContainText("지난 출결·수업 기록은 그대로 남습니다");
+  await confirmDialog.getByRole("button", { name: "반 폐강" }).click();
 
-  await expect(page.getByText("토요 파이썬 수업을 시간표에서 삭제했습니다.")).toBeVisible();
+  await expect(page.getByText("토요 파이썬 반을 폐강했습니다.")).toBeVisible();
   await expect(page.getByRole("button", { name: /토요 파이썬/ })).toHaveCount(0);
   expect(mock.getScheduleMutations()).toContainEqual({
     path: "/api/v1/academic/classes/46007",

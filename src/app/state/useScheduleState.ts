@@ -178,11 +178,6 @@ export function useScheduleState(
     retry();
     onNotify("오늘 회차의 수업 정보를 저장했습니다.");
   });
-  const deleteClass = useAsyncCommand(async (input: Pick<ScheduleClass, "id" | "name" | "version">) => {
-    await deleteScheduleClass(requireRequester(), input);
-    setRetryKey((key) => key + 1);
-    onNotify(`${input.name} 수업을 시간표에서 삭제했습니다.`);
-  });
   // 반 폐강 확인 단계의 숫자는 화면 캐시가 아니라 서버의 최신 반·회차·명단으로 계산한다.
   const loadClassClosure = useAsyncCommand(async (classId: string) => {
     const requester = requireRequester();
@@ -278,6 +273,6 @@ export function useScheduleState(
       setScope,
       setSemester,
     },
-    commands: { changeException, closeClass, deleteSemester, loadClassClosure, loadSemesterDeletionPreview, addTemporary, changeSessionStudent, addStudentMemo, createClass, createSemester, deleteClass, duplicateSemester, editTodaySession, loadClass, loadRoster, loadStudentMemos, searchEnrollmentCandidates, setDefaultSemester, updateClass, updateEnrollments, updateSemester },
+    commands: { changeException, closeClass, deleteSemester, loadClassClosure, loadSemesterDeletionPreview, addTemporary, changeSessionStudent, addStudentMemo, createClass, createSemester, duplicateSemester, editTodaySession, loadClass, loadRoster, loadStudentMemos, searchEnrollmentCandidates, setDefaultSemester, updateClass, updateEnrollments, updateSemester },
   };
 }
