@@ -55,6 +55,7 @@ export type AcademicClassDto = {
   id: number;
   semesterId: number;
   courseId: number;
+  curriculumNodeId?: string;
   learningStageId: number | null;
   name: string;
   instructorId: number | null;
@@ -84,6 +85,7 @@ export const parseAcademicClassDto = (value: unknown, path = "response"): Academ
   return {
     id: asId(record.id, `${path}.id`), semesterId: asId(record.semesterId, `${path}.semesterId`),
     courseId: asId(record.courseId, `${path}.courseId`),
+    ...(record.curriculumNodeId == null ? {} : { curriculumNodeId: asString(record.curriculumNodeId, `${path}.curriculumNodeId`) }),
     learningStageId: record.learningStageId === undefined ? null : asNullableId(record.learningStageId, `${path}.learningStageId`),
     name: asString(record.name, `${path}.name`),
     instructorId: asNullableId(record.instructorId, `${path}.instructorId`),

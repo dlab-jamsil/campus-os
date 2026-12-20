@@ -14,20 +14,24 @@ const formatDate = (date: string) => new Intl.DateTimeFormat("ko-KR", {
   weekday: "short",
 }).format(new Date(`${date}T00:00:00`));
 
-export function ScheduleSessionDetail({ children, pending = false, canAssign = false, canEdit = false, onAssign, onClose, onEdit, rosterVisible, session }: {
+export function ScheduleSessionDetail({ children, onRename, pending = false, canAssign = false, canEdit = false, onAssign, onClose, onEdit, rosterVisible, session }: {
   children?: ReactNode;
   pending?: boolean;
   canAssign?: boolean;
   canEdit?: boolean;
   onAssign?: () => void;
   onClose: () => void;
+  onRename?: (classId: string) => void;
   onEdit?: () => void;
   rosterVisible: boolean;
   session: ScheduleSession;
 }) {
   const { confirmDiscard } = useUnsavedChanges(false);
   const close = () => { if (!pending) confirmDiscard(onClose); };
-  return <Modal ariaLabel="수업 회차 상세" eyebrow={session.typeLabel} onClose={close} title={session.className}>
+  return <Modal ariaLabel="수업 회차 상세" eyebrow={session.typeLabel} onClose={close} title={<>{session.className}
+    {onRename && session.type === "regular" && <IconButton label="수업 이름·단계 변경" type="button" disabled={pending}
+      onClick={() => confirmDiscard(() => onRename(session.classId))}><Pencil aria-hidden="true" size={16} /></IconButton>}
+  </>}>
     <div className={styles.heading}>
       <div><strong><CourseLink id={session.courseId} name={session.courseName}/></strong><span>{formatDate(session.date)} · {session.startsAt.slice(0, 5)}–{session.endsAt.slice(0, 5)}</span></div>
       <StatusBadge status={session.statusLabel} />

@@ -286,8 +286,8 @@ export function ScheduleBoard({ highlightNow = false, assignmentMode = false, as
       </div>
     </div>
     {move && editor && <ClassMoveDialog move={move} editor={editor} sessions={sessions} minimumDate={editor.semesterStart && editor.semesterStart > now.date ? editor.semesterStart : now.date} onClose={() => setMove(null)} />}
-    {editing && editor && <ScheduleBoardPanel key={editing.key} commands={editor} preset={editing.preset} sessions={sessions} session={editing.session} onClose={closeEditor} />}
+    {editing && editor && <ScheduleBoardPanel key={editing.key} commands={editor} preset={editing.preset} sessions={sessions} session={sessions.find(item => item.id === editing.session?.id) ?? editing.session} onClose={closeEditor} />}
     </div>}
-    {selectedSession && <ScheduleSessionDetail pending={editor?.pending} canAssign={mode === "admin" && Boolean(onAssignClass)} onAssign={() => { const target = selectedSession; setSelectedSession(null); onAssignClass?.(target.classId); }} onClose={() => setSelectedSession(null)} rosterVisible={rosterVisible} session={sessions.find((item) => item.id === selectedSession.id) ?? selectedSession}>{editor && <ScheduleSessionEditor fixed commands={editor} sessions={sessions} session={sessions.find((item) => item.id === selectedSession.id) ?? selectedSession} />}</ScheduleSessionDetail>}
+    {selectedSession && <ScheduleSessionDetail onRename={editor?.onRename} pending={editor?.pending} canAssign={mode === "admin" && Boolean(onAssignClass)} onAssign={() => { const target = selectedSession; setSelectedSession(null); onAssignClass?.(target.classId); }} onClose={() => setSelectedSession(null)} rosterVisible={rosterVisible} session={sessions.find((item) => item.id === selectedSession.id) ?? selectedSession}>{editor && <ScheduleSessionEditor fixed commands={editor} sessions={sessions} session={sessions.find((item) => item.id === selectedSession.id) ?? selectedSession} />}</ScheduleSessionDetail>}
   </article>;
 }

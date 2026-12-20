@@ -11,13 +11,14 @@ const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
 const toDateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 const parseDate = (value: string) => new Date(`${value}T00:00:00`);
 
-export function ScheduleMonthCalendar({ mode, onAssignClass, onEditSession, scope, sessions, entries, selectedDate, onSelectDate, onEditEvent }: {
+export function ScheduleMonthCalendar({ mode, onRename, onAssignClass, onEditSession, scope, sessions, entries, selectedDate, onSelectDate, onEditEvent }: {
   entries: CalendarEntry[];
   selectedDate: string;
   onSelectDate: (date: string) => void;
   onEditEvent?: (date: string, entry?: CalendarEntry) => void;
   mode: "admin" | "teacher";
   onAssignClass?: (classId: string) => void;
+  onRename?: (classId: string) => void;
   onEditSession?: (session: ScheduleSession) => void;
   scope: ScheduleScope;
   sessions: ScheduleSession[];
@@ -88,6 +89,6 @@ export function ScheduleMonthCalendar({ mode, onAssignClass, onEditSession, scop
       <DateEventList entries={entriesByDate.get(selectedDate) ?? []} onEdit={onEditEvent ? (entry) => onEditEvent(selectedDate, entry) : undefined} />
       {selectedItems.length === 0 ? <p>등록된 수업이 없습니다.</p> : <ul className={styles.sessionList}>{selectedItems.map((session) => <li key={session.id}><button onClick={() => setSelectedSession(session)} type="button"><span><b>{session.startsAt.slice(0, 5)}–{session.endsAt.slice(0, 5)}</b><strong>{session.className}</strong></span><span>{session.typeLabel} · {session.statusLabel} · {session.instructor?.name ?? "강사 미배정"}</span></button></li>)}</ul>}
     </section>
-    {selectedSession && <ScheduleSessionDetail canAssign={mode === "admin" && Boolean(onAssignClass)} canEdit={mode === "admin" && Boolean(onEditSession) && selectedSession.type === "regular"} onAssign={() => { const target = selectedSession; setSelectedSession(null); onAssignClass?.(target.classId); }} onClose={() => setSelectedSession(null)} onEdit={() => { const target = selectedSession; setSelectedSession(null); onEditSession?.(target); }} rosterVisible={rosterVisible} session={selectedSession} />}
+    {selectedSession && <ScheduleSessionDetail onRename={onRename} canAssign={mode === "admin" && Boolean(onAssignClass)} canEdit={mode === "admin" && Boolean(onEditSession) && selectedSession.type === "regular"} onAssign={() => { const target = selectedSession; setSelectedSession(null); onAssignClass?.(target.classId); }} onClose={() => setSelectedSession(null)} onEdit={() => { const target = selectedSession; setSelectedSession(null); onEditSession?.(target); }} rosterVisible={rosterVisible} session={sessions.find(item => item.id === selectedSession.id) ?? selectedSession} />}
   </article>;
 }

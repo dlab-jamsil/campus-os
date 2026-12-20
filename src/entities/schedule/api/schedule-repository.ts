@@ -79,7 +79,7 @@ export const getScheduleRange = async (requester: AuthenticatedRequester, query:
 };
 
 export type CreateScheduleClassInput = {
-  semesterId: string; courseId: string; learningStageId?: string | null; name: string; instructorId: string | null;
+  semesterId: string; courseId: string; curriculumNodeId?: string; learningStageId?: string | null; name: string; instructorId: string | null;
   dayOfWeek: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
   startTime: string; room: string;
 };
@@ -115,6 +115,7 @@ const numericId = (value: string, label: string) => {
 
 const mapClass = (dto: ReturnType<typeof parseAcademicClassDto>): ScheduleClass => ({
   id: String(dto.id), semesterId: String(dto.semesterId), courseId: String(dto.courseId), name: dto.name,
+  ...(dto.curriculumNodeId && { curriculumNodeId: dto.curriculumNodeId }),
   learningStageId: dto.learningStageId === null ? null : String(dto.learningStageId),
   instructorId: dto.instructorId === null ? null : String(dto.instructorId), dayOfWeek: dto.dayOfWeek,
   startTime: dto.startTime, room: dto.room ?? "", version: dto.version,
@@ -170,6 +171,7 @@ export const updateAcademicSemester = async (requester: AuthenticatedRequester, 
 
 const classBody = (input: CreateScheduleClassInput) => ({
   semesterId: numericId(input.semesterId, "학기"), courseId: numericId(input.courseId, "과정"),
+  ...(input.curriculumNodeId !== undefined && { curriculumNodeId: input.curriculumNodeId }),
   learningStageId: input.learningStageId ? numericId(input.learningStageId, "수업 노드") : null,
   name: input.name.trim(), instructorId: input.instructorId ? numericId(input.instructorId, "강사") : null,
   dayOfWeek: input.dayOfWeek, startTime: input.startTime, room: input.room.trim() || null,

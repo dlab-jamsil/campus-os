@@ -183,7 +183,7 @@ test("배치 표는 단계 시작·진단 기록을 보여 주고 미배치 학�
   await dialog.getByRole("combobox", { name: "현재 과정", exact: true }).selectOption("pas1");
   await dialog.getByRole("button", { name: "배치 저장" }).click(); await expect(dialog).toBeHidden();
   expect(mock.getWrites().at(-1)?.body.items).toEqual([expect.objectContaining({ studentId: 5, placement: expect.objectContaining({ currentNodeId: "pas1" }) })]);
-  await expect(page.getByRole("complementary", { name: "커리큘럼 미배치 0명" })).toContainText("이 페이지에는 미배치 학생이 없습니다.");
+  await expect(page.getByRole("complementary", { name: "커리큘럼 미배치 0명" })).toHaveCount(0);
   await expect(unplacedRow.getByRole("cell").nth(3)).toHaveText("12월 2일");
 });
 
@@ -215,6 +215,7 @@ test("동시 수강 학생은 두 과정에서 검색되고 미배치에서 제�
   for (const id of concurrentCourses.enrolledNodeIds) {
     await filter.selectOption(id);
     await expect(row).toContainText("Python AI Studio 1");
+    await expect(row.getByText("수강 중", { exact: true })).toHaveCount(2);
   }
   await filter.selectOption("none");
   await expect(row).toHaveCount(0);

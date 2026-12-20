@@ -28,3 +28,9 @@
 .summary { padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
 .summary p { margin: 8px 0; color: var(--muted); }
 .summary ul { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; list-style: none; }
+
+.position { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; overflow-wrap: anywhere; }
+.position + .position { margin-top: 6px; }
+.position small { background: var(--canvas); color: var(--muted); border-radius: 4px; padding: 3px 6px; white-space: nowrap; }
+.position small[data-auto="true"] { background: #e1f4ec; color: #17624d; }
+.summary ul:not(:empty) { margin-top: 10px; }

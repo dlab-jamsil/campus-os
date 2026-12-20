@@ -21,6 +21,7 @@ export type BoardEditorCommands = {
   createClass: (input: CreateScheduleClassInput) => Promise<unknown>;
   loadClass: (id: string) => Promise<ScheduleClass>;
   updateClass: (input: ScheduleClass) => Promise<unknown>;
+  onRename: (classId: string) => void;
   onAdvanced: (value: ScheduleClass) => void;
   /** 반 폐강 확인과 실행. 관리자 편집 패널에서만 제공한다. */
   closure?: ClassClosureCommands;
@@ -56,7 +57,7 @@ function ClassFields({ commands, preset, loaded, onClose, onCancel, onReload }: 
     learningStageId: choices[0]?.learningStageId ?? null, name: "", room: preset.room ?? "",
   });
   const [draft, setDraft] = useState(initial);
-  const dirty = initial.name !== draft.name || initial.room !== draft.room || initial.instructorId !== draft.instructorId
+  const dirty = initial.curriculumNodeId !== draft.curriculumNodeId || initial.name !== draft.name || initial.room !== draft.room || initial.instructorId !== draft.instructorId
     || initial.courseId !== draft.courseId || initial.learningStageId !== draft.learningStageId;
   const { confirmDiscard } = useUnsavedChanges(dirty);
   const feedback = useActionFeedback();

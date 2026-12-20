@@ -8,6 +8,8 @@
 .row { min-height: 60px; margin: 8px 12px; padding-inline: 15px; border: 1px solid var(--line-strong); border-radius: var(--radius-control); }
 .row:last-child { margin-bottom: 12px; }
 .row label, .identity, .cell { display: grid; gap: 4px; min-width: 0; }
+.title { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.title button { flex-shrink: 0; }
 .identity strong, .cell button, .cell span { overflow-wrap: anywhere; }
 .cell button, .row input { width: 100%; min-width: 0; min-height: 40px; text-align: left; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius-control); color: var(--ink); background: var(--panel); font: inherit; font-variant-numeric: tabular-nums; }
 .cell button { border-color: transparent; border-bottom-color: var(--line); }

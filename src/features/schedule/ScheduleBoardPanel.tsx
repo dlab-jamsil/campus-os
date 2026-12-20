@@ -1,3 +1,4 @@
+import { IconButton } from "../../shared/ui/IconButton";
 import { Pencil } from "lucide-react";
 import { ScheduleSessionEditor } from "./ScheduleSessionEditor";
 import { useEffect, useRef, useState } from "react";
@@ -25,7 +26,10 @@ export function ScheduleBoardPanel({ commands, preset, session, sessions, onClos
   return <aside className={styles.panel} aria-label="학기 수업 패널"
     onKeyDown={(event) => { if (event.key === "Escape" && !event.defaultPrevented) { event.stopPropagation(); close(); } }}>
     <header className={styles.header}>
-      <h3 ref={heading} tabIndex={-1}>{session?.className ?? "수업 추가"}</h3>
+      <div className={styles.title}><h3 ref={heading} tabIndex={-1}>{session?.className ?? "수업 추가"}</h3>
+        {session && !editing && <IconButton type="button" label="수업 이름·단계 변경" disabled={pending}
+          onClick={() => confirmDiscard(() => commands.onRename(session.classId))}><Pencil size={16} aria-hidden="true" /></IconButton>}
+      </div>
       <button className="ghost-button" type="button" disabled={pending} onClick={close}>닫기</button>
     </header>
     {editing ? <ScheduleInlineClass commands={commands} preset={preset} classId={session?.classId}
