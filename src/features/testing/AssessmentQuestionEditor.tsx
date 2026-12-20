@@ -76,7 +76,7 @@ export function AssessmentQuestionEditor({ question, index, total, preview, onCh
           {question.options.map((option, optionIndex) => <div className={styles.option} data-correct={Boolean(option.correct)} key={`${option.id ?? "new"}-${optionIndex}`}>
             <input aria-label={`보기 ${optionIndex + 1} 정답 선택`} checked={Boolean(option.correct)} name={`correct-${index}`} onChange={() => updateOptions(question.options.map((item, itemIndex) => ({ ...item, correct: itemIndex === optionIndex })))} type="radio" />
             <input aria-label={`보기 ${optionIndex + 1}`} onChange={(event) => updateOptions(question.options.map((item, itemIndex) => itemIndex === optionIndex ? { ...item, content: event.target.value } : item))} value={option.content} />
-            <IconButton disabled={question.options.length <= 2} label={`보기 ${optionIndex + 1} 삭제`} onClick={() => updateOptions(question.options.filter((_, itemIndex) => itemIndex !== optionIndex))}><X aria-hidden="true" size={16} /></IconButton>
+            <IconButton plain disabled={question.options.length <= 2} label={`보기 ${optionIndex + 1} 삭제`} onClick={() => updateOptions(question.options.filter((_, itemIndex) => itemIndex !== optionIndex))}><X aria-hidden="true" size={16} /></IconButton>
           </div>)}
           <IconButton label="보기 추가" onClick={() => updateOptions([...question.options, { id: null, content: `보기 ${question.options.length + 1}`, order: question.options.length + 1, correct: false }])} type="button"><Plus aria-hidden="true" size={17} /></IconButton>
         </fieldset>}

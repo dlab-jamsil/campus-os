@@ -206,7 +206,7 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
         <span>{policyLabels[policy]}</span>
         {(!personalized || previewStudent) && <p>{templateId ? previewText(alimtalk && policy === "SMS_ONLY" ? fallback : selectedTemplate?.content ?? "") : content}</p>}
         {alimtalk && policy === "ALIMTALK_FIRST" && (!personalized || previewStudent) && <p>대체 문자: {previewText(fallback)}</p>}
-        {templateId && <small>보호자 이름 등 연결된 정보는 미리 보기에 없어도 발송할 때 자동으로 채워집니다.</small>}
+        {templateId && <small>수신자별 정보는 미리 보기에 없어도 발송할 때 자동으로 채워집니다.</small>}
         <span>{scheduledAt ? `${scheduledAt.replace("T", " ")} (현재 기기 시간대) 예약` : "즉시 발송"}</span>
         <button className="primary-button button-brand" disabled={!valid || isPending || !recipientsReady} onClick={() => void feedback.run(submit)} type="button"><Send aria-hidden="true" size={16} />{isPending ? "접수 중…" : scheduledAt ? "예약하기" : "발송 접수"}</button>
       </section>}

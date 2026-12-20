@@ -1,9 +1,9 @@
+import { guardianRole } from "../../entities/guardian/guardian-display";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PhoneCall } from "lucide-react";
 import type { FeedbackContact, FeedbackContactChannel, FeedbackPhase, FeedbackTarget } from "../../entities/feedback/api/feedback-mapper";
 import type { StudentDetail } from "../../entities/student/api/student-directory-mapper";
 import { isApiError } from "../../shared/api/api-error";
-import { guardianDisplayName, guardianRealName } from "../../entities/guardian/guardian-display";
 import styles from "./FeedbackContactRecorder.module.css";
 
 type Guardian = StudentDetail["guardians"][number];
@@ -70,7 +70,7 @@ export function FeedbackContactRecorder({ canWrite, guardians, history, isPendin
   return <section className={styles.recorder} aria-label="별도 연락 기록">
     <div className={styles.history} aria-label="선택한 단계의 연락 기록">
       {visible.length === 0 ? <div className="empty-state">이 단계에 남긴 별도 연락 기록이 없습니다.</div> : visible.map((record) => <article key={record.id}>
-        <div><PhoneCall size={15} /><strong>{record.channelLabel}</strong><span>{record.guardianRelationId ? guardianDisplayName({ name: record.guardianName, relationship: guardians.find((guardian) => guardian.relationId === record.guardianRelationId)?.relationship }) : "학생 또는 대상 미지정"}</span></div>
+        <div><PhoneCall size={15} /><strong>{record.channelLabel}</strong><span>{record.guardianRelationId ? guardianRole(guardians.find((guardian) => guardian.relationId === record.guardianRelationId)) : "학생 또는 대상 미지정"}</span></div>
         <p>{record.note}</p>
         <small>{record.actor.name} · {new Date(record.contactedAt).toLocaleString("ko-KR")}</small>
       </article>)}
@@ -79,7 +79,7 @@ export function FeedbackContactRecorder({ canWrite, guardians, history, isPendin
       <div className={styles.context}><strong>{target.course.name} · {target.phases.find((slot) => slot.phase === phase)?.phaseLabel}</strong><span>저장하면 이 단계가 연락 완료로 처리됩니다.</span></div>
       <div className={styles.fields}>
         <label><span>연락 방법</span><select disabled={!canWrite || isPending} value={channel} onChange={(event) => setChannel(event.target.value as FeedbackContactChannel)}>{channels.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
-        <label><span>연락 대상</span><select disabled={!canWrite || isPending} value={guardianRelationId} onChange={(event) => setGuardianRelationId(event.target.value)}><option value="">학생 또는 대상 미지정</option>{guardians.map((guardian) => <option key={guardian.relationId} value={guardian.relationId}>{[guardian.displayName, guardianRealName(guardian.name) && guardian.relationshipLabel, guardian.primary && "대표"].filter(Boolean).join(" · ")}</option>)}</select></label>
+        <label><span>연락 대상</span><select disabled={!canWrite || isPending} value={guardianRelationId} onChange={(event) => setGuardianRelationId(event.target.value)}><option value="">학생 또는 대상 미지정</option>{guardians.map((guardian) => <option key={guardian.relationId} value={guardian.relationId}>{[guardianRole(guardian), guardian.phone, guardian.primary && "대표"].filter(Boolean).join(" · ")}</option>)}</select></label>
         <label><span>연락 시각</span><input disabled={!canWrite || isPending} max={localNow()} type="datetime-local" value={contactedAt} onChange={(event) => setContactedAt(event.target.value)} /></label>
       </div>
       <label className={styles.note}><span>연락 내용</span><textarea aria-label="별도 연락 내용" disabled={!canWrite || isPending} maxLength={2000} onChange={(event) => setNote(event.target.value)} placeholder="전달한 내용과 다음에 확인할 사항을 남겨 주세요." rows={4} value={note} /></label>

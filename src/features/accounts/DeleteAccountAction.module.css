@@ -1,6 +1,6 @@
 .section { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
 .section p, .confirmation p { margin: 0; font-size: 14px; line-height: 1.65; color: var(--muted); overflow-wrap: anywhere; }
-.deleteLink { min-height: 44px; padding: 8px 0; border: 0; background: transparent; color: var(--error); text-decoration: underline; text-underline-offset: 4px; }
+.deleteLink { min-height: 44px; }
 .confirmation p { font-size: 16px; word-break: keep-all; }
 .confirmation .identity span { font-size: 14px; }
 .confirmation { display: grid; gap: 16px; min-width: 0; }

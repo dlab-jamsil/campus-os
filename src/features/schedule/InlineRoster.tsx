@@ -14,7 +14,6 @@ type Props = {
   sessionId?: string;
   roster: ScheduleRosterStudent[];
   commands: StudentAssignmentCommands;
-  onRegularChange?: (roster: ClassRoster) => void;
 };
 
 export function StudentGrade({ grade }: { grade: string }) {
@@ -50,7 +49,7 @@ export function InlineRoster({ open, onOpen, onClose, ...props }: Props & {
   </button></div>;
 }
 
-function RosterEditor({ classId, className, sessionId, roster, commands, onRegularChange, onClose }: Props & { onClose: () => void }) {
+function RosterEditor({ classId, className, sessionId, roster, commands, onClose }: Props & { onClose: () => void }) {
   const [scope, setScope] = useState<"session" | "regular">(sessionId ? "session" : "regular");
   const targetSession = scope === "session" ? sessionId : undefined;
   const [regular, setRegular] = useState<ClassRoster | null>(null);
@@ -80,10 +79,10 @@ function RosterEditor({ classId, className, sessionId, roster, commands, onRegul
     if (targetSession) return;
     let current = true;
     setRegular(null);
-    load(classId).then((value) => { if (current) { setRegular(value); onRegularChange?.(value); } })
+    load(classId).then((value) => { if (current) setRegular(value); })
       .catch(() => { if (current) setError("정규 명단을 불러오지 못했습니다."); });
     return () => { current = false; };
-  }, [classId, load, onRegularChange, targetSession, revision]);
+  }, [classId, load, targetSession, revision]);
 
   useEffect(() => {
     if (!adding) return;

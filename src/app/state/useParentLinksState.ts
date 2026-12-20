@@ -5,7 +5,7 @@ import { getStudentDetail } from "../../entities/student/api/student-directory-r
 import { changeParentLink, getParentLinkHistory, getParentLinks, issueParentLink } from "../../entities/parent/api/parent-link-repository";
 import type { ParentLink, ParentLinkIssue } from "../../entities/parent/models";
 import type { ParentLinksWorkspace } from "../../entities/parent/view-state";
-import { guardianRealName } from "../../entities/guardian/guardian-display";
+import { guardianRole } from "../../entities/guardian/guardian-display";
 import { useCurriculumQuery } from "./useCurriculumQuery";
 export function useParentLinksState(client: ApiClient | null, accountScope: string | null, studentId: string | null): ParentLinksWorkspace {
   const [selectedId, select] = useState<string | null>(null), [pending, setPending] = useState(false);
@@ -24,7 +24,7 @@ export function useParentLinksState(client: ApiClient | null, accountScope: stri
   const selected = scope && query.data?.studentId === selectedId ? query.data : null;
   const guardians = useCurriculumQuery(scope && selected ? `${scope}:${selected.studentId}` : null, useCallback(async (signal: AbortSignal) => {
     const detail = await getStudentDetail(client!, selectedId!, signal);
-    return detail.guardians.map(g => ({ relationId: g.relationId, label: guardianRealName(g.name) ? `${g.displayName} · ${g.relationshipLabel}` : g.displayName, primary: g.primary, phoneLast4: g.phone.replace(/[^0-9]/g, "").slice(-4) }));
+    return detail.guardians.map(g => ({ relationId: g.relationId, label: guardianRole(g), primary: g.primary, phoneLast4: g.phone.replace(/[^0-9]/g, "").slice(-4) }));
   }, [client, selectedId]));
   const linkId = selected?.link?.id;
   const history = useCurriculumQuery(scope && linkId ? `${scope}:${linkId}` : null, useCallback((signal: AbortSignal) => getParentLinkHistory(client!, linkId!, signal), [client, linkId]));

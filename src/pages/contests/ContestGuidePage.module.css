@@ -32,7 +32,7 @@
 .contestList { display: grid; gap: 0; border: 1px solid var(--line); border-radius: var(--radius-panel); overflow: hidden; background: var(--surface); }
 .contestItem { display: grid; min-width: 0; }
 .contestItem:not(:last-child) { border-bottom: 1px solid var(--line); }
-.shortcut { justify-self: start; padding: 0 16px; min-height: 44px; border: 0; background: transparent; color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.shortcut { justify-self: start; min-height: 44px; }
 .contestList .contestChoice { display: grid; gap: 6px; padding: 16px; border: 0; border-radius: 0; background: var(--surface); color: var(--ink); text-align: left; }
 .contestList button:hover { border-color: #24201d; }
 .contestList span { color: var(--brand); font-size: 11px; font-weight: 800; }

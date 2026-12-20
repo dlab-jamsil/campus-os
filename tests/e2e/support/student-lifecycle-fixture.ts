@@ -14,7 +14,12 @@ export async function installLifecycleMock(page: Page, initial = lifecycleSnapsh
     if (fail) { const cause = fail; fail = undefined; if (cause === "network") return route.abort("failed"); data.version += 1; return route.fulfill({ status: 409, json: { timestamp: "2026-12-02T00:00:00Z", status: 409, code: "STUDENT_STATUS_VERSION_CONFLICT", message: "conflict", fieldErrors: {} } }); }
     data.version += 1;
     if (action === "pauses") data.periods = [{ ...lifecyclePeriod, startDate: body.startDate, returnDate: body.returnDate, holdSeat: body.holdSeat, reason: body.reason }];
-    if (action === "withdrawals") data.periods = [{ ...lifecyclePeriod, kind: "WITHDRAWAL", startDate: "2026-12-06", returnDate: null, holdSeat: false, reason: body.reason }];
+    if (action === "withdrawals") {
+      const startDate = new Date(Date.parse(body.lastClassDate) + 86400000).toISOString().slice(0, 10);
+      const active = startDate <= "2026-12-02";
+      if (active) data.status = "WITHDRAWN";
+      data.periods = [{ ...lifecyclePeriod, kind: "WITHDRAWAL", state: active ? "ACTIVE" : "SCHEDULED", startDate, returnDate: null, holdSeat: false, reason: body.reason }];
+    }
     if (action === "status-cancellations") data.periods = data.periods.map((p) => ({ ...p, state: "CANCELLED", version: p.version + 1 }));
     if (action === "returns") { data.status = "ACTIVE"; data.periods = data.periods.map((p) => ({ ...p, state: "COMPLETED", failureCode: null, endDate: body.returnDate, version: p.version + 1 })); }
     return route.fulfill({ json: data });

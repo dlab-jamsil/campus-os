@@ -17,7 +17,8 @@ test("운영 형태의 null·모르는 상태 응답에서도 문자 화면이 �
   const problems = page.getByRole("region", { name: "문제 건" });
   await expect(problems.getByText("샘플학생01 어머니")).toBeVisible();
   await page.getByText(/접수·대기 내역 2건/).click();
-  await expect(page.getByText("학생 정보 없음 보호자 샘플보호자")).toBeVisible();
+  await expect(page.getByText("학생 정보 없음 보호자", { exact: true })).toBeVisible();
+  await expect(page.getByText("샘플보호자", { exact: false })).toHaveCount(0);
   await expect(page.locator("article[data-status='UNRECOGNIZED']").getByText("알 수 없음", { exact: true })).toBeVisible();
 
   await page.getByRole("tab", { name: "템플릿", exact: true }).click();

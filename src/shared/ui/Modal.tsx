@@ -180,7 +180,7 @@ export function Modal({ ariaLabel, children, className = "", dismissible = true,
       >
         <div className="schedule-modal-header">
           <div>{eyebrow && <span>{eyebrow}</span>}<strong id={titleId}>{title}</strong></div>
-          {dismissible && <IconButton label={closeLabel} onClick={onClose}><X aria-hidden="true" size={17} /></IconButton>}
+          {dismissible && <IconButton plain label={closeLabel} onClick={onClose}><X aria-hidden="true" size={17} /></IconButton>}
         </div>
         <div className="schedule-modal-content">{children}</div>
       </section>

@@ -6,12 +6,8 @@
 .nameRow h2 { margin: 0; font-size: var(--text-title-sm); line-height: var(--leading-heading); }
 .identity > span, .readOnly { color: var(--muted); font-size: var(--text-body-sm); }
 .readOnly { margin: 0; }
-.profileLink {
-  display: inline-flex; align-items: center; min-height: var(--control-touch-height);
-  color: var(--muted); font-size: var(--text-body-sm); text-underline-offset: 3px;
-}
-.profileLink:hover, .profileLink:focus-visible { color: var(--ink); }
-.deleteRow { display: flex; justify-content: end; border-top: 1px solid var(--line); padding-top: var(--space-4); overflow-wrap: anywhere; }
+.profileLink { gap: 2px; padding-inline: var(--space-2); }
+.deleteRow { display: flex; justify-content: end; overflow-wrap: anywhere; }
 .deleteRow:empty { display: none; }
 .primaryGuardian {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
@@ -19,7 +15,6 @@
   border-radius: var(--radius-panel); background: var(--soft); overflow-wrap: anywhere;
 }
 .guardianHeading { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
-.guardianHeading > span { padding: var(--space-1) var(--space-2); border-radius: var(--radius-control); background: var(--panel); font-size: var(--text-body-sm); }
 .guardianHeading div, .guardianContacts { display: grid; gap: 2px; min-width: 0; }
 .guardianHeading small, .guardianContacts p { margin: 0; color: var(--muted); font-size: var(--text-caption); }
 .guardianContacts { margin-left: auto; text-align: right; }

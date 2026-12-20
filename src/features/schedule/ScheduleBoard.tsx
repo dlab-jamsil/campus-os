@@ -94,7 +94,7 @@ export function ScheduleBoard({ highlightNow = false, assignmentMode = false, as
   const rosterVisible = mode !== "teacher" || scope === "mine";
   const canManageRoster = (session: ScheduleSession) => rosterVisible && session.type === "regular"
     && Boolean(onAssignClass) && (mode !== "teacher" || session.instructor?.id === currentInstructor?.id);
-  const studentMove = useTimetableStudentMove(Boolean(onAssignClass) && rosterVisible,
+  const studentMove = useTimetableStudentMove(assignmentMode && Boolean(onAssignClass) && rosterVisible,
     [...new Set(sessions.filter(canManageRoster).map((session) => session.classId))].sort(), rosterRevision, assignmentCommands);
   useEffect(() => { studentMove.setSelected(null); setActive(null); setRosterCell(null); }, [assignmentMode]);
 
@@ -165,13 +165,15 @@ export function ScheduleBoard({ highlightNow = false, assignmentMode = false, as
       const displayRoom = scheduleSessionRoom(session);
       const accent = courseAccents[session.courseId];
       const editable = assignmentMode && canManageRoster(session);
-      const currentRoster = session.type === "regular" ? studentMove.rosters[session.classId] : undefined;
-      const roster = currentRoster ? currentRoster.items.map((student) => ({ id: student.studentId, name: student.studentName, grade: student.grade, temporary: student.temporary })) : editable ? [] : session.roster.filter((s) => session.type !== "regular" || !s.sessionOnly);
+      // 정규 배정 편집에는 현재 수강생이 필요하지만 시간표에는 퇴원·휴원이 반영된 회차 명단을 쓴다.
+      const currentRoster = editable ? studentMove.rosters[session.classId] : undefined;
+      const displayed = session.type === "regular" ? nextClasses.get(session.classId) ?? session : session;
+      const roster = currentRoster ? currentRoster.items.map((student) => ({ id: student.studentId, name: student.studentName, grade: student.grade, temporary: student.temporary })) : editable ? [] : displayed.roster;
       const target = editable && Boolean(studentMove.selected) && studentMove.selected?.classId !== session.classId;
       const selectSession = () => {
         if (editable && studentMove.selected) void studentMove.move(session.classId);
         else if (editable && onAssignClass) onAssignClass(session.classId);
-        else confirmDiscard(() => setSelectedSession(session.type === "regular" ? nextClasses.get(session.classId) ?? session : session));
+        else confirmDiscard(() => setSelectedSession(displayed));
       };
       return <div key={session.id} data-class-id={session.classId} data-board-lane={accent?.lane} role="group" aria-label={session.className + " 수업"}
         draggable={movable} title={movable ? "빈칸으로 끌어 남은 정규 회차 이동" : undefined}
@@ -212,7 +214,7 @@ export function ScheduleBoard({ highlightNow = false, assignmentMode = false, as
         {!assignmentMode && canManageRoster(session) && assignmentCommands ? <InlineRoster classId={session.classId}
           className={session.className} open={rosterCell === session.id}
           onOpen={() => confirmDiscard(() => { setActive(null); setRosterCell(session.id); })}
-          onClose={() => setRosterCell(null)} roster={roster} commands={assignmentCommands} onRegularChange={studentMove.updateRoster} />
+          onClose={() => setRosterCell(null)} roster={roster} commands={assignmentCommands} />
           : rosterVisible && <div className={moveStyles.names} aria-label={`${session.className} 학생 명단`}>
           {editable && !studentMove.rosters[session.classId] ? <span>{studentMove.error ? "명단 조회 실패" : "명단 불러오는 중…"}</span> : editable ? roster.map((student) => <button
             key={student.id} type="button" draggable={!studentMove.pending} disabled={studentMove.pending}

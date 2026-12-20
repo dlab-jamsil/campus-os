@@ -5,6 +5,19 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-08-21T17:00:00Z"));
 });
 
+test("퇴원일부터 회차에서 제외된 학생은 현재 반 명단에 남아 있어도 시간표에 표시하지 않는다", async ({ page }) => {
+  await page.unroute("**/api/v1/**");
+  await installAuthMock(page, { scheduleRoster: [] });
+  await page.goto("/schedule");
+  await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "토요일", exact: true }).click();
+  const card = page.getByRole("group", { name: "토요 파이썬 수업", exact: true });
+  await expect(card).toContainText("0명");
+  await expect(card).not.toContainText("샘플학생01");
+  await card.getByRole("button", { name: "학생 명단 편집" }).click();
+  await expect(card).toContainText("샘플학생01");
+});
+
 for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
   test(`${viewport.width}px에서 오늘 시간과 강의실을 바꿔도 학기 칸과 다음 회차를 유지한다`, async ({ page }, info) => {
     await page.setViewportSize(viewport);

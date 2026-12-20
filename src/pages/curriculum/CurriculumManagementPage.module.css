@@ -21,7 +21,7 @@ table.curriculum-table th:nth-child(3) { width: 20%; }
 table.curriculum-table th:nth-child(4) { width: 23%; }
 table.curriculum-table th:nth-child(5) { width: 100px; }
 table.curriculum-table th:nth-child(6) { width: 120px; }
-.curriculum-edit-button { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted); }
+.curriculum-edit-button { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid var(--line-strong); border-radius: 6px; background: transparent; color: var(--muted); }
 .curriculum-edit-button:hover { border-color: #ddcfc7; background: #fff; color: var(--brand-strong); }
 .curriculum-row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 3px; padding-block: 4px; }
 table.curriculum-table td:last-child { overflow: visible; }

@@ -10,7 +10,7 @@ import { FormField, SelectControl, TextareaControl, TextInput } from "../../shar
 import { PanelHeading } from "../../shared/ui/Panel";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { counselingFitLabels, counselingStatuses, counselingStatusLabels, formatCounselingDate } from "./counseling-view";
-import { guardianDisplayName } from "../../entities/guardian/guardian-display";
+import { guardianRole } from "../../entities/guardian/guardian-display";
 import styles from "./CounselingDetailPanel.module.css";
 
 const toLocalInput = (value: string | null) => { if (!value) return ""; const date = new Date(value); return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
@@ -60,7 +60,7 @@ export function CounselingDetailPanel({ assignees, classOptions, detail, onAssig
       </dl>
 
       <section className={styles.contactCard} aria-label="보호자 정보">
-        <div><span>보호자</span><strong>{guardianDisplayName({ name: detail.lead.guardianName, relationship: detail.lead.guardianRelationship })}</strong><em>{detail.lead.maskedPhone ?? "익명화됨"}</em></div>
+        <div><span>보호자</span><strong>{guardianRole({ relationship: detail.lead.guardianRelationship })}</strong><em>{detail.lead.maskedPhone ?? "익명화됨"}</em></div>
         <StatusBadge status={detail.lead.fit ? counselingFitLabels[detail.lead.fit] : "미정"} />
       </section>
       <section className={styles.detailBlock}><strong>추천·상담 메모</strong><p>{detail.lead.recommendationNote ?? "기록된 추천 메모가 없습니다."}</p></section>

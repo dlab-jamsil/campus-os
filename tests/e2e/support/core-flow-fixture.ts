@@ -62,6 +62,7 @@ export type AuthMockOptions = {
   lastLessonPageSubmissionPending?: boolean;
   javascriptRuntimeUnavailable?: boolean;
   manyOperationStudents?: boolean;
+  scheduleRoster?: { studentId: number; studentName: string; grade: string }[];
   scheduleUpdateConflictOnce?: boolean;
   assignmentConflictOnce?: boolean;
   emptyScheduleSemesters?: boolean;
@@ -1220,7 +1221,7 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
           room: "LAB 1",
           sessionType: "REGULAR",
           status: "SCHEDULED",
-          roster: [{ studentId: 4, studentName: "샘플학생01", grade: "초5" }, ...(options.includeSecondStudent ? [{ studentId: 5, studentName: "이서윤", grade: "초5" }] : [])],
+          roster: options.scheduleRoster ?? [{ studentId: 4, studentName: "샘플학생01", grade: "초5" }, ...(options.includeSecondStudent ? [{ studentId: 5, studentName: "이서윤", grade: "초5" }] : [])],
         },
         {
           sessionId: 46010,
@@ -1236,10 +1237,10 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
           room: "LAB 1",
           sessionType: "REGULAR",
           status: "CANCELLED",
-          roster: [{ studentId: 4, studentName: "샘플학생01", grade: "초5" }, ...(options.includeSecondStudent ? [{ studentId: 5, studentName: "이서윤", grade: "초5" }] : [])],
+          roster: options.scheduleRoster ?? [{ studentId: 4, studentName: "샘플학생01", grade: "초5" }, ...(options.includeSecondStudent ? [{ studentId: 5, studentName: "이서윤", grade: "초5" }] : [])],
         },
       ];
-      if (options.includeMakeupSession && !scheduleClassDeleted) baseItems.push({ ...baseItems[0], sessionId: 46020, date: "2026-08-27", startsAt: "15:00:00", endsAt: "17:00:00", room: "LAB 2", sessionType: "MAKEUP", status: "SCHEDULED", roster: [{ studentId: 4, studentName: "샘플학생01", grade: "초5" }] });
+      if (options.includeMakeupSession && !scheduleClassDeleted) baseItems.push({ ...baseItems[0], sessionId: 46020, date: "2026-08-27", startsAt: "15:00:00", endsAt: "17:00:00", room: "LAB 2", sessionType: "MAKEUP", status: "SCHEDULED", roster: options.scheduleRoster ?? [{ studentId: 4, studentName: "샘플학생01", grade: "초5" }] });
       const campusItems = [
         ...baseItems,
         { ...baseItems[0], sessionId: 46011, classId: 46008, className: "스크래치 프로젝트", courseId: 46002, courseName: "Scratch P1", instructorId: 5, instructorName: "Hyun", roster: [{ studentId: 6, studentName: "정서윤", grade: "초4" }] },

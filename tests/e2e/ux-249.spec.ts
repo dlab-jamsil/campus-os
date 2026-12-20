@@ -6,11 +6,9 @@ test("신규 등록은 명시적 학년·반 선택을 요구하고 Escape 이�
   await page.getByRole("button", { name: "학생 등록", exact: true }).click();
   const modal = page.getByRole("dialog", { name: "학생 등록", exact: true });
   await modal.evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)));
-  const [relationship, guardianName, phone] = await Promise.all(["대표 보호자 관계", "대표 보호자 이름", "대표 보호자 연락처"].map((label) => modal.getByLabel(label, { exact: true }).boundingBox()));
-  expect(Math.abs(relationship!.y - guardianName!.y)).toBeLessThanOrEqual(1);
-  expect(guardianName!.x).toBeGreaterThanOrEqual(relationship!.x + relationship!.width);
-  expect(phone!.y).toBeGreaterThanOrEqual(relationship!.y + relationship!.height);
-  expect(Math.abs(phone!.x - relationship!.x)).toBeLessThanOrEqual(1);
+  const [relationship, phone] = await Promise.all(["대표 보호자 관계", "대표 보호자 연락처"].map((label) => modal.getByLabel(label, { exact: true }).boundingBox()));
+  expect(Math.abs(relationship!.y - phone!.y)).toBeLessThanOrEqual(1);
+  expect(phone!.x).toBeGreaterThanOrEqual(relationship!.x + relationship!.width);
   await expect(modal.getByLabel("학년", { exact: true })).toHaveValue("");
   await expect(modal.getByLabel("최초 반", { exact: true })).toHaveValue("");
   await modal.getByRole("button", { name: "등록", exact: true }).click();
