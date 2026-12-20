@@ -21,6 +21,7 @@ export type BoardEditorCommands = {
   createClass: (input: CreateScheduleClassInput) => Promise<unknown>;
   loadClass: (id: string) => Promise<ScheduleClass>;
   updateClass: (input: ScheduleClass) => Promise<unknown>;
+  onRename: (classId: string) => void;
   onAdvanced: (value: ScheduleClass) => void;
   /** 반 폐강 확인과 실행. 관리자 편집 패널에서만 제공한다. */
   closure?: ClassClosureCommands;

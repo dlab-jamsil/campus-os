@@ -2,6 +2,8 @@
 
 ## 미출시
 
+- 관리자가 요일 시간표의 수업 패널과 오늘 수업에서 이름 옆 연필을 눌러 반 이름을 변경할 수 있다. ([#123](https://github.com/dlab-jamsil/campus-os/issues/123))
+
 - 수강 중인 수업과 연결된 과정을 커리큘럼에 자동으로 표시한다. 여러 과정을 동시에 확인할 수 있고 같은 과정은 한 번만 집계한다. ([#120](https://github.com/dlab-jamsil/campus-os/issues/120))
 
 - 대회 목록에서 학생 신청과 수상을 바로 등록할 수 있다. 자격증 목표일은 준비 중에만 입력하고 새 목표일·취득일과 대회 참가일은 오늘로 채운다. ([#119](https://github.com/dlab-jamsil/campus-os/issues/119))

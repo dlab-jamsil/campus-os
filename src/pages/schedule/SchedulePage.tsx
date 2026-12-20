@@ -5,6 +5,7 @@ import { IconButton } from "../../shared/ui/IconButton";
 import type { SessionExceptionInput } from "../../entities/schedule/api/session-exception-repository";
 import type { DeleteSemesterInput, SemesterDeletionPreview } from "../../entities/schedule/api/semester-deletion-repository";
 import { SemesterDeleteModal } from "../../features/schedule/SemesterDeleteModal";
+import { ClassNameDialog } from "../../features/schedule/ClassNameDialog";
 import { ScheduleToday } from "../../features/schedule/ScheduleToday";
 import { ScheduleDateEvent } from "../../features/schedule/ScheduleDateEvent";
 import { calendarEntries, type CalendarEntry } from "../../entities/schedule/semester-calendar";
@@ -74,6 +75,7 @@ export function SchedulePage({ account, boardLanes, canManage, canSetDefault, co
   const { confirmDiscard } = useUnsavedChanges(false);
   const [createSemesterOpen, setCreateSemesterOpen] = useState(false);
   const [duplicateOpen, setDuplicateOpen] = useState(false);
+  const [renaming, setRenaming] = useState<ScheduleClass | null>(null);
   const [editingClass, setEditingClass] = useState<ScheduleClass | null>(null);
   const [rosterRevision, setRosterRevision] = useState(0);
   const [assignmentMode, setAssignmentMode] = useState(false);
@@ -121,13 +123,14 @@ export function SchedulePage({ account, boardLanes, canManage, canSetDefault, co
   const canAssign = canEditViewedSemester && (mode !== "teacher" || scope === "mine");
   const canEditClasses = canEditViewedSemester && mode === "admin";
   const canEditEvents = canEditClasses && selectedSemester?.calendarEvents !== undefined;
-  const saving = commands.changeException.isPending || commands.deleteSemester.isPending || commands.duplicateSemester.isPending || commands.createSemester.isPending || commands.setDefaultSemester.isPending || commands.createClass.isPending || commands.updateClass.isPending || commands.closeClass.isPending || commands.editTodaySession.isPending || commands.updateEnrollments.isPending || commands.changeSessionStudent.isPending || commands.addTemporary.isPending || commands.updateSemester.isPending;
+  const saving = commands.loadClass.isPending || commands.changeException.isPending || commands.deleteSemester.isPending || commands.duplicateSemester.isPending || commands.createSemester.isPending || commands.setDefaultSemester.isPending || commands.createClass.isPending || commands.updateClass.isPending || commands.closeClass.isPending || commands.editTodaySession.isPending || commands.updateEnrollments.isPending || commands.changeSessionStudent.isPending || commands.addTemporary.isPending || commands.updateSemester.isPending;
   const switchView = (view: typeof scheduleView) => {
     if (!saving) setScheduleView(view);
   };
   const settings = useCourseColors(`schedule.colors.${account.campusId}.${account.id}`, useMemo(() => createCourseAccentMap(roadmapGroups, boardLanes), [roadmapGroups, boardLanes]));
   const assignmentClasses = useMemo(() => Array.from(new Map(sessions.filter((session) => session.type === "regular").map((session) => [session.classId, { id: session.classId, name: session.className }])).values()), [sessions]);
-  useEffect(() => { setAssignmentMode(false); setAssignmentClassId(null); setEditingClass(null); }, [selectedSemesterId]);
+  useEffect(() => { setAssignmentMode(false); setAssignmentClassId(null); setEditingClass(null); setRenaming(null); }, [selectedSemesterId]);
+  const rename = (id: string) => { void feedback.run(() => commands.loadClass.execute(id).then(setRenaming)); };
   return <section className={styles.page}>
     <div className={styles.toolbar} aria-label="학기 시간표 선택 및 편집">
       <div className={styles.semesterControls}><label className={styles.semesterSelect}><span className="sr-only">조회할 시간표</span><select aria-label="조회할 시간표 선택" disabled={semesters.length === 0 || saving} onChange={(event) => { const id = event.target.value; confirmDiscard(() => onSemesterChange(id)); }} value={selectedSemesterId}>{semesters.length === 0 ? <option value="">등록된 학기 없음</option> : semesters.map((semester) => <option key={semester.id} value={semester.id}>{semester.name}{semester.id === defaultSemesterId ? " · 현재" : ""}</option>)}</select></label>{canEditClasses && <IconButton label="학기 관리" disabled={saving} onClick={() => confirmDiscard(() => setSettingsOpen(true))} type="button"><Settings2 aria-hidden="true" size={18} /></IconButton>}</div>
@@ -151,10 +154,10 @@ export function SchedulePage({ account, boardLanes, canManage, canSetDefault, co
     {isLoading ? <LoadingSkeleton label="시간표를 불러오는 중" rows={6} variant="table" />
       : error ? <div className={styles.queryError} role="alert"><div><strong>시간표를 불러오지 못했습니다.</strong><span>{error.message}</span></div><button className="ghost-button" onClick={onRetry} type="button">다시 시도</button></div>
         : scheduleView === "today"
-          ? <ScheduleToday key={selectedSemesterId + scope} sessions={sessions} events={entries.filter((entry) => entry.date === today)} onEditEvent={canEditEvents ? (entry) => editEvent(entry.date, entry) : undefined} assignment={canAssign ? commands : undefined}
+          ? <ScheduleToday onRename={canEditClasses ? rename : undefined} key={selectedSemesterId + scope} sessions={sessions} events={entries.filter((entry) => entry.date === today)} onEditEvent={canEditEvents ? (entry) => editEvent(entry.date, entry) : undefined} assignment={canAssign ? commands : undefined}
               rosterVisible={mode !== "teacher" || scope === "mine"} instructorId={mode === "teacher" ? account.id : undefined} onSave={canEditClasses ? commands.editTodaySession.execute : undefined} pending={saving} onReload={onRetry} />
           : scheduleView === "month"
-          ? <ScheduleMonthCalendar mode={mode} selectedDate={calendarDate} onSelectDate={selectDate} entries={entries} onEditEvent={canEditEvents ? editEvent : undefined} onAssignClass={canAssign ? setAssignmentClassId : undefined} onEditSession={canEditViewedSemester ? (session) => { void feedback.run(() => commands.loadClass.execute(session.classId).then(setEditingClass)); } : undefined} scope={scope} sessions={sessions} />
+          ? <ScheduleMonthCalendar onRename={canEditClasses ? rename : undefined} mode={mode} selectedDate={calendarDate} onSelectDate={selectDate} entries={entries} onEditEvent={canEditEvents ? editEvent : undefined} onAssignClass={canAssign ? setAssignmentClassId : undefined} onEditSession={canEditViewedSemester ? (session) => { void feedback.run(() => commands.loadClass.execute(session.classId).then(setEditingClass)); } : undefined} scope={scope} sessions={sessions} />
           : <ScheduleBoard key={selectedSemesterId} initialView={boardView} onViewChange={setBoardView} highlightNow={today >= window.from && today <= window.to}
               assignmentCommands={commands} rosterRevision={rosterRevision} assignmentMode={assignmentMode} courseAccents={settings.accents}
               currentInstructor={mode === "teacher" ? account : null} mode={mode} scope={scope} sessions={sessions}
@@ -163,7 +166,7 @@ export function SchedulePage({ account, boardLanes, canManage, canSetDefault, co
               onAssignClass={canAssign ? setAssignmentClassId : undefined}
               editor={canEditClasses && selectedSemester ? {
                 changeException: commands.changeException.execute, reload: onRetry,
-                semesterId: selectedSemester.id, semesterStart: selectedSemester.startDate, courses, programs, pending: saving, onAdvanced: setEditingClass,
+                semesterId: selectedSemester.id, semesterStart: selectedSemester.startDate, courses, programs, pending: saving, onAdvanced: setEditingClass, onRename: rename,
                 instructors: instructors.map((instructor) => ({ id: instructor.id, name: instructor.displayName })),
                 loadClass: commands.loadClass.execute, updateClass: commands.updateClass.execute, createClass: commands.createClass.execute,
                 closure: { load: commands.loadClassClosure.execute, close: commands.closeClass.execute },
@@ -174,6 +177,8 @@ export function SchedulePage({ account, boardLanes, canManage, canSetDefault, co
     {canEditClasses && (createOpen || (initialCourse && selectedSemester && !isLoading)) && <ScheduleClassCreateModal initialCourseId={initialCourse?.id} courses={courses} instructors={instructors} isPending={commands.createClass.isPending} onClose={closeCreate} onSave={commands.createClass.execute} programs={programs} selectedSemesterId={selectedSemesterId} semesters={semesters} />}
     {createSemesterOpen && <ScheduleSemesterCreateModal isPending={commands.createSemester.isPending} onClose={() => setCreateSemesterOpen(false)} onSave={commands.createSemester.execute} />}
     {duplicateOpen && <ScheduleDuplicateModal isPending={commands.duplicateSemester.isPending} onClose={() => setDuplicateOpen(false)} onSave={commands.duplicateSemester.execute} selectedSemesterId={selectedSemesterId} semesters={semesters} />}
+    {canEditClasses && renaming && renaming.semesterId === selectedSemesterId && <ClassNameDialog current={renaming}
+      pending={saving} onSave={commands.updateClass.execute} onClose={() => setRenaming(null)} />}
     {editingClass && <ScheduleClassEditModal courses={courses} instructors={instructors} closure={{ load: commands.loadClassClosure.execute, close: commands.closeClass.execute }} isPending={commands.updateClass.isPending} onClose={() => setEditingClass(null)} onSave={commands.updateClass.execute} programs={programs} scheduleClass={editingClass} semesters={semesters} />}
     {assignmentClassId && <StudentAssignmentDrawer onChange={() => setRosterRevision((value) => value + 1)} classes={assignmentClasses} commands={commands} initialClassId={assignmentClassId} onClose={() => setAssignmentClassId(null)} />}
   </section>;

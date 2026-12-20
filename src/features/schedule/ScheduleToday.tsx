@@ -1,3 +1,5 @@
+import { Pencil } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import { ClassLink, InstructorLink } from "../../entities/StudyLinks";
 import { useRef, useState } from "react";
 import type { ScheduleSession } from "../../entities/schedule/api/schedule-mapper";
@@ -54,7 +56,8 @@ function TodayRowEditor({ session, field, onClose, onSave, pending, onReload }: 
   </form>;
 }
 
-export function ScheduleToday({ sessions, onSave, pending, onReload, assignment, rosterVisible, instructorId, events, onEditEvent }: {
+export function ScheduleToday({ onRename, sessions, onSave, pending, onReload, assignment, rosterVisible, instructorId, events, onEditEvent }: {
+  onRename?: (classId: string) => void;
   events: CalendarEntry[]; onEditEvent?: (entry: CalendarEntry) => void;
   assignment?: StudentAssignmentCommands; rosterVisible: boolean; instructorId?: string;
   sessions: ScheduleSession[]; onSave?: SaveSession; pending: boolean; onReload: () => void;
@@ -83,7 +86,10 @@ export function ScheduleToday({ sessions, onSave, pending, onReload, assignment,
         const editable = onSave && session.type === "regular" && session.status === "scheduled" && session.version !== undefined && session.classSlot;
         const current = values(session);
         return <div className={styles.row} key={session.id} role="group" aria-label={session.className + " 수업"}>
-          <div className={styles.identity}><strong><ClassLink session={session}/></strong><span>{session.instructor ? <InstructorLink {...session.instructor}/> : "강사 미배정"}</span></div>
+          <div className={styles.identity}><div className={styles.title}><strong><ClassLink session={session}/></strong>
+            {onRename && session.type === "regular" && <IconButton type="button" label="수업 이름 변경" disabled={pending}
+              onClick={() => confirmDiscard(() => { setActive(null); setRosterId(null); onRename(session.classId); })}><Pencil size={16} aria-hidden="true" /></IconButton>}
+          </div><span>{session.instructor ? <InstructorLink {...session.instructor}/> : "강사 미배정"}</span></div>
           {fields.map(([key, label]) => <div className={styles.cell} key={key}><small>{label}</small>{editable
             ? <button data-field={session.id + "-" + key} disabled={pending} aria-label={session.className + " " + label + " 수정"} onClick={() => confirmDiscard(() => { setRosterId(null); setActive({ session, field: key }); })} type="button">{current[key] || "미정"}</button>
             : <span>{current[key] || "미정"}</span>}</div>)}
