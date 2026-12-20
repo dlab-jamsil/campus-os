@@ -57,7 +57,7 @@ function ClassFields({ commands, preset, loaded, onClose, onCancel, onReload }: 
     learningStageId: choices[0]?.learningStageId ?? null, name: "", room: preset.room ?? "",
   });
   const [draft, setDraft] = useState(initial);
-  const dirty = initial.name !== draft.name || initial.room !== draft.room || initial.instructorId !== draft.instructorId
+  const dirty = initial.curriculumNodeId !== draft.curriculumNodeId || initial.name !== draft.name || initial.room !== draft.room || initial.instructorId !== draft.instructorId
     || initial.courseId !== draft.courseId || initial.learningStageId !== draft.learningStageId;
   const { confirmDiscard } = useUnsavedChanges(dirty);
   const feedback = useActionFeedback();

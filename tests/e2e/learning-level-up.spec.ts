@@ -73,7 +73,7 @@ test("전체 배치 요약은 현재 페이지보다 큰 집계와 검색 필터
   });
   await page.goto("/curriculum?view=placements"); await loginAs(page, "관리자");
   const section = page.getByRole("region", { name: "전체 배치 요약" });
-  await expect(section).toContainText("목록 조건 전체 100명 · 미배치 17명");
+  await expect(section).toContainText("전체 100명 · 미배치 17명");
   await expect(section).toContainText("Python AI Studio 1 83명");
   await page.getByPlaceholder("학생 이름").fill("샘플");
   await expect.poll(() => queries.at(-1)?.get("keyword")).toBe("샘플");
@@ -117,7 +117,7 @@ test("배치 요약 실패는 0으로 표시하지 않고 다시 조회한다", 
   const region = page.getByRole("region", { name: "전체 배치 요약" });
   await expect(region.getByRole("alert")).toBeVisible(); await expect(region).not.toContainText("미배치 0명");
   fail = false; await region.getByRole("button", { name: "요약 다시 불러오기" }).click();
-  await expect(region).toContainText("목록 조건 전체 3명 · 미배치 1명");
+  await expect(region).toContainText("전체 3명 · 미배치 1명");
 });
 
 for (const surface of ["profile", "testing"] as const) {

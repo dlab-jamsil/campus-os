@@ -27,7 +27,7 @@ export function ScheduleBoardPanel({ commands, preset, session, sessions, onClos
     onKeyDown={(event) => { if (event.key === "Escape" && !event.defaultPrevented) { event.stopPropagation(); close(); } }}>
     <header className={styles.header}>
       <div className={styles.title}><h3 ref={heading} tabIndex={-1}>{session?.className ?? "수업 추가"}</h3>
-        {session && !editing && <IconButton type="button" label="수업 이름 변경" disabled={pending}
+        {session && !editing && <IconButton type="button" label="수업 이름·단계 변경" disabled={pending}
           onClick={() => confirmDiscard(() => commands.onRename(session.classId))}><Pencil size={16} aria-hidden="true" /></IconButton>}
       </div>
       <button className="ghost-button" type="button" disabled={pending} onClick={close}>닫기</button>

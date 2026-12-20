@@ -1,3 +1,4 @@
+import { CurriculumStageSelect } from "./CurriculumStageSelect";
 import type { CourseDefinition, LearningProgram } from "../../entities/models";
 import type { CreateScheduleClassInput } from "../../entities/schedule/api/schedule-repository";
 import styles from "./ScheduleManagementModals.module.css";
@@ -22,11 +23,13 @@ export const courseChoices = (courses: CourseDefinition[], programs: LearningPro
 const choiceValue = (draft: Pick<CreateScheduleClassInput, "courseId" | "learningStageId">) => draft.learningStageId ? `stage:${draft.learningStageId}` : `course:${draft.courseId}`;
 
 export function CourseNodeSelect<T extends CreateScheduleClassInput>({ choices, draft, onChange }: { choices: CourseChoice[]; draft: T; onChange: (draft: T) => void }) {
-  return <label className={styles.wide}><span>과정</span><select aria-label="과정 선택" onChange={(event) => {
+  return <><label className={styles.wide}><span>과정</span><select aria-label="과정 선택" onChange={(event) => {
     const selected = choices.find((choice) => choice.value === event.target.value);
-    if (selected) onChange({ ...draft, courseId: selected.courseId, learningStageId: selected.learningStageId });
+    if (selected) onChange({ ...draft, curriculumNodeId: selected.courseId === draft.courseId ? draft.curriculumNodeId : undefined, courseId: selected.courseId, learningStageId: selected.learningStageId });
   }} value={draft.courseId ? choiceValue(draft) : ""}>
     {!draft.courseId && <option value="" disabled>{choices.length ? "과정 선택" : "등록된 과정 없음"}</option>}
     {draft.courseId && !choices.some((choice) => choice.value === choiceValue(draft)) && <option value={choiceValue(draft)}>현재 연결된 과정</option>}
-    {choices.map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}</select></label>;
+    {choices.map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}</select></label>
+    <CurriculumStageSelect courseId={draft.courseId} value={draft.curriculumNodeId} onChange={curriculumNodeId => onChange({ ...draft, curriculumNodeId })} />
+  </>;
 }

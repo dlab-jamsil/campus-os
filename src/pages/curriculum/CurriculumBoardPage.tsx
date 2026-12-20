@@ -98,7 +98,7 @@ export function CurriculumBoardPage({ workspace: w, coursesLoading, courses, cou
       }}>같은 이름 {plan.matches.length}개 연결</button>}
       </div>
     </Modal>}
-    {w.canEdit && publicPath && <PublicCurriculumLink path={publicPath} published={working?.publishedRevision != null} />}
+    {view !== "placements" && w.canEdit && publicPath && <PublicCurriculumLink path={publicPath} published={working?.publishedRevision != null} />}
     {draftMode && working && <div className={styles.draftBar}><span>{dirty ? "저장하지 않은 변경" : working.revision ? "초안 저장됨" : "새 초안" } · {working.publishedRevision == null ? "아직 게시하지 않음" : "게시본 있음"}</span><div>{samePublished && <span className={styles.publishHint} id={publishHintId}>게시본과 같음</span>}<button className="ghost-button" type="submit" form="curriculum-draft" disabled={pending || conflict || (!dirty && working.revision > 0)}>{w.commands.save.isPending ? "저장 중" : "초안 저장"}</button><button aria-describedby={samePublished ? publishHintId : undefined} className="primary-button" type="button" disabled={pending || dirty || conflict || working.revision === 0 || samePublished} onClick={() => void publish()}>{w.commands.publish.isPending ? "게시 중" : "게시"}</button></div></div>}
     {error && <div className={styles.error} role="alert"><p>{error}</p>{conflict && <button className="ghost-button" type="button" onClick={() => confirmDiscard(() => { setLocalDraft(null); setConflict(false); setError(""); w.draftQuery.retry(); })}>작성 내용 버리고 최신 초안 확인</button>}</div>}
     <AsyncStateNotice error={query.error} isLoading={query.isLoading && !board} isPending={false} onRetry={retry} />

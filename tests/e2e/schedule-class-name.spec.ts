@@ -11,8 +11,8 @@ for (const width of [1280, 768, 390]) {
     const button = (name: string) => page.getByRole("button", { name, exact: true });
     await button("토요일").click();
     await page.getByRole("group", { name: "토요 파이썬 수업" }).getByRole("button", { name: "수업 수정" }).click();
-    await button("수업 이름 변경").click();
-    const dialog = page.getByRole("dialog", { name: "수업 이름 변경" });
+    await button("수업 이름·단계 변경").click();
+    const dialog = page.getByRole("dialog", { name: "수업 이름·단계 변경" });
     const field = dialog.getByRole("textbox");
     await expect(field).toBeFocused();
     await expect(field).toHaveValue("토요 파이썬");
@@ -25,7 +25,7 @@ for (const width of [1280, 768, 390]) {
     await expect(page.getByRole("group", { name: "토요 심화 수업" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "토요 심화" })).toBeVisible();
     await button("오늘 수업").click();
-    await page.getByRole("group", { name: "토요 심화 수업" }).getByRole("button", { name: "수업 이름 변경" }).click();
+    await page.getByRole("group", { name: "토요 심화 수업" }).getByRole("button", { name: "수업 이름·단계 변경" }).click();
     await expect(field).toHaveValue("토요 심화");
     await field.fill("취소할 이름");
     await dialog.getByRole("button", { name: "취소" }).click();
@@ -43,8 +43,8 @@ test("수업 카드를 눌러 연 회차 상세에서도 반 이름을 변경한
   await page.getByRole("button", { name: "토요일", exact: true }).click();
   await page.getByRole("group", { name: "토요 파이썬 수업" }).getByRole("button", { name: /토요 파이썬/ }).click();
   const detail = page.getByRole("dialog", { name: "수업 회차 상세" });
-  await detail.getByRole("button", { name: "수업 이름 변경" }).click();
-  const rename = page.getByRole("dialog", { name: "수업 이름 변경" });
+  await detail.getByRole("button", { name: "수업 이름·단계 변경" }).click();
+  const rename = page.getByRole("dialog", { name: "수업 이름·단계 변경" });
   await rename.getByRole("textbox").fill("토요 프로젝트");
   await rename.getByRole("button", { name: "저장" }).click();
   await expect(detail.getByText("토요 프로젝트", { exact: true })).toBeVisible();
@@ -58,11 +58,38 @@ test("월간 달력에서 이름을 저장하면 열린 상세와 달력에 함�
   const calendar = page.getByRole("article", { name: "월간 시간표" });
   await calendar.getByRole("button", { name: "10:00 토요 파이썬 정규 수업 예정" }).click();
   const detail = page.getByRole("dialog", { name: "수업 회차 상세" });
-  await detail.getByRole("button", { name: "수업 이름 변경" }).click();
-  const rename = page.getByRole("dialog", { name: "수업 이름 변경" });
+  await detail.getByRole("button", { name: "수업 이름·단계 변경" }).click();
+  const rename = page.getByRole("dialog", { name: "수업 이름·단계 변경" });
   await rename.getByRole("textbox").fill("토요 프로젝트");
   await rename.getByRole("button", { name: "저장" }).click();
   await expect(detail.getByText("토요 프로젝트", { exact: true })).toBeVisible();
   await detail.getByRole("button", { name: "닫기", exact: true }).last().click();
   await expect(calendar.getByRole("button", { name: "10:00 토요 프로젝트 정규 수업 예정" })).toBeVisible();
 });
+
+for (const width of [1280, 390]) {
+  test(`${width}px에서 수업 단계만 저장하고 과정 기본값으로 되돌린다`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 720 : 844 });
+    await page.unroute("**/api/v1/**");
+    const mock = await installAuthMock(page);
+    await page.route("**/api/v1/curriculum/course-map", route => route.fulfill({ json: [
+      { nodeId: "pas1", title: "Python AI Studio 1", courseIds: [71] },
+      { nodeId: "pas2", title: "Python AI Studio 2", courseIds: [] },
+    ] }));
+    await page.goto("/schedule");
+    await loginAs(page, "관리자");
+    await page.getByRole("button", { name: "토요일", exact: true }).click();
+    await page.getByRole("group", { name: "토요 파이썬 수업" }).getByRole("button", { name: "수업 수정" }).click();
+    for (const next of ["pas2", ""]) {
+      await page.getByRole("button", { name: "수업 이름·단계 변경" }).click();
+      const dialog = page.getByRole("dialog", { name: "수업 이름·단계 변경" });
+      const stage = dialog.getByLabel("커리큘럼 단계");
+      await expect(stage).toHaveValue(next ? "" : "pas2");
+      await stage.selectOption(next);
+      expect(await dialog.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      await dialog.getByRole("button", { name: "저장" }).click();
+      await expect(dialog).toBeHidden();
+      expect(mock.getScheduleMutations().at(-1)?.body).toMatchObject({ name: "토요 파이썬", curriculumNodeId: next });
+    }
+  });
+}

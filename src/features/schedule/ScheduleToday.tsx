@@ -87,7 +87,7 @@ export function ScheduleToday({ onRename, sessions, onSave, pending, onReload, a
         const current = values(session);
         return <div className={styles.row} key={session.id} role="group" aria-label={session.className + " 수업"}>
           <div className={styles.identity}><div className={styles.title}><strong><ClassLink session={session}/></strong>
-            {onRename && session.type === "regular" && <IconButton type="button" label="수업 이름 변경" disabled={pending}
+            {onRename && session.type === "regular" && <IconButton type="button" label="수업 이름·단계 변경" disabled={pending}
               onClick={() => confirmDiscard(() => { setActive(null); setRosterId(null); onRename(session.classId); })}><Pencil size={16} aria-hidden="true" /></IconButton>}
           </div><span>{session.instructor ? <InstructorLink {...session.instructor}/> : "강사 미배정"}</span></div>
           {fields.map(([key, label]) => <div className={styles.cell} key={key}><small>{label}</small>{editable

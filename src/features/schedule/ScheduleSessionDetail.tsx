@@ -29,7 +29,7 @@ export function ScheduleSessionDetail({ children, onRename, pending = false, can
   const { confirmDiscard } = useUnsavedChanges(false);
   const close = () => { if (!pending) confirmDiscard(onClose); };
   return <Modal ariaLabel="수업 회차 상세" eyebrow={session.typeLabel} onClose={close} title={<>{session.className}
-    {onRename && session.type === "regular" && <IconButton label="수업 이름 변경" type="button" disabled={pending}
+    {onRename && session.type === "regular" && <IconButton label="수업 이름·단계 변경" type="button" disabled={pending}
       onClick={() => confirmDiscard(() => onRename(session.classId))}><Pencil aria-hidden="true" size={16} /></IconButton>}
   </>}>
     <div className={styles.heading}>
