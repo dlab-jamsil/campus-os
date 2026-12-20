@@ -340,9 +340,7 @@
 
 .sessionFooter { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 5px 7px; border-top: 1px solid var(--line); }
 .sessionFooter:empty, .sessionFooter:has(> :only-child:empty) { display: none; }
-.detailsLink { margin-inline-start: auto; padding: 4px; border: 0; background: transparent; color: var(--muted); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
-.detailsLink:hover { color: var(--ink); }
-@media (max-width: 760px) { .detailsLink { min-height: 44px; } }
 
 .sessionButton[aria-expanded="true"] { background: var(--soft); outline: 1px solid var(--line-strong); outline-offset: -1px; }
 .sessionCard[draggable=true] .sessionButton { cursor: grab; }
+.sessionCard:has(.sessionButton[aria-expanded="true"]) { outline: 2px solid var(--ink); outline-offset: -2px; }

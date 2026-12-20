@@ -6,7 +6,7 @@ test("관리자의 전체 시간표 상세에는 서버가 허용한 roster를 �
   await page.getByRole("link", { name: "시간표", exact: true }).click();
   await page.getByRole("button", { name: "토요일", exact: true }).click();
   await page.locator('[data-class-id="46007"]').getByRole("button", { name: /토요 파이썬/ }).click();
-  await expect(page.getByRole("dialog", { name: "수업 회차 상세" }).getByRole("link", { name: "샘플학생01" })).toHaveAttribute("href", /students.*view=profile/);
+  await expect(page.getByRole("complementary", { name: "학기 수업 패널" }).getByRole("link", { name: "샘플학생01" })).toHaveAttribute("href", /students.*view=profile/);
   await expect(page.getByText("담당 밖 학생 정보를 표시하지 않습니다.")).toHaveCount(0);
 });
 
@@ -45,12 +45,14 @@ test("관리자는 시간표에서 학생별 명시적인 작업으로 추가와
   await assignmentToggle.press("Enter");
   await page.getByRole("button", { name: /토요 파이썬/ }).click();
 
-  const drawer = page.getByRole("dialog", { name: "시간표 학생 배정" });
+  const drawer = page.getByRole("region", { name: "시간표 학생 배정" });
   await expect(drawer).toBeVisible();
-  await expect(drawer.getByText(/1명 · 제외할 학생/)).toBeVisible();
+  await expect(drawer.getByText("수강생 1명")).toBeVisible();
+  await expect(drawer.getByLabel("배정할 학생 검색")).toHaveCount(0);
+  await drawer.getByRole("button", { name: "학생 추가" }).click();
   await expect(drawer.getByRole("checkbox")).toHaveCount(0);
   const newStudent = drawer.getByRole("listitem").filter({ hasText: "김코딩" });
-  await expect(newStudent.getByText("현재 수강 중인 수업 없음")).toBeVisible();
+  await newStudent.getByRole("button", { name: /김코딩/ }).click();
   await newStudent.getByRole("button", { name: "이 수업에 추가" }).click();
 
   await expect(drawer.getByText("학생 배정을 저장했습니다.")).toBeVisible();
@@ -64,10 +66,10 @@ test("관리자는 시간표에서 학생별 명시적인 작업으로 추가와
   }));
 
   const enrolledStudent = drawer.getByRole("listitem").filter({ hasText: "이동학생" });
-  await expect(enrolledStudent.getByText(/현재 수강: 화요 Python C1/)).toBeVisible();
-  await expect(enrolledStudent.getByRole("button", { name: "기존 수업 유지하고 추가" })).toBeVisible();
-  await expect(enrolledStudent.getByRole("button", { name: "기존 수업에서 이동" })).toBeVisible();
-  await enrolledStudent.getByRole("button", { name: "기존 수업에서 이동" }).click();
+  await enrolledStudent.getByRole("button", { name: /화요 Python C1/ }).click();
+  await expect(enrolledStudent.getByRole("button", { name: "유지하고 추가" })).toBeVisible();
+  await expect(enrolledStudent.getByRole("button", { name: "이 수업으로 이동" })).toBeVisible();
+  await enrolledStudent.getByRole("button", { name: "이 수업으로 이동" }).click();
   await expect.poll(() => mock.getScheduleMutations()).toContainEqual(expect.objectContaining({
     path: "/api/v1/academic/classes/46007/enrollment-transfers",
     body: expect.objectContaining({ source: { enrollmentId: 906, sourceVersion: 2 } }),
@@ -84,7 +86,9 @@ test("학생 추가 충돌은 최신 명단을 재조회한다", async ({ page }
   await page.getByRole("button", { name: "학생 배정", exact: true }).click();
   await page.getByRole("button", { name: /토요 파이썬/ }).click();
 
-  const drawer = page.getByRole("dialog", { name: "시간표 학생 배정" });
+  const drawer = page.getByRole("region", { name: "시간표 학생 배정" });
+  await drawer.getByRole("button", { name: "학생 추가" }).click();
+  await drawer.getByRole("button", { name: /김코딩/ }).click();
   await drawer.getByRole("listitem").filter({ hasText: "김코딩" }).getByRole("button", { name: "이 수업에 추가" }).click();
 
   await expect(drawer.getByRole("alert")).toContainText("최신 명단을 다시 불러왔습니다");
@@ -111,7 +115,7 @@ test("관리자는 수업 생성·전체 수정·학기 복제를 서버 확정 
   await expect(page.getByText("토요 Python C1 신규반 수업을 추가했습니다.")).toBeVisible();
 
   await page.getByRole("button", { name: "토요일", exact: true }).click();
-  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: "수업 수정", exact: true }).click();
+  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: /토요 파이썬/ }).click();
   await page.getByRole("button", { name: "학기 수업 편집", exact: true }).click();
   dialog = page.getByRole("form", { name: "학기 수업 편집" }); await dialog.getByLabel("반 이름").fill("토요 파이썬 심화"); await dialog.getByRole("button", { name: "학기 반 저장" }).click();
   await expect(page.getByText("토요 파이썬 심화 수업을 수정했습니다.")).toBeVisible();
@@ -181,7 +185,7 @@ test("관리자는 수업 수정에서 기록 보존 안내를 확인한 뒤 시
   await page.goto("/schedule");
   await loginAs(page, "관리자");
   await page.getByRole("button", { name: "토요일", exact: true }).click();
-  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: "수업 수정", exact: true }).click();
+  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: /토요 파이썬/ }).click();
   await page.getByRole("button", { name: "학기 수업 편집", exact: true }).click();
 
   await page.getByRole("button", { name: "전체 설정" }).click();
@@ -231,7 +235,7 @@ test("시간표 version 충돌은 셀 입력을 유지하고 성공으로 표시
   await page.unroute("**/api/v1/**"); await installAuthMock(page, { scheduleUpdateConflictOnce: true });
   await page.goto("/schedule"); await loginAs(page, "관리자");
   await page.getByRole("button", { name: "토요일", exact: true }).click();
-  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: "수업 수정", exact: true }).click();
+  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: /토요 파이썬/ }).click();
   await page.getByRole("button", { name: "학기 수업 편집", exact: true }).click();
   const dialog = page.getByRole("form", { name: "학기 수업 편집" }); await dialog.getByLabel("반 이름").fill("충돌한 반 이름"); await dialog.getByRole("button", { name: "학기 반 저장" }).click();
   await expect(dialog).toBeVisible(); await expect(dialog.getByLabel("반 이름")).toHaveValue("충돌한 반 이름");

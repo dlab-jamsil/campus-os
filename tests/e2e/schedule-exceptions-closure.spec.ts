@@ -56,7 +56,7 @@ test("관리자는 편집 패널에서 영향 숫자를 확인하고 반을 폐�
   await page.goto("/schedule");
   await loginAs(page, "관리자");
   await page.getByRole("button", { name: "토요일", exact: true }).click();
-  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: "수업 수정", exact: true }).click();
+  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: /토요 파이썬/ }).click();
   const panel = page.getByRole("complementary", { name: "학기 수업 패널" });
 
   let deletes = 0;

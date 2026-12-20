@@ -8,15 +8,19 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     await page.getByRole("button", { name: "토요일", exact: true }).click();
     await page.getByRole("button", { name: "강의실별", exact: true }).click();
     const board = page.getByRole("region", { name: "토요일 강의실별 시간표" });
-    const card = board.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: "수업 수정", exact: true });
+    const card = board.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: /토요 파이썬/ });
     await card.focus();
     await card.press("Enter");
     const panel = page.getByRole("complementary", { name: "학기 수업 패널" });
     await expect(panel.getByRole("heading", { name: "토요 파이썬" })).toBeFocused();
     await expect(panel.getByText("LAB 1", { exact: true })).toBeVisible();
+    const editButton = panel.getByRole("button", { name: "학기 수업 편집", exact: true });
+    const editBox = (await editButton.boundingBox())!;
+    const sessionBox = (await panel.getByRole("region", { name: "회차 변경 및 보강 등록" }).boundingBox())!;
+    expect(sessionBox.y - editBox.y - editBox.height).toBeGreaterThanOrEqual(12);
     const before = (await panel.boundingBox())!;
     await page.screenshot({ path: info.outputPath("schedule-read.png"), fullPage: true });
-    await panel.getByRole("button", { name: "학기 수업 편집", exact: true }).click();
+    await editButton.click();
     await expect(panel.getByLabel("반 이름")).toBeFocused();
     const after = (await panel.boundingBox())!;
     expect(after.x).toBe(before.x);
@@ -28,6 +32,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     await page.getByRole("button", { name: "변경 내용 버리기" }).click();
     await panel.getByRole("button", { name: "닫기", exact: true }).click();
     await expect(card).toBeFocused();
+    await expect(card).toBeInViewport();
     await page.goto("/attendance");
     await page.getByLabel("샘플학생01 선택", { exact: true }).check();
     const status = page.getByRole("group", { name: "샘플학생01 출결 상태" });
@@ -61,5 +66,29 @@ for (const failure of [409, "network"] as const) {
     if (failure === 409) await expect(selected).not.toBeChecked();
     else await expect(selected).toBeChecked();
     await expect(page.getByRole("group", { name: "샘플학생01 출결 상태" }).getByRole("button", { name: "미도착", exact: true })).toHaveAttribute("aria-pressed", "true");
+  });
+}
+
+for (const width of [1280, 390]) {
+  test(`${width}px 수업 카드에서 새 창 없이 학생 배정과 제외 취소`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 720 : 844 });
+    await page.goto("/schedule");
+    await loginAs(page, "관리자");
+    await page.getByRole("button", { name: "토요일", exact: true }).click();
+    const card = page.locator('[data-class-id="46007"]');
+    await expect(card.getByRole("button", { name: "수업 수정" })).toHaveCount(0);
+    await card.getByRole("button", { name: /토요 파이썬/ }).click();
+    const panel = page.getByRole("complementary", { name: "학기 수업 패널" });
+    await panel.getByRole("button", { name: "학생 관리" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await panel.getByRole("button", { name: /샘플학생01 수업에서 제외/ }).click();
+    await panel.getByRole("button", { name: "취소" }).click();
+    await panel.getByRole("button", { name: "학생 추가" }).click();
+    await panel.getByRole("button", { name: /이동학생/ }).click();
+    await expect(panel.getByText("이 수업으로 이동")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await page.screenshot({ path: info.outputPath("assignment.png") });
+    await panel.getByRole("button", { name: "수업 정보로 돌아가기" }).click();
+    await expect(panel.getByRole("button", { name: "학기 수업 편집" })).toBeVisible();
   });
 }

@@ -8,20 +8,14 @@ import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
 import type { BoardEditorCommands } from "./ScheduleInlineClass";
 import styles from "./ScheduleSessionEditor.module.css";
 
-export function ScheduleSessionEditor({ commands, session, sessions, fixed = false }: {
-  commands: BoardEditorCommands; session: ScheduleSession; sessions: ScheduleSession[]; fixed?: boolean;
+export function ScheduleSessionEditor({ commands, session, sessions }: {
+  commands: BoardEditorCommands; session: ScheduleSession; sessions: ScheduleSession[];
 }) {
   const today = getKoreaDateTimeParts().date;
   const choices = sessions.filter((item) => item.classId === session.classId).sort((a, b) => a.date.localeCompare(b.date));
-  const [selected, setSelected] = useState(fixed ? session.id : choices.find((item) => item.date >= today)?.id ?? session.id);
-  const target = choices.find((item) => item.id === selected) ?? session;
-  const { confirmDiscard } = useUnsavedChanges(false);
   return <section className={styles.editor} aria-label="회차 변경 및 보강 등록">
     <h4>회차 일정 관리</h4>
-    {!fixed && <label>대상 회차<select aria-label="대상 회차" value={target.id} disabled={commands.pending} onChange={(event) => confirmDiscard(() => setSelected(event.target.value))}>
-      {choices.map((item) => <option key={item.id} value={item.id}>{item.date} · {item.typeLabel} · {item.statusLabel}</option>)}
-    </select></label>}
-    <SessionFields key={target.id} commands={commands} session={target} sessions={choices} today={today} />
+    <SessionFields key={session.id} commands={commands} session={session} sessions={choices} today={today} />
   </section>;
 }
 

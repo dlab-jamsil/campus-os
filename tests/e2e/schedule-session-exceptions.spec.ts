@@ -30,7 +30,7 @@ async function openPanel(page: Page) {
   await page.goto("/schedule");
   await loginAs(page, "관리자");
   await page.getByRole("button", { name: "토요일", exact: true }).click();
-  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: "수업 수정", exact: true }).click();
+  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: /토요 파이썬/ }).click();
   const panel = page.getByRole("complementary", { name: "학기 수업 패널" });
   await expect(panel.getByRole("button", { name: "시간·강의실 변경" })).toBeVisible();
   return panel;
@@ -49,6 +49,13 @@ test("같은 반에서도 퇴원 전 회차는 보존하고 퇴원일 이후 회
   await expect(card).toContainText("샘플학생01");
   await expect(card).toContainText("회차학생");
   await expect(card).toContainText("2명");
+  await card.getByRole("button", { name: /토요 파이썬/ }).click();
+  const panel = page.getByRole("complementary", { name: "학기 수업 패널" });
+  await expect(panel).toContainText("회차학생");
+  await expect(panel.getByLabel("대상 회차")).toHaveValue("46010");
+  await panel.getByLabel("대상 회차").selectOption("46013");
+  await expect(panel).toContainText("수강생 0명");
+  await expect(panel).not.toContainText("회차학생");
   await page.clock.setFixedTime(new Date("2026-09-01T01:30:00Z"));
   await page.reload();
   await page.getByRole("button", { name: "토요일", exact: true }).click();
@@ -78,6 +85,8 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     await panel.getByRole("button", { name: "변경 저장", exact: true }).click();
     await expect(panel.getByRole("button", { name: "변경 저장", exact: true })).toHaveCount(0);
     expect(mock.writes[0]).toMatchObject({ method: "PUT", path: "/api/v1/academic/classes/46007/sessions/46010", body: { date: "2026-08-29", version: 0, classVersion: 3, startsAt: "11:00", endsAt: "13:00", roomOverride: "LAB 2" } });
+    await expect(panel).toContainText("LAB 2");
+    await expect(panel).toContainText("11:00–13:00");
     expect(mock.writes[0].body).not.toHaveProperty("kind");
     expect(mock.items()[0].startsAt).toBe("10:00:00");
     expect(mock.items()[2].startsAt).toBe("10:00:00");
@@ -155,7 +164,7 @@ test("강사는 SCHEDULE_EDIT capability가 있어도 회차 편집을 제공하
   const mock = await exceptionsMock(page);
   await page.goto("/schedule"); await loginAs(page, "Young 강사");
   await page.getByRole("button", { name: /토요 파이썬/ }).first().click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "학기 수업 패널" })).toBeVisible();
   await expect(page.getByRole("button", { name: /회차 휴강|보강 추가|시간·강의실 변경/ })).toHaveCount(0);
   expect(mock.writes).toHaveLength(0);
 });
@@ -165,7 +174,7 @@ test("직원은 지난 회차 변경 없이 연결 없는 보강을 등록한다
   const mock = await exceptionsMock(page);
   await page.goto("/schedule"); await loginWithCredentials(page, "staff");
   await page.getByRole("button", { name: "토요일", exact: true }).click();
-  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: "수업 수정", exact: true }).click();
+  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: /토요 파이썬/ }).click();
   const panel = page.getByRole("complementary", { name: "학기 수업 패널" });
   await panel.getByLabel("대상 회차", { exact: true }).selectOption("46009");
   await expect(panel.getByRole("button", { name: "회차 휴강", exact: true })).toHaveCount(0);
