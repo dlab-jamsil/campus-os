@@ -13,7 +13,7 @@ import { SeatHoldNotice } from "./SeatHoldNotice";
 import styles from "./StudentLifecycleModal.module.css";
 
 const titles = { pauses: "휴원 등록", withdrawals: "퇴원 처리", returns: "복귀 처리", "status-cancellations": "예약 취소" };
-const nextDate = (value: string) => { const date = new Date(`${value}T00:00:00Z`); date.setUTCDate(date.getUTCDate() + 1); return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10); };
+const shiftDate = (value: string, days: number) => { const date = new Date(`${value}T00:00:00Z`); date.setUTCDate(date.getUTCDate() + days); return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10); };
 const resultUncertain = (cause: unknown) => cause instanceof WireContractError || (isApiError(cause) && ["network", "timeout", "invalid-response", "server"].includes(cause.kind));
 function explainError(cause: unknown) {
   if (resultUncertain(cause)) return "처리 결과를 확인하지 못했습니다. 같은 내용으로 다시 시도하면 중복 등록하지 않습니다. 상태를 새로고침해 먼저 확인할 수 있습니다.";
@@ -57,7 +57,7 @@ export function StudentLifecycleModal({ semesterSummary, action, data, period, n
     const common = { studentId: data.studentId, idempotencyKey: "" };
     let input: LifecycleInput;
     if (action === "pauses") input = { ...common, action, studentVersion: data.version, startDate, returnDate: returnDate || null, holdSeat, reason: reason.trim() || null };
-    else if (action === "withdrawals") input = { ...common, action, studentVersion: data.version, lastClassDate: startDate, reason: reason.trim() || null };
+    else if (action === "withdrawals") input = { ...common, action, studentVersion: data.version, lastClassDate: shiftDate(startDate, -1), reason: reason.trim() || null };
     else if (period && action === "returns") input = { ...common, action, periodId: period.id, version: period.version, returnDate: today, transfers: Object.entries(transfers).filter(([, value]) => value).map(([enrollmentId, targetClassId]) => ({ enrollmentId, targetClassId })) };
     else if (period && action === "status-cancellations") input = { ...common, action, periodId: period.id, version: period.version };
     else return;
@@ -76,8 +76,8 @@ export function StudentLifecycleModal({ semesterSummary, action, data, period, n
     <form className={styles.form} onSubmit={(event) => void submit(event)}>
       <fieldset className={styles.fields} disabled={isPending || uncertain}>
         {(action === "pauses" || action === "withdrawals") && <>
-          <div className={styles.dates}><label><span>{action === "pauses" ? "쉬는 첫 수업일" : "마지막 수업일"}</span><input autoFocus required type="date" min={action === "pauses" ? today : new Date(new Date(`${today}T00:00:00Z`).getTime() - 86400000).toISOString().slice(0, 10)} value={startDate} onChange={(event) => setStartDate(event.target.value)} /></label>
-            {action === "pauses" && <label><span>복귀 예정일</span><input type="date" min={nextDate(startDate)} aria-invalid={badReturnDate} aria-describedby="return-date-help" value={returnDate} onChange={(event) => setReturnDate(event.target.value)} /><small id="return-date-help">{badReturnDate ? "쉬는 첫 수업일보다 뒤여야 합니다." : "비워 두면 직접 복귀 처리합니다."}</small></label>}
+          <div className={styles.dates}><label><span>{action === "pauses" ? "쉬는 첫 수업일" : "퇴원일"}</span><input autoFocus required type="date" min={today} value={startDate} onChange={(event) => setStartDate(event.target.value)} /></label>
+            {action === "pauses" && <label><span>복귀 예정일</span><input type="date" min={shiftDate(startDate, 1)} aria-invalid={badReturnDate} aria-describedby="return-date-help" value={returnDate} onChange={(event) => setReturnDate(event.target.value)} /><small id="return-date-help">{badReturnDate ? "쉬는 첫 수업일보다 뒤여야 합니다." : "비워 두면 직접 복귀 처리합니다."}</small></label>}
           </div>
           {action === "pauses" && <div><label className={styles.check}><input type="checkbox" checked={holdSeat} onChange={(event) => setHoldSeat(event.target.checked)} /> 반 자리 유지</label><p>유지 기간에 다른 학생을 배정할 때 경고합니다. 정원 제한으로 배정을 막지는 않습니다.</p></div>}
           <label><span>사유 (선택)</span><textarea maxLength={500} rows={3} value={reason} onChange={(event) => setReason(event.target.value)} /></label>
@@ -89,13 +89,13 @@ export function StudentLifecycleModal({ semesterSummary, action, data, period, n
       </fieldset>
       {action === "pauses" && semesterSummary}
       <dl className={styles.impact}>
-        {action === "pauses" && <><dt>쉬는 동안</dt><dd>{startDate}부터 {returnDate ? `${returnDate} 전날까지` : "실제 복귀일까지"} 출결·문자 대상에서 제외합니다. 해당 기간의 미작성 피드백도 건너뜁니다.</dd><dt>복귀</dt><dd>{returnDate ? `${returnDate}에 서버가 자동 복귀를 처리합니다. 반 종료나 수업 충돌이 있으면 휴원을 유지하고 확인을 요청합니다.` : "복귀할 날에 직접 복귀 처리해 주세요."}</dd></>}
-        {action === "withdrawals" && <><dt>바뀌는 것</dt><dd>{nextDate(startDate)}부터 시간표의 재원 명단, 출결·문자 대상에서 빠집니다.</dd><dt>남는 것</dt><dd>출결, 피드백, 작품과 수강 이력은 남습니다. 상태 필터의 퇴원에서 다시 볼 수 있습니다.</dd><dt>다시 오면</dt><dd>재등록 후 새 수강을 배정합니다. 기존 기록은 이어집니다.</dd></>}
+        {action === "pauses" && <><dt>쉬는 동안</dt><dd>{startDate}부터 {returnDate ? `${returnDate} 전날까지` : "실제 복귀일까지"} 출결·문자 대상에서 제외합니다. 해당 기간의 미작성 피드백도 건너뜁니다.</dd><dt>남는 것</dt><dd>수강 기록과 로그인 계정은 유지됩니다.</dd><dt>복귀</dt><dd>{returnDate ? `${returnDate}에 서버가 자동 복귀를 처리합니다. 반 종료나 수업 충돌이 있으면 휴원을 유지하고 확인을 요청합니다.` : "복귀할 날에 직접 복귀 처리해 주세요."}</dd></>}
+        {action === "withdrawals" && <><dt>적용일</dt><dd>{startDate === today ? "오늘" : startDate || "퇴원일"}부터 시간표와 출결·문자 대상에서 제외합니다.</dd><dt>남는 것</dt><dd>출결, 피드백, 작품과 수강 이력은 남습니다. 로그인 계정은 별도로 삭제해야 합니다.</dd><dt>다시 오면</dt><dd>재등록 후 새 수강을 배정합니다. 기존 기록은 이어집니다.</dd></>}
         {action === "returns" && <><dt>복귀일</dt><dd>{today}부터 적용합니다. 지난 휴원 기간은 그대로 남습니다.</dd><dt>수강</dt><dd>{period?.kind === "WITHDRAWAL" ? "재원 상태만 복구합니다. 종료된 수강은 되살리지 않으므로 시간표에서 새 반을 배정해 주세요." : "반 운영과 수업 시간 겹침을 확인한 뒤 복귀합니다. 실패하면 현재 휴원을 유지합니다."}</dd></>}
         {action === "status-cancellations" && <><dt>취소 대상</dt><dd>{period?.startDate}부터 적용 예정인 {period?.kind === "PAUSE" ? "휴원" : "퇴원"}입니다. 현재 상태와 기존 기록은 유지합니다.</dd></>}
       </dl>
       {error && <div><p className={styles.error} role="alert">{error}</p><button className="ghost-button" disabled={isPending} onClick={onReload} type="button">최신 상태 확인</button></div>}
-      <div className={styles.actions}><button className="ghost-button" disabled={isPending} onClick={close} type="button">취소</button><button className={styles.submit} disabled={isPending || badReturnDate} type="submit">{isPending ? "처리 중" : uncertain ? "같은 요청 다시 확인" : title}</button></div>
+      <div className={styles.actions}><button className="ghost-button" disabled={isPending} onClick={close} type="button">취소</button><button className={styles.submit} disabled={isPending || badReturnDate} type="submit">{isPending ? "처리 중" : uncertain ? "같은 요청 다시 확인" : action === "withdrawals" && startDate > today ? "퇴원 예약" : title}</button></div>
     </form>
   </Modal>;
 }

@@ -36,6 +36,26 @@ async function openPanel(page: Page) {
   return panel;
 }
 
+test("같은 반에서도 퇴원 전 회차는 보존하고 퇴원일 이후 회차의 인원과 이름을 갱신한다", async ({ page }) => {
+  const mock = await exceptionsMock(page);
+  const guest = { studentId: 5, studentName: "회차학생", grade: "초5", sessionOnly: true };
+  for (const session of mock.items()) {
+    if (session.date === "2026-08-29") session.roster = [...session.roster, guest];
+    if (session.date >= "2026-09-01") session.roster = [];
+  }
+  await page.goto("/schedule");
+  await loginAs(page, "관리자");
+  const card = page.getByRole("group", { name: "토요 파이썬 수업", exact: true });
+  await expect(card).toContainText("샘플학생01");
+  await expect(card).toContainText("회차학생");
+  await expect(card).toContainText("2명");
+  await page.clock.setFixedTime(new Date("2026-09-01T01:30:00Z"));
+  await page.reload();
+  await page.getByRole("button", { name: "토요일", exact: true }).click();
+  await expect(card).toContainText("0명");
+  await expect(card).not.toContainText("샘플학생01");
+});
+
 test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date("2026-08-29T01:30:00Z")); });
 
 for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
@@ -187,12 +207,9 @@ for (const width of [1280, 390, 320]) {
   test(`${width}px 시간표의 두 과정 도구는 높이와 정렬이 같고 과정 관리는 보드로 연결된다`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
     const title = "토요 파이썬 프로젝트 심화 소프트웨어 개발 과정";
-    await exceptionsMock(page, title);
+    const mock = await exceptionsMock(page, title);
     const studentName = "긴학생이름줄바꿈확인용학생";
-    await page.route("**/academic/classes/46007/roster", route => route.fulfill({ json: {
-      classId: 46007, activeCount: 1, items: [{ enrollmentId: 902, enrollmentVersion: 0,
-        studentId: 4, studentName, grade: "초5", status: "ENROLLED", effectiveFrom: "2026-08-24" }],
-    } }));
+    for (const item of mock.items()) item.roster[0].studentName = studentName;
     await page.goto("/schedule");
     await loginAs(page, "관리자");
     const card = page.getByRole("group", { name: title + " 수업", exact: true });

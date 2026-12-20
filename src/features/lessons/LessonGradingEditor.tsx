@@ -48,7 +48,7 @@ export function LessonGradingEditor({ blocks, onChange, rules }: {
               <label><span>{rule.comparison === "CODE_LINES" ? "단계에 필요한 코드" : "기대 출력"}</span><textarea aria-label={`Python 실습 ${index + 1} 테스트 ${testIndex + 1} ${rule.comparison === "CODE_LINES" ? "단계에 필요한 코드" : "기대 출력"}`} onChange={(event) => updateRule(block.id, (current) => ({ ...current, tests: current.tests.map((item, itemIndex) => itemIndex === testIndex ? { ...item, expectedOutput: event.target.value } : item) }))} rows={3} value={test.expectedOutput} {...field(`block.${block.id}.test.${testIndex}.expectedOutput`).props} />{field(`block.${block.id}.test.${testIndex}.expectedOutput`).error}</label>
               <button aria-label={`Python 실습 ${index + 1} 테스트 ${testIndex + 1} 삭제`} className="icon-button" disabled={rule.tests.length === 1} onClick={() => updateRule(block.id, (current) => ({ ...current, tests: current.tests.filter((_, itemIndex) => itemIndex !== testIndex) }))} title={rule.tests.length === 1 ? "제출형 실습에는 테스트가 하나 이상 필요합니다" : undefined} type="button"><Trash2 size={15} /></button>
             </div>)}
-            <button className={styles.addTest} disabled={rule.tests.length >= 20} onClick={() => updateRule(block.id, (current) => ({ ...current, tests: [...current.tests, { input: "", expectedOutput: "" }] }))} type="button"><Plus size={15} /> 테스트 추가</button>
+            <button className={`ghost-button ${styles.addTest}`} disabled={rule.tests.length >= 20} onClick={() => updateRule(block.id, (current) => ({ ...current, tests: [...current.tests, { input: "", expectedOutput: "" }] }))} type="button"><Plus size={15} /> 테스트 추가</button>
           </div>}
         </section>;
       })}

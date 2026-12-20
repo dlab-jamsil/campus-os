@@ -4,7 +4,7 @@ import { isApiError } from "../../shared/api/api-error";
 import { CheckCircle2, ChevronDown, Delete, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { KioskCandidate, KioskGuardianMatch } from "../../entities/attendance/api/attendance-repository";
-import { guardianDisplayName, guardianRealName, guardianRelationshipDisplay } from "../../entities/guardian/guardian-display";
+import { guardianRole } from "../../entities/guardian/guardian-display";
 import s from "./KioskCheckinFlow.module.css";
 
 const time = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Seoul", timeStyle: "medium", hourCycle: "h23" });
@@ -87,7 +87,9 @@ export function KioskCheckinFlow({ notices, isPending, onRecord, onLookup, onRes
     try {
       const matches = await onLookup(phone);
       if (matches.length === 1) await resolve(matches[0]);
-      else setGuardians(matches);
+      else if (new Set(matches.map(guardianRole)).size !== matches.length) {
+        setError("같은 번호의 보호자를 구분할 수 없어요. 선생님께 말씀해 주세요.");
+      } else setGuardians(matches);
     } catch (cause) {
       if (isApiError(cause) && cause.status === 429) {
         setError("조회 횟수를 초과했어요. 선생님께 말씀해 주세요.");
@@ -166,8 +168,7 @@ export function KioskCheckinFlow({ notices, isPending, onRecord, onLookup, onRes
           {!options?.length && <p>번호를 다시 확인하거나 선생님께 말씀해 주세요.</p>}
           <div className={s.rows}>
             {guardians?.map(g => <button className={s.row} disabled={isPending} key={g.guardianSelectionToken} onClick={() => void resolve(g)} type="button">
-              <b>{guardianDisplayName({ name: g.guardianName, relationship: g.relationship })}</b>
-              {guardianRealName(g.guardianName) && <small>{guardianRelationshipDisplay(g.relationship) ?? "보호자"}</small>}
+              <b>{guardianRole(g)}</b>
             </button>)}
             {candidates?.map(c => <button className={s.row} disabled={isPending || c.action === "DONE"} key={c.candidateToken}
               onClick={() => c.action === "CHECK_OUT" ? setCheckout(c) : void record(c)} type="button">

@@ -36,7 +36,6 @@ export function CounselingCreateModal({ assignees, courses, error, isPending, on
     <div className={styles.formGrid}>
       <FormField label="학생 이름"><TextInput autoFocus maxLength={50} onChange={(event) => setDraft({ ...draft, studentName: event.target.value })} value={draft.studentName} /></FormField>
       <FormField label="학년"><TextInput maxLength={20} onChange={(event) => setDraft({ ...draft, grade: event.target.value || null })} placeholder="예: 초5" value={draft.grade ?? ""} /></FormField>
-      <FormField label="보호자 이름"><TextInput maxLength={50} onChange={(event) => setDraft({ ...draft, guardianName: event.target.value || null })} value={draft.guardianName ?? ""} /></FormField>
       <FormField label="보호자 관계"><SelectControl onChange={(event) => setDraft({ ...draft, guardianRelationship: event.target.value || null })} value={draft.guardianRelationship ?? ""}><option value="">선택 안 함</option>{relationshipOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</SelectControl></FormField>
       <FormField label="보호자 연락처"><TextInput aria-required="true" inputMode="tel" maxLength={20} onChange={(event) => setDraft({ ...draft, guardianPhone: event.target.value })} placeholder="010-0000-0000" value={draft.guardianPhone} /></FormField>
       <FormField label="문의 경로"><TextInput maxLength={100} onChange={(event) => setDraft({ ...draft, source: event.target.value || null })} placeholder="예: 전화, 카카오 채널" value={draft.source ?? ""} /></FormField>

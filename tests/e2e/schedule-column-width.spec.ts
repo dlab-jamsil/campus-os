@@ -17,6 +17,8 @@ test("한 수업의 학생 이름표 두 개가 한 줄에 들어가고 명단 �
     enrollmentId: 902 + index, enrollmentVersion: 0, studentId: 4 + index, studentName,
     grade: "초5", status: "ENROLLED", effectiveFrom: "2026-08-24",
   }));
+  await page.unroute("**/api/v1/**");
+  await installAuthMock(page, { scheduleRoster: students });
   await page.route("**/academic/classes/46007/roster", route =>
     route.fulfill({ json: { classId: 46007, activeCount: students.length, items: students } }));
   await page.goto("/schedule");

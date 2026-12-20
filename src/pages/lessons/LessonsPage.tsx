@@ -242,7 +242,7 @@ export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoa
   if (selectedExternal) {
     return <section className="single-page-detail">
       {externalEditor}
-      {isStudentMode && <IconButton label="교안 목록" onClick={() => setLocation({}, true)}><ChevronLeft aria-hidden="true" size={18} /></IconButton>}
+      {isStudentMode && <IconButton plain label="교안 목록" onClick={() => setLocation({}, true)}><ChevronLeft aria-hidden="true" size={18} /></IconButton>}
       {isStudentMode ? <StudentExternalLessonView lesson={selectedExternal} onNotify={onNotify} /> : <ExternalLessonDetail lesson={selectedExternal} onEdit={canEditStudio && standaloneExternal.includes(selectedExternal) ? () => setExternalModal(selectedExternal) : undefined} onBack={() => setLocation({}, true)} onNotify={onNotify} />}
     </section>;
   }

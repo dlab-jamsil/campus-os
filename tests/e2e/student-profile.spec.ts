@@ -128,7 +128,9 @@ test("목록 선택은 읽기 패널을 열고 프로필에서 뒤로 가면 선
   await expect(page.getByRole("table", { name: "학생 목록", exact: true })).toBeVisible();
   await expect(panel.getByRole("navigation", { name: "학생 상세 영역" })).toBeVisible();
   const link = panel.getByRole("link", { name: "프로필", exact: true });
-  await expect(link).toHaveCSS("text-decoration-line", "underline");
+  await expect(link).toHaveCSS("text-decoration-line", "none");
+  await expect(link).toHaveCSS("border-top-style", "solid");
+  await expect(link).not.toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
   await link.click();
   await expect(page).toHaveURL(/student=4&view=profile/);
   await expect(panel).toHaveCount(0);

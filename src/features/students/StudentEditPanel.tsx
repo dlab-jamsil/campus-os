@@ -1,7 +1,7 @@
 import { UserPlus } from "lucide-react";
 import { Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { guardianDisplayName } from "../../entities/guardian/guardian-display";
+import { guardianRole } from "../../entities/guardian/guardian-display";
 import type { StudentDetail } from "../../entities/student/api/student-directory-mapper";
 import type { GuardianRelationInput, StudentProfileInput } from "../../entities/student/api/student-directory-repository";
 import { getKoreaDateTimeParts } from "../../shared/lib/korea-date";
@@ -61,7 +61,7 @@ export function StudentEditPanel({ student, control, onClose, onSaveProfile, onS
       <p>{student.name} 학생의 다음 항목을 변경합니다.</p>
       <ul>{changes.map(label => <li key={label}>{label}</li>)}</ul>
       {profileChanged && <dl>{([ ["이름", "name"], ["학교", "schoolName"], ["학년", "grade"], ["생년월일", "birthDate"], ["학생 연락처", "phone"], ["이메일", "email"], ["주소", "address"], ["내부 메모", "memo"] ] as const).filter(([, key]) => profile[key] !== baseline.profile[key]).map(([label, key]) => <div key={key}><dt>{label}</dt><dd>{baseline.profile[key] || "미등록"} → {profile[key] || "미등록"}</dd></div>)}</dl>}
-      {guardiansChanged && <p>보호자: {guardians.map(g => `${guardianDisplayName(g)}${g.primary ? " (대표)" : ""}`).join(", ")}. 이 학생의 보호자 관계와 연락 정보를 갱신합니다.</p>}
+      {guardiansChanged && <p>보호자: {guardians.map(g => `${guardianRole(g)} ${g.phone}${g.primary ? " (대표)" : ""}`).join(", ")}. 이 학생의 보호자 관계와 연락 정보를 갱신합니다.</p>}
       {classId && <p>{control.classes.find(c => c.id === classId)?.name}에 {effectiveDate}부터 수강 등록합니다. 기존 수강은 유지됩니다.</p>}
       <p>항목별로 순서대로 저장합니다. 중간에 실패하면 앞서 저장된 항목은 유지됩니다. 재원 상태와 등록 확정은 별도 작업입니다.</p>
       <footer><button className="ghost-button" disabled={pending || Boolean(failure)} onClick={() => setConfirming(false)} type="button">계속 편집</button><button className="primary-button" disabled={pending || Boolean(failure)} onClick={() => void save()} type="button">{pending ? "저장 중…" : "변경 사항 저장"}</button></footer>
@@ -76,12 +76,11 @@ export function StudentEditPanel({ student, control, onClose, onSaveProfile, onS
         {guardians.map((guardian, index) => <div className={styles.guardian} key={guardian.guardianId ?? index}>
           <strong>보호자 {index + 1}{guardian.primary ? " · 대표" : ""}</strong>
           <div className={styles.grid}>
-            <label>보호자명<input aria-label={`보호자 ${index + 1} 이름`} value={guardian.name ?? ""} onChange={e => updateGuardian(index, { name: e.target.value })} /></label>
             <label>전화번호<input aria-label={`보호자 ${index + 1} 전화번호`} inputMode="tel" value={guardian.phone ?? ""} onChange={e => updateGuardian(index, { phone: e.target.value })} /></label>
             <label>관계<select aria-label={`보호자 ${index + 1} 관계`} value={guardian.relationship} onChange={e => updateGuardian(index, { relationship: e.target.value as GuardianRelationInput["relationship"] })}>{relationshipOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-            <label>연락 메모<input aria-label={`보호자 ${index + 1} 연락 메모`} value={guardian.contactMemo ?? ""} onChange={e => updateGuardian(index, { contactMemo: e.target.value || null })} /></label>
+            <label className={styles.wide}>연락 메모<input aria-label={`보호자 ${index + 1} 연락 메모`} value={guardian.contactMemo ?? ""} onChange={e => updateGuardian(index, { contactMemo: e.target.value || null })} /></label>
           </div>
-          <div className={styles.actions}><label className={styles.radio}><input type="radio" name="primary-guardian" checked={guardian.primary} onChange={() => setGuardians(items => items.map((item, i) => ({ ...item, primary: i === index })))} />대표 보호자</label>{!guardian.primary && <IconButton label={`${guardian.name || `새 보호자 ${index + 1}`} 보호자 삭제`} onClick={() => setGuardians(items => items.filter((_, i) => i !== index))}><Trash2 aria-hidden="true" size={16} /></IconButton>}</div>
+          <div className={styles.actions}><label className={styles.radio}><input type="radio" name="primary-guardian" checked={guardian.primary} onChange={() => setGuardians(items => items.map((item, i) => ({ ...item, primary: i === index })))} />대표 보호자</label>{!guardian.primary && <IconButton label={`보호자 ${index + 1} 삭제`} onClick={() => setGuardians(items => items.filter((_, i) => i !== index))}><Trash2 aria-hidden="true" size={16} /></IconButton>}</div>
         </div>)}
         <IconButton label="보호자 추가" type="button" onClick={() => setGuardians(items => [...items, { name: "", phone: "", contactMemo: null, relationship: "MOTHER", primary: items.length === 0 }])}><UserPlus aria-hidden="true" size={17} /></IconButton>
         {!validGuardians && <p>보호자 휴대전화 번호와 대표 보호자 1명을 확인해 주세요.</p>}

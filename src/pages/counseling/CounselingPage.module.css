@@ -176,8 +176,6 @@
 
 /* 종료 상담: 업무 열 아래에 접어 둔다. 열과 같은 카드 행을 쓰되 좁은 폭에서는 한 열로 쌓는다. */
 .closed { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
-.closedToggle { display: inline-flex; align-items: center; gap: 6px; min-height: var(--control-height); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-control); background: none; color: var(--ink); font-size: var(--text-body-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
-.closedToggle:hover { background: var(--soft); }
 .closedList { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 8px; }
 @container (min-width: 380px) { .closedList { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container (min-width: 540px) {

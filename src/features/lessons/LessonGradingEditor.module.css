@@ -12,7 +12,7 @@
 .test label { grid-column: 1 / -1; gap: 5px; }
 .test label span,.test small { color: var(--code-ink); font-size: 12px; font-weight: 500; }
 .test textarea { width: 100%; min-height: 72px; padding: 9px 10px; resize: vertical; font: 14px/1.65 var(--font-code); }
-.addTest { width: fit-content; min-height: 40px; padding: 0; border: 0; background: transparent; color: var(--code-action-ink); font-size: 14px; font-weight: 600; }
+.addTest { width: fit-content; }
 @media (max-width: 640px) {
   .editor textarea { font-size: 16px; }
   .editor button { min-height: 44px; min-width: 44px; }

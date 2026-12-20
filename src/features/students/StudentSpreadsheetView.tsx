@@ -2,7 +2,7 @@ import { StudentLink } from "../../entities/StudyLinks";
 import { Search } from "lucide-react";
 import type { StudentDetail, StudentDirectoryItem } from "../../entities/student/api/student-directory-mapper";
 import { IconButton } from "../../shared/ui/IconButton";
-import { guardianRealName } from "../../entities/guardian/guardian-display";
+import { guardianRole } from "../../entities/guardian/guardian-display";
 import styles from "./StudentSpreadsheetView.module.css";
 
 type Props = {
@@ -36,7 +36,7 @@ export function StudentSpreadsheetView({ details, error, isLoading, onRetry, onS
           return <tr key={student.id}>
             <th scope="row"><StudentLink id={student.id} name={student.name}/></th><td>{detail?.birthDate ?? "-"}</td><td>{detail?.schoolName ?? "-"}</td><td>{detail?.grade ?? student.grade}</td>
             <td>{detail?.phone ?? "-"}</td><td>{detail?.email ?? "-"}</td><td>{detail?.address ?? "-"}</td>
-            <td>{detail ? join(guardians.map((item) => `${guardianRealName(item.name) ? `${item.relationshipLabel} ` : ""}${item.displayName}${item.primary ? " (대표)" : ""}`), "보호자 미연결") : student.primaryGuardian?.displayName ?? "보호자 미연결"}</td>
+            <td>{detail ? join(guardians.map((item) => `${guardianRole(item)}${item.primary ? " (대표)" : ""}`), "보호자 미연결") : student.primaryGuardian ? student.primaryGuardian.relationshipLabel ?? "보호자" : "보호자 미연결"}</td>
             <td>{detail ? join(guardians.map((item) => item.phone), "-") : student.primaryGuardian?.phone ?? "-"}</td>
             <td>{join(student.enrollments.map((item) => item.className), "수강 없음")}</td><td>{join(student.enrollments.map((item) => item.courseName), "수강 없음")}</td>
             <td>{join(student.enrollments.map((item) => item.instructor?.name))}</td><td>{join(student.progresses.map((item) => item.stage?.name), "단계 미등록")}</td>

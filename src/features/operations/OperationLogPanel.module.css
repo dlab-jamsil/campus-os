@@ -5,8 +5,7 @@
 .todayOnly .feed { grid-template-columns: minmax(0, 1fr); max-height: none; overflow: visible; overflow-wrap: anywhere; gap: 8px; padding: 0; }
 .todayOnly .bubble { padding: 8px 12px; gap: 4px; }
 .todayOnly .messageMain { gap: 2px; }
-.moreRows { justify-self: center; background: transparent; border: 0; cursor: pointer; padding: 6px 12px; color: var(--muted); font-size: var(--text-body-sm); }
-.moreRows:hover { color: var(--ink); text-decoration: underline; }
+.moreRows { justify-self: center; }
 .todayOnly .messageHeader, .todayOnly .messageFooter { flex-wrap: wrap; }
 .composer { min-width: 0; margin-inline: 0; padding-inline: 0; padding-bottom: 0; border: 0; display: grid; gap: var(--space-2); position: sticky; bottom: 0; z-index: 2; margin-top: 14px; padding-top: var(--space-3); border-top: 1px solid var(--line); background: var(--surface); }
 .todayOnly .composer { position: static; margin-top: 8px; padding-top: 8px; }

@@ -28,7 +28,7 @@ export function DeleteAccountAction({ accountId, version, name, loginId, isStude
     finally { busy.current = false; setPending(false); }
   };
   return <section className={styles.section}>
-    {isSelf ? <p>본인 관리자 계정은 삭제할 수 없습니다.</p> : <button className={styles.deleteLink} disabled={disabled} onClick={() => { setError(""); setConfirmation({ accountId, version }); }} type="button">계정 삭제</button>}
+    {isSelf ? <p>본인 관리자 계정은 삭제할 수 없습니다.</p> : <button className={`danger-button ${styles.deleteLink}`} disabled={disabled} onClick={() => { setError(""); setConfirmation({ accountId, version }); }} type="button">계정 삭제</button>}
     {confirmation && <Modal dismissible={!pending} onClose={() => setConfirmation(null)} title="계정을 삭제할까요?">
       <div className={styles.confirmation}>
         <p className={styles.identity}><strong>{name}</strong><span>{loginId}</span></p>

@@ -3,8 +3,6 @@
 .search { flex: 0 1 260px; min-width: 0; }
 .search input { width: 100%; min-width: 0; }
 .statsError { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 12px; font-size: 13px; color: var(--muted); }
-.textButton { min-height: 40px; padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.textButton:hover { text-decoration-thickness: 2px; }
 .batch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; margin-bottom: 12px; background: var(--soft); border-radius: 6px; font-size: 13px; }
 .batch strong { margin-right: auto; }
 .columns, .row { display: grid; grid-template-columns: 20px 28px minmax(0, 1fr) 208px 132px 56px 40px; gap: 12px; align-items: center; padding: 0 16px; }

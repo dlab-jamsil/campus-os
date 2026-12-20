@@ -54,7 +54,7 @@ export function ManagedChapterList({ chapters, busy, heading, stats, statsError,
       <SegmentedControl ariaLabel="챕터 상태" onChange={value => { setFilter(value); setSelected([]); }} options={filters} value={filter} />
       <IconButton label="챕터 추가" tone="primary" disabled={busy} type="button" onClick={onAdd}><BookPlus aria-hidden="true" size={17} /></IconButton>
     </div>
-    {statsError && <p className={styles.statsError}>{statsError} 학생 완료와 검토 칸은 비워 둡니다.<button className={styles.textButton} onClick={onRetryStats} type="button">다시 불러오기</button></p>}
+    {statsError && <p className={styles.statsError}>{statsError} 학생 완료와 검토 칸은 비워 둡니다.<button className="ghost-button" onClick={onRetryStats} type="button">다시 불러오기</button></p>}
     {selection.length > 0 && <div className={styles.batch} aria-label="선택 챕터 작업"><strong>{selection.length}개 선택됨</strong><button className="ghost-button" disabled={busy} onClick={() => void apply("학생 공개")}>공개에 포함</button><button className="ghost-button" disabled={busy} onClick={() => void apply("강사 전용")}>초안으로</button><button className="ghost-button" disabled={busy} onClick={() => setSelected([])}>선택 해제</button></div>}
     {chapters.length > 0 && <div className={styles.columns} aria-hidden="true"><span /><span>#</span><span>챕터</span><span>구성</span><span>학생 완료</span><span>검토</span><span /></div>}
     <ol className={styles.list}>{rows.map(({ chapter, index, pages }) => {

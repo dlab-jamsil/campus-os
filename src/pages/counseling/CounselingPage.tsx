@@ -8,13 +8,13 @@ import type { CounselingAssignee, CounselingDetail, CounselingLead, CreateCounse
 import { FormField, TextInput } from "../../shared/ui/FormControls";
 import { SegmentedControl, type SegmentOption } from "../../shared/ui/SegmentedControl";
 import { CounselingDetailPanel } from "./CounselingDetailPanel";
-import { guardianDisplayName } from "../../entities/guardian/guardian-display";
+import { guardianRole } from "../../entities/guardian/guardian-display";
 import { closedCounselingStatus, counselingLaneOf, counselingLanes, counselingStatusLabels, formatCounselingDate, type CounselingLaneId } from "./counseling-view";
 import styles from "./CounselingPage.module.css";
 import { LoadingSkeleton } from "../../shared/ui/LoadingSkeleton";
 import { CounselingCreateModal } from "./CounselingCreateModal";
 
-const guardianLabel = (lead: CounselingLead) => guardianDisplayName({ name: lead.guardianName, relationship: lead.guardianRelationship });
+const guardianLabel = (lead: CounselingLead) => guardianRole({ relationship: lead.guardianRelationship });
 
 function LeadRow({ lead, onOpen, selected, showStatus }: { lead: CounselingLead; onOpen: () => void; selected: boolean; showStatus: boolean }) {
   return <button aria-current={selected ? "true" : undefined} className={`${styles.leadRow} selected-row`} onClick={onOpen} type="button">
@@ -106,7 +106,7 @@ export function CounselingPage({ assignees, classOptions, courseOptions, createE
           })}
           </div>
           {closed.length > 0 && <section aria-label="종료한 상담" className={styles.closed}>
-            <button aria-controls="counseling-closed-list" aria-expanded={closedExpanded} className={styles.closedToggle} onClick={() => setClosedOpen(!closedExpanded)} type="button">
+            <button aria-controls="counseling-closed-list" aria-expanded={closedExpanded} className="ghost-button" onClick={() => setClosedOpen(!closedExpanded)} type="button">
               종료 {closed.length}건 · {closedExpanded ? "접기" : "더보기"}
             </button>
             {closedExpanded && <div className={styles.closedList} id="counseling-closed-list">

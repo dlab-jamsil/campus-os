@@ -17,6 +17,7 @@ test("목록 필터와 상태 변경을 분리하고 미래 휴원과 예약 취
   await expect(page.getByLabel("상태", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "편집 취소", exact: true }).click();
   await page.getByRole("button", { name: "수업·기록", exact: true }).click();
+  await page.getByRole("button", { name: "상태 변경", exact: true }).click();
   await page.getByRole("button", { name: "휴원 등록", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "샘플학생01 학생 휴원 등록" });
   await dialog.getByLabel("쉬는 첫 수업일").fill("2026-12-05");
@@ -37,6 +38,7 @@ test("목록 필터와 상태 변경을 분리하고 미래 휴원과 예약 취
 test("응답 유실은 입력을 유지하고 같은 요청 키로 재시도한다", async ({ page }) => {
   const mock = await installLifecycleMock(page, lifecycleSnapshot(), "network");
   await page.goto("/students?student=4"); await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "상태 변경", exact: true }).click();
   await page.getByRole("button", { name: "휴원 등록", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("쉬는 첫 수업일").fill("2026-12-05");
@@ -48,20 +50,34 @@ test("응답 유실은 입력을 유지하고 같은 요청 키로 재시도한�
   expect(mock.requests[0]).toEqual(mock.requests[1]);
 });
 
+test("퇴원일 기본값은 오늘이며 바로 퇴원 처리한다", async ({ page }) => {
+  const mock = await installLifecycleMock(page);
+  await page.goto("/students?student=4"); await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "상태 변경", exact: true }).click();
+  await page.getByRole("button", { name: "퇴원 처리", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("퇴원일")).toHaveValue("2026-12-02");
+  await dialog.getByRole("button", { name: "퇴원 처리", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  expect(mock.requests[0]).toMatchObject({ action: "withdrawals", body: { lastClassDate: "2026-12-01" } });
+  await expect(page.getByRole("button", { name: "재등록", exact: true })).toBeVisible();
+});
+
 test("버전 충돌 후 최신 상태를 읽고 입력을 보존한 채 다시 처리한다", async ({ page }) => {
   const mock = await installLifecycleMock(page, lifecycleSnapshot(), "conflict");
   await page.goto("/students?student=4"); await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "상태 변경", exact: true }).click();
   await page.getByRole("button", { name: "퇴원 처리", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("마지막 수업일").fill("2026-12-05");
+  await dialog.getByLabel("퇴원일").fill("2026-12-05");
   await expect(dialog).toContainText("출결, 피드백, 작품과 수강 이력은 남습니다");
-  await dialog.getByRole("button", { name: "퇴원 처리", exact: true }).click();
+  await dialog.getByRole("button", { name: "퇴원 예약", exact: true }).click();
   await expect(dialog.getByRole("alert")).toContainText("최신 상태");
   await dialog.getByRole("button", { name: "최신 상태 확인" }).click();
-  await expect(dialog.getByLabel("마지막 수업일")).toHaveValue("2026-12-05");
-  await dialog.getByRole("button", { name: "퇴원 처리", exact: true }).click();
+  await expect(dialog.getByLabel("퇴원일")).toHaveValue("2026-12-05");
+  await dialog.getByRole("button", { name: "퇴원 예약", exact: true }).click();
   await expect(dialog).toBeHidden();
-  expect(mock.requests[1].body.studentVersion).toBe(5);
+  expect(mock.requests[1].body).toMatchObject({ studentVersion: 5, lastClassDate: "2026-12-04" });
 });
 
 test("자동 복귀가 막힌 휴원은 사유와 반 선택을 제공한다", async ({ page }) => {
@@ -100,6 +116,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
   await page.getByRole("row", { name: /샘플학생01/ }).focus(); await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "샘플학생01", exact: true })).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("button", { name: "상태 변경", exact: true }).click();
   await page.getByRole("button", { name: "휴원 등록", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("button", { name: "휴원 등록", exact: true })).toHaveCSS("background-color", "rgb(20, 24, 31)");
@@ -136,7 +153,6 @@ test("중간 합류 회차와 수강 기간의 자리 유지 경고를 확인하
   await expect(dialog).toContainText("2회차부터 합류 · 남은 정규 수업 3회");
   await expect(dialog).toContainText("수강 기간에 자리 유지 예약 1건");
   await expect.poll(() => range).toBe("?from=2026-12-05&to=2026-12-19");
-  await dialog.getByLabel("대표 보호자 이름").fill("테스트보호자");
   await dialog.getByLabel("대표 보호자 연락처").fill("010-0000-3333");
   await dialog.getByRole("button", { name: "등록", exact: true }).click();
   await expect(dialog).toBeHidden();
@@ -152,7 +168,7 @@ test("상태 조회 실패는 다시 읽을 수 있으며 저장 버튼으로 �
   await expect(panel.getByRole("button", { name: "휴원 등록" })).toHaveCount(0);
   failed = false;
   await panel.getByRole("button", { name: "상태 새로고침" }).click();
-  await expect(panel).toContainText("등록된 휴원·퇴원 기간이 없습니다");
+  await panel.getByRole("button", { name: "상태 변경" }).click();
   await panel.getByRole("button", { name: "휴원 등록", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("복귀 예정일").fill("2026-12-01");

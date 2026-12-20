@@ -30,7 +30,6 @@ test("학생 등록 뒤 실패한 개별 발급만 재시도하고 로그인 안
   await registration.getByLabel("학생명").fill("신규학생");
   await registration.getByLabel("학년", { exact: true }).selectOption("초5");
   await registration.getByLabel("최초 반", { exact: true }).selectOption("46007");
-  await registration.getByLabel("대표 보호자 이름").fill("신규보호자");
   await registration.getByLabel("대표 보호자 연락처").fill("010-0000-3333");
   await registration.getByRole("button", { name: "등록", exact: true }).click();
   const handoff = page.getByRole("region", { name: "학생 로그인 계정" });
@@ -117,3 +116,32 @@ for (const delegated of [false, true]) {
     expect(calls).toEqual(delegated ? ["GET by-student/4/creation-available", "POST by-student/4", "GET by-student/4/creation-available"] : []);
   });
 }
+
+for (const width of [390, 1280]) test(`학생 상세에서 계정을 수정하고 같은 학생의 변경된 아이디를 확인한다 (${width})`, async ({ page }, info) => {
+  await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
+  const account = { accountId: 404, studentId: 4, studentName: "샘플학생01", grade: "초5", loginId: "student-4",
+    status: "ACTIVE", lastLoginAt: null, instructorName: "Young", version: 0 };
+  await page.route("**/api/v1/accounts/students/by-student/4", route => route.fulfill({ json: account }));
+  await page.route("**/api/v1/accounts/students/404", route => {
+    expect(route.request().method()).toBe("PUT");
+    account.loginId = route.request().postDataJSON().loginId;
+    account.version++;
+    return route.fulfill({ json: account });
+  });
+  await page.goto("/students?student=4");
+  await loginAs(page, "관리자");
+  const panel = page.getByRole("region", { name: "학생 로그인 계정" });
+  await expect(panel).toContainText("student-4");
+  const manage = panel.getByRole("button", { name: "계정 관리" });
+  await expect(page.getByText("CONSULTATION", { exact: true })).toHaveCount(0);
+  await panel.scrollIntoViewIfNeeded();
+  await expect(manage).toBeInViewport({ ratio: 0.99 });
+  await page.screenshot({ path: info.outputPath("student-panel.png") });
+  await manage.click();
+  const dialog = page.getByRole("dialog", { name: "샘플학생01" });
+  await dialog.getByLabel("로그인 아이디").fill("student-new");
+  await dialog.getByRole("button", { name: "저장", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(panel).toContainText("student-new");
+  expect(account.version).toBe(1);
+});

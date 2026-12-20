@@ -80,21 +80,21 @@ test("발송 실패 수신자에서 학생 상세의 보호자 정보로 이동�
   await page.getByRole("tab", { name: /문자 기록/ }).click();
   await page.getByRole("link", { name: "보호자 정보 보기" }).click();
   await expect(page).toHaveURL(/\/students\?student=4&guardian=31$/);
-  const focused = page.getByRole("listitem", { name: "김보호 보호자 정보" });
+  const focused = page.getByRole("listitem", { name: "어머니 보호자 정보" });
   await expect(focused).toBeFocused();
 
-  const mother = page.getByRole("switch", { name: "김보호 문자 수신 거부" });
+  const mother = page.getByRole("switch", { name: "어머니 문자 수신 거부" });
   await expect(mother).toHaveAttribute("aria-checked", "false");
   await expect(focused).toContainText("동의 여부를 확인하기 전입니다.");
   await mother.click();
   await expect(mother).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByRole("status").filter({ hasText: "김보호 문자 수신 거부를 켰습니다." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "어머니 문자 수신 거부를 켰습니다." })).toBeVisible();
   await capture(page, "student-guardian-opt-out", 1280);
   await page.getByRole("button", { name: "되돌리기" }).click();
   await expect(mother).toHaveAttribute("aria-checked", "false");
   expect(consents).toEqual([{ path: "/api/v1/messages/consents/31", body: { status: "OPTED_OUT" } }, { path: "/api/v1/messages/consents/31", body: { status: "UNKNOWN" } }]);
 
-  const father = page.getByRole("switch", { name: "이보호 문자 수신 거부" });
+  const father = page.getByRole("switch", { name: "아버지 문자 수신 거부" });
   await expect(father).toHaveAttribute("aria-checked", "true");
   await father.click();
   await expect(page.getByRole("alert")).toContainText("잠시 후 다시 시도해 주세요.");
@@ -105,7 +105,7 @@ test("390px 보호자 수신 거부 스위치는 터치 높이를 지키고 가�
   await page.setViewportSize({ width: 390, height: 844 });
   await installStudentWithConsent(page, []);
   await page.goto("/students?student=4&guardian=32"); await loginAs(page, "관리자");
-  const father = page.getByRole("switch", { name: "이보호 문자 수신 거부" });
+  const father = page.getByRole("switch", { name: "아버지 문자 수신 거부" });
   await expect(father).toBeVisible();
   expect((await father.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -115,7 +115,7 @@ test("390px 보호자 수신 거부 스위치는 터치 높이를 지키고 가�
 test("강사는 보호자 수신 거부 상태를 읽기만 한다", async ({ page }) => {
   await installStudentWithConsent(page, []);
   await page.goto("/students?student=4&guardian=32"); await loginAs(page, "Young 강사");
-  await expect(page.getByRole("listitem", { name: "이보호 보호자 정보" })).toContainText("문자 수신 거부 켜짐");
+  await expect(page.getByRole("listitem", { name: "아버지 보호자 정보" })).toContainText("문자 수신 거부 켜짐");
   await expect(page.getByRole("switch")).toHaveCount(0);
 });
 
