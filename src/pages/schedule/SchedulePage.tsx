@@ -90,11 +90,16 @@ export function SchedulePage({ account, boardLanes, canManage, canSetDefault, co
     setParams(next, { replace: true });
   };
   const [boardView, setBoardView] = useState<ScheduleBoardView>();
-  // 관리자는 시안처럼 강의실별 열이 기본이고, 강사는 내 수업 열이 있는 강사별 열이 기본이다.
+  const groupingKey = `schedule.grouping.${account.campusId}.${account.id}`;
+  const preferredGrouping = useMemo(() => {
+    try { return globalThis.localStorage.getItem(groupingKey) === "room" ? "room" : "instructor"; }
+    catch { return "instructor"; }
+  }, [groupingKey, params]);
   const columnsParam = params.get("columns");
-  const boardGrouping: ScheduleBoardGrouping = columnsParam === "room" || columnsParam === "instructor" ? columnsParam : mode === "admin" ? "room" : "instructor";
+  const boardGrouping: ScheduleBoardGrouping = columnsParam === "room" || columnsParam === "instructor" ? columnsParam : preferredGrouping;
   const setBoardGrouping = (grouping: ScheduleBoardGrouping) => {
     const next = new URLSearchParams(params);
+    try { globalThis.localStorage.setItem(groupingKey, grouping); } catch { /* 저장이 제한된 환경에서는 URL만 사용한다. */ }
     next.set("columns", grouping);
     setParams(next, { replace: true });
   };

@@ -48,3 +48,13 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     await expect(page.getByRole("dialog", { name: "학생 등록", exact: true })).toBeVisible();
   });
 }
+
+test("메뉴를 옮겼다 돌아오면 학생 검색을 비운다", async ({ page }) => {
+  await page.goto("/students");
+  await loginAs(page, "관리자");
+  const search = page.getByRole("textbox", { name: "학생 검색" });
+  await search.fill("샘플");
+  await page.getByRole("link", { name: "대시보드", exact: true }).click();
+  await page.getByRole("link", { name: "학생 관리", exact: true }).click();
+  await expect(search).toHaveValue("");
+});

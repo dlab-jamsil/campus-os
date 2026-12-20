@@ -143,12 +143,16 @@ test.describe("터치 환경", () => {
 });
 
 for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
-  test(`${viewport.width}px 관리자 시간표는 강의실별 열이 기본이고 빈 강의실 칸에서 강의실을 채워 수업을 추가한다`, async ({ page }) => {
+  test(`${viewport.width}px 관리자 시간표는 강사별로 시작해 선택을 기억하고 빈 강의실 칸에서 강의실을 채워 수업을 추가한다`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.unroute("**/api/v1/**");
     const mock = await installAuthMock(page);
     await page.goto("/schedule");
     await loginAs(page, "관리자");
+    await page.getByRole("button", { name: "토요일", exact: true }).click();
+    await expect(page.getByRole("button", { name: "강사별", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "강의실별", exact: true }).click();
+    await page.goto("/schedule");
     await page.getByRole("button", { name: "토요일", exact: true }).click();
     await expect(page.getByRole("button", { name: "강의실별", exact: true })).toHaveAttribute("aria-pressed", "true");
     const board = page.getByRole("region", { name: "토요일 강의실별 시간표" });

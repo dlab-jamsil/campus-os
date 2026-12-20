@@ -118,7 +118,7 @@ for (const viewport of viewports) {
     await installCurriculumBoardMock(page);
     await page.goto("/curriculum"); await loginAs(page, "Young 강사");
     const tabs = page.getByRole("navigation", { name: "커리큘럼 보기" }).getByRole("button");
-    await expect(tabs).toHaveText(["과정 보드", "학생 배치"]);
+    await expect(tabs).toHaveText(["과정 보드", "수강 현황"]);
     await tabs.nth(1).click();
     await expect(page).toHaveURL(/view=placements/);
     await expect(tabs.nth(1)).toHaveAttribute("aria-pressed", "true");

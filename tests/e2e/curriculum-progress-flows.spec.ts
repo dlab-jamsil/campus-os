@@ -49,10 +49,10 @@ test("학생 학습 탭과 프로필에서 로드맵 없이 학생 배치로 이
   await page.goto("/students"); await loginAs(page, "관리자");
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   await page.getByRole("button", { name: "학습", exact: true }).click();
-  await expect(page.getByRole("link", { name: "학생 배치에서 위치 바꾸기" })).toHaveAttribute("href", "/curriculum?view=placements&student=4");
+  await expect(page.getByRole("link", { name: "수강 현황에서 위치 바꾸기" })).toHaveAttribute("href", "/curriculum?view=placements&student=4");
   await expect(page.getByText(/학습 로드맵/)).toHaveCount(0);
   await page.goto("/students?student=4&view=profile");
-  await expect(page.getByRole("link", { name: "학생 배치에서 위치 바꾸기" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "수강 현황에서 위치 바꾸기" })).toBeVisible();
   await expect(page.getByText(/학습 로드맵/)).toHaveCount(0);
   expect(mock.getCurriculumMutations().filter(m => m.path.endsWith("/current-stage"))).toHaveLength(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

@@ -168,6 +168,7 @@ test("강의실별 수업 드래그는 확인 후에만 남은 정규 회차를 
   await page.goto("/schedule");
   await loginAs(page, "관리자");
   await page.getByRole("button", { name: "토요일", exact: true }).click();
+  await page.getByRole("button", { name: "강의실별", exact: true }).click();
   const card = page.getByRole("group", { name: "토요 파이썬 수업", exact: true });
   const empty = page.getByRole("button", { name: "토요일 13:00 LAB 1 수업 추가" });
   await card.dragTo(empty);
@@ -197,6 +198,7 @@ for (const width of [1280, 390, 320]) {
     await loginAs(page, "관리자");
     const card = page.getByRole("group", { name: title + " 수업", exact: true });
     await expect(card.getByText(studentName, { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "강의실별", exact: true }).click();
     const board = page.getByRole("region", { name: "토요일 강의실별 시간표" });
     expect(await board.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     const heading = card.getByText(title, { exact: true });

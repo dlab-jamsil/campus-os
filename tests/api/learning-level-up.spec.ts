@@ -28,7 +28,7 @@ test("구 BE의 누락 조건과 기준 없는 조건은 null을 유지한다", 
   expect(() => parseLevelUpProgress({ ...progress, diagnosticScoreMet: "true" })).toThrow();
 });
 test("전체 배치 집계는 페이지 없이 다섯 가지 목록 필터를 전달한다", async () => {
-  const m = mock({ studentCount: 100, unplacedCount: 20, nodes: [{ nodeId: "pas1", studentCount: 80 }] });
+  const m = mock({ members: [], studentCount: 100, unplacedCount: 20, nodes: [{ nodeId: "pas1", studentCount: 80 }] });
   expect(await getPlacementSummary(m.requester, { keyword: " 학생 ", status: "ACTIVE", grade: "초4", instructorId: "3", stageId: "91" })).toMatchObject({ studentCount: 100, unplacedCount: 20 });
   const url = new URL(m.calls[0].path, "http://test.invalid");
   expect(Object.fromEntries(url.searchParams)).toEqual({ keyword: "학생", status: "ACTIVE", grade: "초4", instructorId: "3", stageId: "91" });
