@@ -1,5 +1,5 @@
 import type { ReportSections } from "../portal-report/models";
-import type { CurriculumPlacementInput } from "../curriculum/models";
+import type { CurriculumPosition } from "../curriculum/models";
 
 export type ParentPage<T> = { items: T[]; total: number; page: number; size: number };
 export type ParentReportPhase = "BEGINNING" | "MIDDLE" | "ENDING";
@@ -15,7 +15,7 @@ export type ParentSummary = {
   nextClass: { courseName: string; date: string; startsAt: string; endsAt: string; room: string | null; instructorName: string | null } | null;
   scheduledMakeups: number; requestedMakeups: number;
 };
-export type ParentCurriculum = { campusId: string; position: CurriculumPlacementInput };
+export type ParentCurriculum = { campusId: string; position: CurriculumPosition };
 export type ParentLink = { id: string; studentId: string; guardianRelationId: string; status: "ACTIVE" | "LOCKED" | "EXPIRED" | "REVOKED"; expiresAt: string; failedAttempts: number; lastVerifiedAt: string | null; version: number };
 export type ParentStudentLink = { studentId: string; studentName: string; link: ParentLink | null };
 export type ParentLinkIssue = { studentId: string; guardianRelationId: string; expiresAt: string };

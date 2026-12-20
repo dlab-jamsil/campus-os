@@ -148,3 +148,11 @@ for (const surface of ["profile", "testing"] as const) {
     });
   }
 }
+
+test("동시 수강 중인 과정은 레벨업 조건에서도 다음 과정으로 안내하지 않는다", async ({ page }) => {
+  await installCurriculumBoardMock(page, { placement: { currentNodeId: "pas1", enrolledNodeIds: ["pas1", "pas2"], levelUp: progress } });
+  await page.goto("/progress"); await loginAs(page, "샘플학생01");
+  const summary = page.getByRole("region", { name: "지금 배우는 과정" });
+  await expect(summary).toContainText(condition.description);
+  await expect(summary).not.toContainText("다음 과정");
+});

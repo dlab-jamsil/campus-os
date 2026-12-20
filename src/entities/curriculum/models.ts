@@ -32,7 +32,8 @@ export type CurriculumLinkedContest = { nodeId: CurriculumNodeId; contestId: str
 export type CurriculumPublished = CurriculumBoard & { linkedContests: CurriculumLinkedContest[] };
 export type CurriculumPlacementState = { currentNodeId: CurriculumNodeId | null; currentStageIndex: number | null; nextNodeId: CurriculumNodeId | null; completedNodeIds: CurriculumNodeId[] };
 export type CurriculumPlacementInput = CurriculumPlacementState & { revision: number };
-export type CurriculumPlacement = CurriculumPlacementInput & {
+export type CurriculumPosition = CurriculumPlacementInput & { enrolledNodeIds?: CurriculumNodeId[] };
+export type CurriculumPlacement = CurriculumPosition & {
   levelUp?: LevelUpProgress | null; studentId: string; legacyCurrentStageId: string | null;
   history: { revision: number; previous: CurriculumPlacementState; current: CurriculumPlacementState; changedAt: string }[];
 };

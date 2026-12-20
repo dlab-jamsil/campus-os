@@ -1,3 +1,4 @@
+import { currentNodes } from "../../entities/curriculum/current-nodes";
 import { applyMatches, migrationPlan } from "../../entities/curriculum/course-migration";
 import type { CourseInput } from "../../entities/course/api/course-roadmap-repository";
 import { CourseDefinitionModal } from "../../features/curriculum/CourseDefinitionModal";
@@ -106,7 +107,7 @@ export function CurriculumBoardPage({ workspace: w, coursesLoading, courses, cou
     {board && view !== "placements" && <>
       {!draftMode && w.placementQuery.error && <AsyncStateNotice error={new Error("내 학습 위치를 불러오지 못했습니다. 전체 과정은 볼 수 있습니다.")} isLoading={false} isPending={false} onRetry={w.placementQuery.retry} />}
       {!draftMode && w.placementQuery.isLoading && <p role="status">내 학습 위치를 확인하는 중입니다.</p>}
-      {!draftMode && w.placementQuery.data && !w.placementQuery.data.currentNodeId && <p>아직 배정된 커리큘럼 위치가 없습니다. 기존 학습 이력은 유지됩니다.</p>}
+      {!draftMode && w.placementQuery.data && !currentNodes(w.placementQuery.data).length && <p>아직 배정된 커리큘럼 위치가 없습니다. 기존 학습 이력은 유지됩니다.</p>}
       <form id="curriculum-draft" className={styles.workspace} data-editing={editing} onSubmit={event => { event.preventDefault(); void save(); }}>
         <div className={styles.boardSurface}><CurriculumBoard board={board} placement={draftMode ? null : w.placementQuery.data} onOpen={open} /></div>
         {editing && working && <CurriculumEditor connect={params.get("section") === "timetable"} key={nodeId} draft={working} nodeId={nodeId} pending={pending} courses={courses} contests={w.contestsQuery.data ?? []} optionsError={!!coursesError || !!w.contestsQuery.error} onChange={setLocalDraft} onPreview={() => setPreview(true)} onClose={close} />}
@@ -129,6 +130,6 @@ export function CurriculumBoardPage({ workspace: w, coursesLoading, courses, cou
     </>}
     {draftMode && <details className={styles.history}><summary data-disclosure="">저장·게시 이력</summary><AsyncStateNotice error={w.historyQuery.error} isLoading={w.historyQuery.isLoading} isPending={false} onRetry={w.historyQuery.retry} /><ul>{w.historyQuery.data?.map(a => <li key={a.id}>{a.action === "PUBLISHED" ? "게시" : "초안 저장"} · {new Date(a.changedAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}</li>)}</ul>{w.historyQuery.data?.length === 0 && <p>저장·게시 이력이 없습니다.</p>}</details>}
     {tools && view === "board" && <div className={styles.toolbarActions}><Link to="?view=catalog">기존 과정·로드맵 설정</Link></div>}
-    {inspected && <Modal title="학생 위치·이력" onClose={() => setInspected(null)}><p>현재 {w.publishedQuery.data?.content.courses.find(c => c.id === inspected.currentNodeId)?.title ?? "미배치"}</p>{inspected.legacyCurrentStageId && <p>기존 학습 단계와 이력을 유지하고 있습니다.</p>}<ul>{inspected.history.map(h => <li key={h.revision}>{new Date(h.changedAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })} · {w.publishedQuery.data?.content.courses.find(c => c.id === h.previous.currentNodeId)?.title ?? "미배치"} → {w.publishedQuery.data?.content.courses.find(c => c.id === h.current.currentNodeId)?.title ?? "미배치"}</li>)}</ul>{inspected.history.length === 0 && <p>새 보드의 배치 변경 이력이 없습니다.</p>}</Modal>}
+    {inspected && <Modal title="학생 위치·이력" onClose={() => setInspected(null)}><p>현재 {w.publishedQuery.data?.content.courses.filter(c => currentNodes(inspected).includes(c.id)).map(c => c.title).join(", ") || "미배치"}</p>{inspected.legacyCurrentStageId && <p>기존 학습 단계와 이력을 유지하고 있습니다.</p>}<ul>{inspected.history.map(h => <li key={h.revision}>{new Date(h.changedAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })} · {w.publishedQuery.data?.content.courses.find(c => c.id === h.previous.currentNodeId)?.title ?? "미배치"} → {w.publishedQuery.data?.content.courses.find(c => c.id === h.current.currentNodeId)?.title ?? "미배치"}</li>)}</ul>{inspected.history.length === 0 && <p>새 보드의 배치 변경 이력이 없습니다.</p>}</Modal>}
   </section>;
 }

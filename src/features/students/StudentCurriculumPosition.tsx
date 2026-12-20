@@ -1,3 +1,4 @@
+import { currentNodes } from "../../entities/curriculum/current-nodes";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import type { CurriculumCourse, CurriculumPlacement } from "../../entities/curriculum/models";
@@ -40,6 +41,7 @@ export function StudentCurriculumPosition({ studentId, source, legacyStageLabel 
   const loading = source.boardLoading || (!current && !source.boardError);
   const title = (id: string | null) => id ? source.courses?.find(course => course.id === id)?.title ?? "게시본에 없는 과정" : null;
   const placement = current?.placement ?? null;
+  const ids = currentNodes(placement);
   const course = source.courses?.find(item => item.id === placement?.currentNodeId);
   const stage = placement?.currentStageIndex != null ? course?.stages?.[placement.currentStageIndex]?.name : null;
   return <div className={styles.position} aria-busy={loading}>
@@ -47,8 +49,8 @@ export function StudentCurriculumPosition({ studentId, source, legacyStageLabel 
       : source.boardError || current?.failed ? <p className={styles.hint} role="alert">학습 위치를 불러오지 못했습니다. 학생 배치에서 확인해 주세요.</p>
       : !source.courses ? <p className={styles.hint}>아직 게시된 커리큘럼이 없습니다.</p>
       : <dl>
-        <div><dt>현재 과정</dt><dd>{title(placement?.currentNodeId ?? null) ?? "미배치"}{stage && <span> · {stage}</span>}</dd></div>
-        <div><dt>다음 과정</dt><dd>{title(placement?.nextNodeId ?? null) ?? "미지정"}</dd></div>
+        <div><dt>현재 과정</dt><dd>{ids.map(id => [title(id), id === course?.id && stage].filter(Boolean).join(" · ")).join(", ") || "미배치"}</dd></div>
+        <div><dt>다음 과정</dt><dd>{title(ids.some(id => id === placement?.nextNodeId) ? null : placement?.nextNodeId ?? null) ?? "미지정"}</dd></div>
       </dl>}
     <Link className={styles.link} to={placementPath(studentId)}>학생 배치에서 위치 바꾸기</Link>
   </div>;

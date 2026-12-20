@@ -1,3 +1,4 @@
+import { currentNodes } from "../../entities/curriculum/current-nodes";
 import { LevelUpProgress } from "./LevelUpProgress";
 import { ArrowUp, ChevronRight } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
@@ -6,7 +7,7 @@ import { boardPath, type BoardBox } from "./board-paths";
 import styles from "./CurriculumBoard.module.css";
 
 export type CurriculumBoardProps = {
-  board: BoardModel; showTimetable?: boolean; placement?: (CurriculumPlacementState & Pick<CurriculumPlacement, "levelUp">) | null;
+  board: BoardModel; showTimetable?: boolean; placement?: (CurriculumPlacementState & Pick<CurriculumPlacement, "levelUp" | "enrolledNodeIds">) | null;
   onOpen: (id: CurriculumNodeId, section?: "content" | "timetable" | "contests") => void;
 };
 const desktopLabels: Record<CurriculumLaneId, CSSProperties> = {
@@ -38,14 +39,26 @@ export function CurriculumBoard({ board, placement, onOpen, showTimetable = true
     if (graph.current) { observer.observe(graph.current); graph.current.querySelectorAll("[data-node]").forEach(node => observer.observe(node)); }
     measure(); return () => observer.disconnect();
   }, [mobile, board]);
-  const current = board.content.courses.find(course => course.id === placement?.currentNodeId);
-  const next = board.content.courses.find(course => course.id === placement?.nextNodeId);
+  const ids = currentNodes(placement);
+  const courses = board.content.courses.filter(course => ids.includes(course.id));
+  const current = courses.find(course => course.id === placement?.currentNodeId) ?? courses[0];
+  const next = board.content.courses.find(course => course.id === placement?.nextNodeId && !ids.includes(course.id));
   const label = (lane: CurriculumLaneId, style: CSSProperties) => <div className={styles.laneLabel} data-lane={lane} style={style} key={lane}><strong>{board.content.lanes[lane].name}</strong><span>{board.content.lanes[lane].desc}</span></div>;
   return <div className={styles.root} ref={root}>
     {current && <section aria-label="지금 배우는 과정" className={styles.currentSummary}>
-      <div><span className={styles.currentLabel}>지금 배우는 과정</span><h2>{current.title}</h2><p>{placement?.currentStageIndex != null ? current.stages?.[placement.currentStageIndex]?.name : current.subtitle}</p></div>
+      {courses.length > 1 ? <div className={styles.multiple}>
+        <span className={styles.currentLabel}>지금 배우는 과정</span>
+        <div className={styles.courseLinks}>{courses.map(course => {
+          const stage = course.id === placement?.currentNodeId && placement.currentStageIndex != null ? course.stages?.[placement.currentStageIndex]?.name : undefined;
+          return <button className="ghost-button" key={course.id} aria-label={`${course.title} 배우는 내용 보기`} type="button" onClick={() => onOpen(course.id)}>
+            <span>{course.title}{stage && ` · ${stage}`}</span><ChevronRight size={16} aria-hidden="true" />
+          </button>;
+        })}</div>
+      </div> : <>
+      <div><span className={styles.currentLabel}>지금 배우는 과정</span><h2>{current.title}</h2><p>{current.id === placement?.currentNodeId && placement.currentStageIndex != null ? current.stages?.[placement.currentStageIndex]?.name : current.subtitle}</p></div>
       <button className="primary-button" onClick={() => onOpen(current.id)} type="button">배우는 내용 보기</button>
-      {placement?.levelUp ? <LevelUpProgress value={placement.levelUp} board={board} /> : next && <p className={styles.nextSummary}>다음 과정 {next.title}{current.levelUp.length > 0 ? ` · ${current.levelUp.join(" · ")} 후` : ""}</p>}
+      </>}
+      {current.id === placement?.currentNodeId && (placement.levelUp ? <LevelUpProgress currentIds={ids} value={placement.levelUp} board={board} /> : next && <p className={styles.nextSummary}>다음 과정 {next.title}{current.levelUp.length > 0 ? ` · ${current.levelUp.join(" · ")} 후` : ""}</p>)}
     </section>}
     <p className={styles.instruction}>전체 과정 흐름입니다. 과정을 누르면 배우는 내용이 열립니다.</p>
     <div aria-label="커리큘럼 연결 보드" className={styles.scroll} tabIndex={mobile ? undefined : 0}>
@@ -56,7 +69,7 @@ export function CurriculumBoard({ board, placement, onOpen, showTimetable = true
         {mobile ? <>{label("common", { gridColumn: "1 / span 2", gridRow: 1 })}{board.layout.mobileLanes.map(lane => label(lane.lane, { gridColumn: lane.col, gridRow: lane.row + 1 }))}</> : Object.entries(desktopLabels).map(([lane, style]) => label(lane as CurriculumLaneId, style))}
         {board.content.courses.map(course => {
           const node = board.layout.nodes.find(item => item.id === course.id)!;
-          const status = placement?.currentNodeId === course.id ? "current" : placement?.nextNodeId === course.id ? "next" : placement?.completedNodeIds.includes(course.id) ? "completed" : undefined;
+          const status = ids.includes(course.id) ? "current" : placement?.nextNodeId === course.id ? "next" : placement?.completedNodeIds.includes(course.id) ? "completed" : undefined;
           const position: CSSProperties = mobile ? { gridColumn: node.mpos[0] || "1 / span 2", gridRow: node.mpos[1] + 1 } : { gridColumn: node.col + 1, gridRow: node.row * 2 + 2 };
           return <article className={styles.card} data-node={course.id} data-lane={node.lane} data-status={status} data-wide={mobile && node.mpos[0] === 0} key={course.id} style={position}>
             <button className={styles.open} aria-label={`${course.title} 자세히 보기`} aria-current={status === "current" ? "step" : undefined} onClick={() => onOpen(course.id)} type="button">

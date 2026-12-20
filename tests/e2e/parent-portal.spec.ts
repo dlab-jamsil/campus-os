@@ -264,3 +264,15 @@ for (const width of [390, 1280]) {
     await expect(page.getByLabel("알림톡 확인번호 6자리")).toBeVisible();
   });
 }
+
+test("보호자 홈과 보드에서 동시 수강 과정과 직접 지정한 과정이 중복되지 않는다", async ({ page }) => {
+  await installParentMock(page);
+  await page.route("**/api/v1/parent/curriculum", route => route.fulfill({ json: {
+    campusId: 1, position: { revision: 1, currentNodeId: "pas1", enrolledNodeIds: ["pas1", "ais1"], currentStageIndex: null, nextNodeId: null, completedNodeIds: [] },
+  } }));
+  await enterParent(page);
+  const card = page.locator("section").filter({ has: page.getByRole("heading", { name: "지금 배우는 과정" }) }).last();
+  await expect(card.locator("strong")).toHaveCount(2);
+  await card.getByRole("link", { name: "배우는 내용 보기" }).click();
+  await expect(page.getByLabel("커리큘럼 연결 보드").locator("[aria-current=step]")).toHaveCount(2);
+});
