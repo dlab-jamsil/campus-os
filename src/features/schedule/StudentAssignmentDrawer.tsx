@@ -1,5 +1,5 @@
 import { getKoreaDateTimeParts } from "../../shared/lib/korea-date";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   CandidateSearch,
   SessionStudentChange,
@@ -10,6 +10,8 @@ import type {
   EnrollmentChange,
   EnrollmentChangeResult,
 } from "../../entities/schedule/api/student-assignment-repository";
+import { IconButton } from "../../shared/ui/IconButton";
+import { Search, UserMinus, UserPlus } from "lucide-react";
 import { Modal } from "../../shared/ui/Modal";
 import { LoadingSkeleton } from "../../shared/ui/LoadingSkeleton";
 import styles from "./StudentAssignmentDrawer.module.css";
@@ -32,35 +34,52 @@ export function StudentAssignmentDrawer({ classes, commands, initialClassId, onC
   onClose: () => void;
   onChange: () => void;
 }) {
-  const [classId, setClassId] = useState(initialClassId);
+  const title = classes.find(item => item.id === initialClassId)?.name ?? "수업";
+  return <Modal ariaLabel="시간표 학생 배정" className={styles.drawer} dismissible={!commands.updateEnrollments.isPending} onClose={onClose} title={title}>
+    <AssignmentContent key={initialClassId} initialClassId={initialClassId} commands={commands} onChange={onChange} />
+  </Modal>;
+}
+
+export function AssignmentContent({ initialClassId: classId, commands, onChange }: {
+  initialClassId: string;
+  commands: StudentAssignmentCommands;
+  onChange: () => void;
+}) {
+  const [adding, setAdding] = useState(false);
+  const [selected, setSelected] = useState("");
+  const selectedRow = useRef<HTMLLIElement>(null);
+  useEffect(() => { selectedRow.current?.scrollIntoView({ block: "nearest" }); }, [selected]);
+  const [removing, setRemoving] = useState("");
   const [roster, setRoster] = useState<ClassRoster | null>(null);
   const [candidates, setCandidates] = useState<EnrollmentCandidatePage | null>(null);
   const [query, setQuery] = useState("");
-  const [sourceByStudent, setSourceByStudent] = useState<Record<string, string>>( {} );
-  const [effectiveDate, setEffectiveDate] = useState(today);
+  const [sourceByStudent, setSourceByStudent] = useState<Record<string, string>>({});
+
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [lastAttempt, setLastAttempt] = useState<{ signature: string; key: string } | null>(null);
 
-  const currentClass = classes.find((item) => item.id === classId);
+
   const loadRoster = commands.loadRoster.execute;
   const searchCandidates = commands.searchEnrollmentCandidates.execute;
   const load = useCallback(async (searchQuery: string, preserveSelection = false) => {
     try {
       const [nextRoster, nextCandidates] = await Promise.all([
         loadRoster(classId),
-        searchCandidates({ classId, query: searchQuery }),
+        adding ? searchCandidates({ classId, query: searchQuery }) : null,
       ]);
       setRoster(nextRoster);
       setCandidates(nextCandidates);
       if (!preserveSelection) {
         setSourceByStudent({});
+        setSelected("");
+        setRemoving("");
       }
       if (!preserveSelection) setError("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "학생 배정 정보를 불러오지 못했습니다.");
     }
-  }, [classId, loadRoster, searchCandidates]);
+  }, [adding, classId, loadRoster, searchCandidates]);
 
   useEffect(() => { setQuery(""); void load(""); }, [load]);
 
@@ -83,7 +102,7 @@ export function StudentAssignmentDrawer({ classes, commands, initialClassId, onC
   };
 
   const addStudent = (student: EnrollmentCandidate) => {
-    void applyChange({ kind: "add", classId, studentIds: [student.studentId], effectiveDate, idempotencyKey: "" });
+    void applyChange({ kind: "add", classId, studentIds: [student.studentId], effectiveDate: today(), idempotencyKey: "" });
   };
 
   const transferStudent = (student: EnrollmentCandidate) => {
@@ -92,14 +111,14 @@ export function StudentAssignmentDrawer({ classes, commands, initialClassId, onC
     const source = student.activeEnrollments.find((enrollment) => enrollment.enrollmentId === sourceId);
     if (!source) { setError(`${student.name} 학생이 현재 듣는 수업 중 이동할 수업을 선택해 주세요.`); return; }
     void applyChange({
-      kind: "transfer", classId, effectiveDate, idempotencyKey: "",
+      kind: "transfer", classId, effectiveDate: today(), idempotencyKey: "",
       sources: [{ enrollmentId: source.enrollmentId, enrollmentVersion: source.enrollmentVersion }],
     });
   };
 
   const removeStudent = (student: ClassRoster["items"][number]) => {
     void applyChange({
-      kind: "remove", classId, effectiveDate, idempotencyKey: "",
+      kind: "remove", classId, effectiveDate: today(), idempotencyKey: "",
       sources: [{ enrollmentId: student.enrollmentId, enrollmentVersion: student.enrollmentVersion }],
     });
   };
@@ -107,46 +126,56 @@ export function StudentAssignmentDrawer({ classes, commands, initialClassId, onC
   const rosterCountLabel = `${roster?.activeCount ?? 0}명`;
   const pending = commands.loadRoster.isPending || commands.searchEnrollmentCandidates.isPending || commands.updateEnrollments.isPending;
 
-  return <Modal ariaLabel="시간표 학생 배정" className={styles.drawer} dismissible={!commands.updateEnrollments.isPending} onClose={onClose} title={currentClass?.name ?? "수업"}>
-    <div className={styles.content}>
-      <div className={styles.controls}>
-        <label><span>대상 수업</span><select aria-label="학생을 배정할 수업" disabled={pending} onChange={(event) => setClassId(event.target.value)} value={classId}>{classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-        <label><span>적용일</span><input aria-label="학생 배정 적용일" max={today()} min={today()} onChange={(event) => setEffectiveDate(event.target.value)} type="date" value={effectiveDate} /></label>
-      </div>
-      <div aria-live="polite" className={styles.live}>{notice || "학생 한 명의 작업 버튼을 누르면 바로 저장됩니다."}</div>
-      {error && <div className={styles.error} role="alert">{error}</div>}
-      <div className={styles.columns}>
-        <section className={styles.panel}>
-          <header><div><h3>현재 수강생</h3><span>{rosterCountLabel} · 제외할 학생은 행의 버튼을 누르세요.</span></div></header>
-          {commands.loadRoster.isPending && !roster ? <LoadingSkeleton label="명단을 불러오는 중" rows={4} variant="table" /> : roster?.items.length === 0 ? <p>배정된 학생이 없습니다.</p> : <ul>{roster?.items.map((student) => <li className={styles.rosterRow} key={student.enrollmentId}><span><strong>{student.studentName}</strong><small>{student.grade} · {student.effectiveFrom ? `${student.effectiveFrom}부터 수강` : "수강 시작일 미등록"}</small></span><button className="ghost-button" disabled={pending} onClick={() => removeStudent(student)} type="button">이 수업에서 제외</button></li>)}</ul>}
-        </section>
-        <section className={styles.panel}>
-          <header><div><h3>학생 추가 또는 이동</h3><span>다른 수업을 유지한 채 추가할지, 기존 수업에서 이동할지 선택할 수 있습니다.</span></div></header>
-          <form className={styles.search} onSubmit={(event) => { event.preventDefault(); void load(query); }}><input aria-label="배정할 학생 검색" onChange={(event) => setQuery(event.target.value)} placeholder="이름 또는 학년" value={query} /><button className="ghost-button" disabled={pending} type="submit">검색</button></form>
-          {commands.searchEnrollmentCandidates.isPending && !candidates ? <p role="status">학생을 검색하는 중입니다.</p> : candidates?.items.length === 0 ? <p>검색 결과가 없습니다.</p> : <ul>{candidates?.items.map((student) => <CandidateRow disabled={pending} key={student.studentId} onAdd={() => addStudent(student)} onSourceChange={(sourceId) => setSourceByStudent((current) => ({ ...current, [student.studentId]: sourceId }))} onTransfer={() => transferStudent(student)} sourceId={sourceByStudent[student.studentId] ?? ""} student={student} />)}</ul>}
-        </section>
-      </div>
-      <footer><span>학생 추가는 기존 수강을 유지합니다. 이동은 선택한 기존 수강을 종료하고 이 수업으로 옮깁니다.</span></footer>
-    </div>
-  </Modal>;
-}
-
-function CandidateRow({ disabled, onAdd, onSourceChange, onTransfer, sourceId, student }: {
-  disabled: boolean;
-  onAdd: () => void;
-  onSourceChange: (sourceId: string) => void;
-  onTransfer: () => void;
-  sourceId: string;
-  student: EnrollmentCandidate;
-}) {
-  const hasEnrollments = student.activeEnrollments.length > 0;
-  return <li className={styles.candidateRow}>
-    <div className={styles.studentSummary}><strong>{student.name}</strong><small>{student.grade}{student.timeConflict ? " · 대상 수업과 시간이 겹칠 수 있음" : ""}</small></div>
-    <p className={styles.enrollmentSummary}>{hasEnrollments ? <>현재 수강: {student.activeEnrollments.map((enrollment) => enrollment.className).join(", ")}</> : "현재 수강 중인 수업 없음"}</p>
-    {student.activeEnrollments.length > 1 && <label className={styles.sourceSelect}><span>이동을 종료할 기존 수업</span><select aria-label={`${student.name} 학생이 이동할 기존 수업`} onChange={(event) => onSourceChange(event.target.value)} value={sourceId}><option value="">수업을 선택하세요</option>{student.activeEnrollments.map((enrollment) => <option key={enrollment.enrollmentId} value={enrollment.enrollmentId}>{enrollment.className}</option>)}</select></label>}
-    <div className={styles.rowActions}>
-      <button className="primary-button" disabled={disabled} onClick={onAdd} type="button">{hasEnrollments ? "기존 수업 유지하고 추가" : "이 수업에 추가"}</button>
-      {hasEnrollments && <button className="ghost-button" disabled={disabled || (student.activeEnrollments.length > 1 && !sourceId)} onClick={onTransfer} type="button">기존 수업에서 이동</button>}
-    </div>
-  </li>;
+  return <section aria-label="시간표 학생 배정" className={styles.content}>
+    <header><h4>{adding ? "학생 추가" : "수강생 " + rosterCountLabel}</h4>
+      <button className="ghost-button" type="button" disabled={pending} onClick={() => { setAdding(!adding); setNotice(""); setCandidates(null); }}>
+        {!adding && <UserPlus size={16} aria-hidden="true" />}{adding ? "명단 보기" : "학생 추가"}
+      </button>
+    </header>
+    {notice && <p role="status">{notice}</p>}
+    {error && <p className={styles.error} role="alert">{error}</p>}
+    {!adding ? commands.loadRoster.isPending && !roster ? <LoadingSkeleton label="명단을 불러오는 중" rows={4} variant="table" /> :
+      roster?.items.length === 0 ? <p>배정된 학생이 없습니다.</p> :
+      <ul>{roster?.items.map(student => <li key={student.enrollmentId}>
+        <div className={styles.row}>
+          <span><strong>{student.studentName}</strong><small>{student.grade} · {student.effectiveFrom ? student.effectiveFrom + "부터" : "수강 시작일 미등록"}</small></span>
+          <IconButton label={student.studentName + " 수업에서 제외"} type="button" disabled={pending} onClick={() => setRemoving(student.enrollmentId)}><UserMinus size={16} aria-hidden="true" /></IconButton>
+        </div>
+        {removing === student.enrollmentId && <div className={styles.actions}>
+          <button type="button" className="ghost-button" disabled={pending} onClick={() => setRemoving("")}>취소</button>
+          <button type="button" className="ghost-button" disabled={pending} onClick={() => removeStudent(student)}>오늘부터 제외</button>
+        </div>}
+      </li>)}</ul> : <>
+      <form className={styles.search} onSubmit={event => { event.preventDefault(); if (!pending) void load(query); }}>
+        <input aria-label="배정할 학생 검색" onChange={event => { setQuery(event.target.value); setCandidates(null); setSelected(""); }} placeholder="이름 또는 학년" value={query} disabled={pending} />
+        <IconButton label="검색" disabled={pending} type="submit"><Search size={16} aria-hidden="true" /></IconButton>
+      </form>
+      {commands.searchEnrollmentCandidates.isPending && !candidates ? <LoadingSkeleton label="학생 검색 중" rows={3} variant="table" /> :
+        candidates?.items.length === 0 ? <p>검색 결과가 없습니다.</p> : <ul>{candidates?.items.map(student => {
+          const enrolled = student.activeEnrollments.length > 0;
+          const multiple = student.activeEnrollments.length > 1;
+          const source = sourceByStudent[student.studentId] ?? "";
+          const open = selected === student.studentId;
+          return <li key={student.studentId} ref={open ? selectedRow : undefined}>
+            <button type="button" className={styles.row} disabled={pending} aria-expanded={open} onClick={() => setSelected(open ? "" : student.studentId)}>
+              <span><strong>{student.name}</strong> {student.grade}
+              {enrolled && <small>{student.activeEnrollments.map(item => item.className).join(", ")}</small>}
+              {student.timeConflict && <small className={styles.error}>수업 시간 중복 가능</small>}</span>
+              <UserPlus size={16} aria-hidden="true" />
+            </button>
+            {open && <>
+              {multiple && <select aria-label={student.name + " 학생이 이동할 기존 수업"} disabled={pending} value={source}
+                onChange={event => setSourceByStudent({ ...sourceByStudent, [student.studentId]: event.target.value })}>
+                <option value="">이동할 경우 기존 수업 선택</option>
+                {student.activeEnrollments.map(item => <option key={item.enrollmentId} value={item.enrollmentId}>{item.className}</option>)}
+              </select>}
+              <div className={styles.actions}>
+                <button className="primary-button" disabled={pending} onClick={() => addStudent(student)} type="button">{enrolled ? "유지하고 추가" : "이 수업에 추가"}</button>
+                {enrolled && <button className="ghost-button" disabled={pending || (multiple && !source)} onClick={() => transferStudent(student)} type="button">이 수업으로 이동</button>}
+              </div>
+            </>}
+          </li>;
+        })}</ul>}
+    </>}
+  </section>;
 }

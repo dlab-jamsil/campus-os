@@ -1,6 +1,6 @@
 import { ClassMoveDialog, type ClassMove } from "./ClassMoveDialog";
 import { regularClasses } from "../../entities/StudyLinks";
-import { GripVertical, Pencil, Plus, RefreshCw } from "lucide-react";
+import { GripVertical, Plus, RefreshCw } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
 import { ScheduleSessionEditor } from "./ScheduleSessionEditor";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -67,7 +67,7 @@ export function ScheduleBoard({ highlightNow = false, assignmentMode = false, as
   );
   const [view, setView] = useState<ScheduleBoardView>(() => initialView ?? (new Date().getDay() === 6 ? "saturday" : "weekday"));
   const [selectedSession, setSelectedSession] = useState<ScheduleSession | null>(null);
-  const [active, setActive] = useState<{ key: string; preset: SlotPreset; session?: ScheduleSession } | null>(null);
+  const [active, setActive] = useState<{ key: string; preset?: SlotPreset; session?: ScheduleSession } | null>(null);
   const [rosterCell, setRosterCell] = useState<string | null>(null);
   const dragged = useRef<ScheduleSession | null>(null);
   const [move, setMove] = useState<ClassMove | null>(null);
@@ -80,12 +80,14 @@ export function ScheduleBoard({ highlightNow = false, assignmentMode = false, as
     return () => window.clearInterval(timer);
   }, [highlightNow]);
   const { confirmDiscard } = useUnsavedChanges(false);
-  const editing = !assignmentMode && editor ? active : null;
+  const editing = active;
   const closeEditor = () => {
     setActive(null);
     if (editing) requestAnimationFrame(() => {
       if (document.querySelector('[role="dialog"]')) return;
-      boardElement.current?.querySelector<HTMLButtonElement>(`[data-slot-key="${CSS.escape(editing.key)}"]`)?.focus({ preventScroll: true });
+      const trigger = boardElement.current?.querySelector<HTMLButtonElement>(`[data-slot-key="${CSS.escape(editing.key)}"]`);
+      trigger?.focus({ preventScroll: true });
+      trigger?.scrollIntoView({ block: "nearest", inline: "nearest" });
     });
   };
   const viewWasSelected = useRef(initialView !== undefined);
@@ -96,7 +98,7 @@ export function ScheduleBoard({ highlightNow = false, assignmentMode = false, as
     && Boolean(onAssignClass) && (mode !== "teacher" || session.instructor?.id === currentInstructor?.id);
   const studentMove = useTimetableStudentMove(assignmentMode && Boolean(onAssignClass) && rosterVisible,
     [...new Set(sessions.filter(canManageRoster).map((session) => session.classId))].sort(), rosterRevision, assignmentCommands);
-  useEffect(() => { studentMove.setSelected(null); setActive(null); setRosterCell(null); }, [assignmentMode]);
+  useEffect(() => { studentMove.setSelected(null); setActive(null); setRosterCell(null); }, [assignmentMode, scope]);
 
   useEffect(() => {
     if (!viewWasSelected.current && mode === "teacher" && !model.hasWeekdaySessions && model.hasSaturdaySessions) {
@@ -137,7 +139,7 @@ export function ScheduleBoard({ highlightNow = false, assignmentMode = false, as
       : { ...slot, instructorId: column.id === "unassigned" ? null : column.id });
     const editableCell = Boolean(editor && !assignmentMode && preset);
     const activate = (key: string, session?: ScheduleSession) => {
-      if (preset && !editor?.pending) confirmDiscard(() => { setRosterCell(null); setActive({ key, preset, session }); });
+      if ((preset || session) && !editor?.pending) confirmDiscard(() => { setRosterCell(null); setActive({ key, preset: preset ?? undefined, session }); });
     };
     if (!items?.length) {
       const key = row.id + "-" + column.id;
@@ -171,9 +173,8 @@ export function ScheduleBoard({ highlightNow = false, assignmentMode = false, as
       const roster = currentRoster ? currentRoster.items.map((student) => ({ id: student.studentId, name: student.studentName, grade: student.grade, temporary: student.temporary })) : editable ? [] : displayed.roster;
       const target = editable && Boolean(studentMove.selected) && studentMove.selected?.classId !== session.classId;
       const selectSession = () => {
-        if (editable && studentMove.selected) void studentMove.move(session.classId);
-        else if (editable && onAssignClass) onAssignClass(session.classId);
-        else confirmDiscard(() => setSelectedSession(displayed));
+        if (editable && studentMove.selected) { setActive(null); void studentMove.move(session.classId); }
+        else activate(session.id, displayed);
       };
       return <div key={session.id} data-class-id={session.classId} data-board-lane={accent?.lane} role="group" aria-label={session.className + " 수업"}
         draggable={movable} title={movable ? "빈칸으로 끌어 남은 정규 회차 이동" : undefined}
@@ -194,10 +195,10 @@ export function ScheduleBoard({ highlightNow = false, assignmentMode = false, as
           target && moveStyles.dropTarget,
         )}
         onDragOver={(event) => { if (target && !studentMove.pending) { event.preventDefault(); event.dataTransfer.dropEffect = "move"; } }}
-        onDrop={(event) => { event.preventDefault(); if (target) void studentMove.move(session.classId); }}
+        onDrop={(event) => { event.preventDefault(); if (target) { setActive(null); void studentMove.move(session.classId); } }}
       ><button className={styles.sessionButton}
-        data-course-tone={accent?.tone}
-        disabled={studentMove.pending}
+        data-course-tone={accent?.tone} data-slot-key={session.id} aria-expanded={editing?.key === session.id}
+        disabled={studentMove.pending || assignmentCommands?.updateEnrollments.isPending}
         onClick={selectSession}
         type="button"
       >
@@ -226,8 +227,6 @@ export function ScheduleBoard({ highlightNow = false, assignmentMode = false, as
             onDragEnd={() => { if (dragFrame.current !== null) cancelAnimationFrame(dragFrame.current); studentMove.setSelected(null); }}
           ><GripVertical size={13} aria-hidden="true" /><strong>{student.name}</strong><StudentGrade grade={student.grade} /></button>) : <RosterNames roster={roster} />}
         </div>}
-        {canEditClass && <IconButton className={styles.detailsLink} data-slot-key={session.id} label="수업 수정"
-          tooltip={session.className + " 수업 수정"} onClick={() => activate(session.id, session)}><Pencil size={16} aria-hidden="true" /></IconButton>}
         </div>
       </div>;
     })}</div>;
@@ -288,8 +287,11 @@ export function ScheduleBoard({ highlightNow = false, assignmentMode = false, as
       </div>
     </div>
     {move && editor && <ClassMoveDialog move={move} editor={editor} sessions={sessions} minimumDate={editor.semesterStart && editor.semesterStart > now.date ? editor.semesterStart : now.date} onClose={() => setMove(null)} />}
-    {editing && editor && <ScheduleBoardPanel key={editing.key} commands={editor} preset={editing.preset} sessions={sessions} session={sessions.find(item => item.id === editing.session?.id) ?? editing.session} onClose={closeEditor} />}
+    {editing && <ScheduleBoardPanel key={editing.key}
+      assignment={editing.session && canManageRoster(editing.session) ? assignmentCommands : undefined}
+      assignmentMode={assignmentMode} rosterVisible={rosterVisible} onChange={studentMove.reload}
+      commands={assignmentMode ? undefined : editor} preset={editing.preset} sessions={sessions} session={sessions.find(item => item.id === editing.session?.id) ?? editing.session} onClose={closeEditor} />}
     </div>}
-    {selectedSession && <ScheduleSessionDetail onRename={editor?.onRename} pending={editor?.pending} canAssign={mode === "admin" && Boolean(onAssignClass)} onAssign={() => { const target = selectedSession; setSelectedSession(null); onAssignClass?.(target.classId); }} onClose={() => setSelectedSession(null)} rosterVisible={rosterVisible} session={sessions.find((item) => item.id === selectedSession.id) ?? selectedSession}>{editor && <ScheduleSessionEditor fixed commands={editor} sessions={sessions} session={sessions.find((item) => item.id === selectedSession.id) ?? selectedSession} />}</ScheduleSessionDetail>}
+    {selectedSession && <ScheduleSessionDetail onRename={editor?.onRename} pending={editor?.pending} canAssign={mode === "admin" && Boolean(onAssignClass)} onAssign={() => { const target = selectedSession; setSelectedSession(null); onAssignClass?.(target.classId); }} onClose={() => setSelectedSession(null)} rosterVisible={rosterVisible} session={sessions.find((item) => item.id === selectedSession.id) ?? selectedSession}>{editor && <ScheduleSessionEditor commands={editor} sessions={sessions} session={sessions.find((item) => item.id === selectedSession.id) ?? selectedSession} />}</ScheduleSessionDetail>}
   </article>;
 }

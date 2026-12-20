@@ -96,7 +96,7 @@ test("시작일이 미등록된 기존 학생도 배정 명단을 열 수 있다
   await page.getByRole("button", { name: "학생 배정", exact: true }).click();
   await page.getByRole("button", { name: "토요일", exact: true }).click();
   await page.getByRole("button", { name: /토요 파이썬/ }).first().click();
-  const dialog = page.getByRole("dialog", { name: "시간표 학생 배정" });
+  const dialog = page.getByRole("region", { name: "시간표 학생 배정" });
   await expect(dialog.getByText("샘플학생01", { exact: true })).toBeVisible();
   await expect(dialog.getByText(/수강 시작일 미등록/)).toBeVisible();
   await expect(dialog.getByRole("alert")).toHaveCount(0);

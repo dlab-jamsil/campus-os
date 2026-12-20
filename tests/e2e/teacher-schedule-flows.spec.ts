@@ -1,4 +1,4 @@
-import { expect, expectDialogFitsViewport, installAuthMock, loginAs, test } from "./support/core-flow-fixture";
+import { expect, installAuthMock, loginAs, test } from "./support/core-flow-fixture";
 
 test("강사 로그인 후 URL과 뒤로가기가 메뉴 이동을 반영한다", async ({ page }) => {
   const scheduleRequests: string[] = [];
@@ -68,7 +68,7 @@ test("실제 강사는 담당 시간표 API의 수업만 보고 다른 강사의
   await expect(page.getByRole("button", { name: /토요 파이썬/ }).first()).toBeVisible();
   await expect(page.getByText("Hyun", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: /토요 파이썬/ }).first().click();
-  await expect(page.getByRole("dialog", { name: "수업 회차 상세" }).getByText("샘플학생01", { exact: true })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "학기 수업 패널" }).getByText("샘플학생01", { exact: true })).toBeVisible();
   await expect(page.getByText(/^(반|회차) ID$/)).toHaveCount(0);
 });
 
@@ -83,7 +83,7 @@ test("반복 정규 수업은 학기 반 카드 하나로 표시한다", async (
   await expect(classCard).not.toContainText("8/29");
 });
 
-test("수업 상세 모달은 모바일 viewport 안에서 내용과 닫기 동작을 유지한다", async ({ page }) => {
+test("수업 상세 패널은 모바일 viewport 안에서 내용과 닫기 동작을 유지한다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await loginAs(page, "Young 강사");
@@ -91,8 +91,9 @@ test("수업 상세 모달은 모바일 viewport 안에서 내용과 닫기 동�
   await page.getByRole("link", { name: "시간표", exact: true }).click();
   await page.getByRole("button", { name: /토요 파이썬/ }).first().click();
 
-  const dialog = page.getByRole("dialog", { name: "수업 회차 상세" });
-  await expectDialogFitsViewport(page, dialog);
+  const dialog = page.getByRole("complementary", { name: "학기 수업 패널" });
+  await expect(dialog).toBeVisible();
+  expect((await dialog.boundingBox())!.width).toBeLessThanOrEqual(390);
   await expect(dialog.getByText(/^(반|회차) ID$/)).toHaveCount(0);
   await expect(dialog.getByText("강의실", { exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "닫기", exact: true }).click();

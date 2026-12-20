@@ -6,6 +6,8 @@
 
 - 공통 버튼과 빈 화면을 정리하고 학생 상세에서 재원 상태와 로그인 계정을 바로 관리할 수 있게 했다. 보호자는 관계와 연락처로 구분하며 퇴원일부터 시간표 수업 명단에서 제외한다. ([#129](https://github.com/dlab-jamsil/campus-os/issues/129))
 
+- 요일 시간표에서 수업 카드를 누르면 같은 패널에서 수업 정보와 학생 명단을 보고 배정을 변경할 수 있다. ([#128](https://github.com/dlab-jamsil/campus-os/issues/128))
+
 - 시간표에서 수업별 커리큘럼 단계를 선택하고 학생 배치 목록에서 수강에 따른 자동 배치와 직접 지정을 구분할 수 있다. ([#124](https://github.com/dlab-jamsil/campus-os/issues/124))
 
 - 관리자가 요일 시간표의 수업 패널과 오늘 수업에서 이름 옆 연필을 눌러 반 이름을 변경할 수 있다. ([#123](https://github.com/dlab-jamsil/campus-os/issues/123))

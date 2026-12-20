@@ -51,7 +51,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     const card = page.getByRole("button", { name: /토요 파이썬/ });
     await expect(card).toHaveCount(1);
     await expect(card).toContainText("LAB 1");
-    await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: "수업 수정", exact: true }).click();
+    await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: /토요 파이썬/ }).click();
     await page.getByRole("button", { name: "학기 수업 편집", exact: true }).click();
     const term = page.getByRole("form", { name: "학기 수업 편집" });
     await expect(term.getByLabel("반 이름")).toBeFocused();
@@ -64,7 +64,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     await term.getByLabel("반 이름").press("Escape");
     await page.getByRole("button", { name: "변경 내용 버리기" }).click();
     await page.getByRole("complementary", { name: "학기 수업 패널" }).getByRole("button", { name: "닫기" }).click();
-    await expect(page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: "수업 수정", exact: true })).toBeFocused();
+    await expect(page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: /토요 파이썬/ })).toBeFocused();
     await page.getByRole("button", { name: "월간 달력" }).click();
     await expect(page.getByRole("button", { name: "11:00 토요 파이썬 정규 수업 예정" })).toBeVisible();
     await expect(page.getByRole("button", { name: "10:00 토요 파이썬 정규 수업 휴강" })).toBeVisible();
