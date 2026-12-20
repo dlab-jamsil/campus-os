@@ -106,6 +106,11 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     await page.goto("/curriculum?view=placements"); await expect(page.getByRole("button", { name: "샘플학생01 배치" })).toBeEnabled();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: `docs/reviews/492-curriculum/placement-${viewport.width}.png`, animations: "disabled" });
+    if (viewport.width === 390) {
+      await page.getByRole("button", { name: "일괄 편집" }).click();
+      await page.addStyleTag({ content: 'thead { letter-spacing: 0.2em; }' });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+    }
   });
 }
 

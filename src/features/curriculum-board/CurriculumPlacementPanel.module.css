@@ -45,7 +45,7 @@
 }
 @media (max-width: 700px) {
   .tableScroll table, .tableScroll tbody { display: block; }
-  .tableScroll thead { position: absolute; clip-path: inset(50%); }
+  .tableScroll thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .tableScroll tbody tr { display: flex; align-items: center; gap: 8px; padding: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
   .tableScroll td { border: 0; padding: 0; min-width: 0; }
   .student { flex: 1; }
