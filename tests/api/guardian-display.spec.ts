@@ -22,10 +22,10 @@ test("이름이 없고 관계만 있으면 관계 라벨로 표시한다", () =>
   expect(studentGuardianLabel("김서연", { relationship: "MOTHER" })).toBe("김서연 어머니");
 });
 
-test("실제 이름이 있으면 이름을 표시한다", () => {
+test("기존 이름은 보존하되 발송 대상에는 학생과 관계만 표시한다", () => {
   expect(guardianDisplayName({ name: " 박지영 ", relationship: "MOTHER" })).toBe("박지영");
-  expect(studentGuardianLabel("김서연", { name: "박지영", relationship: "MOTHER" })).toBe("김서연 어머니 박지영");
-  expect(studentGuardianLabel("김서연", { name: "박지영" })).toBe("김서연 보호자 박지영");
+  expect(studentGuardianLabel("김서연", { name: "박지영", relationship: "MOTHER" })).toBe("김서연 어머니");
+  expect(studentGuardianLabel("김서연", { name: "박지영" })).toBe("김서연 보호자");
 });
 
 test("서버가 같은 규칙으로 만든 호칭은 이름으로 보지 않아 겹쳐 쓰지 않는다", () => {

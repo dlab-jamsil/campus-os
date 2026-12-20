@@ -15,7 +15,5 @@
 .switch:disabled { cursor: progress; opacity: .6; }
 .readOnly { display: inline-flex; align-items: center; gap: 6px; min-height: var(--control-height); font-size: var(--text-body-sm); font-weight: 600; }
 .saved { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; width: 100%; margin: 0; font-size: var(--text-body-sm); }
-.undo { min-height: var(--control-height); padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.undo:hover { text-decoration-thickness: 2px; }
 @media (prefers-reduced-motion: reduce) { .track, .track > span { transition: none; } }
-@media (max-width: 680px) { .switch, .readOnly, .undo { min-height: var(--control-touch-height); } }
+@media (max-width: 680px) { .switch, .readOnly, .saved button { min-height: var(--control-touch-height); } }

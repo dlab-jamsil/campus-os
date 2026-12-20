@@ -44,6 +44,7 @@ export function useStudentAccountState(
   onNotify: (message: string) => void,
   requester: StudentAccountRequester | null,
   onDeleted: () => void,
+  detailRequester: StudentAccountRequester | null,
 ) {
   const [pageResult, setPageResult] = useState(emptyPage);
   const [keyword, setKeywordState] = useState("");
@@ -132,11 +133,12 @@ export function useStudentAccountState(
     return issued;
   });
 
+  const mutationRequester = requester ?? detailRequester;
   const update = useAsyncCommand(async (input: UpdateStudentAccountInput) => {
-    if (!requester) throw new Error("학생 계정 API에 연결되어 있지 않습니다.");
+    if (!mutationRequester) throw new Error("학생 계정 API에 연결되어 있지 않습니다.");
     let saved;
     try {
-      saved = await updateStudentAccount(requester, input);
+      saved = await updateStudentAccount(mutationRequester, input);
     } catch (cause) {
       if (isApiError(cause) && cause.status === 409) {
         try {
@@ -159,10 +161,10 @@ export function useStudentAccountState(
   });
 
   const reissueTemporaryPassword = useAsyncCommand(async (input: ReissueStudentTemporaryPasswordInput) => {
-    if (!requester) throw new Error("학생 계정 API에 연결되어 있지 않습니다.");
+    if (!mutationRequester) throw new Error("학생 계정 API에 연결되어 있지 않습니다.");
     let result;
     try {
-      result = await reissueStudentTemporaryPassword(requester, input);
+      result = await reissueStudentTemporaryPassword(mutationRequester, input);
     } catch (cause) {
       if (isApiError(cause) && cause.status === 409) {
         try {
@@ -190,8 +192,8 @@ export function useStudentAccountState(
   });
 
   const remove = useAsyncCommand(async (input: AccountDeletionTarget) => {
-    if (!requester) throw new Error("학생 계정 API에 연결되어 있지 않습니다.");
-    try { await deleteAccount(requester, input); }
+    if (!mutationRequester) throw new Error("학생 계정 API에 연결되어 있지 않습니다.");
+    try { await deleteAccount(mutationRequester, input); }
     catch (cause) { if (isApiError(cause) && [404, 409].includes(cause.status ?? 0)) retry(); throw cause; }
     setPageResult(current => ({ ...current, items: current.items.filter(item => item.id !== input.accountId), totalElements: Math.max(0, current.totalElements - 1) }));
     setSecretDialog(null); onDeleted(); onNotify("학생 계정을 삭제했습니다. 학생 정보와 학습 기록은 유지됩니다.");

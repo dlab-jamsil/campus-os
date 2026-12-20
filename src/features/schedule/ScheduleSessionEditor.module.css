@@ -13,5 +13,5 @@
 .scope label { display: flex; align-items: center; gap: 6px; min-height: 40px; border: 1px solid var(--line-strong); border-radius: var(--radius-control); padding: 6px 8px; }
 .scope label:has(input:checked) { background: var(--panel); border-color: var(--ink); }
 .scope input { width: 16px; min-height: 16px; margin: 0; accent-color: var(--ink); }
-.reload { justify-self: start; min-height: 40px; border: 0; padding: 0; background: transparent; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; font: inherit; font-size: 14px; }
+.reload { justify-self: start; }
 @media (max-width: 1100px) { .editor input, .editor select, .editor button { min-height: 44px; } .scope input { min-height: 16px; } }

@@ -1,5 +1,5 @@
 import { getKoreaDateTimeParts } from "../../shared/lib/korea-date";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ClassRoster } from "../../entities/schedule/api/student-assignment-repository";
 import type { StudentAssignmentCommands } from "./StudentAssignmentDrawer";
 
@@ -55,6 +55,5 @@ export function useTimetableStudentMove(enabled: boolean, classIds: string[], ro
       setPending(false);
     }
   };
-  const updateRoster = useCallback((roster: ClassRoster) => setRosters((current) => ({ ...current, [roster.classId]: roster })), []);
-  return { rosters, updateRoster, selected, setSelected, pending, error, move, reload: () => setRevision((value) => value + 1) };
+  return { rosters, selected, setSelected, pending, error, move, reload: () => setRevision((value) => value + 1) };
 }

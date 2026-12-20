@@ -1,7 +1,7 @@
+import { guardianRole } from "../../entities/guardian/guardian-display";
 import { useEffect, useRef, useState } from "react";
 import type { StudentDetail } from "../../entities/student/api/student-directory-mapper";
 import type { SmsConsentStatus } from "../../entities/guardian/sms-consent";
-import { guardianRealName } from "../../entities/guardian/guardian-display";
 import { useActionFeedback } from "../../shared/ui/useActionFeedback";
 import styles from "./GuardianContactList.module.css";
 
@@ -39,17 +39,17 @@ export function GuardianContactList({ studentId, guardians, consent, focusRelati
     setOptimistic((current) => ({ ...current, [guardian.relationId]: next }));
     const saved = await feedback.run(() => consent.onChange({ studentId, guardianRelationId: guardian.relationId, status: next }));
     setOptimistic(({ [guardian.relationId]: _done, ...rest }) => rest);
-    if (saved) { setFailedRelation(null); if (recordUndo) setUndo({ relationId: guardian.relationId, label: guardian.displayName, previous, optedOut: next === "OPTED_OUT" }); }
+    if (saved) { setFailedRelation(null); if (recordUndo) setUndo({ relationId: guardian.relationId, label: guardianRole(guardian), previous, optedOut: next === "OPTED_OUT" }); }
   };
 
   if (guardians.length === 0) return <p>등록된 보호자가 없습니다.</p>;
   return <ul className={styles.list}>{guardians.map((guardian) => {
     const status = optimistic[guardian.relationId] ?? guardian.smsConsentStatus;
     const optedOut = status === "OPTED_OUT";
-    const switchLabel = `${guardian.displayName} 문자 수신 거부`;
+    const switchLabel = `${guardianRole(guardian)} 문자 수신 거부`;
     const focused = guardian.relationId === focusRelationId;
-    return <li key={guardian.guardianId} ref={focused ? focusTarget : undefined} tabIndex={focused ? -1 : undefined} data-focused={focused || undefined} aria-label={focused ? `${guardian.displayName} 보호자 정보` : undefined}>
-      <div className={styles.identity}><strong>{guardian.displayName}</strong><span>{[guardianRealName(guardian.name) && guardian.relationshipLabel, guardian.primary && "대표"].filter(Boolean).join(" · ")}</span></div>
+    return <li key={guardian.guardianId} ref={focused ? focusTarget : undefined} tabIndex={focused ? -1 : undefined} data-focused={focused || undefined} aria-label={focused ? `${guardianRole(guardian)} 보호자 정보` : undefined}>
+      <div className={styles.identity}><strong>{guardianRole(guardian)}</strong><span>{guardian.primary && "대표"}</span></div>
       <span>{guardian.phone || "연락처 미등록"}</span>
       {guardian.contactMemo && <p>{guardian.contactMemo}</p>}
       {status !== null && consent && <div className={styles.consent}>
@@ -59,7 +59,7 @@ export function GuardianContactList({ studentId, guardians, consent, focusRelati
         <small>{consentText[status]}</small>
       </div>}
       {failedRelation === guardian.relationId && feedback.notice}
-      {undo?.relationId === guardian.relationId && <p className={styles.saved} role="status">{undo.label} 문자 수신 거부를 {undo.optedOut ? "켰습니다" : "껐습니다"}.<button className={styles.undo} disabled={consent?.isPending} onClick={() => void save(guardian, undo.previous, status ?? "UNKNOWN", false)} type="button">되돌리기</button></p>}
+      {undo?.relationId === guardian.relationId && <p className={styles.saved} role="status">{undo.label} 문자 수신 거부를 {undo.optedOut ? "켰습니다" : "껐습니다"}.<button className="ghost-button" disabled={consent?.isPending} onClick={() => void save(guardian, undo.previous, status ?? "UNKNOWN", false)} type="button">되돌리기</button></p>}
     </li>;
   })}</ul>;
 }

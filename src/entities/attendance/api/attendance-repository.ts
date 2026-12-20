@@ -13,7 +13,7 @@ import {
   asNullableString,
   asNonNegativeInteger,
 } from "../../../shared/api/wire-contract";
-import { GUARDIAN_FALLBACK_LABEL, guardianDisplayName, guardianRelationshipDisplay } from "../../guardian/guardian-display";
+import { guardianRole } from "../../guardian/guardian-display";
 import { mapTodayAttendancePage } from "./today-attendance-mapper";
 import { attendanceStatusDtoValues, parseTodayAttendancePageDto, type AttendanceStatusDto } from "./today-attendance-dto";
 
@@ -93,10 +93,10 @@ const toAttendanceRow = (item: ReturnType<typeof mapTodayAttendancePage>["items"
   checkedAt: toDisplayTime(item.checkedAt),
   status: item.statusLabel as AttendanceRow["status"],
   guardian: item.guardian.relationship || item.guardian.name || item.guardian.maskedPhone
-    ? [guardianDisplayName({ name: item.guardian.name, relationship: item.guardian.relationship }), item.guardian.maskedPhone].filter(Boolean).join(" · ")
+    ? [guardianRole(item.guardian), item.guardian.maskedPhone].filter(Boolean).join(" · ")
     : "보호자 미연결",
   guardianRole: item.guardian.relationship || item.guardian.name || item.guardian.maskedPhone
-    ? guardianRelationshipDisplay(item.guardian.relationship) ?? GUARDIAN_FALLBACK_LABEL
+    ? guardianRole(item.guardian)
     : undefined,
   guardianPhone: item.guardian.maskedPhone ?? undefined,
   smsStatus: item.smsStatusLabel as AttendanceRow["smsStatus"],

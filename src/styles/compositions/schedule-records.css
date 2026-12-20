@@ -168,11 +168,11 @@
 
 .student-memo-placeholder {
   display: grid;
-  min-height: 430px;
+  padding: var(--space-4);
   place-content: center;
   justify-items: center;
   gap: 7px;
-  border: 1px dashed #d9cec7;
+  border: 1px solid var(--line);
   border-radius: 8px;
   color: var(--muted);
   background: #faf8f6;

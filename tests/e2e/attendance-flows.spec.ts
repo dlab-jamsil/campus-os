@@ -69,9 +69,9 @@ test("강사는 로비 태블릿에서 번호 뒤 4자리와 보호자 선택으
   await expect(page.getByLabel("전화번호 4자리 입력")).toBeVisible();
   await page.getByRole("button", { name: "출석 확인", exact: true }).click();
   await expect(page.getByRole("heading", { name: "보호자를 선택해 주세요" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "김보호 보호자" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "보호자", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "아버지", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "김보호 보호자" }).click();
+  await page.getByRole("button", { name: "보호자", exact: true }).click();
   await page.getByRole("button", { name: /샘플학생01.*Python C1/ }).click();
   await expect(page.getByText("샘플학생01 학생, 등원 확인됐어요.", { exact: true })).toBeVisible();
 
@@ -84,6 +84,22 @@ test("강사는 로비 태블릿에서 번호 뒤 4자리와 보호자 선택으
   await page.getByRole("button", { name: "태블릿 모드 종료", exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole("heading", { name: "로그인" })).toBeVisible();
+});
+
+test("번호와 관계가 같은 보호자는 임의로 선택할 수 없다", async ({ page }) => {
+  await page.route("**/attendance/kiosk/lookup**", route => route.fulfill({ json: { guardians: [
+    { guardianSelectionToken: "22222222-2222-4222-8222-222222222222", guardianName: null, relationship: "MOTHER" },
+    { guardianSelectionToken: "33333333-3333-4333-8333-333333333333", guardianName: null, relationship: "MOTHER" },
+  ] } }));
+  await page.goto("/");
+  await loginAs(page, "Young 강사");
+  await page.getByRole("link", { name: "출결", exact: true }).click();
+  await page.getByRole("button", { name: "태블릿 모드 열기" }).click();
+  for (const digit of "5678") await page.getByRole("button", { name: digit, exact: true }).click();
+  await page.getByRole("button", { name: "출석 확인" }).click();
+  await expect(page.getByText(/보호자를 구분할 수 없어요/)).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "5", exact: true })).toBeEnabled();
 });
 
 test("번호 뒤 4자리에 보호자가 한 명이면 성함 선택 없이 수업으로 이동한다", async ({ page }) => {

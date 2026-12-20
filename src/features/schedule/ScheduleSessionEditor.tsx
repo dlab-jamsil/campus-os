@@ -107,6 +107,6 @@ function SessionFields({ commands, session, sessions, today }: {
       </fieldset>
     </form>}
     {feedback.notice}
-    <button className={styles.reload} type="button" disabled={pending} onClick={reload}>최신 시간표 불러오기</button>
+    <button className={`ghost-button ${styles.reload}`} type="button" disabled={pending} onClick={reload}>최신 시간표 불러오기</button>
   </>;
 }

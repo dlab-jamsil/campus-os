@@ -67,7 +67,7 @@ export function MessageTargetPicker({ students, isLoading, error, onRetry, disab
     <ConditionGroup disabled={disabled} legend="담당 선생님" onToggle={id => toggleCondition("instructorIds", id)} options={options.instructors} selected={conditions.instructorIds} />
     <div className={styles.matchBar}>
       <p aria-live="polite" role="status">{withConditions ? <>조건에 맞는 학생 <strong>{matched.length}명</strong>{excludedCount > 0 && ` · ${excludedCount}명 제외`}</> : "반·학년·담당 선생님을 고르면 조건에 맞는 학생이 모두 선택됩니다. 한 명씩 고를 수도 있습니다."}</p>
-      {withConditions && <button className={styles.textButton} disabled={disabled} onClick={() => { onConditionsChange({ classIds: [], grades: [], instructorIds: [] }); onSelectionChange(setMatchAll(true)); }} type="button">조건 지우기</button>}
+      {withConditions && <button className={`ghost-button ${styles.textButton}`} disabled={disabled} onClick={() => { onConditionsChange({ classIds: [], grades: [], instructorIds: [] }); onSelectionChange(setMatchAll(true)); }} type="button">조건 지우기</button>}
     </div>
     <div className={styles.listTools}>
       <label className={styles.selectAll}><input checked={withConditions && matched.length > 0 && selectedIds.size === matched.length} disabled={disabled || !withConditions || matched.length === 0} onChange={() => onSelectionChange(setMatchAll(!(allMode && excludedCount === 0)))} ref={selectAll} type="checkbox" />조건에 맞는 학생 모두 선택</label>

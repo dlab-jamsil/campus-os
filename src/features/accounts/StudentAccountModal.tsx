@@ -72,7 +72,7 @@ export function StudentAccountModal({ account, isPending, onClose, onReissueTemp
         <label><span>계정 상태</span><select disabled={isPending || isPendingIssuance} onChange={(event) => setStatus(event.target.value as StudentAccountStatus)} value={status}><option value="active">사용 중</option><option value="locked">잠김</option>{isPendingIssuance && <option value="issuance-pending">발급 전</option>}</select></label>
       </div>
       {isPendingIssuance
-        ? <p className={styles.pendingNotice}>미발급 계정은 목록의 ‘미발급 계정 발급’에서 임시 비밀번호와 함께 활성화합니다.</p>
+        ? <p className={styles.pendingNotice}>학생 상세의 ‘계정 발급’ 또는 계정 목록의 ‘미발급 계정 발급’에서 활성화할 수 있습니다.</p>
         : <section className={styles.passwordReset}>
           <div><strong>임시 비밀번호 재발급</strong><span>기존 비밀번호와 로그인 세션을 즉시 폐기합니다.</span></div>
           <button className="ghost-button" disabled={isPending} onClick={() => void resetPassword()} type="button">임시 비밀번호 재발급</button>

@@ -40,6 +40,12 @@ const categoryMap: Record<OperationCategoryDto, { value: OperationCategory; labe
   NOTICE: { value: "notice", label: "공지" },
 };
 
+export function operationCategoryLabel(category: string) {
+  return Object.prototype.hasOwnProperty.call(categoryMap, category)
+    ? categoryMap[category as OperationCategoryDto].label
+    : category;
+}
+
 const roleMap: Record<MentionableRoleDto, string> = {
   ADMIN: "관리자",
   STAFF: "직원",

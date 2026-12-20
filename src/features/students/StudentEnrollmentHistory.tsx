@@ -18,7 +18,7 @@ export function StudentEnrollmentHistory({ entries, isLoading, error, onRetry }:
         <time dateTime={entry.date}>{entry.date}</time><strong>{entry.title}</strong>
         {entry.description && <span>{entry.description}</span>}
       </li>)}</ol>
-      {entries.length > 8 && <button className={styles.expand} type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? "최근 이력만 보기" : `전체 이력 ${entries.length}건 보기`}</button>}
+      {entries.length > 8 && <button className={`ghost-button ${styles.expand}`} type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? "최근 이력만 보기" : `전체 이력 ${entries.length}건 보기`}</button>}
     </>}
   </section>;
 }

@@ -6,6 +6,7 @@ type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label
   label: string;
   /** Visible tooltip text. Defaults to `label`; only a different text is linked with aria-describedby. */
   tooltip?: string;
+  plain?: boolean;
   tone?: "neutral" | "danger" | "primary";
 };
 
@@ -29,7 +30,7 @@ const anchorGap = 6;
  * Every icon button shows the same tooltip on mouse hover and keyboard focus (`:focus-visible`), and Esc dismisses it.
  * The native `title` tooltip is not used so the two never overlap.
  */
-export function IconButton({ children, className = "", label, tooltip, tone = "neutral", type = "button", onBlur, onFocus, onKeyDown, onPointerEnter, onPointerLeave, ...props }: IconButtonProps) {
+export function IconButton({ children, className = "", label, tooltip, plain, tone = "neutral", type = "button", onBlur, onFocus, onKeyDown, onPointerEnter, onPointerLeave, ...props }: IconButtonProps) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const tooltipRef = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
@@ -78,7 +79,7 @@ export function IconButton({ children, className = "", label, tooltip, tone = "n
       ref={buttonRef}
       aria-describedby={describes && open ? tooltipId : props["aria-describedby"]}
       aria-label={label}
-      className={["icon-button", tone === "danger" ? "icon-button-danger" : tone === "primary" ? "icon-button-primary" : "", className].filter(Boolean).join(" ")}
+      className={["icon-button", plain && "icon-button-plain", tone === "danger" ? "icon-button-danger" : tone === "primary" ? "icon-button-primary" : "", className].filter(Boolean).join(" ")}
       onBlur={(event) => { onBlur?.(event); close(); }}
       onFocus={(event) => { onFocus?.(event); if (event.currentTarget.matches(":focus-visible") && focusedByTab()) setOpen(true); }}
       onKeyDown={handleKeyDown}

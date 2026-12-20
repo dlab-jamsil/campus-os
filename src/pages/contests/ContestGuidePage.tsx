@@ -68,7 +68,7 @@ export function ContestGuidePage({ commands, mode, query }: { commands: ContestS
     {!editing && <section className={styles.layout}>
       <nav aria-label="대회 선택" className={styles.contestList}>{query.data.map((contest) => <div key={contest.id} role="group" aria-label={contest.name} className={styles.contestItem}>
         <button className={`selected-row ${styles.contestChoice}`} aria-current={contest.id === selected?.id ? "page" : undefined} onClick={() => setSelectedId(contest.id)} type="button"><span>{contest.organizer}</span><strong>{contest.name}</strong><p>{contest.summary}</p><SchedulePreview schedule={contest.schedule} />{mode === "admin" && <StatusBadge status={statusLabel[contest.status]} />}{query.canReadRegistrations && <ContestRegistrationCount contestId={contest.id} registrations={query.registrations} />}</button>
-        {canRegister && <button type="button" className={styles.shortcut} onClick={() => { setSelectedId(contest.id); setQuickId(contest.id); }}>신청·수상 등록</button>}
+        {canRegister && <button type="button" className={`ghost-button ${styles.shortcut}`} onClick={() => { setSelectedId(contest.id); setQuickId(contest.id); }}>신청·수상 등록</button>}
       </div>)}</nav>
       {!selected ? query.error ? null : <div className="empty-state">{query.isLoading ? "대회 정보를 불러오는 중입니다." : mode === "admin" ? "새 대회를 등록해 주세요." : "게시된 대회 정보가 없습니다."}</div> : <article className={styles.detail}>
         <header><div><span className={styles.organizer}>{selected.organizer}</span><h2>{selected.name}</h2><p>{selected.summary}</p></div><a className={mode === "student" ? "primary-button button-brand" : "ghost-button"} href={selected.officialUrl} rel="noreferrer" target="_blank">공식 일정 확인 <ExternalLink aria-hidden="true" size={15} /></a></header>

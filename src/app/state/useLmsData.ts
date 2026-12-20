@@ -134,7 +134,7 @@ export function useLmsData(
   const runtimeQuery = useLessonRuntimeState(access.lessonRuntime);
   const teachers = useTeacherState(onNotify, teacherRequester);
   const studentAccountHandoff = useStudentAccountHandoff(access.handoffRequester, access.creationRequester, studentDirectory.query.data.selectedId, access.accountScopeKey, () => studentAccounts.query.retry());
-  const studentAccounts = useStudentAccountState(onNotify, accountRequester, studentAccountHandoff.query.retry);
+  const studentAccounts = useStudentAccountState(onNotify, accountRequester, studentAccountHandoff.query.retry, access.handoffRequester);
   const operations = useOperationState(onNotify, operationRequester);
   const data = {
     studentAssessment: useStudentAssessmentSummary(access.studentSummaryRequester, studentDirectory.query.data.selectedId),
@@ -165,7 +165,15 @@ export function useLmsData(
     operations,
     schedule: scheduleState,
     studentAccounts,
-    studentAccountHandoff,
+    studentAccountHandoff: {
+      ...studentAccountHandoff,
+      management: {
+        isPending: Object.values(studentAccounts.commands).some(command => command.isPending),
+        onSave: studentAccounts.commands.update.execute,
+        onDelete: studentAccounts.commands.remove.execute,
+        onReissueTemporaryPassword: studentAccounts.commands.reissueTemporaryPassword.execute,
+      },
+    },
     parentLinks: useParentLinksState(access.handoffRequester, access.accountScopeKey, studentDirectory.query.data.selectedId),
     accountHistory: useAccountHistory(accountRequester, access.accountScopeKey),
     managedAccounts: useManagedAccountState(onNotify, accountRequester, access.accountScopeKey, teachers.query.retry),

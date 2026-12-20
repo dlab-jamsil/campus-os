@@ -24,17 +24,16 @@
   min-height: var(--control-height);
   margin-inline-start: auto;
   padding: 0 var(--space-2);
-  border: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
   background: none;
   color: var(--ink);
   font-size: var(--text-body-sm);
   font-weight: 600;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+  text-decoration: none;
 }
 
-.more:hover { text-decoration-thickness: 2px; }
+.more:hover { background: var(--soft); }
 
 .empty {
   margin: 0;
@@ -87,7 +86,7 @@
 .done small { color: var(--muted); font-size: var(--text-caption); font-variant-numeric: tabular-nums; }
 .attempt { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); margin-top: calc(var(--space-2) * -1); color: var(--status-action-ink); font-size: var(--text-caption); text-align: end; }
 .attempt[data-tone="info"] { color: var(--muted); }
-.attempt .more { margin: 0; padding: 0; }
+.attempt .more { margin: 0; }
 .contacts > li[data-contact="done"] .who b { color: var(--muted); }
 .orphan { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--line); background: var(--status-warn-bg); font-size: var(--text-body-sm); }
 .orphan[role="status"] { background: var(--soft); }

@@ -53,7 +53,7 @@ export function OperationRows({
           </article>
         );
       })}
-      {rows.length > limit && <button className={styles.moreRows} type="button" onClick={() => setLimit((count) => count + 3)}>공유 내용 더보기 ({rows.length - limit})</button>}
+      {rows.length > limit && <button className={`ghost-button ${styles.moreRows}`} type="button" onClick={() => setLimit((count) => count + 3)}>공유 내용 더보기 ({rows.length - limit})</button>}
     </div>
   );
 }

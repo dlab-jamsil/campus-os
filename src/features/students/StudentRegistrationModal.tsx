@@ -11,14 +11,14 @@ import styles from "./StudentRegistrationModal.module.css";
 
 type ClassOption = { id: string; name: string; courseId: string; courseName: string };
 type StageOption = { id: string; courseId: string; label: string };
-type GuardianDraft = { name: string; phone: string; contactMemo: string; relationship: GuardianRelationshipDto };
+type GuardianDraft = { phone: string; contactMemo: string; relationship: GuardianRelationshipDto };
 
 const gradeOptions = ["초1", "초2", "초3", "초4", "초5", "초6", "중1", "중2", "중3", "고1", "고2", "고3"];
 const relationships: { value: GuardianRelationshipDto; label: string }[] = [
   { value: "MOTHER", label: "모" }, { value: "FATHER", label: "부" }, { value: "GRANDMOTHER", label: "조모" },
   { value: "GRANDFATHER", label: "조부" }, { value: "SIBLING", label: "형제자매" }, { value: "OTHER", label: "기타" },
 ];
-const emptyGuardian = (relationship: GuardianRelationshipDto): GuardianDraft => ({ name: "", phone: "", contactMemo: "", relationship });
+const emptyGuardian = (relationship: GuardianRelationshipDto): GuardianDraft => ({ phone: "", contactMemo: "", relationship });
 
 export function StudentRegistrationModal({ classes, error, isPending, onClose, onSubmit, stages, sessions = [], seatHolds }: {
   classes: ClassOption[]; error: Error | null; isPending: boolean; onClose: () => void;
@@ -37,7 +37,7 @@ export function StudentRegistrationModal({ classes, error, isPending, onClose, o
   const [memo, setMemo] = useState("");
   const [primary, setPrimary] = useState<GuardianDraft>(emptyGuardian("MOTHER"));
   const [additional, setAdditional] = useState<GuardianDraft | null>(null);
-  const dirty = Boolean(name || birthDate || schoolName || grade || classId || initialStageId || memo || status !== "ACTIVE" || firstClassDate !== today || primary.name || primary.phone || primary.contactMemo || primary.relationship !== "MOTHER" || additional);
+  const dirty = Boolean(name || birthDate || schoolName || grade || classId || initialStageId || memo || status !== "ACTIVE" || firstClassDate !== today || primary.phone || primary.contactMemo || primary.relationship !== "MOTHER" || additional);
   const { confirmDiscard } = useUnsavedChanges(dirty);
   const close = () => confirmDiscard(onClose);
   const selectedClass = classes.find((item) => item.id === classId);
@@ -46,8 +46,7 @@ export function StudentRegistrationModal({ classes, error, isPending, onClose, o
   const firstIndex = classSessions.findIndex((item) => item.date >= firstClassDate);
   const availableStages = useMemo(() => stages.filter((stage) => stage.courseId === selectedClass?.courseId), [selectedClass?.courseId, stages]);
   const phoneValid = (phone: string) => /^01[016789]-?\d{3,4}-?\d{4}$/.test(phone);
-  // 보호자명은 받지 않는 경우가 많아 선택 입력이다. 연락처만 있으면 보호자로 등록한다.
-  const additionalValid = !additional || (!additional.name.trim() && !additional.phone.trim()) || phoneValid(additional.phone);
+  const additionalValid = !additional || (!additional.contactMemo.trim() && !additional.phone.trim()) || phoneValid(additional.phone);
   const canSubmit = Boolean(name.trim() && grade && classId && firstClassDate >= today && phoneValid(primary.phone) && additionalValid);
 
   const submit = async (event: FormEvent) => {
@@ -58,7 +57,7 @@ export function StudentRegistrationModal({ classes, error, isPending, onClose, o
       name: name.trim(), birthDate: birthDate ? birthDate as StudentOnboardingInput["birthDate"] : null,
       schoolName: schoolName.trim() || null, grade, phone: null, email: null, address: null, memo: memo.trim() || null,
       status, classId, initialStageId: initialStageId || null, firstClassDate,
-      guardians: guardianInputs.map((guardian, index) => ({ name: guardian.name.trim() || null, phone: guardian.phone.trim(),
+      guardians: guardianInputs.map((guardian, index) => ({ name: null, phone: guardian.phone.trim(),
         contactMemo: guardian.contactMemo.trim() || null,
         relationship: guardian.relationship, primary: index === 0 })),
     });
@@ -66,8 +65,7 @@ export function StudentRegistrationModal({ classes, error, isPending, onClose, o
 
   const guardianFields = (guardian: GuardianDraft, onChange: (value: GuardianDraft) => void, prefix: string) => <div className={styles.guardianGrid}>
     <label><span>관계</span><select aria-label={`${prefix} 관계`} onChange={(event) => onChange({ ...guardian, relationship: event.target.value as GuardianRelationshipDto })} value={guardian.relationship}>{relationships.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
-    <label><span>보호자명</span><input aria-label={`${prefix} 이름`} onChange={(event) => onChange({ ...guardian, name: event.target.value })} value={guardian.name} /></label>
-    <label><span>연락처{prefix === "대표 보호자" ? " (필수)" : ""}</span><input required={prefix === "대표 보호자" || Boolean(guardian.name.trim())} pattern="01[016789]-?[0-9]{3,4}-?[0-9]{4}" aria-describedby={`${prefix.replace(/ /g, "-")}-phone-help`} aria-invalid={Boolean(guardian.phone) && !phoneValid(guardian.phone)} aria-label={`${prefix} 연락처`} inputMode="tel" onChange={(event) => onChange({ ...guardian, phone: event.target.value })} placeholder="010-0000-0000" value={guardian.phone} /><small id={`${prefix.replace(/ /g, "-")}-phone-help`}>{guardian.phone && !phoneValid(guardian.phone) ? "휴대폰 번호를 확인해 주세요. 예: 010-0000-0000" : "휴대폰 번호를 입력하세요. 예: 010-0000-0000"}</small></label>
+    <label><span>연락처{prefix === "대표 보호자" ? " (필수)" : ""}</span><input required={prefix === "대표 보호자" || Boolean(guardian.contactMemo.trim())} pattern="01[016789]-?[0-9]{3,4}-?[0-9]{4}" aria-describedby={`${prefix.replace(/ /g, "-")}-phone-help`} aria-invalid={Boolean(guardian.phone) && !phoneValid(guardian.phone)} aria-label={`${prefix} 연락처`} inputMode="tel" onChange={(event) => onChange({ ...guardian, phone: event.target.value })} placeholder="010-0000-0000" value={guardian.phone} /><small id={`${prefix.replace(/ /g, "-")}-phone-help`}>{guardian.phone && !phoneValid(guardian.phone) ? "휴대폰 번호를 확인해 주세요. 예: 010-0000-0000" : "휴대폰 번호를 입력하세요. 예: 010-0000-0000"}</small></label>
     <label className={styles.wide}><span>연락 메모</span><input aria-label={`${prefix} 연락 메모`} onChange={(event) => onChange({ ...guardian, contactMemo: event.target.value })} value={guardian.contactMemo} /></label>
   </div>;
 
@@ -90,7 +88,7 @@ export function StudentRegistrationModal({ classes, error, isPending, onClose, o
         {seatHolds && firstClassDate && <SeatHoldNotice classId={classId} from={firstClassDate} to={lastSessionDate && lastSessionDate > firstClassDate ? lastSessionDate : firstClassDate} load={seatHolds} />}
       </section>}
       <section className={styles.guardianSection}><h3>대표 보호자</h3>{guardianFields(primary, setPrimary, "대표 보호자")}</section>
-      <button className="ghost-button" onClick={() => { if (additional && (additional.name || additional.phone || additional.contactMemo)) confirmDiscard(() => setAdditional(null)); else setAdditional(additional ? null : emptyGuardian("FATHER")); }} type="button">{additional ? "추가 보호자 닫기" : "추가 보호자 입력"}</button>
+      <button className="ghost-button" onClick={() => { if (additional && (additional.phone || additional.contactMemo)) confirmDiscard(() => setAdditional(null)); else setAdditional(additional ? null : emptyGuardian("FATHER")); }} type="button">{additional ? "추가 보호자 닫기" : "추가 보호자 입력"}</button>
       {additional && <section className={styles.guardianSection}><h3>추가 보호자</h3>{guardianFields(additional, setAdditional, "추가 보호자")}</section>}
       <label className={styles.memo}><span>학생 메모</span><textarea onChange={(event) => setMemo(event.target.value)} rows={3} value={memo} /></label>
       </fieldset>

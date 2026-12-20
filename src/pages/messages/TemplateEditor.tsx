@@ -47,7 +47,7 @@ export function TemplateEditor({ mode, template, canManageBindings, isPending, o
       <label>{alimtalk ? "알림톡 원문" : "문자 내용"}<textarea rows={6} maxLength={alimtalk ? 1000 : 2000} disabled={locked} value={content} onChange={event => setContent(event.target.value)} /></label>
       <p className={styles.help}>{alimtalk
         ? "뿌리오 변수는 [*이름*]과 [*1*]부터 [*8*]까지입니다. 같은 번호에는 같은 값이 들어갑니다."
-        : "문자 변수는 {{student}}, {{date}}, {{feedback}}처럼 영어·숫자·밑줄로 이름을 적습니다. 학생과 보호자 이름은 자동으로 채워집니다."}</p>
+        : "문자 변수는 {{student}}, {{date}}, {{feedback}}처럼 영어·숫자·밑줄로 이름을 적습니다."}</p>
       {invalidSyntax && <p role="alert">변수 표기를 확인하세요. 한 본문에 뿌리오 변수와 기존 이름형 변수를 섞을 수 없습니다.</p>}
       {variableLimitExceeded && <p role="alert">알림톡 원문에는 서로 다른 변수를 8개까지 넣을 수 있습니다.</p>}
       {alimtalk && !withCode && (policy === "SMS_ONLY"

@@ -98,7 +98,7 @@ export function CourseLessonManager({ access, tracks, onPublish }: Props) {
     <div className={styles.toolbar}>
       <div className={styles.picker}><CoursePicker ariaLabel="과정 선택" courses={filtered} describe={describe} disabled={pending} onChange={value => { setSelectedId(null); setQuery({ course: value, focus: null }); }} tracks={tracks} value={courseId ?? ""} /></div>
       <SegmentedControl ariaLabel="과정 연결 상태" onChange={value => { setSelectedId(null); setSticky(null); setQuery({ links: value === "all" ? null : value, course: null, focus: null }); }} options={filters} value={filter} />
-      {overviewError && <p className={styles.inlineError} role="status">{overviewError}<button className={styles.textButton} onClick={() => setOverviewRevision(value => value + 1)} type="button">다시 불러오기</button></p>}
+      {overviewError && <p className={styles.inlineError} role="status">{overviewError}<button className="ghost-button" onClick={() => setOverviewRevision(value => value + 1)} type="button">다시 불러오기</button></p>}
     </div>
     {!access.canEdit && <p className={styles.readOnly}>과정 연결과 과정 수강생 공개는 읽기 전용입니다. 담당 강사는 본인 반의 공개 설정을 바꿀 수 있습니다.</p>}
     {error && <div role="alert" className={styles.message}>{error}<button className="ghost-button" disabled={pending} type="button" onClick={() => setRevision(value => value + 1)}>다시 불러오기</button></div>}

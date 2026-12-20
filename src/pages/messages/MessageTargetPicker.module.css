@@ -8,8 +8,7 @@
 .matchBar { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); min-width: 0; }
 .matchBar p { margin: 0; color: var(--muted); font-size: var(--text-body-sm); line-height: var(--leading-body); }
 .matchBar strong { color: var(--ink); font-variant-numeric: tabular-nums; }
-.textButton { flex: none; min-height: 32px; padding: 0; border: 0; background: none; color: var(--ink); font-size: var(--text-body-sm); text-decoration: underline; text-underline-offset: 3px; }
-.textButton:hover { text-decoration-thickness: 2px; }
+.textButton { flex: none; min-height: 32px; }
 
 .listTools { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
 .selectAll { display: flex; align-items: center; gap: var(--space-2); min-height: var(--control-height); color: var(--ink); font-size: var(--text-body-sm); font-weight: 600; }

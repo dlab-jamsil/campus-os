@@ -159,14 +159,13 @@ test("관리자는 학생을 실제 반과 대표 보호자로 등록한다", as
   await dialog.getByLabel("학생명").fill("신규학생");
   await dialog.getByLabel("학년", { exact: true }).selectOption("초5");
   await dialog.getByLabel("최초 반", { exact: true }).selectOption("46007");
-  await dialog.getByLabel("대표 보호자 이름").fill("신규보호자");
   await dialog.getByLabel("대표 보호자 연락처").fill("010-0000-3333");
   await dialog.getByRole("button", { name: "등록", exact: true }).click();
 
   await expect(page.getByRole("heading", { name: "신규학생", exact: true })).toBeVisible();
   expect(mock.getStudentMutations()).toContainEqual(expect.objectContaining({ path: "/api/v1/students", body: expect.objectContaining({
     name: "신규학생", classId: 46007, initialStageId: null,
-    guardians: [expect.objectContaining({ name: "신규보호자", relationship: "MOTHER", primary: true })],
+    guardians: [expect.objectContaining({ name: null, relationship: "MOTHER", primary: true })],
   }) }));
 });
 
@@ -183,7 +182,7 @@ test("보호자명 없이 학생을 등록하고 이름이 없는 보호자는 �
   await page.getByRole("button", { name: "보호자 연락", exact: true }).click();
   const primary = page.getByLabel("대표 보호자 정보");
   await expect(primary.locator("strong")).toHaveText("어머니");
-  await expect(primary.locator("small")).toHaveText("보호자");
+  await expect(primary.locator("small")).toHaveText("대표 연락처");
   const contacts = page.locator("article").filter({ has: page.getByRole("heading", { name: "보호자", exact: true }) }).getByRole("listitem");
   await expect(contacts.nth(0).locator("strong")).toHaveText("어머니");
   await expect(contacts.nth(1).locator("strong")).toHaveText("아버지");
@@ -193,13 +192,13 @@ test("보호자명 없이 학생을 등록하고 이름이 없는 보호자는 �
   await page.getByRole("button", { name: "보호자 정보 수정", exact: true }).click();
   await page.getByLabel("보호자 1 전화번호").fill("010-0000-5679");
   await page.getByRole("button", { name: "변경 내용 확인", exact: true }).click();
-  await expect(page.getByText(/보호자: 어머니 \(대표\)/)).toBeVisible();
+  await expect(page.getByText(/보호자: 어머니 010-0000-5679 \(대표\)/)).toBeVisible();
   await page.getByRole("button", { name: "변경 사항 저장", exact: true }).click();
   await expect.poll(() => mock.getStudentMutations()).toContainEqual(expect.objectContaining({ path: "/api/v1/students/4/guardians", body: expect.objectContaining({ guardians: expect.arrayContaining([expect.objectContaining({ guardianId: 41, name: null, phone: "010-0000-5679" })]) }) }));
 
   await page.getByRole("button", { name: "학생 등록", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "학생 등록" });
-  await expect(dialog.getByLabel("대표 보호자 이름")).not.toHaveAttribute("required", "");
+  await expect(dialog.getByLabel("대표 보호자 이름")).toHaveCount(0);
   await dialog.getByLabel("학생명").fill("신규학생");
   await dialog.getByLabel("학년", { exact: true }).selectOption("초5");
   await dialog.getByLabel("최초 반", { exact: true }).selectOption("46007");
@@ -218,7 +217,7 @@ test("학생 상세에서 보호자 연락처를 수정하고 선택한 보호�
   await loginAs(page, "관리자");
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   await page.getByRole("button", { name: "보호자 연락", exact: true }).click();
-  await expect(page.getByLabel("대표 보호자 정보")).toContainText("김보호");
+  await expect(page.getByLabel("대표 보호자 정보")).toContainText("어머니");
   await expect(page.getByLabel("대표 보호자 정보")).toContainText("010-0000-5678");
   await expect(page.getByLabel("대표 보호자 정보")).toContainText("문자 우선");
   await page.getByRole("button", { name: "보호자 정보 수정", exact: true }).click();
@@ -227,7 +226,7 @@ test("학생 상세에서 보호자 연락처를 수정하고 선택한 보호�
   await page.getByRole("button", { name: "변경 사항 저장", exact: true }).click();
   expect(mock.getStudentMutations()).toContainEqual(expect.objectContaining({ path: "/api/v1/students/4/guardians", body: expect.objectContaining({ guardians: expect.arrayContaining([expect.objectContaining({ guardianId: 41, name: "김보호", phone: "010-0000-5679" })]) }) }));
   await expect(page.getByLabel("학생 피드백 학기")).toBeVisible();
-  await page.getByLabel("문자 수신 보호자").getByRole("button", { name: /이보호/ }).click();
+  await page.getByLabel("문자 수신 보호자").getByRole("button", { name: /아버지/ }).click();
   await page.getByRole("button", { name: "문자로 전송" }).click();
   await expect.poll(() => mock.getFeedbackMutations()).toContainEqual(expect.objectContaining({ version: 1, guardianRelationId: 32 }));
   await expect(page.getByText("보호자와 다음 학기 과정을 상담했습니다.")).toBeVisible();
@@ -242,18 +241,17 @@ test("학생 등록 후에도 보호자를 추가하고 기존 관계를 삭제�
   await page.getByRole("button", { name: "보호자 연락", exact: true }).click();
 
   await page.getByRole("button", { name: "보호자 정보 수정", exact: true }).click();
-  await expect(page.getByRole("button", { name: "김보호 보호자 삭제" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "이보호 보호자 삭제" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "보호자 1 삭제" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "보호자 2 삭제" })).toBeVisible();
   await page.getByRole("button", { name: "보호자 추가" }).click();
-  await page.getByLabel("보호자 3 이름").fill("박보호");
   await page.getByLabel("보호자 3 전화번호").fill("010-0000-3434");
   await page.getByLabel("보호자 3 관계").selectOption("GRANDMOTHER");
   await page.getByRole("button", { name: "변경 내용 확인", exact: true }).click();
   await page.getByRole("button", { name: "변경 사항 저장", exact: true }).click();
-  expect(mock.getStudentMutations()).toContainEqual(expect.objectContaining({ path: "/api/v1/students/4/guardians", body: expect.objectContaining({ guardians: expect.arrayContaining([expect.objectContaining({ guardianId: null, name: "박보호", phone: "010-0000-3434", relationship: "GRANDMOTHER" })]) }) }));
+  expect(mock.getStudentMutations()).toContainEqual(expect.objectContaining({ path: "/api/v1/students/4/guardians", body: expect.objectContaining({ guardians: expect.arrayContaining([expect.objectContaining({ guardianId: null, name: null, phone: "010-0000-3434", relationship: "GRANDMOTHER" })]) }) }));
 
   await page.getByRole("button", { name: "보호자 정보 수정", exact: true }).click();
-  await page.getByRole("button", { name: "이보호 보호자 삭제" }).click();
+  await page.getByRole("button", { name: "보호자 2 삭제" }).click();
   await page.getByRole("button", { name: "변경 내용 확인", exact: true }).click();
   await page.getByRole("button", { name: "변경 사항 저장", exact: true }).click();
   const mutations = mock.getStudentMutations().filter((mutation) => mutation.path.endsWith("/guardians"));
@@ -488,4 +486,20 @@ test("v3 PENDING 중 저장한 v4는 지연된 v3 결과에 되돌아가지 않�
   await page.getByRole("button", { name: /샘플학생01.*Python C1/ }).click(); dialog = page.getByRole("dialog", { name: "샘플학생01 학기 초" }); await expect(dialog.getByText(/전송을 처리하고 있습니다/)).toHaveCount(0); await expect(dialog.getByLabel("피드백 내용")).toHaveValue("PENDING 중 저장한 v4 본문");
   await expect(dialog.getByRole("button", { name: "보호자에게 전송" })).toBeEnabled({ timeout: 3_000 }); await dialog.getByRole("button", { name: "보호자에게 전송" }).click(); await expect(page.getByText(/피드백을 보호자에게 전송했습니다/)).toBeVisible({ timeout: 10_000 });
   expect(mock.getFeedbackMutations()).toEqual([{ version: 3 }, { body: "PENDING 중 저장한 v4 본문", version: 3 }, { version: 4 }]);
+});
+
+for (const width of [390, 1280]) test(`학생 상세의 빈 문자 내역과 수신자를 확인한다 (${width})`, async ({ page }, info) => {
+  await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
+  await page.route(/\/api\/v1\/feedback(\/deliveries)?\?/, route =>
+    route.fulfill({ json: { items: [], page: 0, size: 100, totalElements: 0, totalPages: 0 } }));
+  await page.goto("/students?student=4");
+  await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "보호자 연락", exact: true }).click();
+  const history = page.getByLabel("문자 발송 내역");
+  await expect(history).toContainText("이 학기에 저장하거나 전송한 문자가 없습니다.");
+  await expect(page.getByLabel("문자 수신 보호자").locator('[aria-current="true"]')).toHaveCount(1);
+  await expect(page.locator("main")).not.toContainText(/김보호|이보호/);
+  await history.evaluate(node => node.scrollIntoView({ block: "center" }));
+  await page.screenshot({ path: info.outputPath("student-feedback.png") });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 });

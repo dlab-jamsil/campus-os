@@ -1,3 +1,4 @@
+import { guardianRole } from "../../entities/guardian/guardian-display";
 import { StudentEnrollments } from "./StudentEnrollments";
 import { GuardianContactList, type GuardianConsentControl } from "./GuardianContactList";
 import { PermanentDeleteButton } from "../../entities/deletion/ui/PermanentDeleteButton";
@@ -53,12 +54,12 @@ export function StudentDirectoryDetail({ editControl, lifecycleActions, prominen
   const primaryGuardian = student?.guardians.find(guardian => guardian.primary) ?? null;
   return <section ref={root} className={styles.page}>
     <header className={styles.header}>
-      <IconButton label="학생 목록" onClick={() => confirmDiscard(onBack)}><ChevronLeft aria-hidden="true" size={19} /></IconButton>
+      <IconButton plain label="학생 목록" onClick={() => confirmDiscard(onBack)}><ChevronLeft aria-hidden="true" size={19} /></IconButton>
       {student && <>
         <div className={styles.identity}>
           <div className={styles.nameRow}>
             <h2 ref={heading} tabIndex={-1}>{student.name}</h2>
-            {!editing && <Link className={styles.profileLink} to={`?${profileParams}`}>프로필<ChevronRight aria-hidden="true" size={15} /></Link>}
+            {!editing && <Link className={`ghost-button ${styles.profileLink}`} to={`?${profileParams}`}>프로필<ChevronRight aria-hidden="true" size={15} /></Link>}
           </div>
           <span>{student.grade ?? "학년 미등록"} · {student.statusLabel}</span>
         </div>
@@ -72,7 +73,7 @@ export function StudentDirectoryDetail({ editControl, lifecycleActions, prominen
       {!editing && prominentAccount && accountPanel}
       {!editing && canManage && (student.status === "temporary" || (canManageStatus && student.status === "waiting")) && <StudentRegistrationStatusAction student={student} pending={profilePending} onSave={onSaveProfile} />}
       {!editing && <section className={styles.primaryGuardian} aria-label="대표 보호자 정보">
-        <div className={styles.guardianHeading}><span>{primaryGuardian?.relationshipLabel ?? "미등록"}</span><div><small>보호자</small><strong>{primaryGuardian?.displayName ?? "대표 보호자를 등록해 주세요"}</strong></div></div>
+        <div className={styles.guardianHeading}><div><small>대표 연락처</small><strong>{primaryGuardian ? guardianRole(primaryGuardian) : "대표 보호자를 등록해 주세요"}</strong></div></div>
         {primaryGuardian && <div className={styles.guardianContacts}><span><Phone aria-hidden="true" size={15} /> {primaryGuardian.phone}</span>{primaryGuardian.contactMemo && <p>{primaryGuardian.contactMemo}</p>}</div>}
       </section>}
       {!editing && <nav className={styles.tabs} aria-label="학생 상세 영역">{([ ["records", "수업·기록"], ["contacts", "보호자 연락"], ["learning", "학습"], ["info", "기본정보"] ] as const).map(([id, label]) => <button aria-pressed={tab === id} key={id} onClick={() => confirmDiscard(() => setTab(id))} type="button">{label}</button>)}</nav>}
