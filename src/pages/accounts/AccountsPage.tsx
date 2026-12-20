@@ -31,7 +31,7 @@ export function AccountsPage({ history, query, commands, managed, currentAccount
   const isPending = Object.values(managed.commands).some((command) => command.isPending);
   const items = managed.query.data.filter((item) => item.role === role && (!status || item.status === status)
     && `${item.displayName} ${item.loginId}`.toLowerCase().includes(keyword.trim().toLowerCase()));
-  const changeRole = (value: string) => { const next = new URLSearchParams(params); next.set("role", value); setParams(next); setKeyword(""); setStatus(""); };
+  const changeRole = (value: string) => { const next = new URLSearchParams(params); next.set("role", value); setParams(next); query.setKeyword(""); setKeyword(""); setStatus(""); };
   return <section className={styles.page}>
     <div className={styles.heading}>
       {!history.enabled && <nav className={styles.roles} aria-label="계정 역할 필터">{([{ id: "student", label: "학생" }, { id: "teacher", label: "강사" }, { id: "admin", label: "관리자" }] as const).map((item) => <button aria-current={role === item.id ? "page" : undefined} key={item.id} onClick={() => changeRole(item.id)} type="button">{item.label}</button>)}</nav>}

@@ -69,15 +69,19 @@ test("전체 배치 요약은 현재 페이지보다 큰 집계와 검색 필터
   await installCurriculumBoardMock(page); const queries: URLSearchParams[] = [];
   await page.route("**/api/v1/curriculum/placement-summary?*", route => {
     const params = new URL(route.request().url()).searchParams; queries.push(params);
-    return route.fulfill({ json: { studentCount: 100, unplacedCount: 17, nodes: [{ nodeId: "pas1", studentCount: 83 }] } });
+    return route.fulfill({ json: { members: params.get("page") === "1" ? [{ studentId: 4, name: "샘플학생01", grade: "초4" }] : [], studentCount: 100, unplacedCount: 17, nodes: [{ nodeId: "pas1", studentCount: 83 }] } });
   });
   await page.goto("/curriculum?view=placements"); await loginAs(page, "관리자");
   const section = page.getByRole("region", { name: "전체 배치 요약" });
-  await expect(section).toContainText("전체 100명 · 미배치 17명");
+  await expect(section).toContainText("미배치 17명");
   await expect(section).toContainText("Python AI Studio 1 83명");
+  await section.getByRole("button", { name: /Python AI Studio 1/ }).click();
+  await page.getByRole("button", { name: "다음", exact: true }).click();
+  await expect(page.getByRole("row").filter({ hasText: "샘플학생01" })).toBeVisible();
+  expect(queries.at(-1)?.get("node")).toBe("pas1");
   await page.getByPlaceholder("학생 이름").fill("샘플");
   await expect.poll(() => queries.at(-1)?.get("keyword")).toBe("샘플");
-  expect(queries.every(q => !q.has("page") && !q.has("size"))).toBe(true);
+  expect(queries.at(-1)?.get("page")).toBe("0");
 });
 
 const scoredAssignment = { id: 5001, assessmentId: 1001, assessmentTitle: "Python 기초 진단", assessmentDescription: null, studentId: 4, status: "COMPLETED", assignedAt: "2026-12-01T00:00:00Z", availableFrom: null, dueAt: null, durationMinutes: 30, questionCount: 2, attemptId: 4001, attemptStatus: "GRADED", startedAt: null, expiresAt: null, remainingSeconds: 0, version: 1, score: 12, maximumScore: 20, recommendedStageId: 91 };
@@ -112,12 +116,12 @@ for (const width of [1280, 768, 390]) test(`관리자 조건 편집 배치와 �
 });
 test("배치 요약 실패는 0으로 표시하지 않고 다시 조회한다", async ({ page }) => {
   await installCurriculumBoardMock(page); let fail = true;
-  await page.route("**/api/v1/curriculum/placement-summary?*", route => fail ? route.fulfill({ status: 500, json: { message: "retry" } }) : route.fulfill({ json: { studentCount: 3, unplacedCount: 1, nodes: [] } }));
+  await page.route("**/api/v1/curriculum/placement-summary?*", route => fail ? route.fulfill({ status: 500, json: { message: "retry" } }) : route.fulfill({ json: { members: [], studentCount: 3, unplacedCount: 1, nodes: [] } }));
   await page.goto("/curriculum?view=placements"); await loginAs(page, "관리자");
   const region = page.getByRole("region", { name: "전체 배치 요약" });
   await expect(region.getByRole("alert")).toBeVisible(); await expect(region).not.toContainText("미배치 0명");
   fail = false; await region.getByRole("button", { name: "요약 다시 불러오기" }).click();
-  await expect(region).toContainText("전체 3명 · 미배치 1명");
+  await expect(region).toContainText("미배치 1명");
 });
 
 for (const surface of ["profile", "testing"] as const) {

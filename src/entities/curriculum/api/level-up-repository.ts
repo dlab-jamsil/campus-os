@@ -25,5 +25,9 @@ export async function getPlacementSummary(r: AuthenticatedRequester, filter: Pla
   const params = new URLSearchParams();
   Object.entries(filter).forEach(([key, value]) => { if (value?.trim()) params.set(key, value.trim()); });
   const s = asRecord((await r.request(`/v1/curriculum/placement-summary?${params}`, { signal })).data);
-  return { studentCount: asNonNegativeInteger(s.studentCount, "studentCount"), unplacedCount: asNonNegativeInteger(s.unplacedCount, "unplacedCount"), nodes: list(s.nodes, "nodes", (value, path) => { const n = asRecord(value, path); return { nodeId: nodeId(n.nodeId, path + ".nodeId"), studentCount: asNonNegativeInteger(n.studentCount, path + ".studentCount") }; }) };
+  const members = list(s.members, "members", (value, path) => {
+    const m = asRecord(value, path);
+    return { id: String(asNonNegativeInteger(m.studentId, path + ".studentId")), name: asString(m.name, path + ".name"), grade: m.grade == null ? "" : asString(m.grade, path + ".grade") };
+  });
+  return { members, studentCount: asNonNegativeInteger(s.studentCount, "studentCount"), unplacedCount: asNonNegativeInteger(s.unplacedCount, "unplacedCount"), nodes: list(s.nodes, "nodes", (value, path) => { const n = asRecord(value, path); return { nodeId: nodeId(n.nodeId, path + ".nodeId"), studentCount: asNonNegativeInteger(n.studentCount, path + ".studentCount") }; }) };
 }

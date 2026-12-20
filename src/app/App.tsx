@@ -98,6 +98,17 @@ export function App() {
     teacherHome: authenticated?.role === "teacher" && activePage === "dashboard" ? { requester: service, scopeKey: `${authenticated.campusId}:${authenticated.id}`, accountId: authenticated.id, attendance: accountPermissions.attendanceManage, records: accountPermissions.studentRecords } : null,
   });
   const notificationPage = data.dashboard.query.notifications;
+  const resetDirectory = data.studentDirectory.query.setKeyword;
+  const resetAccounts = data.studentAccounts.query.setKeyword;
+  const resetCandidates = data.operations.studentCandidates.search;
+  const resetOperations = data.operations.query.updateFilters;
+  const menuKey = activePage === "accounts" ? location.pathname : activePage;
+  useEffect(() => () => {
+    resetDirectory("");
+    resetAccounts("");
+    resetCandidates("");
+    resetOperations({ keyword: undefined, studentId: undefined });
+  }, [menuKey, resetDirectory, resetAccounts, resetCandidates, resetOperations]);
   const commandErrorsByPage: Partial<Record<PageId, Array<Error | null>>> = {
     accounts: Object.values(data.studentAccounts.commands).map((command) => command.error),
     attendance: Object.values(data.attendance.commands).map((command) => command.error),

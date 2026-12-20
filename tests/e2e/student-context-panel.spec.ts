@@ -39,7 +39,7 @@ test("학생 편집은 학습 위치를 읽기만 하고, 링크로 커리큘럼
   await expect(position.getByRole("combobox")).toHaveCount(0);
   await expect(position).toContainText("현재 과정Python AI Studio 1");
   await expect(position).toContainText("다음 과정Python AI Studio 2");
-  await position.getByRole("link", { name: "학생 배치에서 위치 바꾸기" }).click();
+  await position.getByRole("link", { name: "수강 현황에서 위치 바꾸기" }).click();
   await expect(page).toHaveURL(/\/curriculum\?view=placements&student=4$/);
   const dialog = page.getByRole("dialog", { name: "샘플학생01 학생 배치" });
   await dialog.getByRole("combobox", { name: "현재 과정", exact: true }).selectOption("pas2");

@@ -1,5 +1,5 @@
 import { expect, installAuthMock, loginAs, loginWithCredentials, test } from "./support/core-flow-fixture";
-import { installCurriculumBoardMock } from "./support/curriculum-board-fixture";
+import { curriculumSeed, installCurriculumBoardMock } from "./support/curriculum-board-fixture";
 
 for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
   test(`${viewport.width}px 원본 연결과 동일 트랙 색·현재·다음·상세를 보존한다`, async ({ page }) => {
@@ -71,6 +71,7 @@ test("LMS 수업 연결은 numeric ID이며 화살표 편집과 과정 추가는
 test("학생 배치 충돌 후 최신 revision으로 레벨업하고 기존 완료·이력을 유지한다", async ({ page }) => {
   const mock = await installCurriculumBoardMock(page, { placementConflict: true });
   await page.goto("/curriculum?view=placements"); await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "일괄 편집" }).click();
   await page.getByRole("checkbox", { name: "샘플학생01 선택" }).check(); await page.getByRole("button", { name: "단계·레벨업 배치" }).click();
   const dialog = page.getByRole("dialog", { name: "1명 학생 배치" });
   await dialog.getByRole("combobox", { name: "현재 과정", exact: true }).selectOption("pas2"); await dialog.getByRole("combobox", { name: "다음 과정", exact: true }).selectOption("pas3"); await dialog.getByLabel("이전 현재 과정을 마침으로 기록").check();
@@ -102,9 +103,14 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     await expect(field).toHaveValue(/긴 한국어 과정/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: `docs/reviews/492-curriculum/editor-${viewport.width}.png`, animations: "disabled" });
-    await page.goto("/curriculum?view=placements"); await expect(page.getByRole("checkbox", { name: "샘플학생01 선택" })).toBeEnabled();
+    await page.goto("/curriculum?view=placements"); await expect(page.getByRole("button", { name: "샘플학생01 배치" })).toBeEnabled();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: `docs/reviews/492-curriculum/placement-${viewport.width}.png`, animations: "disabled" });
+    if (viewport.width === 390) {
+      await page.getByRole("button", { name: "일괄 편집" }).click();
+      await page.addStyleTag({ content: 'thead { letter-spacing: 0.2em; }' });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+    }
   });
 }
 
@@ -125,7 +131,8 @@ test("두 학생을 하나의 배치 요청으로 변경하고 단계 없는 과
   await page.unroute("**/api/v1/**"); await installAuthMock(page, { includeSecondStudent: true });
   const mock = await installCurriculumBoardMock(page);
   await page.goto("/curriculum?view=placements"); await loginAs(page, "관리자");
-  const boxes = page.getByRole("region", { name: "학생 배치", exact: true }).getByRole("checkbox");
+  await page.getByRole("button", { name: "일괄 편집" }).click();
+  const boxes = page.getByRole("region", { name: "수강 현황", exact: true }).getByRole("checkbox");
   await expect(boxes).toHaveCount(2); await boxes.nth(0).check(); await boxes.nth(1).check();
   await page.getByRole("button", { name: "단계·레벨업 배치" }).click();
   const dialog = page.getByRole("dialog", { name: "2명 학생 배치" });
@@ -154,7 +161,7 @@ test("상세·단계 안내를 미리 보고 공개 대회만 연결한다", asy
   await expect.poll(() => mock.getWrites().length).toBe(1); expect(mock.getWrites()[0].body.bindings).toContainEqual({ nodeId: "intro", courseIds: [], contestIds: [1401] });
 });
 
-test("배치 표는 단계 시작·진단 기록을 보여 주고 미배치 학생을 패널에서 바로 배치한다", async ({ page }) => {
+test("배치 표는 단계 시작·진단 기록을 보여 주고 미배치 학생을 행에서 바로 배치한다", async ({ page }) => {
   await page.unroute("**/api/v1/**"); await installAuthMock(page, { includeSecondStudent: true });
   const position = (node: string | null, stage: number | null, next: string | null) => ({ currentNodeId: node, currentStageIndex: stage, nextNodeId: next, completedNodeIds: ["intro"] });
   const mock = await installCurriculumBoardMock(page, { placementsByStudent: {
@@ -168,23 +175,20 @@ test("배치 표는 단계 시작·진단 기록을 보여 주고 미배치 학�
   const table = page.getByRole("table", { name: "학생별 커리큘럼 위치와 진단 기록" });
   const placed = table.getByRole("row").filter({ hasText: "샘플학생01" });
   // 다음 과정만 바꾼 11/20 이력이 아니라 현재 단계로 옮긴 11/2가 단계 시작입니다.
-  await expect(placed.getByRole("cell").nth(3)).toHaveText("11월 2일");
-  await expect(placed.getByRole("cell").nth(4)).toContainText("Python 기초 진단");
-  await expect(placed.getByRole("cell").nth(4).locator(".status-badge")).toHaveText("채점 완료");
+  await expect(placed.getByRole("cell").nth(2)).toHaveText("11월 2일");
+  await expect(placed.getByRole("cell").nth(3)).toContainText("Python 기초 진단");
+  await expect(placed.getByRole("cell").nth(3).locator(".status-badge")).toHaveText("채점 완료");
   const unplacedRow = table.getByRole("row").filter({ hasText: "이서윤" });
-  await expect(unplacedRow.getByRole("cell").nth(2)).toContainText("미배치");
-  await expect(unplacedRow.getByRole("cell").nth(4)).toHaveText("진단 전");
+  await expect(unplacedRow.getByRole("cell").nth(1)).toContainText("미배치");
+  await expect(unplacedRow.getByRole("cell").nth(3)).toHaveText("진단 전");
 
-  const panel = page.getByRole("complementary", { name: "커리큘럼 미배치 1명" });
-  await expect(panel).toContainText("이서윤");
-  await expect(panel).toContainText("진단 전");
-  await panel.getByRole("button", { name: "이서윤 배치" }).focus(); await page.keyboard.press("Enter");
+  await unplacedRow.getByRole("button", { name: "이서윤 배치" }).focus(); await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "1명 학생 배치" });
   await dialog.getByRole("combobox", { name: "현재 과정", exact: true }).selectOption("pas1");
   await dialog.getByRole("button", { name: "배치 저장" }).click(); await expect(dialog).toBeHidden();
   expect(mock.getWrites().at(-1)?.body.items).toEqual([expect.objectContaining({ studentId: 5, placement: expect.objectContaining({ currentNodeId: "pas1" }) })]);
-  await expect(page.getByRole("complementary", { name: "커리큘럼 미배치 0명" })).toHaveCount(0);
-  await expect(unplacedRow.getByRole("cell").nth(3)).toHaveText("12월 2일");
+  await expect(page.getByRole("button", { name: "미배치 0명" })).toBeVisible();
+  await expect(unplacedRow.getByRole("cell").nth(2)).toHaveText("12월 2일");
 });
 
 const concurrentCourses = { currentNodeId: null, enrolledNodeIds: ["ais1", "pas1"], nextNodeId: null, legacyCurrentStageId: null };
@@ -211,13 +215,14 @@ test("동시 수강 학생은 두 과정에서 검색되고 미배치에서 제�
   await installCurriculumBoardMock(page, { placementsByStudent: { 4: concurrentCourses } });
   await page.goto("/curriculum?view=placements"); await loginAs(page, "관리자");
   const row = page.getByRole("row").filter({ hasText: "샘플학생01" });
-  const filter = page.getByLabel("현재 페이지 과정");
+  const filter = page.getByRole("region", { name: "전체 배치 요약" });
   for (const id of concurrentCourses.enrolledNodeIds) {
-    await filter.selectOption(id);
+    await filter.getByRole("button", { name: new RegExp("^" + curriculumSeed.content.courses.find((c: { id: string }) => c.id === id).title + " ") }).click();
     await expect(row).toContainText("Python AI Studio 1");
     await expect(row.getByText("수강 중", { exact: true })).toHaveCount(2);
   }
-  await filter.selectOption("none");
+  await filter.getByRole("button", { name: /미배치/ }).click();
+  await expect(page.getByText("조건에 맞는 학생이 없습니다.")).toBeVisible();
   await expect(row).toHaveCount(0);
 });
 

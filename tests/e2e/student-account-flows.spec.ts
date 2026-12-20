@@ -560,3 +560,21 @@ for (const width of [1280, 768, 390]) {
     await checkStableSearch(page, "학생 계정 검색", "계정 상태", "/accounts/students");
   });
 }
+
+test("다른 메뉴에서 계정 관리로 돌아오면 학생 계정 검색을 비운다", async ({ page }) => {
+  await installAccountApi(page);
+  await page.goto("/accounts");
+  await login(page);
+  const search = page.getByLabel("학생 계정 검색");
+  await search.fill("샘플");
+  const roles = page.getByRole("navigation", { name: "계정 역할 필터" });
+  await roles.getByRole("button", { name: "강사" }).click();
+  await roles.getByRole("button", { name: "학생" }).click();
+  await expect(search).toHaveValue("");
+  await search.fill("샘플");
+  await page.getByRole("link", { name: "대시보드", exact: true }).click();
+  await expect(page).toHaveURL(/dashboard/);
+  await expect(search).toBeHidden();
+  await page.goBack();
+  await expect(search).toHaveValue("");
+});

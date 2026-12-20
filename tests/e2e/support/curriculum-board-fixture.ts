@@ -44,7 +44,22 @@ export async function installCurriculumBoardMock(page: Page, options: { migrate?
       return route.fulfill({ json: draft });
     }
     if (path.endsWith("/curriculum/level-up-conditions")) return route.fulfill({ json: [] });
-    if (path.endsWith("/curriculum/placement-summary")) return route.fulfill({ json: { studentCount: 3, unplacedCount: 1, nodes: [{ nodeId: "pas1", studentCount: 2 }] } });
+    if (path.endsWith("/curriculum/placement-summary")) {
+      const params = new URL(request.url()).searchParams;
+      const node = params.get("node");
+      const rows = [{ studentId: 4, name: "샘플학생01", grade: "초4" }, { studentId: 5, name: "이서윤", grade: "초5" }]
+        .filter(row => row.name.includes(params.get("keyword") ?? ""));
+      const nodesOf = (row: typeof rows[number]) => {
+        const p = placement(row.studentId);
+        return new Set<string>([p.currentNodeId, ...(p.enrolledNodeIds ?? [])].filter(Boolean));
+      };
+      const unplaced = rows.filter(row => !nodesOf(row).size);
+      const inNode = (id: string) => rows.filter(row => nodesOf(row).has(id));
+      const nodes = [...new Set(rows.flatMap(row => [...nodesOf(row)]))].map(nodeId => ({ nodeId, studentCount: inNode(nodeId).length }));
+      return route.fulfill({ json: { studentCount: rows.length, unplacedCount: unplaced.length, nodes,
+        members: node === "all" ? rows : node === "none" ? unplaced : node ? inNode(node) : [] } });
+    }
+
     if (path.endsWith("/curriculum/history")) return route.fulfill({ json: [] });
     if (path.endsWith("/curriculum/timetable")) return route.fulfill({ json: published ? [{ nodeId: "pas1", courseId: 71, courseName: "Python C1", semesterId: 11, startsOn: "2026-11-28", endsOn: null, dayOfWeek: "SATURDAY", startTime: "13:00:00", durationMinutes: 110, timezone: "Asia/Seoul" }] : [] });
     const match = path.match(/\/curriculum\/students\/(\d+)$/);
