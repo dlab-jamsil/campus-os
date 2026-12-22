@@ -48,7 +48,7 @@ export function ScheduleBoardPanel({ commands, preset, session: initialSession, 
       <IconButton label="닫기" type="button" disabled={pending} onClick={close}><X size={17} aria-hidden="true" /></IconButton>
     </header>
     {showRoster ?
-      <AssignmentContent commands={assignment} initialClassId={session.classId} onChange={onChange} />
+      <AssignmentContent key={session.classId} commands={assignment} initialClassId={session.classId} onChange={onChange} />
     : editing && commands && preset ? <ScheduleInlineClass commands={commands} preset={preset} classId={session?.classId}
       onClose={onClose} onCancel={() => session ? setEditing(false) : onClose()} /> : session && <>
       {commands && initialSession?.type === "regular" ?
