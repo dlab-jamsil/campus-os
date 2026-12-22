@@ -22,6 +22,9 @@ export const sendMessageCampaign = async (requester: MessageRequester, input: Se
   ...(input.studentVariables ? { studentVariables: input.studentVariables } : {}),
   idempotencyKey: input.idempotencyKey, title: input.title.trim(), targetType: input.targetType, templateId: numeric(input.templateId, "템플릿"), content: input.templateId ? null : input.content?.trim() || null, variables: input.variables ?? {}, scheduledAt: input.scheduledAt, classId: numeric(input.classId, "수업"), classSessionId: numeric(input.classSessionId, "수업 회차"), recipients: input.recipients.map((recipient) => ({ studentId: numeric(recipient.studentId, "학생"), guardianRelationId: numeric(recipient.guardianRelationId, "보호자 관계") })),
 } })).data);
+export async function setMessageDismissal(requester: MessageRequester, input: { deliveryId: string; version: number; dismissed: boolean }) {
+  await requester.request(`/v1/messages/deliveries/${numeric(input.deliveryId, "수신자 결과")}/dismissal?version=${input.version}&dismissed=${input.dismissed}`, { method: "PUT" });
+}
 export const retryMessageDelivery = async (requester: MessageRequester, deliveryId: string) => parseMessageDelivery((await requester.request(`/v1/messages/deliveries/${numeric(deliveryId, "수신자 결과")}/retry`, { method: "POST" })).data);
 /** `includeArchived` also returns archived (active=false) templates, active ones first. */
 export const getMessageTemplates = async (requester: MessageRequester, signal?: AbortSignal, includeArchived = false) => parseMessageTemplates((await requester.request(`/v1/messages/templates${includeArchived ? "?includeInactive=true" : ""}`, { signal })).data);

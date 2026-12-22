@@ -29,6 +29,7 @@ export type MessageDelivery = {
   failureReason: string | null;
   attemptCount: number;
   retryable: boolean;
+  dismissed?: boolean;
   sentAt: string | null;
   version: number;
 };

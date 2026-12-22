@@ -1,6 +1,6 @@
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, Trash2, Undo2 } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { isCancelableCampaign, type MessageCampaign, type MessageDelivery } from "../../entities/messages/message-models";
 import { formatKoreaDateTime } from "../../shared/lib/korea-date";
@@ -32,10 +32,29 @@ export function MessageHistory(props: MessagesPageProps) {
   const [reconciling, setReconciling] = useState<DeliveryGroup | null>(null);
   const hydrated = campaigns.map(item => detail?.id === item.id ? detail : item);
   const visible = selectedId ? hydrated.filter(item => item.id === selectedId) : hydrated;
-  const groups = visible.flatMap(campaign => campaign.recipients.filter(item => !item.fallbackOfDeliveryId && (!studentId || item.studentId === studentId)).map(original => ({ campaign, original, final: campaign.recipients.find(item => item.id === original.fallbackDeliveryId || item.fallbackOfDeliveryId === original.id) ?? original })));
+  useEffect(() => {
+    if (isPending || olderCampaignsLoading) return;
+    window.addEventListener("focus", onRetry);
+    return () => window.removeEventListener("focus", onRetry);
+  }, [isPending, olderCampaignsLoading, onRetry]);
+
+  function toggleRemoved({ final }: DeliveryGroup, dismissed: boolean) {
+    void feedback.run(async () => {
+      try {
+        await props.onSetDismissed({ deliveryId: final.id, version: final.version, dismissed });
+      } finally {
+        props.onRefreshSummary();
+      }
+    });
+  }
+  const matches = visible.flatMap(campaign => campaign.recipients.filter(item => !item.fallbackOfDeliveryId && (!studentId || item.studentId === studentId)).map(original => ({ campaign, original, final: campaign.recipients.find(item => item.id === original.fallbackDeliveryId || item.fallbackOfDeliveryId === original.id) ?? original })));
+  const isRemoved = (group: DeliveryGroup) => group.final.status === "FAILED" && group.final.dismissed === true;
+  const deleted = matches.filter(isRemoved);
+  const groups = matches.filter(group => !isRemoved(group));
   const problems = groups.filter(item => ["UNKNOWN", "FAILED"].includes(item.final.status));
   const normal = groups.filter(item => !["UNKNOWN", "FAILED"].includes(item.final.status));
   const renderRow = (group: DeliveryGroup) => {
+    const hidden = isRemoved(group);
     const { campaign, original, final } = group;
     return <article className={styles.row} key={`${campaign.id}-${original.id}`} data-status={final.status}>
       <div className={styles.rowHeading}><div><strong>{studentGuardianLabel(final.studentName, { name: final.guardianName, relationship: final.guardianRelationship })}</strong><span>{final.maskedPhone} · {campaign.title}</span></div><strong>{labelOf(deliveryLabels, final.status)}</strong></div>
@@ -45,7 +64,12 @@ export function MessageHistory(props: MessagesPageProps) {
       {final.providerResendAllowed && <small>문자 대체가 허용된 알림톡 요청입니다. 실제 전달 채널은 확인할 수 없습니다.</small>}
       {final.status === "UNKNOWN" && <><p>이미 발송됐을 수 있어 재시도할 수 없습니다. 뿌리오 사용내역에서 확인해 주세요.</p><button className="ghost-button" disabled={isPending} onClick={() => setReconciling(group)} type="button">뿌리오에서 확인 후 기록</button></>}
       {final.status === "FAILED" && props.canOpenStudents && final.studentId && final.guardianRelationId && <Link className={styles.guardianLink} to={`/students?student=${encodeURIComponent(final.studentId)}&guardian=${encodeURIComponent(final.guardianRelationId)}`}>보호자 정보 보기</Link>}
-      {final.status === "FAILED" && final.retryable && !final.fallbackDeliveryId && <button className="ghost-button" disabled={isPending} onClick={async () => { if (await confirm({ title: "다시 보낼까요?", description: "이 수신자에게 다시 발송하며 비용이 발생할 수 있습니다.", confirmLabel: "다시 보내기", destructive: false })) void feedback.run(() => onRetryDelivery({ campaignId: campaign.id, deliveryId: final.id })); }} type="button">다시 보내기</button>}
+      {final.status === "FAILED" && <div className={styles.actions}>
+        {!hidden && final.retryable && !final.fallbackDeliveryId && <button className="ghost-button" disabled={isPending} onClick={async () => { if (await confirm({ title: "다시 보낼까요?", description: "이 수신자에게 다시 발송하며 비용이 발생할 수 있습니다.", confirmLabel: "다시 보내기", destructive: false })) void feedback.run(() => onRetryDelivery({ campaignId: campaign.id, deliveryId: final.id })); }} type="button">다시 보내기</button>}
+        <button className="ghost-button" disabled={isPending || detailLoading || isLoading} onClick={() => toggleRemoved(group, !hidden)} type="button">
+          {hidden ? <><Undo2 aria-hidden size={16} />복원</> : <><Trash2 aria-hidden size={16} />목록에서 삭제</>}
+        </button>
+      </div>}
     </article>;
   };
   return <section className={styles.history}>
@@ -59,9 +83,10 @@ export function MessageHistory(props: MessagesPageProps) {
     {detailLoading && <LoadingSkeleton label="문자 기록을 불러오는 중" rows={3} variant="table" />}
     <dl className={styles.counts} aria-label="현재 표시된 발송 결과"><div><dt>확인 필요</dt><dd>{groups.filter(item => item.final.status === "UNKNOWN").length}</dd></div><div><dt>실패</dt><dd>{groups.filter(item => item.final.status === "FAILED").length}</dd></div><div><dt>접수됨</dt><dd>{groups.filter(item => item.final.status === "SENT").length}</dd></div></dl>
     <p className={styles.help}>현재 조회된 수신자 결과입니다. 접수됨은 발송 업체의 접수 상태이며 실제 도착을 보장하지 않습니다.</p>
-    {groups.length === 0 && !detailLoading && <div className="empty-state">{selectedId && detail?.status === "SCHEDULED" ? "예약된 발송입니다. 발송이 시작되면 수신자 결과가 표시됩니다." : selectedId && visible[0]?.status === "CANCELED" ? "예약을 취소한 발송입니다. 문자를 보내지 않았습니다." : studentId ? `불러온 기록 중 이 학생의 발송 결과가 없습니다.${!selectedId && hasOlderCampaigns ? " 이전 기록 더 보기로 더 찾아볼 수 있어요." : ""}` : "발송 기록이 없습니다."}</div>}
-    {problems.length > 0 ? <section aria-label="문제 건"><h4>먼저 확인해 주세요</h4>{problems.map(renderRow)}</section> : groups.length > 0 && <div className={styles.clear}>{groups.every(item => item.final.status === "SENT") ? "모두 접수됨" : "확인할 문제는 없습니다. 접수 중인 건은 새로고침해 주세요."}</div>}
+    {matches.length === 0 && !detailLoading && <div className="empty-state">{selectedId && detail?.status === "SCHEDULED" ? "예약된 발송입니다. 발송이 시작되면 수신자 결과가 표시됩니다." : selectedId && visible[0]?.status === "CANCELED" ? "예약을 취소한 발송입니다. 문자를 보내지 않았습니다." : studentId ? `불러온 기록 중 이 학생의 발송 결과가 없습니다.${!selectedId && hasOlderCampaigns ? " 이전 기록 더 보기로 더 찾아볼 수 있어요." : ""}` : "발송 기록이 없습니다."}</div>}
+    {problems.length > 0 ? <section aria-label="문제 건"><h4>먼저 확인해 주세요</h4>{problems.map(renderRow)}</section> : groups.length > 0 && <div className={styles.clear}>{deleted.length ? "표시 중인 기록에 문제가 없습니다." : groups.every(item => item.final.status === "SENT") ? "모두 접수됨" : "확인할 문제는 없습니다. 접수 중인 건은 새로고침해 주세요."}</div>}
     {normal.length > 0 && <details className={styles.normal}><summary data-disclosure>접수·대기 내역 {normal.length}건</summary>{normal.map(renderRow)}</details>}
+    {deleted.length > 0 && <details className={styles.normal}><summary data-disclosure>목록에서 삭제한 실패 기록 {deleted.length}건</summary>{deleted.map(renderRow)}</details>}
     {!selectedId && hasOlderCampaigns && <div className={styles.older}><span>최근 {campaigns.length.toLocaleString("ko-KR")}건을 불러왔어요{props.totalCampaigns > campaigns.length ? ` · 전체 ${props.totalCampaigns.toLocaleString("ko-KR")}건` : ""}</span><button className="ghost-button" disabled={olderCampaignsLoading} onClick={() => void feedback.run(props.onLoadOlderCampaigns)} type="button">{olderCampaignsLoading ? "불러오는 중…" : "이전 기록 더 보기"}</button></div>}
     {reconciling && <ReconciliationSheet group={reconciling} isPending={isPending} onClose={() => setReconciling(null)} onReconcile={onReconcile} />}
   </section>;

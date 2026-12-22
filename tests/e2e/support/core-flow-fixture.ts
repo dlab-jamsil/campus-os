@@ -64,6 +64,7 @@ export type AuthMockOptions = {
   manyOperationStudents?: boolean;
   scheduleRoster?: { studentId: number; studentName: string; grade: string }[];
   scheduleUpdateConflictOnce?: boolean;
+  countMessageFailures?: boolean;
   assignmentConflictOnce?: boolean;
   emptyScheduleSemesters?: boolean;
   includeSecondScheduleSemester?: boolean;
@@ -277,7 +278,7 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
     { id: 1201, code: "HOLIDAY", name: "휴강 안내", content: "{{student}} 학생 휴강 안내입니다.", channel: "TEXT", providerBinding: null, active: true, version: 1 },
     { id: 1202, code: "MSG-ALIMTALK", name: "수업 전 알림톡", content: "{{student}} 학생의 수업이 곧 시작됩니다.", channel: "ALIMTALK", providerBinding: { id: 2201, provider: "PPURIO", channel: "ALIMTALK", providerTemplateId: "KA-LESSON", status: "PENDING", providerRevision: null, lastSyncedAt: "2026-08-25T03:00:00Z", failureCode: null, version: 0 }, active: true, version: 1 },
   ];
-  let messageCampaign = { id: 801, idempotencyKey: "existing-campaign", title: "기존 휴강 안내", targetType: "STUDENT", templateName: null as string | null, content: "기존 발송 내용", status: "PARTIALLY_FAILED", recipientCount: 1, sentCount: 0, sentAt: null as string | null, scheduledAt: null as string | null, createdAt: "2026-08-25T06:00:00Z", version: 2, recipients: [{ id: 901, studentId: 4, studentName: "샘플학생01", guardianRelationId: 31, guardianId: 41, guardianName: "김보호", guardianRelationship: "MOTHER", maskedPhone: "010-****-5678", content: "기존 발송 내용", status: options.messageDeliveryStatus ?? "FAILED", failureReason: "공급자 거절", attemptCount: 1, retryable: true, sentAt: null as string | null, version: 1 }] };
+  let messageCampaign = { id: 801, idempotencyKey: "existing-campaign", title: "기존 휴강 안내", targetType: "STUDENT", templateName: null as string | null, content: "기존 발송 내용", status: "PARTIALLY_FAILED", recipientCount: 1, sentCount: 0, sentAt: null as string | null, scheduledAt: null as string | null, createdAt: "2026-08-25T06:00:00Z", version: 2, recipients: [{ id: 901, studentId: 4, studentName: "샘플학생01", guardianRelationId: 31, guardianId: 41, guardianName: "김보호", guardianRelationship: "MOTHER", maskedPhone: "010-****-5678", content: "기존 발송 내용", dismissed: false, status: options.messageDeliveryStatus ?? "FAILED", failureReason: "공급자 거절", attemptCount: 1, retryable: true, sentAt: null as string | null, version: 1 }] };
   let contestSequence = 1402;
   let contestRegistrationsFailure = options.contestRegistrationsFailureOnce ?? false;
   let contestCreateStatus = options.contestCreateStatusOnce;
@@ -424,12 +425,19 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
       assessmentReviewAttempt = { ...assessmentReviewAttempt, status: "GRADED", score: 13, recommendedStageId: 91, version: assessmentReviewAttempt.version + 1, answers: assessmentReviewAttempt.answers.map((answer) => answer.questionId === 3002 ? { ...answer, gradingStatus: "MANUALLY_GRADED", correct: body.correct, awardedPoints: body.awardedPoints } : answer) };
       return route.fulfill({ json: assessmentReviewAttempt });
     }
-    if (path.endsWith("/messages/status-summary")) return route.fulfill({ json: { needsConfirmationCount: 0, failedCount: 0, practiceMode: true, smsStub: true, alimtalkStub: true, senderNumberConfigured: false, kakaoChannelConfigured: false } });
+    if (path.endsWith("/messages/status-summary")) return route.fulfill({ json: { needsConfirmationCount: 0, failedCount: options.countMessageFailures ? messageCampaign.recipients.filter(item => item.status === "FAILED" && !item.dismissed).length : 0, practiceMode: true, smsStub: true, alimtalkStub: true, senderNumberConfigured: false, kakaoChannelConfigured: false } });
     if (path.endsWith("/messages/templates") && request.method() === "GET") return options.messageTemplateFailure ? route.fulfill({ status: 503, json: { message: "템플릿 서비스 점검 중" } }) : route.fulfill({ json: messageTemplates });
     if (path.endsWith("/messages/templates") && request.method() === "POST") { const body = request.postDataJSON() as Record<string, unknown>; messageMutations.push({ path, method: request.method(), body }); const saved = { id: 1203, code: "MSG-AUTO123", name: String(body.name), content: String(body.content), channel: String(body.channel), providerBinding: null, active: true, version: 0 }; messageTemplates = [...messageTemplates, saved]; return route.fulfill({ status: 201, json: saved }); }
     if (path.endsWith("/messages") && request.method() === "GET") return route.fulfill({ json: { content: [messageCampaign], page: 0, size: 20, totalElements: 1, totalPages: 1 } });
     if (path.endsWith("/messages/bulk") && request.method() === "POST") { const body = request.postDataJSON() as Record<string, unknown>; messageMutations.push({ path, method: request.method(), body }); messageCampaign = { ...messageCampaign, id: 802, idempotencyKey: String(body.idempotencyKey), title: String(body.title), content: String(body.content), status: "SENDING", version: 0, createdAt: "2026-08-25T08:00:00Z", recipients: [{ ...messageCampaign.recipients[0], id: 902, content: String(body.content), status: "PENDING", failureReason: null, attemptCount: 0, retryable: false, version: 0 }] }; return route.fulfill({ status: 202, json: messageCampaign }); }
     if (path.endsWith(`/messages/${messageCampaign.id}`) && request.method() === "GET") { if (messageCampaign.status === "SENDING") messageCampaign = { ...messageCampaign, status: "COMPLETED", sentCount: 1, sentAt: "2026-08-25T08:01:00Z", version: messageCampaign.version + 1, recipients: messageCampaign.recipients.map((item) => ({ ...item, status: "SENT", sentAt: "2026-08-25T08:01:00Z", attemptCount: 1, retryable: false, version: item.version + 1 })) }; return route.fulfill({ json: messageCampaign }); }
+    if (path.endsWith("/messages/deliveries/901/dismissal") && request.method() === "PUT") {
+      const params = new URL(request.url()).searchParams;
+      const delivery = messageCampaign.recipients[0];
+      if (delivery.status !== "FAILED" || String(delivery.version) !== params.get("version")) return route.fulfill({ status: 409 });
+      delivery.dismissed = params.get("dismissed") === "true";
+      return route.fulfill({ status: 204 });
+    }
     if (path.endsWith("/messages/deliveries/901/retry") && request.method() === "POST") { messageMutations.push({ path, method: request.method(), body: null }); const delivery = { ...messageCampaign.recipients[0], status: "PENDING", failureReason: null, retryable: false, attemptCount: 2, version: 2 }; messageCampaign = { ...messageCampaign, status: "SENDING", recipients: [delivery], version: messageCampaign.version + 1 }; return route.fulfill({ json: delivery }); }
     if (path.endsWith("/academic/courses") && request.method() === "GET") {
       curriculumCourseQueries.push(request.url());
