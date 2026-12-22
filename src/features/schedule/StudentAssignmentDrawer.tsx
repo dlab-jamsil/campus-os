@@ -60,14 +60,19 @@ export function AssignmentContent({ initialClassId: classId, commands, onChange 
   const [lastAttempt, setLastAttempt] = useState<{ signature: string; key: string } | null>(null);
 
 
+  const requestId = useRef(0);
+  const [loadFailed, setLoadFailed] = useState(false);
   const loadRoster = commands.loadRoster.execute;
   const searchCandidates = commands.searchEnrollmentCandidates.execute;
   const load = useCallback(async (searchQuery: string, preserveSelection = false) => {
+    const id = ++requestId.current;
+    setLoadFailed(false);
     try {
       const [nextRoster, nextCandidates] = await Promise.all([
         loadRoster(classId),
         adding ? searchCandidates({ classId, query: searchQuery }) : null,
       ]);
+      if (id !== requestId.current) return;
       setRoster(nextRoster);
       setCandidates(nextCandidates);
       if (!preserveSelection) {
@@ -77,11 +82,18 @@ export function AssignmentContent({ initialClassId: classId, commands, onChange 
       }
       if (!preserveSelection) setError("");
     } catch (cause) {
+      if (id !== requestId.current) return;
+      setRoster(null);
+      setCandidates(null);
+      setSelected("");
+      setRemoving("");
+      setSourceByStudent({});
+      setLoadFailed(true);
       setError(cause instanceof Error ? cause.message : "학생 배정 정보를 불러오지 못했습니다.");
     }
   }, [adding, classId, loadRoster, searchCandidates]);
 
-  useEffect(() => { setQuery(""); void load(""); }, [load]);
+  useEffect(() => { setQuery(""); void load(""); return () => { requestId.current++; }; }, [load]);
 
   const applyChange = async (input: EnrollmentChange) => {
     setError("");
@@ -123,7 +135,7 @@ export function AssignmentContent({ initialClassId: classId, commands, onChange 
     });
   };
 
-  const rosterCountLabel = `${roster?.activeCount ?? 0}명`;
+  const rosterCountLabel = roster ? `${roster.activeCount}명` : "";
   const pending = commands.loadRoster.isPending || commands.searchEnrollmentCandidates.isPending || commands.updateEnrollments.isPending;
 
   return <section aria-label="시간표 학생 배정" className={styles.content}>
@@ -134,6 +146,7 @@ export function AssignmentContent({ initialClassId: classId, commands, onChange 
     </header>
     {notice && <p role="status">{notice}</p>}
     {error && <p className={styles.error} role="alert">{error}</p>}
+    {loadFailed && <button className="ghost-button" type="button" disabled={pending} onClick={() => void load(query)}>다시 불러오기</button>}
     {!adding ? commands.loadRoster.isPending && !roster ? <LoadingSkeleton label="명단을 불러오는 중" rows={4} variant="table" /> :
       roster?.items.length === 0 ? <p>배정된 학생이 없습니다.</p> :
       <ul>{roster?.items.map(student => <li key={student.enrollmentId}>

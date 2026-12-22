@@ -77,6 +77,30 @@ test("관리자는 시간표에서 학생별 명시적인 작업으로 추가와
   expect(mock.getScheduleMutations().at(-1)?.body).not.toHaveProperty("reason");
 });
 
+for (const width of [390, 1280]) {
+  test(`${width}px 학생 후보 조회 실패 후 현재 수업에서 다시 불러온다`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
+    await page.goto("/schedule");
+    await loginAs(page, "관리자");
+    await page.getByRole("button", { name: "토요일", exact: true }).click();
+    await page.getByRole("button", { name: "학생 배정", exact: true }).click();
+    await page.getByRole("button", { name: /토요 파이썬/ }).click();
+    const drawer = page.getByRole("region", { name: "시간표 학생 배정" });
+    const path = "**/academic/classes/46007/enrollment-candidates**";
+    await page.route(path, route => route.abort());
+    await drawer.getByRole("button", { name: "학생 추가" }).click();
+    const retry = drawer.getByRole("button", { name: "다시 불러오기" });
+    await expect(retry).toBeEnabled();
+    const box = (await retry.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    await expect(drawer.getByRole("listitem")).toHaveCount(0);
+    await page.unroute(path);
+    await retry.press("Enter");
+    await expect(drawer.getByRole("alert")).toHaveCount(0);
+    await expect(drawer.getByRole("button", { name: /김코딩/ })).toBeEnabled();
+  });
+}
+
 test("학생 추가 충돌은 최신 명단을 재조회한다", async ({ page }) => {
   await page.unroute("**/api/v1/**");
   await installAuthMock(page, { assignmentConflictOnce: true });
