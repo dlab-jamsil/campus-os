@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { contestRegistrationStatusLabel, type ContestRegistration, type ContestRegistrationStatus, type SaveContestRegistration } from "../../entities/contest/contest-registrations";
 import { StudentRecordPicker, type SearchStudents } from "../../features/student-records/StudentRecordPicker";
 import { contestResultLabels, type StudentContestRecord, type StudentContestRecordInput, type ContestResult } from "../../entities/student/api/student-contest-record-repository";
-import { Modal } from "../../shared/ui/Modal";
+import { DraftModal, DraftCancelButton } from "../../shared/ui/DraftModal";
 import styles from "./ContestRegistrationEditor.module.css";
 
 export type RegistrationActions = {
@@ -69,7 +69,7 @@ export function ContestRegistrationEditor({ contestPicker, ready = true, contest
     }
   };
   const invalidResult = draft && (!draft.participatedOn || (draft.result === "AWARDED" && !draft.award?.trim()));
-  return <Modal ariaLabel={title} title={title} dismissible={!pending} onClose={onClose}>
+  return <DraftModal draft={{ studentId, draft, status, resultId }} ariaLabel={title} title={title} dismissible={!pending} onClose={onClose}>
     <div className={styles.form}>
       {contestPicker}
       {(ready || studentId) && <>
@@ -107,7 +107,7 @@ export function ContestRegistrationEditor({ contestPicker, ready = true, contest
       {resultError && <p role="alert">{resultError}</p>}{error && <p role="alert">{error}</p>}
       {initial && !draft && <div><button className="ghost-button" disabled={pending} onClick={() => setConfirmDelete(!confirmDelete)} type="button">잘못 등록한 접수 삭제</button>{confirmDelete && <div><p>접수 명단에서 삭제합니다. 참가 취소는 접수 상태를 ‘취소’로 바꿔 주세요. 연결된 결과 기록은 삭제하지 않습니다.</p><button className="danger-button" disabled={pending} onClick={() => void run(() => actions.removeRegistration.execute(initial))} type="button">접수 삭제 확인</button></div>}</div>}
       </>}
-      <footer><button className="ghost-button" disabled={pending} onClick={onClose} type="button">취소</button><button className="primary-button" disabled={pending || !ready || !studentId || loading || !!resultError || !!invalidResult || (!!resultId && !selected)} onClick={() => void run(save)} type="button">{pending ? "저장 중…" : draft ? "접수 및 결과 저장" : "접수 저장"}</button></footer>
+      <footer><DraftCancelButton /><button className="primary-button" disabled={pending || !ready || !studentId || loading || !!resultError || !!invalidResult || (!!resultId && !selected)} onClick={() => void run(save)} type="button">{pending ? "저장 중…" : draft ? "접수 및 결과 저장" : "접수 저장"}</button></footer>
     </div>
-  </Modal>;
+  </DraftModal>;
 }

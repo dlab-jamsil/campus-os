@@ -87,6 +87,7 @@ test("수업 추가 400은 모달 안에서 안내하고 수정·닫기·재열�
   await expect(dialog.getByLabel("반 이름")).toHaveValue("고친 수업");
   await dialog.getByRole("button", { name: "수업 추가" }).click(); await expect(dialog.getByRole("alert")).toBeVisible();
   await dialog.getByRole("button", { name: "취소", exact: true }).click();
+  await page.getByRole("dialog", { name: "작성 중인 내용이 있어요" }).getByRole("button", { name: "닫기", exact: true }).click();
   await page.getByRole("button", { name: "수업 추가", exact: true }).click(); await expect(dialog.getByRole("alert")).toHaveCount(0);
 });
 
@@ -102,6 +103,7 @@ test("창을 닫은 뒤 도착한 실패는 새 창의 오류가 되지 않는�
   const dialog = page.getByRole("dialog", { name: "새 수업 추가" }); await dialog.getByLabel("반 이름").fill("지연 수업");
   await dialog.getByRole("button", { name: "수업 추가" }).click(); await expect.poll(() => started).toBe(true);
   await dialog.getByRole("button", { name: "취소", exact: true }).click();
+  await page.getByRole("dialog", { name: "작성 중인 내용이 있어요" }).getByRole("button", { name: "닫기", exact: true }).click();
   const response = page.waitForResponse(r => r.url().endsWith("/academic/classes") && r.status() === 500); release(); await response;
   await page.getByRole("button", { name: "수업 추가", exact: true }).click();
   await expect(dialog.getByRole("button", { name: "수업 추가", exact: true })).toBeVisible();

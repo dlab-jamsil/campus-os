@@ -82,7 +82,9 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     return Math.max(Math.abs(title.x - description.x), Math.abs(title.width - description.width));
   })).toBeLessThan(2);
   await page.screenshot({ animations: "disabled", path: `docs/reviews/493-portfolio/editor-${viewport.width}.png`, fullPage: true });
-  await page.keyboard.press("Escape"); await expect(page.getByRole("dialog")).toHaveCount(0); await expect(page.getByRole("button", { name: "프로젝트 올리기" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog", { name: "작성 중인 내용이 있어요" }).getByRole("button", { name: "닫기", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0); await expect(page.getByRole("button", { name: "프로젝트 올리기" })).toBeFocused();
 });
 
 test("관리자 직접 URL은 역할 기본 화면으로 돌아간다", async ({ page }) => {
