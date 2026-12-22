@@ -1,7 +1,9 @@
 .shell { background: var(--canvas); min-height: 100dvh; color: var(--ink); overflow-wrap: anywhere; }
 .header { background: var(--rail); color: var(--on-strong); padding: 10px 20px; min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .header > div { display: flex; gap: 10px; align-items: center; min-width: 0; font-size: 14px; }
-.header .logo { width: 32px; height: 32px; object-fit: contain; }
+.header span { white-space: nowrap; }
+.header strong { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.header .logo { flex-shrink: 0; width: 32px; height: 32px; object-fit: contain; }
 .header button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; flex-shrink: 0; border: 1px solid var(--rail-muted); color: var(--on-strong); background: transparent; padding: 8px 12px; border-radius: 6px; font-size: 14px; }
 .title { max-width: 720px; margin: 0 auto; padding: 24px 20px 20px; }
 .title h1 { margin: 0; font-size: 24px; line-height: 1.4; }

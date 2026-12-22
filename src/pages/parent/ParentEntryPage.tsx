@@ -45,7 +45,7 @@ export function ParentEntryPage({ hasLink, expired, ended, endingNotice, onForge
       {(hasLink || needsCode) && <label className={styles.remember}><input type="checkbox" checked={remember} disabled={pending} onChange={event => setRemember(event.target.checked)} />이 기기에서 기억하기</label>}
       {error && <p className={styles.error} role="alert">{error}</p>}
       <button className="primary-button" disabled={pending} type="submit">{pending ? "확인하고 있어요" : "확인하고 들어가기"}</button>
-      {!!children.length && <button type="button" disabled={pending} onClick={async () => {
+      {!!children.length && <button className={styles.forget} type="button" disabled={pending} onClick={async () => {
         setPending(true);
         try { await onForget(); setSelected(""); setPhoneLast4(""); }
         catch { setError("연결을 해제하지 못했어요. 다시 시도해 주세요."); }

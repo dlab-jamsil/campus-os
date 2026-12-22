@@ -27,8 +27,8 @@ export function ParentMakeupPickPage({ absence, query, pending, notice, confirme
     const matches = slot && slot.date === `${part("year")}-${part("month")}-${part("day")}`
       && slot.startsAt.slice(0, 5) === `${part("hour")}:${part("minute")}`;
     return <section className={styles.page}>
-      {summary}
       <h2>보강 일정이 확정되었어요</h2>
+      {summary}
       <p role="status">{matches
         ? <>{parentDate(slot.date)} {exactTime(slot)}<br />{slot.className}{slot.room && " · " + slot.room}</>
         : parentInstant(confirmed, timezone)}</p>

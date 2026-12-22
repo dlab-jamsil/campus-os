@@ -97,6 +97,15 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     await page.getByRole("button", { name: "확인하고 들어가기" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "홈", exact: true })).toBeVisible();
     await expect(page.getByText("변경된 3강의실", { exact: false })).toBeVisible();
+    const header = page.getByRole("banner");
+    const student = header.getByText("긴이름을가진테스트학생과보호자확인용");
+    await expect(student).toHaveAttribute("title", await student.innerText());
+    await expect(header.getByText("예시 학원")).toHaveCSS("white-space", "nowrap");
+    expect((await header.boundingBox())?.height).toBe(64);
+    if (viewport.width === 390) {
+      await expect(student).toHaveCSS("text-overflow", "ellipsis");
+      expect(await student.evaluate(node => node.scrollWidth > node.clientWidth)).toBe(true);
+    }
     await expect(page.getByRole("navigation", { name: "학부모 메뉴" }).getByRole("link")).toHaveCount(5);
     await page.screenshot({ path: test.info().outputPath(`home-${viewport.width}.png`), fullPage: true });
     const skip = page.getByRole("link", { name: "본문 바로가기" });

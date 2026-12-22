@@ -42,7 +42,7 @@ function VerifiedParent({ service, onClose }: { service: ParentSessionService; o
   useEffect(() => { heading.current?.focus({ preventScroll: true }); window.scrollTo(0, 0); }, [location.pathname]);
   if (!tab && !makeupId) return <Navigate to="/parent/home" replace />;
   return <div className={styles.shell}><SkipToContent target="parent-content" />
-    <header className={styles.header}><div><BrandMark className={styles.logo} decorative /><span>{summary?.campusName || parentCampusContact.name}</span>{summary && <strong>{summary.studentName}</strong>}</div><button type="button" onClick={onClose}><LogOut size={18} aria-hidden="true" />나가기</button></header>
+    <header className={styles.header}><div><BrandMark className={styles.logo} decorative /><span>{summary?.campusName || parentCampusContact.name}</span>{summary && <strong title={summary.studentName}>{summary.studentName}</strong>}</div><button type="button" onClick={onClose}><LogOut size={18} aria-hidden="true" />나가기</button></header>
     <div className={styles.title}><h1 ref={heading} tabIndex={-1}>{makeupId ? "보강 시간 선택" : tab?.label}</h1></div>
     <main id="parent-content" className={`${styles.main} ${route === "curriculum" ? styles.boardMain : ""}`} tabIndex={-1}>
       <ParentQueryState query={data.summary} label="학습 요약을" />
