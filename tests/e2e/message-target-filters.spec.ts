@@ -93,7 +93,7 @@ test("이름 검색은 목록만 좁히고 선택은 유지한다", async ({ pag
   const matched = roster.filter(student => student.classIds.includes(61));
   await page.getByRole("searchbox", { name: "이름 검색" }).fill(matched[2].name);
   await expect(rows(page)).toHaveCount(1);
-  await expect(page.getByText(`검색 결과 1명 · 전체 발송 대상 ${matched.length}명`)).toBeVisible();
+  await expect(page.getByText(`검색 결과 1명 · 선택한 학생 총 ${matched.length}명`)).toBeVisible();
   await page.getByRole("button", { name: "선택한 학생만 보기" }).click();
   await expect(rows(page)).toHaveCount(matched.length);
   await page.getByRole("button", { name: "목록으로 돌아가기" }).click();
@@ -144,4 +144,16 @@ test("강사는 캠퍼스 문자 화면과 대상 학생 목록에 들어가지 
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole("link", { name: /^문자 발송/ })).toHaveCount(0);
   expect(queries.filter(query => query.includes("status=ACTIVE"))).toEqual([]);
+});
+
+test("선택 명단에서 키보드로 제외하면 다음 학생과 목록 복귀 버튼으로 초점이 이어진다", async ({ page }) => {
+  await openComposer(page, 30);
+  await rows(page).first().check();
+  await rows(page).nth(1).check();
+  await page.getByRole("button", { name: "선택한 학생만 보기" }).click();
+  await rows(page).first().press("Space");
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page).first()).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("button", { name: "목록으로 돌아가기" })).toBeFocused();
 });

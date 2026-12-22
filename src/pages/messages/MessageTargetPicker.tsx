@@ -44,6 +44,7 @@ export function MessageTargetPicker({ students, isLoading, error, onRetry, disab
   const withConditions = hasTargetConditions(conditions);
   const allMode = selection.matchAll && withConditions;
   const excludedCount = allMode ? matched.length - selectedIds.size : 0;
+  const reviewButton = useRef<HTMLButtonElement>(null);
   const selectAll = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (selectAll.current) selectAll.current.indeterminate = withConditions && selectedIds.size > 0 && selectedIds.size < matched.length;
@@ -75,15 +76,20 @@ export function MessageTargetPicker({ students, isLoading, error, onRetry, disab
       <input aria-label="이름 검색" className={styles.search} disabled={disabled || selectedOnly} onChange={event => setSearch(event.target.value)} placeholder="이름 검색" type="search" value={selectedOnly ? "" : search} />
     </div>
     {(selectedOnly || deferredSearch || selectedIds.size > 0) && <div className={styles.selectionReview}>
-      <span role="status">{!selectedOnly && deferredSearch && `검색 결과 ${visible.length}명 · `}전체 발송 대상 {selectedIds.size}명</span>
-      <button className="ghost-button" type="button" disabled={disabled} onClick={() => setSelectedOnly(value => !value)}>
+      <span role="status">{!selectedOnly && deferredSearch && `검색 결과 ${visible.length}명 · `}선택한 학생 총 {selectedIds.size}명</span>
+      <button ref={reviewButton} className="ghost-button" type="button" disabled={disabled} onClick={() => setSelectedOnly(value => !value)}>
         {selectedOnly ? "목록으로 돌아가기" : "선택한 학생만 보기"}
       </button>
     </div>}
     <fieldset className={styles.listField} disabled={disabled}>
       <legend className="sr-only">학생 선택</legend>
       {visible.length > 0
-        ? <ul aria-label="발송 대상 학생" className={styles.list}>{visible.map(student => <StudentRow checked={selectedIds.has(student.id)} disabled={disabled} key={student.id} onToggle={toggleStudent} student={student} />)}</ul>
+        ? <ul aria-label="발송 대상 학생" className={styles.list} onChangeCapture={event => {
+          if (!selectedOnly || !(event.target instanceof HTMLInputElement)) return;
+          const row = event.target.closest("li");
+          const adjacent = row?.nextElementSibling ?? row?.previousElementSibling;
+          (adjacent?.querySelector("input") ?? reviewButton.current)?.focus();
+        }}>{visible.map(student => <StudentRow checked={selectedIds.has(student.id)} disabled={disabled} key={student.id} onToggle={toggleStudent} student={student} />)}</ul>
         : <p className={styles.hint}>{selectedOnly ? "선택한 학생이 없습니다." : deferredSearch ? "이름이 일치하는 학생이 없습니다." : "조건에 맞는 학생이 없습니다."}</p>}
     </fieldset>
   </div>;
