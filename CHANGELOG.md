@@ -2,6 +2,8 @@
 
 ## 미출시
 
+- 학생 기기의 시계가 달라도 진단 평가에서 서버 기준 남은 시간 동안 답안을 작성하고 제출할 수 있다. ([#142](https://github.com/dlab-jamsil/campus-os/issues/142))
+
 - 시간표에서 강사별을 먼저 표시하고 작은 화면에서 수업 목록을 볼 수 있다. 문자 대상 확인과 실패 기록 삭제·복원, 학생 수강 표시, 알림톡 변수, 과정 관리 버튼과 짧은 화면의 메뉴 배치를 개선했다. ([#136](https://github.com/dlab-jamsil/campus-os/issues/136))
 
 - 문자 실패 기록을 내 목록에서 삭제하거나 복원하면 다른 브라우저와 대시보드의 실패 건수에도 반영된다. ([#132](https://github.com/dlab-jamsil/campus-os/issues/132))

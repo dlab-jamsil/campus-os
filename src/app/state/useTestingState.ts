@@ -149,7 +149,9 @@ export function useTestingState(onNotify: (message: string) => void, access: Ass
     const currentAttempt = activeAttemptRef.current;
     if (!requester || !currentAttempt) throw new Error("진행 중인 응시가 없습니다.");
     const saved = await getAssessmentAttempt(requester, currentAttempt.id);
-    storeActiveAttempt(saved); return saved;
+    // Ignore a late refresh after an answer, submission or navigation changed the attempt.
+    if (activeAttemptRef.current === currentAttempt) storeActiveAttempt(saved);
+    return saved;
   });
   const review = useAsyncCommand(async (input: { attemptId: string; questionId: string; awardedPoints: number; correct: boolean | null; version: number }) => {
     if (!requester || mode !== "author") throw new Error("진단 테스트 검토 권한이 없습니다.");

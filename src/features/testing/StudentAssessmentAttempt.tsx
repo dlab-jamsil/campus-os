@@ -25,19 +25,35 @@ export function StudentAssessmentAttempt({ detail, attempt, error, isSubmitting,
   const { drafts, change, flush, saving, error: saveError, hasUnsaved } = useAssessmentDrafts(attempt, detail.questions, onSaveAnswer);
   const [remainingSeconds, setRemainingSeconds] = useState(attempt.remainingSeconds);
   const [finishing, setFinishing] = useState(false);
-  const refreshedAtZero = useRef(false);
   const refresh = useRef(onRefresh); refresh.current = onRefresh;
   const inProgress = attempt.status === "IN_PROGRESS";
   useEffect(() => {
-    setRemainingSeconds(attempt.remainingSeconds); refreshedAtZero.current = false;
-    if (!inProgress || !attempt.expiresAt) return;
-    const update = () => {
-      const seconds = Math.max(0, Math.ceil((new Date(attempt.expiresAt!).getTime() - Date.now()) / 1000));
-      setRemainingSeconds(seconds);
-      if (seconds === 0 && !refreshedAtZero.current) { refreshedAtZero.current = true; void refresh.current?.().catch(() => undefined); }
+    const initial = attempt.remainingSeconds;
+    setRemainingSeconds(initial);
+    if (!inProgress) return;
+
+    const sync = () => void refresh.current?.().catch(() => undefined);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") sync();
     };
-    update(); const timer = window.setInterval(update, 1000); return () => window.clearInterval(timer);
-  }, [attempt.expiresAt, inProgress]);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    // A fresh server response can extend the countdown even with the same expiry.
+    const started = performance.now();
+    const timer = initial > 0 ? window.setInterval(() => {
+      const elapsed = Math.floor((performance.now() - started) / 1000);
+      const seconds = Math.max(0, initial - elapsed);
+      setRemainingSeconds(seconds);
+      if (seconds === 0) {
+        window.clearInterval(timer);
+        sync();
+      }
+    }, 1000) : undefined;
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [attempt, inProgress]);
   const answeredCount = detail.questions.filter((question) => (drafts[question.id!] ?? "").trim()).length;
   const allAnswered = answeredCount === detail.questions.length;
   const submitting = finishing || isSubmitting;
@@ -67,7 +83,7 @@ export function StudentAssessmentAttempt({ detail, attempt, error, isSubmitting,
             : <label className="student-short-answer"><span>답안</span><input disabled={!inProgress || remainingSeconds === 0 || submitting} onChange={(event) => change(questionId, event.target.value)} placeholder="답을 입력하세요" value={drafts[questionId] ?? ""} /></label>}
       </section>;
     })}
-    <div className="test-submit-bar"><span>{answeredCount}/{detail.questions.length} 문항 작성 · 답안은 제출 전까지 이 화면에서 수정할 수 있습니다.</span><button className="primary-button" disabled={!inProgress || remainingSeconds === 0 || !allAnswered || submitting} onClick={() => void finish().catch(() => undefined)} type="button">{submitting ? "제출 중…" : "시험 종료"}</button></div>
+    <div className="test-submit-bar"><span>{answeredCount}/{detail.questions.length} 문항 작성 · 답안은 제출 전까지 이 화면에서 수정할 수 있습니다.</span><button className={["primary-button", styles.finishButton].join(" ")} disabled={!inProgress || remainingSeconds === 0 || !allAnswered || submitting} onClick={() => void finish().catch(() => undefined)} type="button">{submitting ? "제출 중…" : "시험 종료"}</button></div>
     {submitting && <div aria-label="답안을 제출하고 있습니다" aria-live="assertive" className={styles.submissionOverlay} role="status"><div><LoaderCircle aria-hidden="true" size={28} /><strong>답안을 제출하고 있습니다</strong><span>채점 결과를 준비하는 동안 이 화면을 그대로 유지해 주세요.</span></div></div>}
   </article>;
 }
