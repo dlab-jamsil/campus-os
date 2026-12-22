@@ -177,7 +177,7 @@ export function useAttendanceState(onNotify: (message: string) => void, requeste
           expectedVersion: input.version,
         });
         if (dateRef.current !== mutationDate) {
-          onNotify(`${input.student} 출결을 ${input.status}(으)로 저장했습니다.`);
+          onNotify(`${input.student} 학생을 ${input.status}으로 기록했어요.`);
           return;
         }
         const generation = ++requestGenerationRef.current;
@@ -196,7 +196,7 @@ export function useAttendanceState(onNotify: (message: string) => void, requeste
         } else if (saved?.smsStatus === "대기") {
           onNotify(`${input.student} 출결은 저장했습니다. 출석 문자는 발송 대기 중입니다.`);
         } else {
-          onNotify(`${input.student} 출결을 ${input.status}(으)로 저장했습니다.`);
+          onNotify(`${input.student} 학생을 ${input.status}으로 기록했어요.`);
         }
       } catch (cause) {
         await refreshConflict(cause, mutationDate);

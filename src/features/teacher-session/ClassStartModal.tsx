@@ -1,3 +1,4 @@
+import { absenceConfirmation } from "../../entities/attendance/absence-confirmation";
 import { attendanceInputSourceLabel } from "../../entities/attendance/input-source";
 import type { ClassMessageCommands } from "../../entities/messages/teacher-class-message-models";
 import { useEffect, useRef, useState } from "react";
@@ -47,8 +48,11 @@ export function ClassStartModal({ session, messages, scope, onLoad, onSave, onCl
   const save = async () => {
     if (busy.current || Object.keys(draft).length === 0) return;
     const selections = Object.entries(draft).map(([enrollmentId, status]) => ({ enrollmentId, status }));
-    const absent = selections.filter(item => item.status === "결석").length;
-    if (absent && !await confirm({ title: `${absent}명을 결석으로 저장할까요?`, description: "결석으로 저장하면 보강 필요 건이 생깁니다. 출결 저장으로 문자가 발송되지는 않습니다.", confirmLabel: "출결 저장", destructive: false })) return;
+    const absent = rows.filter(row => row.enrollmentId && draft[row.enrollmentId] === "결석");
+    if (absent.length) {
+      const options = absenceConfirmation(absent, session.date, rows);
+      if (!await confirm({ ...options, description: options.description + " 출결 저장으로 문자가 발송되지는 않습니다." })) return;
+    }
     busy.current = true; setPending(true); setError(""); setNotice("");
     try {
       const result = await onSave({ context: session, selections });

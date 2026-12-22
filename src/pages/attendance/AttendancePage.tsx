@@ -1,3 +1,4 @@
+import { absenceConfirmation } from "../../entities/attendance/absence-confirmation";
 import { Pencil } from "lucide-react";
 import { CalendarPlus } from "lucide-react";
 import { MonitorSmartphone } from "lucide-react";
@@ -131,6 +132,7 @@ export function AttendancePage({ onCheckout, onRetryNotice, canReadStudents, bat
   const updateAttendance = async (id: string, status: AttendanceRow["status"]) => {
     const target = rows.find((row) => row.id === id);
     if (!target || isLoading || error) return false;
+    if (status === "결석" && !await confirm(absenceConfirmation([target], date, rows))) return false;
     setBatchError("");
     return runAsyncAction(async () => {
       try { await onUpdateAttendance(target, status); } catch (cause) {

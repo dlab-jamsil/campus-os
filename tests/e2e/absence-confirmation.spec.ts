@@ -1,0 +1,67 @@
+import type { Page } from "@playwright/test";
+import { expect, installAuthMock, loginAs, test } from "./support/core-flow-fixture";
+import { installTeacherHomeMock } from "./support/teacher-home-mock";
+
+async function checkConfirmation(page: Page, name: string, date: string, width: number) {
+  const dialog = page.getByRole("dialog", { name: `${name} 결석으로 기록할까요?` });
+  await expect(dialog).toContainText(`Python C1 · ${date} 10:00`);
+  await expect(dialog).toContainText("보강 대상으로 등록됩니다.");
+  const cancel = dialog.getByRole("button", { name: "취소" });
+  const confirm = dialog.getByRole("button", { name: "결석 기록" });
+  await expect(cancel).toBeFocused();
+  await cancel.click({ trial: true });
+  await expect(dialog).toBeInViewport({ ratio: 1 });
+  const left = (await cancel.boundingBox())!;
+  const right = (await confirm.boundingBox())!;
+  expect(left.y).toBe(right.y);
+  expect(left.height).toBe(right.height);
+  expect(left.height).toBeGreaterThanOrEqual(width <= 900 ? 44 : 40);
+  expect(left.x + left.width).toBeLessThan(right.x);
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  if (process.env.ATTENDANCE_CAPTURE) await page.screenshot({ path: test.info().outputPath("confirmation.png"), animations: "disabled" });
+  await page.keyboard.press("Enter");
+  await expect(dialog).toHaveCount(0);
+  return confirm;
+}
+
+for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
+  test.describe(`${width}px`, () => {
+    test.use({ hasTouch: width <= 900, viewport: { width, height } });
+
+    test(`관리자 개별 결석 확인과 출석 즉시 저장`, async ({ page }) => {
+      await page.unroute("**/api/v1/**");
+      const mock = await installAuthMock(page);
+      await page.goto("/attendance");
+      await loginAs(page, "관리자");
+      const group = page.getByRole("group", { name: "샘플학생01 출결 상태" });
+      const absent = group.getByRole("button", { name: "결석" });
+      await absent.click();
+      const [, month, day] = mock.getAttendanceDates().at(-1)!.split("-");
+      const confirm = await checkConfirmation(page, "샘플학생01", `${Number(month)}/${Number(day)}`, width);
+      expect(mock.getAttendanceMutations()).toHaveLength(0);
+      await group.getByRole("button", { name: "출석" }).click();
+      await expect(group.getByRole("button", { name: "출석" })).toHaveAttribute("aria-pressed", "true");
+      await absent.click();
+      await confirm.click();
+      await expect(page.getByText("샘플학생01 학생을 결석으로 기록했어요.")).toBeVisible();
+      expect(mock.getAttendanceMutations().map(item => item.status)).toEqual(["PRESENT", "ABSENT"]);
+    });
+
+    test(`강사 결석 확인 취소 후 선택 유지와 저장`, async ({ page }) => {
+      const mock = await installTeacherHomeMock(page);
+      await page.goto("/dashboard");
+      await loginAs(page, "Young 강사");
+      await page.getByRole("button", { name: "출결 확인", exact: true }).click();
+      const dialog = page.getByRole("dialog", { name: "Python C1 출결 확인" });
+      const save = dialog.getByRole("button", { name: "출결 저장", exact: true });
+      await dialog.getByRole("button", { name: "결석", exact: true }).click();
+      await save.click();
+      const confirm = await checkConfirmation(page, "이서윤", "8/22", width);
+      expect(mock.attendanceWrites).toHaveLength(0);
+      await save.click();
+      await confirm.click();
+      await expect(dialog.getByText(/출결 1건을 저장/)).toBeVisible();
+      expect(mock.attendanceWrites).toMatchObject([{ status: "ABSENT", items: [{ enrollmentId: 46018 }] }]);
+    });
+  });
+}
