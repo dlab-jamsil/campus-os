@@ -158,6 +158,10 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     await page.getByRole("button", { name: "토요일", exact: true }).click();
     await expect(page.getByRole("button", { name: "강의실별", exact: true })).toHaveAttribute("aria-pressed", "true");
     const board = page.getByRole("region", { name: "토요일 강의실별 시간표" });
+    if (viewport.width === 390) {
+      await expect(board.getByRole("group", { name: "토요 파이썬 수업" })).toBeVisible();
+      await page.getByRole("button", { name: "전체 표 보기" }).click();
+    }
     const head = board.getByText("LAB 1", { exact: true });
     await expect(head).toHaveCSS("width", "240px");
     const time = board.getByText("시간", { exact: true });
@@ -185,3 +189,25 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     await expect(page).toHaveURL(/columns=instructor/);
   });
 }
+
+test("시간표는 강사별을 앞에 두고 마지막 열 기준을 기억한다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/schedule");
+  await loginAs(page, "관리자");
+  const tabs = page.getByRole("button", { name: /^(강사별|강의실별)$/ });
+  await expect(tabs).toHaveText(["강사별", "강의실별"]);
+  await expect(tabs.first()).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "토요일", exact: true }).click();
+  const board = page.getByRole("region", { name: /별 시간표/ });
+  await expect(board.getByRole("group", { name: "토요 파이썬 수업" })).toBeVisible();
+  expect(await board.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.getByRole("button", { name: "전체 표 보기" }).click();
+  await page.getByRole("button", { name: "수업 목록 보기" }).click();
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await expect(page.getByRole("button", { name: "전체 표 보기" })).toBeHidden();
+  expect(await board.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await tabs.last().click();
+  await page.reload();
+  await expect(tabs.last()).toHaveAttribute("aria-pressed", "true");
+  await expect(tabs.first()).toHaveText("강사별");
+});

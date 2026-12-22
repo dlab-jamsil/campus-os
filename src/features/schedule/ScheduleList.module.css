@@ -1,0 +1,10 @@
+.switchView, .empty, .label { display: none; }
+
+@media (max-width: 640px) {
+  .switchView { display: inline-flex; }
+  .listBoard.listBoard { width: 100%; }
+  .listBoard > div { display: block; width: 100%; background: var(--surface); }
+  .listBoard > div > :not([data-filled="true"]) { display: none; }
+  .listBoard .label { display: block; margin-bottom: 6px; overflow-wrap: anywhere; }
+  .empty { display: block; padding: 0 10px; }
+}

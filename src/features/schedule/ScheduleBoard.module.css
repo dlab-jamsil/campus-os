@@ -83,6 +83,9 @@
   }
 }
 
+@media (min-width: 641px) and (max-width: 899px) {
+  .board[data-compact-columns] { width: auto; grid-template-columns: var(--label-columns) repeat(var(--teacher-count, 1), minmax(9rem, 15rem)); }
+}
 @media (min-width: 900px) {
   .board {
     width: auto;

@@ -24,6 +24,7 @@ for (const width of [390, 768, 1280]) {
     await expect(retry).toHaveCount(0);
     const deleted = page.getByText("목록에서 삭제한 실패 기록 1건");
     await expect(deleted).toBeVisible();
+    await expect(page.getByRole("heading", { name: "발송 기록", exact: true })).toBeFocused();
     if (width === 1280) {
       await page.goto("/dashboard");
       await expect(page.getByRole("heading", { name: /대시보드/ }).first()).toBeVisible();
@@ -36,6 +37,8 @@ for (const width of [390, 768, 1280]) {
     await deleted.click();
     await page.getByRole("button", { name: "복원", exact: true }).click();
     await expect(retry).toBeVisible();
+    await expect(remove).toBeFocused();
+    await expect(page.getByText("실패 기록을 복원했습니다.")).toBeAttached();
     await expect(deleted).toHaveCount(0);
     await expect(count(1)).toBeAttached();
     expect(mock.getMessageMutations()).toEqual([]);

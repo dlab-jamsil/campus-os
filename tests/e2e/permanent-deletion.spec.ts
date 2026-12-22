@@ -5,6 +5,7 @@ for (const width of [1280, 768, 390]) test(`${width}px 삭제는 취소에 초�
   let deletes = 0;
   await page.route("**/api/v1/academic/courses/71/permanent", route => { deletes++; return route.fulfill({ status: 409, json: { code: "DELETE_HISTORY_EXISTS", blockingHistory: ["academic_classes"], message: "이력" } }); });
   await page.goto("/curriculum?view=catalog"); await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "Python C1 더보기", exact: true }).click();
   const remove = page.getByRole("button", { name: "Python C1 삭제", exact: true });
   await remove.click();
   const dialog = page.getByRole("dialog", { name: "Python C1 삭제", exact: true });
@@ -50,6 +51,7 @@ test("삭제 성공 후 목록을 다시 읽고 삭제한 항목을 제거한다
   await page.route("**/api/v1/academic/courses?*", route => deleted ? route.fulfill({ json: [] }) : route.fallback());
   await page.route("**/api/v1/academic/courses/71/permanent", route => { deleted = true; return route.fulfill({ status: 204 }); });
   await page.goto("/curriculum?view=catalog"); await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "Python C1 더보기", exact: true }).click();
   await page.getByRole("button", { name: "Python C1 삭제", exact: true }).click();
   await page.getByRole("dialog", { name: "Python C1 삭제", exact: true }).getByRole("button", { name: "삭제", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Python C1 삭제", exact: true })).toHaveCount(0);

@@ -35,14 +35,16 @@ export function MessageTargetPicker({ students, isLoading, error, onRetry, disab
   selection: TargetSelection; onSelectionChange: (next: TargetSelection) => void;
 }) {
   const [search, setSearch] = useState("");
+  const [selectedOnly, setSelectedOnly] = useState(false);
   const deferredSearch = useDeferredValue(search.trim().toLowerCase());
   const options = useMemo(() => targetConditionOptions(students), [students]);
   const matched = useMemo(() => matchTargetStudents(students, conditions), [students, conditions]);
   const selectedIds = useMemo(() => new Set(selectedTargetIds(matched, conditions, selection)), [matched, conditions, selection]);
-  const visible = useMemo(() => deferredSearch ? matched.filter(student => student.name.toLowerCase().includes(deferredSearch)) : matched, [matched, deferredSearch]);
+  const visible = useMemo(() => selectedOnly ? matched.filter(student => selectedIds.has(student.id)) : deferredSearch ? matched.filter(student => student.name.toLowerCase().includes(deferredSearch)) : matched, [matched, deferredSearch, selectedIds, selectedOnly]);
   const withConditions = hasTargetConditions(conditions);
   const allMode = selection.matchAll && withConditions;
   const excludedCount = allMode ? matched.length - selectedIds.size : 0;
+  const reviewButton = useRef<HTMLButtonElement>(null);
   const selectAll = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (selectAll.current) selectAll.current.indeterminate = withConditions && selectedIds.size > 0 && selectedIds.size < matched.length;
@@ -71,13 +73,24 @@ export function MessageTargetPicker({ students, isLoading, error, onRetry, disab
     </div>
     <div className={styles.listTools}>
       <label className={styles.selectAll}><input checked={withConditions && matched.length > 0 && selectedIds.size === matched.length} disabled={disabled || !withConditions || matched.length === 0} onChange={() => onSelectionChange(setMatchAll(!(allMode && excludedCount === 0)))} ref={selectAll} type="checkbox" />조건에 맞는 학생 모두 선택</label>
-      <input aria-label="이름 검색" className={styles.search} disabled={disabled} onChange={event => setSearch(event.target.value)} placeholder="이름 검색" type="search" value={search} />
+      <input aria-label="이름 검색" className={styles.search} disabled={disabled || selectedOnly} onChange={event => setSearch(event.target.value)} placeholder="이름 검색" type="search" value={selectedOnly ? "" : search} />
     </div>
+    {(selectedOnly || deferredSearch || selectedIds.size > 0) && <div className={styles.selectionReview}>
+      <span role="status">{!selectedOnly && deferredSearch && `검색 결과 ${visible.length}명 · `}선택한 학생 총 {selectedIds.size}명</span>
+      <button ref={reviewButton} className="ghost-button" type="button" disabled={disabled} onClick={() => setSelectedOnly(value => !value)}>
+        {selectedOnly ? "목록으로 돌아가기" : "선택한 학생만 보기"}
+      </button>
+    </div>}
     <fieldset className={styles.listField} disabled={disabled}>
       <legend className="sr-only">학생 선택</legend>
       {visible.length > 0
-        ? <ul aria-label="발송 대상 학생" className={styles.list}>{visible.map(student => <StudentRow checked={selectedIds.has(student.id)} disabled={disabled} key={student.id} onToggle={toggleStudent} student={student} />)}</ul>
-        : <p className={styles.hint}>{deferredSearch ? "이름이 일치하는 학생이 없습니다." : "조건에 맞는 학생이 없습니다."}</p>}
+        ? <ul aria-label="발송 대상 학생" className={styles.list} onChangeCapture={event => {
+          if (!selectedOnly || !(event.target instanceof HTMLInputElement)) return;
+          const row = event.target.closest("li");
+          const adjacent = row?.nextElementSibling ?? row?.previousElementSibling;
+          (adjacent?.querySelector("input") ?? reviewButton.current)?.focus();
+        }}>{visible.map(student => <StudentRow checked={selectedIds.has(student.id)} disabled={disabled} key={student.id} onToggle={toggleStudent} student={student} />)}</ul>
+        : <p className={styles.hint}>{selectedOnly ? "선택한 학생이 없습니다." : deferredSearch ? "이름이 일치하는 학생이 없습니다." : "조건에 맞는 학생이 없습니다."}</p>}
     </fieldset>
   </div>;
 }

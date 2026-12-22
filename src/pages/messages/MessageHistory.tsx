@@ -38,10 +38,26 @@ export function MessageHistory(props: MessagesPageProps) {
     return () => window.removeEventListener("focus", onRetry);
   }, [isPending, olderCampaignsLoading, onRetry]);
 
+  const [announcement, setAnnouncement] = useState("");
+  const [focusTarget, setFocusTarget] = useState<string | null>(null);
+  useEffect(() => {
+    if (focusTarget === null || isPending || detailLoading || isLoading) return;
+    const actions = heading.current?.closest("section")?.querySelectorAll<HTMLButtonElement>("[data-delivery-action]");
+    const target = Array.from(actions ?? []).find(button => button.dataset.deliveryAction === focusTarget);
+    (target ?? heading.current)?.focus();
+    setFocusTarget(null);
+  }, [focusTarget, isPending, detailLoading, isLoading]);
+
   function toggleRemoved({ final }: DeliveryGroup, dismissed: boolean) {
     void feedback.run(async () => {
       try {
+        setAnnouncement("");
+        const failures = problems.filter(item => item.final.status === "FAILED");
+        const index = failures.findIndex(item => item.final.id === final.id);
+        const next = failures[index + 1] ?? failures[index - 1];
         await props.onSetDismissed({ deliveryId: final.id, version: final.version, dismissed });
+        setAnnouncement(dismissed ? "실패 기록을 목록에서 삭제했습니다." : "실패 기록을 복원했습니다.");
+        setFocusTarget(dismissed ? String(next?.final.id ?? "") : String(final.id));
       } finally {
         props.onRefreshSummary();
       }
@@ -66,7 +82,7 @@ export function MessageHistory(props: MessagesPageProps) {
       {final.status === "FAILED" && props.canOpenStudents && final.studentId && final.guardianRelationId && <Link className={styles.guardianLink} to={`/students?student=${encodeURIComponent(final.studentId)}&guardian=${encodeURIComponent(final.guardianRelationId)}`}>보호자 정보 보기</Link>}
       {final.status === "FAILED" && <div className={styles.actions}>
         {!hidden && final.retryable && !final.fallbackDeliveryId && <button className="ghost-button" disabled={isPending} onClick={async () => { if (await confirm({ title: "다시 보낼까요?", description: "이 수신자에게 다시 발송하며 비용이 발생할 수 있습니다.", confirmLabel: "다시 보내기", destructive: false })) void feedback.run(() => onRetryDelivery({ campaignId: campaign.id, deliveryId: final.id })); }} type="button">다시 보내기</button>}
-        <button className="ghost-button" disabled={isPending || detailLoading || isLoading} onClick={() => toggleRemoved(group, !hidden)} type="button">
+        <button className="ghost-button" disabled={isPending || detailLoading || isLoading} data-delivery-action={final.id} onClick={() => toggleRemoved(group, !hidden)} type="button">
           {hidden ? <><Undo2 aria-hidden size={16} />복원</> : <><Trash2 aria-hidden size={16} />목록에서 삭제</>}
         </button>
       </div>}
@@ -74,6 +90,7 @@ export function MessageHistory(props: MessagesPageProps) {
   };
   return <section className={styles.history}>
     {feedback.notice}
+    <span className="sr-only" role="status">{announcement}</span>
     <div className={styles.toolbar}><h3 ref={heading} tabIndex={-1}>발송 기록</h3><IconButton label="발송 상태 새로고침" disabled={isLoading || detailLoading} onClick={() => { onRetry(); props.onRefreshSummary(); }} type="button"><RefreshCw aria-hidden="true" size={18} /></IconButton></div>
     <div className={styles.filters}><label>발송 선택<select value={selectedId ?? ""} onChange={event => { feedback.clear(); onSelect(event.target.value || null); }}><option value="">전체 발송 기록</option>{hydrated.map(item => <option key={item.id} value={item.id}>{item.title} · {targetSummary(item.targetType)} · {new Date(item.createdAt).toLocaleDateString("ko-KR")}{item.status === "SCHEDULED" || item.status === "CANCELED" ? ` · ${labelOf(campaignStatusLabels, item.status)}` : ""}</option>)}</select></label><label><span>기록 학생 <small>불러온 기록 중</small></span><select value={studentId} onChange={event => setStudentId(event.target.value)}><option value="">전체 학생</option>{props.students.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label></div>
     {!selectedId && <ScheduledCampaigns campaigns={hydrated} hasOlder={hasOlderCampaigns} isPending={isPending} onCancel={campaign => void cancelSchedule(campaign)} onSelect={onSelect} />}

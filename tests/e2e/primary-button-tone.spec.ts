@@ -165,6 +165,7 @@ for (const width of [1280, 390]) test.describe(`${width}px 기본 주 버튼`, (
     await expectAligned(dialog.getByRole("button", { name: "취소", exact: true }), save);
     await page.screenshot({ path: testInfo.outputPath("course-save.png") });
     await page.keyboard.press("Escape"); await expect(edit).toBeFocused();
+    await page.getByRole("button", { name: "Python C1 더보기", exact: true }).click();
     const deactivate = page.getByRole("button", { name: "Python C1 보관", exact: true });
     await deactivate.focus(); await page.keyboard.press("Enter");
     const confirmation = page.getByRole("dialog", { name: "과정을 보관할까요?" });
