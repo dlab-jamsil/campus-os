@@ -24,6 +24,7 @@ export const parseMessageDelivery = (value: unknown, path = "response"): Message
     fallbackDeliveryId: row.fallbackDeliveryId == null ? null : String(asId(row.fallbackDeliveryId, `${path}.fallbackDeliveryId`)),
     providerResendAllowed: asBoolean(row.providerResendAllowed ?? false, `${path}.providerResendAllowed`),
     maskedPhone: asString(row.maskedPhone, `${path}.maskedPhone`), content: asString(row.content, `${path}.content`), status: asEnumOr(row.status, deliveryStatuses, "UNRECOGNIZED"),
+    dismissed: row.dismissed === undefined ? false : asBoolean(row.dismissed, `${path}.dismissed`),
     failureReason: asNullableString(row.failureReason ?? null, `${path}.failureReason`), attemptCount: asNonNegativeInteger(row.attemptCount, `${path}.attemptCount`), retryable: asBoolean(row.retryable, `${path}.retryable`), sentAt: asNullableIsoInstant(row.sentAt ?? null, `${path}.sentAt`), version: asNonNegativeInteger(row.version, `${path}.version`),
   };
 };

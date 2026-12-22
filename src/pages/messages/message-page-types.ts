@@ -9,6 +9,7 @@ export type MessagesPageProps = {
   campaigns: MessageCampaign[]; unreadableCampaigns: number; totalCampaigns: number; hasOlderCampaigns: boolean; olderCampaignsLoading: boolean; onLoadOlderCampaigns: () => Promise<unknown>; detail: MessageCampaign | null; templates: MessageTemplate[]; selectedId: string | null;
   students: MessageTargetStudent[]; studentsLoading: boolean; studentsError: Error | null; onRetryStudents: () => void; onLoadGuardians: LoadGuardians; classes: Choice[]; sessions: Choice[]; query?: string; error: Error | null; isLoading: boolean; detailLoading: boolean; isPending: boolean;
   onRetry: () => void; onSelect: (id: string | null) => void; onSend: (input: SendMessageCampaignInput) => Promise<unknown>;
+  onSetDismissed: (input: { deliveryId: string; version: number; dismissed: boolean }) => Promise<unknown>;
   onRetryDelivery: (input: { campaignId: string; deliveryId: string }) => Promise<unknown>;
   onCreateTemplate: (input: MessageTemplateInput) => Promise<unknown>;
   onUpdateTemplate: (input: UpdateMessageTemplateInput) => Promise<unknown>;

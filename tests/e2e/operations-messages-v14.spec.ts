@@ -7,6 +7,7 @@ test("UNKNOWN은 retryable 응답이어도 재시도하지 않고 조회만 한�
   await page.getByRole("tab", { name: "문자 기록" }).click();
   await expect(page.getByText("이미 발송됐을 수 있어 재시도할 수 없습니다.", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: "재시도", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "목록에서 삭제" })).toHaveCount(0);
   const refreshed = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/v1/messages" && response.request().method() === "GET");
   await page.getByRole("button", { name: "발송 상태 새로고침" }).click(); await refreshed;
   expect(mock.getMessageMutations()).toEqual([]);

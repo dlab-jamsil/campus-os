@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MessageCampaign, MessageCampaignPage, MessageTemplate, MessageTemplateInput, UpdateMessageTemplateInput, ImportAlimtalkInput, TemplateBindingInput, ReconcileMessageInput, SendMessageCampaignInput } from "../../entities/messages/message-models";
-import { changeTemplateBinding, importAlimtalkTemplate, getTemplateBindingEvents, reconcileMessageDelivery, createMessageTemplate, archiveMessageTemplate, restoreMessageTemplate, deleteMessageTemplate, cancelMessageCampaign, getMessageCampaign, getMessageCampaignPages, getRecentMessageCampaigns, getMessageTemplates, retryMessageDelivery, sendMessageCampaign, updateMessageTemplate, type MessageRequester } from "../../entities/messages/api/message-repository";
+import { changeTemplateBinding, importAlimtalkTemplate, getTemplateBindingEvents, reconcileMessageDelivery, createMessageTemplate, archiveMessageTemplate, restoreMessageTemplate, deleteMessageTemplate, cancelMessageCampaign, getMessageCampaign, getMessageCampaignPages, getRecentMessageCampaigns, getMessageTemplates, retryMessageDelivery, setMessageDismissal, sendMessageCampaign, updateMessageTemplate, type MessageRequester } from "../../entities/messages/api/message-repository";
 import { isApiError } from "../../shared/api/api-error";
 import { useAsyncCommand } from "./async-command";
 
@@ -42,7 +42,7 @@ export function useMessageState(onNotify: (message: string) => void, requester: 
     const generation = ++generationRef.current;
     if (!requester || !scopeKey) { setPage(emptyPage); setTemplates([]); setSelectedId(null); setDetail(null); setError(null); setIsLoading(false); return; }
     const controller = new AbortController(); setIsLoading(true); setError(null);
-    Promise.allSettled([getRecentMessageCampaigns(requester, controller.signal), getMessageTemplates(requester, controller.signal, true)])
+    Promise.allSettled([getRecentMessageCampaigns(requester, controller.signal, pageRef.current.page + 1), getMessageTemplates(requester, controller.signal, true)])
       .then(([campaignResult, templateResult]) => {
         if (controller.signal.aborted || generationRef.current !== generation) return;
         if (campaignResult.status === "fulfilled") setPage(campaignResult.value);
@@ -94,6 +94,21 @@ export function useMessageState(onNotify: (message: string) => void, requester: 
     if (generationRef.current !== generation) return;
     setPage((latest) => appendOlder(latest, older));
   });
+  const setDismissed = useAsyncCommand(async (input: Parameters<typeof setMessageDismissal>[1]) => {
+    if (!requester) throw new Error("문자 기록을 변경할 권한이 없습니다.");
+    try {
+      await setMessageDismissal(requester, input);
+    } catch (error) {
+      retry();
+      throw error;
+    }
+    const update = (campaign: MessageCampaign) => ({
+      ...campaign,
+      recipients: campaign.recipients.map(item => item.id === input.deliveryId && item.version === input.version ? { ...item, dismissed: input.dismissed } : item),
+    });
+    setPage(current => ({ ...current, items: current.items.map(update) }));
+    setDetail(current => current && update(current));
+  });
   const retryDelivery = useAsyncCommand(async (input: { campaignId: string; deliveryId: string }) => {
     if (!requester) throw new Error("문자 재시도 권한이 없습니다.");
     await retryMessageDelivery(requester, input.deliveryId);
@@ -140,5 +155,5 @@ export function useMessageState(onNotify: (message: string) => void, requester: 
     if (!requester) throw new Error("이력 조회 권한이 없습니다.");
     return getTemplateBindingEvents(requester, id);
   }, [requester]);
-  return { query: { data: { page, templates, selectedId, detail }, isLoading, detailLoading, error, retry, select, loadBindingEvents, hasOlder: page.page + 1 < page.totalPages, loadOlder }, commands: { send, retryDelivery, cancelCampaign, createTemplate, updateTemplate, archiveTemplate, restoreTemplate, deleteTemplate, reconcileDelivery, bindTemplate, importTemplate } };
+  return { query: { data: { page, templates, selectedId, detail }, isLoading, detailLoading, error, retry, select, loadBindingEvents, hasOlder: page.page + 1 < page.totalPages, loadOlder }, commands: { send, setDismissed, retryDelivery, cancelCampaign, createTemplate, updateTemplate, archiveTemplate, restoreTemplate, deleteTemplate, reconcileDelivery, bindTemplate, importTemplate } };
 }
