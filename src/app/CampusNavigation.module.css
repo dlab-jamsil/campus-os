@@ -220,3 +220,17 @@
 @media (prefers-reduced-motion: no-preference) {
   .navList a, .settingsButton, .sidebarProfileButton { transition: background-color var(--motion-fast) var(--ease-settle), color var(--motion-fast) var(--ease-settle); }
 }
+
+@media (min-width: 900px) and (max-height: 800px) {
+  .sidebar { padding-block: 8px; }
+  .brand { padding-bottom: 8px; }
+  .navGroup + .navGroup { margin-top: 6px; }
+  .navList a, .settingsButton { min-height: 32px; padding-block: 4px; }
+  .navList {
+    background:
+      linear-gradient(var(--rail) 35%, transparent) top / 100% 32px local no-repeat,
+      linear-gradient(transparent, var(--rail) 65%) bottom / 100% 32px local no-repeat,
+      linear-gradient(rgb(0 0 0 / 35%), transparent) top / 100% 12px scroll no-repeat,
+      linear-gradient(transparent, rgb(0 0 0 / 35%)) bottom / 100% 12px scroll no-repeat;
+  }
+}

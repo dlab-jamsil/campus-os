@@ -55,7 +55,7 @@ async function installSettingsReadFixture(page: Page) {
   await page.route("**/api/v1/campus/settings/audits**", route => route.fulfill({ json: [] }));
 }
 
-for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
+for (const viewport of [{ width: 768, height: 1024 }, { width: 1280, height: 720 }, { width: 390, height: 844 }]) {
   test.describe(`${viewport.width}×${viewport.height} page layout audit`, () => {
     test.use({ viewport });
     for (const entry of pages) {
@@ -80,14 +80,22 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
         await expectDocumentFits(page);
         await expect(page.getByRole("alert")).toHaveCount(0);
 
+        if (entry.path === "/students") {
+          const enrolled = page.getByRole("row").filter({ hasText: "Python C1" }).first();
+          await expect(enrolled).toContainText("학기 정보 확인 필요");
+          await expect(enrolled).not.toContainText("수강 없음");
+        }
         if (entry.path === "/curriculum?view=catalog") {
-          const cells = page.getByRole("cell").filter({ has: page.getByRole("button", { name: / 보관$/ }) });
+          const cells = page.getByRole("cell").filter({ has: page.getByRole("button", { name: / 더보기( 닫기)?$/ }) });
           await expect(cells.first()).toBeVisible();
           for (const cell of await cells.all()) {
-            const bounds = await cell.boundingBox();
             const buttons = cell.getByRole("button");
-            // 편집·보관과 관리자 삭제
+            await expect(buttons).toHaveCount(2);
+            await buttons.last().click();
+            await expect(cell.getByRole("button", { name: / 보관$/ })).toBeVisible();
             await expect(buttons).toHaveCount(3);
+            const bounds = await cell.boundingBox();
+            expect(await buttons.evaluateAll(nodes => new Set(nodes.map(node => node.getBoundingClientRect().top)).size)).toBe(1);
             for (const button of await buttons.all()) {
               const box = await button.boundingBox();
               expect(box!.x).toBeGreaterThanOrEqual(bounds!.x);

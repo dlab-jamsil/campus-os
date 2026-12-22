@@ -4,6 +4,7 @@ import { expect, installAuthMock, loginAs, test } from "./support/core-flow-fixt
 test("과정 보관은 확인 창에서 보관으로 안내하고 취소하면 요청하지 않는다", async ({ page }) => {
   await page.unroute("**/api/v1/**"); const mock = await installAuthMock(page);
   await page.goto("/curriculum?view=catalog"); await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "Python C1 더보기", exact: true }).click();
   await page.getByRole("button", { name: "Python C1 보관", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "과정을 보관할까요?" });
   await expect(dialog.getByRole("button", { name: "보관", exact: true })).toBeVisible();

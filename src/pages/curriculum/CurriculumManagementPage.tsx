@@ -1,13 +1,14 @@
 import { CourseLink } from "../../entities/StudyLinks";
 import { BookPlus } from "lucide-react";
-import { Archive, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { Archive, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Ellipsis, X, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
 import { Link } from "react-router-dom";
 import { PermanentDeleteButton } from "../../entities/deletion/ui/PermanentDeleteButton";
 import { useConfirmation } from "../../shared/ui/useConfirmation";
 import type { DefaultLearningProgram } from "../../entities/course/api/default-learning-program-repository";
 import { DefaultLearningProgramControl } from "../../features/curriculum/DefaultLearningProgramControl";
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { DeletionContext } from "../../entities/deletion/model/deletion-context";
 import type { CourseDefinition, LearningProgram, RoadmapGroup } from "../../entities/models";
 import type { CourseInput, ProgramInput, StageInput, TrackInput } from "../../entities/course/api/course-roadmap-repository";
 import type { ReorderRoadmapInput } from "../../app/state/useCurriculumState";
@@ -42,6 +43,8 @@ export function CurriculumManagementPage(props: CurriculumManagementPageProps) {
   type Tab = "courses" | "roadmap";
   const [tab, setTab] = useState<Tab>("courses");
   const [search, setSearch] = useState(""); const [category, setCategory] = useState("전체"); const [status, setStatus] = useState("전체");
+  const canDelete = useContext(DeletionContext)?.canDelete;
+  const [expandedCourse, setExpandedCourse] = useState<CourseDefinition["id"] | null>(null);
   const [editingCourse, setEditingCourse] = useState<CourseDefinition | "new" | null>(null);
   const [editingProgram, setEditingProgram] = useState<LearningProgram | "new" | null>(null);
   const [editingGroup, setEditingGroup] = useState<RoadmapGroup | "new" | null>(null);
@@ -74,7 +77,18 @@ export function CurriculumManagementPage(props: CurriculumManagementPageProps) {
         {canEdit && <IconButton label="과정 추가" tone="primary" disabled={isPending} onClick={() => setEditingCourse("new")} type="button"><BookPlus aria-hidden="true" size={17} /></IconButton>}
       </div>
       {courseCatalog.length === 0 && !isLoading ? <div className={stateStyles.empty}><strong>등록된 과정이 없습니다.</strong><span>과정을 등록한 뒤 로드맵과 교안에서 재사용할 수 있습니다.</span>{canEdit && <button className="primary-button" onClick={() => setEditingCourse("new")} type="button">과정 추가</button>}</div> : filteredCourses.length === 0 && !isLoading ? <div className={stateStyles.empty}><strong>조건에 맞는 과정이 없습니다.</strong><span>검색어나 필터를 바꿔 보세요.</span></div> :
-      <div className={styles["curriculum-table-shell"]}><table className={styles["curriculum-table"]}><thead><tr><th>과정명</th><th>분류</th><th>권장 대상</th><th>교안 연결</th><th>상태</th><th><span className="sr-only">관리</span></th></tr></thead><tbody>{filteredCourses.map((course) => <tr key={course.id}><td><strong><CourseLink id={course.id} name={course.name}/></strong></td><td>{course.category}</td><td>{course.target || "-"}</td><td><Link to={`/lessons?view=links&course=${course.id}`}>연결 관리</Link></td><td><StatusBadge status={course.status} /></td><td>{canEdit && <div className={styles["curriculum-row-actions"]}><PermanentDeleteButton input={{ target: "course", id: course.id }} name={course.name} impact="과정과 강사 가능 과정 연결을 삭제합니다. 반·평가·상담 등 연결된 이력이 있으면 삭제할 수 없습니다." /><button aria-label={`${course.name} 수정`} className={styles["curriculum-edit-button"]} disabled={isPending} onClick={() => setEditingCourse(course)} type="button"><Pencil size={15} /></button>{course.status !== "보관됨" && <button aria-label={`${course.name} 보관`} className={styles["curriculum-edit-button"]} disabled={isPending} onClick={() => void confirmAction(`${course.name} 과정이 새 수업·시간표 선택지에서 빠집니다. 지난 수업과 학생 기록은 남습니다.`, () => onDeactivateCourse(course), "과정을 보관했습니다", { title: "과정을 보관할까요?", confirmLabel: "보관" })} type="button"><Archive size={15} /></button>}</div>}</td></tr>)}</tbody></table></div>}
+      <div className={styles["curriculum-table-shell"]}><table className={styles["curriculum-table"]}><thead><tr><th>과정명</th><th>분류</th><th>권장 대상</th><th>교안 연결</th><th>상태</th><th><span className="sr-only">관리</span></th></tr></thead><tbody>{filteredCourses.map((course) => <tr key={course.id}><td><strong><CourseLink id={course.id} name={course.name}/></strong></td><td>{course.category}</td><td>{course.target || "-"}</td><td><Link className={styles.manageLink} to={`/lessons?view=links&course=${course.id}`}>연결 관리</Link></td><td><StatusBadge status={course.status} /></td><td>{canEdit && <div className={styles["curriculum-row-actions"]}>
+        {expandedCourse !== course.id && <button aria-label={`${course.name} 수정`} className={styles["curriculum-edit-button"]} disabled={isPending} onClick={() => setEditingCourse(course)} type="button"><Pencil size={15} /></button>}
+        {(course.status !== "보관됨" || canDelete) && <button type="button" className={styles["curriculum-edit-button"]} aria-expanded={expandedCourse === course.id}
+          aria-label={`${course.name} ${expandedCourse === course.id ? "더보기 닫기" : "더보기"}`}
+          onClick={() => setExpandedCourse(expandedCourse === course.id ? null : course.id)}>
+          {expandedCourse === course.id ? <X size={16} /> : <Ellipsis size={16} />}
+        </button>}
+        {expandedCourse === course.id && <>
+        {course.status !== "보관됨" && <button aria-label={`${course.name} 보관`} className={styles["curriculum-edit-button"]} disabled={isPending} onClick={() => void confirmAction(`${course.name} 과정이 새 수업·시간표 선택지에서 빠집니다. 지난 수업과 학생 기록은 남습니다.`, () => onDeactivateCourse(course), "과정을 보관했습니다", { title: "과정을 보관할까요?", confirmLabel: "보관" })} type="button"><Archive size={15} /></button>}
+        <PermanentDeleteButton input={{ target: "course", id: course.id }} name={course.name} impact="과정과 강사 가능 과정 연결을 삭제합니다. 반·평가·상담 등 연결된 이력이 있으면 삭제할 수 없습니다." />
+        </>}
+      </div>}</td></tr>)}</tbody></table></div>}
     </article> : <article aria-labelledby="roadmap-editor-tab" className={cx("section-panel", styles["roadmap-editor-panel"])} id="roadmap-editor-panel" role="tabpanel">
       {props.canSetDefaultProgram && <DefaultLearningProgramControl programs={programs} value={props.defaultProgram} isLoading={props.defaultProgramLoading} error={props.defaultProgramError} onSave={props.onSetDefaultProgram} />}
       <div className={styles["roadmap-editor-heading"]}><div><h3>과정별 학습 로드맵</h3><span>과정 안에 트랙을 만들고, 각 트랙에 수업을 순서대로 연결합니다.</span></div>{canEdit && <IconButton label="과정 추가" tone="primary" disabled={isPending} onClick={() => setEditingProgram("new")} type="button"><BookPlus aria-hidden="true" size={17} /></IconButton>}</div>

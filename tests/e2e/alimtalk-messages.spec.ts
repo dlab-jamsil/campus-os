@@ -148,6 +148,7 @@ test("승인 템플릿 가져오기는 코드와 원문 확인 후 저장한다"
   await page.getByLabel("알림톡 원문").fill("[*9*]");
   await expect(page.getByText(/변수 표기를 확인/)).toBeVisible();
   await page.getByLabel("알림톡 원문").fill("[*8*] [*이름*] [*8*]");
+  await expect(page.getByRole("combobox", { name: "[*이름*]" }).getByRole("option", { name: "보호자 이름" })).toHaveCount(0);
   await page.getByRole("combobox", { name: "[*이름*]" }).selectOption("STUDENT_NAME");
   await expect(page.getByRole("combobox", { name: "[*8*]" })).toHaveCount(1);
   await page.getByLabel("알림톡 발송 실패 시 문자로 보내기").check();

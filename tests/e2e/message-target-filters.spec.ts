@@ -93,6 +93,11 @@ test("이름 검색은 목록만 좁히고 선택은 유지한다", async ({ pag
   const matched = roster.filter(student => student.classIds.includes(61));
   await page.getByRole("searchbox", { name: "이름 검색" }).fill(matched[2].name);
   await expect(rows(page)).toHaveCount(1);
+  await expect(page.getByText(`검색 결과 1명 · 전체 발송 대상 ${matched.length}명`)).toBeVisible();
+  await page.getByRole("button", { name: "선택한 학생만 보기" }).click();
+  await expect(rows(page)).toHaveCount(matched.length);
+  await page.getByRole("button", { name: "목록으로 돌아가기" }).click();
+  await expect(rows(page)).toHaveCount(1);
   await expect(page.getByRole("list", { name: "발송 대상 학생" })).toContainText(matched[2].name);
   await expect(page.getByText(`${matched.length}명 선택`)).toBeVisible();
   await page.getByRole("searchbox", { name: "이름 검색" }).fill("없는이름");
