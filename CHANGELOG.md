@@ -2,6 +2,8 @@
 
 ## 미출시
 
+- 문자 발송 화면에서 탭을 바꿔도 초안과 대상을 유지하고, 예약 시각이 지나면 새 시각을 선택하도록 안내한다. ([#140](https://github.com/dlab-jamsil/campus-os/issues/140))
+
 - 시간표에서 강사별을 먼저 표시하고 작은 화면에서 수업 목록을 볼 수 있다. 문자 대상 확인과 실패 기록 삭제·복원, 학생 수강 표시, 알림톡 변수, 과정 관리 버튼과 짧은 화면의 메뉴 배치를 개선했다. ([#136](https://github.com/dlab-jamsil/campus-os/issues/136))
 
 - 문자 실패 기록을 내 목록에서 삭제하거나 복원하면 다른 브라우저와 대시보드의 실패 건수에도 반영된다. ([#132](https://github.com/dlab-jamsil/campus-os/issues/132))

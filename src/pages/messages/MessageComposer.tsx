@@ -18,13 +18,13 @@ const previewNameLimit = 20;
 // randomUUID needs a secure context and a recent browser; an idempotency key only has to be unique per attempt.
 const randomPart = () => typeof globalThis.crypto?.randomUUID === "function" ? globalThis.crypto.randomUUID() : `${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
 const nextKey = () => `web-${Date.now()}-${randomPart()}`;
-export function MessageComposer({ templates, students, onLoadGuardians, studentsLoading, studentsError, onRetryStudents, classes, sessions, isPending, onSend, initialTemplateId, onSent }: Pick<MessagesPageProps, "templates" | "students" | "studentsLoading" | "studentsError" | "onRetryStudents" | "onLoadGuardians" | "classes" | "sessions" | "isPending" | "onSend"> & { initialTemplateId: string; onSent: () => void }) {
+export function MessageComposer({ templates, students, onLoadGuardians, studentsLoading, studentsError, onRetryStudents, classes, sessions, isPending, onSend, active, templateId, setTemplateId, onSent }: Pick<MessagesPageProps, "templates" | "students" | "studentsLoading" | "studentsError" | "onRetryStudents" | "onLoadGuardians" | "classes" | "sessions" | "isPending" | "onSend"> & { active: boolean; templateId: string; setTemplateId: (id: string) => void; onSent: () => void }) {
   const feedback = useActionFeedback();
   const missingId = useId();
   const [previewOpen, setPreviewOpen] = useState(false);
   const submitting = useRef(false);
   const [title, setTitle] = useState(""); const [targetType, setTargetType] = useState<MessageTargetType>("STUDENT");
-  const [templateId, setTemplateId] = useState(initialTemplateId); const [content, setContent] = useState(""); const [scheduledAt, setScheduledAt] = useState("");
+  const [content, setContent] = useState(""); const [scheduledAt, setScheduledAt] = useState("");
   const [variables, setVariables] = useState<Record<string, string>>({});
   const [studentVariableNames, setStudentVariableNames] = useState<string[]>([]);
   const [studentValues, setStudentValues] = useState<Record<string, Record<string, string>>>({});
@@ -77,19 +77,37 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
       ? variableValue(studentValues[previewStudent.id], name)
       : variableValue(variables, name)) || match;
   });
-  const resetVariables = () => {
+  useEffect(() => {
+    if (!active) setPreviewOpen(false);
+  }, [active]);
+  useEffect(() => {
     setVariables({});
     setStudentVariableNames([]);
     setStudentValues({});
     setPreviewStudentId("");
-  };
-  const targetValid = isStudentTarget ? studentIds.length > 0 : targetType === "CLASS" ? Boolean(classId) : targetType === "ABSENT_STUDENTS" ? Boolean(sessionId) : true;
-  const scheduleValid = !scheduledAt || new Date(scheduledAt).getTime() > Date.now();
+  }, [templateId]);
+  const targetValid = isStudentTarget ? studentIds.length > 0 : targetType === "CLASS" ? classes.some(item => item.id === classId) : targetType === "ABSENT_STUDENTS" ? sessions.some(item => item.id === sessionId) : true;
+  const scheduleErrorId = useId();
+  const deadline = scheduledAt ? new Date(scheduledAt).getTime() : Infinity;
+  const [, refreshClock] = useState(0);
+  const scheduleValid = deadline > Date.now();
+  useEffect(() => {
+    if (!active || !scheduledAt || !scheduleValid) return;
+    let timer: number;
+    const checkTime = () => {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) refreshClock(value => value + 1);
+      else timer = window.setTimeout(checkTime, Math.min(remaining, 2_147_483_647));
+    };
+    checkTime();
+    return () => window.clearTimeout(timer);
+  }, [active, deadline, scheduledAt, scheduleValid]);
   // Each entry names what still blocks 발송 내용 확인, so the disabled button explains itself.
   const missing = [
     !title.trim() && "제목",
     !targetValid && (isStudentTarget ? "받을 학생" : targetType === "CLASS" ? "수업" : "결석자 기준 수업 회차"),
     requiresClassContext && !hasClassContext && "대상(수업 전체 또는 결석 학생)",
+    templateId && !selectedTemplate?.active && "사용 가능한 템플릿",
     !templateId && !content.trim() && "발송 내용",
     alimtalk && policy !== "ALIMTALK_ONLY" && !fallback.trim() && "대체 문자",
     selectedTemplate?.channel === "ALIMTALK" && policy !== "SMS_ONLY" && !selectedTemplate.alimtalkSendable && (withCode ? "알림톡 템플릿 승인" : "보내는 방법(문자만)"),
@@ -101,6 +119,10 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
   const valid = missing.length === 0;
   const submit = async () => {
     if (submitting.current || isPending || !valid || !previewOpen || !recipientsReady) return;
+    if (deadline <= Date.now()) {
+      refreshClock(value => value + 1);
+      return;
+    }
     submitting.current = true;
     const valuesFor = (names: string[], values: Record<string, string> | undefined) =>
       Object.fromEntries(names.map(name => [name, variableValue(values, name)]));
@@ -117,10 +139,7 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
         classSessionId: targetType === "ABSENT_STUDENTS" ? sessionId : null,
         recipients: guardianPlan?.recipients ?? [],
       });
-      idempotencyRef.current = nextKey();
-      setPreviewOpen(false); setTitle(""); setContent(""); resetVariables();
-      setConditions(emptyTargetConditions); setSelection(initialTargetSelection); setGuardianScope("primary");
-      setClassId(""); setSessionId(""); setScheduledAt(""); onSent();
+      onSent();
     } finally { submitting.current = false; }
   };
 
@@ -141,8 +160,8 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
       <fieldset disabled={isPending} className={styles.composeFields} onChange={() => setPreviewOpen(false)}>
       <div className={styles.formGrid}>
         <label><span>제목</span><input maxLength={150} onChange={(event) => setTitle(event.target.value)} value={title} /></label>
-        <label><span>템플릿</span><select onChange={(event) => { setTemplateId(event.target.value); resetVariables(); }} value={templateId}><option value="">직접 작성</option>{templates.filter((template) => template.active && !needsReport(template.variableBindings) && ["TEXT", "ALIMTALK"].includes(template.channel)).map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}</select></label>
-        <label><span>예약 시각</span><input onChange={(event) => setScheduledAt(event.target.value)} type="datetime-local" value={scheduledAt} /></label>
+        <label><span>템플릿</span><select onChange={(event) => setTemplateId(event.target.value)} value={templateId}><option value="">직접 작성</option>{templates.filter((template) => template.active && !needsReport(template.variableBindings) && ["TEXT", "ALIMTALK"].includes(template.channel)).map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}</select></label>
+        <label><span>예약 시각</span><input aria-invalid={!scheduleValid} aria-describedby={!scheduleValid ? scheduleErrorId : undefined} onChange={(event) => setScheduledAt(event.target.value)} type="datetime-local" value={scheduledAt} /></label>
       </div>
       <fieldset className={styles.policies}><legend>보내는 방법</legend>{(["ALIMTALK_FIRST", "ALIMTALK_ONLY", "SMS_ONLY"] as const).map(value => <label key={value}><input type="radio" name="channelPolicy" value={value} checked={policy === value} disabled={withCode || (value !== "SMS_ONLY" && !selectedTemplate?.alimtalkSendable)} onChange={() => setPolicy(value)} /><span><strong>{policyLabels[value]}</strong><small>{policyDescriptions[value]}</small></span></label>)}</fieldset>
       {withCode && <p className={styles.help}>{selectedTemplate.alimtalkSendable ? "학생별 보호자 링크가 유효한 경우에만 보낼 수 있어요. 확인번호는 발송할 때 자동으로 입력됩니다." : "승인된 알림톡 템플릿을 선택해 주세요."}</p>}
@@ -181,7 +200,7 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
           </fieldset>))}
       </section>}
       {requiresClassContext && !hasClassContext && <p role="alert">학기·수업 정보가 연결된 템플릿입니다. 수업 전체 또는 결석 학생 대상을 선택해 주세요.</p>}
-      {!scheduleValid && <p className={styles.error} role="alert">예약 시각은 현재보다 이후여야 합니다.</p>}
+      {!scheduleValid && <p id={scheduleErrorId} className={styles.error} role="alert">현재보다 늦은 예약 시각을 선택해 주세요.</p>}
       <span className={styles.help}>{(templateId ? selectedTemplate?.content ?? "" : content).length} / 2,000자</span>
       </fieldset>
       <div className={styles.confirmRow}>
