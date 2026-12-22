@@ -11,6 +11,18 @@
 .submissionOverlay span { color: var(--muted); font-size: 13px; line-height: 1.55; }
 @keyframes assessment-submit-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .submissionOverlay svg { animation: none; } }
-@media (max-width: 720px) { .examToolbar { align-items: flex-start; flex-direction: column; } .examIdentity span { display: none; } }
+@media (max-width: 720px) { .examToolbar { align-items: flex-start; flex-direction: column; } }
 
 .saveStatus { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-block: 12px; color: var(--ink); font-size: 14px; }
+
+.examToolbar :global(.preview-badges) { align-items: center; }
+.examToolbar :global(.status-badge) { min-height: 32px; }
+.clockNotice { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; }
+.clockNotice button { min-height: var(--control-touch-height); }
+@media (max-width: 960px) {
+  .examIdentity span { display: none; }
+}
+@media (max-width: 720px) {
+  .examToolbar :global(.status-badge) { display: none; }
+  .examToolbar :global(.preview-badges) { width: 100%; justify-content: space-between; }
+}

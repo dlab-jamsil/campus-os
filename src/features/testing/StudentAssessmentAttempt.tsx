@@ -1,5 +1,6 @@
 import { useConfirmation } from "../../shared/ui/useConfirmation";
-import { useEffect, useRef, useState } from "react";
+import { useAssessmentClock } from "./useAssessmentClock";
+import { useRef, useState } from "react";
 import { ChevronLeft, Clock3, LoaderCircle, ShieldCheck } from "lucide-react";
 import type { AssessmentAnswerInput, AssessmentAttempt, AssessmentDetail } from "../../entities/testing/assessment-models";
 import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
@@ -17,43 +18,15 @@ type Props = {
   onSaveAnswer: (answer: AssessmentAnswerInput) => Promise<unknown>;
   onSubmit: (answers: AssessmentAnswerInput[]) => Promise<unknown>;
   dedicated?: boolean;
-  onRefresh?: () => Promise<unknown>;
+  onRefresh?: () => Promise<AssessmentAttempt>;
 };
 
 export function StudentAssessmentAttempt({ detail, attempt, error, isSubmitting, onBack, onSaveAnswer, onSubmit, dedicated = false, onRefresh }: Props) {
   const confirm = useConfirmation();
   const { drafts, change, flush, saving, error: saveError, hasUnsaved } = useAssessmentDrafts(attempt, detail.questions, onSaveAnswer);
-  const [remainingSeconds, setRemainingSeconds] = useState(attempt.remainingSeconds);
   const [finishing, setFinishing] = useState(false);
-  const refresh = useRef(onRefresh); refresh.current = onRefresh;
   const inProgress = attempt.status === "IN_PROGRESS";
-  useEffect(() => {
-    const initial = attempt.remainingSeconds;
-    setRemainingSeconds(initial);
-    if (!inProgress) return;
-
-    const sync = () => void refresh.current?.().catch(() => undefined);
-    const onVisibilityChange = () => {
-      if (document.visibilityState === "visible") sync();
-    };
-    document.addEventListener("visibilitychange", onVisibilityChange);
-
-    // A fresh server response can extend the countdown even with the same expiry.
-    const started = performance.now();
-    const timer = initial > 0 ? window.setInterval(() => {
-      const elapsed = Math.floor((performance.now() - started) / 1000);
-      const seconds = Math.max(0, initial - elapsed);
-      setRemainingSeconds(seconds);
-      if (seconds === 0) {
-        window.clearInterval(timer);
-        sync();
-      }
-    }, 1000) : undefined;
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-    };
-  }, [attempt, inProgress]);
+  const { remainingSeconds, atZero, status, retry } = useAssessmentClock(attempt, onRefresh);
   const answeredCount = detail.questions.filter((question) => (drafts[question.id!] ?? "").trim()).length;
   const allAnswered = answeredCount === detail.questions.length;
   const submitting = finishing || isSubmitting;
@@ -67,11 +40,16 @@ export function StudentAssessmentAttempt({ detail, attempt, error, isSubmitting,
   };
   const timerLabel = `${String(Math.floor(remainingSeconds / 3600)).padStart(2, "0")}:${String(Math.floor((remainingSeconds % 3600) / 60)).padStart(2, "0")}:${String(remainingSeconds % 60).padStart(2, "0")}`;
   return <article className={["student-preview", "test-student-preview", dedicated ? styles.dedicated : ""].join(" ")}>
-    <div className={["preview-toolbar", dedicated ? styles.examToolbar : ""].join(" ")}>{dedicated ? <div className={styles.examIdentity}><ShieldCheck size={18} /><strong>진단 테스트 응시</strong><span>답안은 자동 저장됩니다. 저장 완료를 확인하세요.</span></div> : <button className="back-button" onClick={onBack} type="button"><ChevronLeft size={16} /> 목록으로</button>}<div className="preview-badges">{inProgress && <span className={styles.timer}><Clock3 size={16} /> 남은 시간 {timerLabel}</span>}<StatusBadge status={`${detail.questions.length}문항`} /><StatusBadge status="응시 중" />{dedicated && <button className={["primary-button", styles.finishButton].join(" ")} disabled={!inProgress || remainingSeconds === 0 || !allAnswered || submitting} onClick={() => void finish().catch(() => undefined)} type="button">{submitting ? "제출 중…" : "시험 종료"}</button>}</div></div>
+    <div className={["preview-toolbar", dedicated ? styles.examToolbar : ""].join(" ")}>{dedicated ? <div className={styles.examIdentity}><ShieldCheck size={18} /><strong>진단 테스트 응시</strong><span>답안은 자동 저장됩니다. 저장 완료를 확인하세요.</span></div> : <button className="back-button" onClick={onBack} type="button"><ChevronLeft size={16} /> 목록으로</button>}<div className="preview-badges">
+      {atZero ? <div className={styles.clockNotice} role="status">
+        {status === "failed" ? <><span>시간을 확인하지 못했어요</span><button className="ghost-button" onClick={retry} type="button">다시 확인</button></>
+          : status === "checking" ? "남은 시간을 다시 확인하고 있어요" : "제한 시간이 종료되었습니다."}
+      </div> : <>{inProgress && <span className={styles.timer}><Clock3 size={16} /> 남은 시간 {timerLabel}</span>}<StatusBadge status={`${detail.questions.length}문항`} /><StatusBadge status="응시 중" />{dedicated && <button className={["primary-button", styles.finishButton].join(" ")} disabled={!inProgress || remainingSeconds === 0 || !allAnswered || submitting} onClick={() => void finish().catch(() => undefined)} type="button">{submitting ? "제출 중…" : "시험 종료"}</button>}</>}
+    </div></div>
     <header><h2>{detail.title}</h2><p>{detail.description}</p></header>
     <div className={styles.saveStatus} role="status">{saving ? "답안을 저장하고 있습니다…" : saveError ? "답안 저장에 실패했습니다. 입력 내용은 이 화면에 유지됩니다." : hasUnsaved ? "저장하지 못한 답안이 있습니다." : "답안 저장 완료"}</div>
     {saveError && <div className={styles.saveStatus} role="alert"><span>{saveError.message}</span><button className="ghost-button" disabled={saving || !inProgress} onClick={() => void flush().catch(() => undefined)} type="button">답안 저장 다시 시도</button></div>}
-    <span className="sr-only" role="status">{remainingSeconds === 0 ? "제한 시간이 종료되었습니다." : remainingSeconds <= 60 ? "남은 시간이 1분 이하입니다." : remainingSeconds <= 300 ? "남은 시간이 5분 이하입니다." : ""}</span>
+    <span className="sr-only" role="status">{atZero ? "" : remainingSeconds <= 60 ? "남은 시간이 1분 이하입니다." : remainingSeconds <= 300 ? "남은 시간이 5분 이하입니다." : ""}</span>
     <AsyncStateNotice error={error} isLoading={false} isPending={false} />
     {detail.questions.map((question, index) => {
       const questionId = question.id!;
