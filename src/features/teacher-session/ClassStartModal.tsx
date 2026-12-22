@@ -51,7 +51,13 @@ export function ClassStartModal({ session, messages, scope, onLoad, onSave, onCl
     const absent = rows.filter(row => row.enrollmentId && draft[row.enrollmentId] === "결석");
     if (absent.length) {
       const options = absenceConfirmation(absent, session.date, rows);
-      if (!await confirm({ ...options, description: options.description + " 출결 저장으로 문자가 발송되지는 않습니다." })) return;
+      const otherCount = selections.length - absent.length;
+      const description = [
+        options.description,
+        otherCount ? `출석·지각 변경 ${otherCount}건도 함께 저장됩니다.` : "",
+        "출결 저장으로 문자가 발송되지는 않습니다.",
+      ].filter(Boolean).join("\n");
+      if (!await confirm({ ...options, confirmLabel: "출결 저장", description })) return;
     }
     busy.current = true; setPending(true); setError(""); setNotice("");
     try {

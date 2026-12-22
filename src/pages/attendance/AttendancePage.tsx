@@ -1,4 +1,4 @@
-import { absenceConfirmation } from "../../entities/attendance/absence-confirmation";
+import { absenceConfirmation, absenceNames } from "../../entities/attendance/absence-confirmation";
 import { Pencil } from "lucide-react";
 import { CalendarPlus } from "lucide-react";
 import { MonitorSmartphone } from "lucide-react";
@@ -105,7 +105,11 @@ export function AttendancePage({ onCheckout, onRetryNotice, canReadStudents, bat
       onNotify("하원한 학생을 선택에서 제외해 주세요.");
       return;
     }
-    if (status === "결석" && !await confirm({ title: `${targets.length}명을 결석으로 바꿀까요?`, description: "결석으로 바뀐 학생마다 보강 관리에 보강할 건이 만들어집니다.", confirmLabel: "결석으로 바꾸기" })) return;
+    if (status === "결석" && !await confirm({
+      title: `${targets.length}명을 결석으로 바꿀까요?`,
+      description: `${absenceNames(targets, rows)}\n결석으로 바뀐 학생마다 보강 관리에 보강할 건이 만들어집니다.`,
+      confirmLabel: "결석으로 바꾸기",
+    })) return;
     let result: AttendanceBatchResult;
     try { result = await onUpdateAttendanceBatch(targets, status); } catch (cause) {
       if (isAttendanceConflict(cause)) setSelectedIds(new Set());

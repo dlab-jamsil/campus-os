@@ -277,6 +277,7 @@ test("관리자는 출결 화면에서 수업 전체나 미도착 학생을 골�
   await expect(table.getByLabel("일괄학생D 선택")).toBeChecked();
   await bulk.getByRole("button", { name: "결석", exact: true }).click();
   const confirmDialog = page.getByRole("dialog", { name: "1명을 결석으로 바꿀까요?" });
+  await expect(confirmDialog).toContainText("일괄학생D");
   await expect(confirmDialog).toContainText("보강 관리에 보강할 건이 만들어집니다.");
   await confirmDialog.getByRole("button", { name: "결석으로 바꾸기", exact: true }).click();
   await expect(pressed("일괄학생D", "결석")).toHaveAttribute("aria-pressed", "true");
