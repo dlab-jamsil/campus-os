@@ -15,6 +15,17 @@ import { ScheduledCampaigns } from "./ScheduledCampaigns";
 import styles from "./MessageHistory.module.css";
 
 type DeliveryGroup = { campaign: MessageCampaign; original: MessageDelivery; final: MessageDelivery };
+function recipientLabel(delivery: MessageDelivery) {
+  return studentGuardianLabel(delivery.studentName, { name: delivery.guardianName, relationship: delivery.guardianRelationship });
+}
+
+function initialDeliveryTime({ original, campaign }: DeliveryGroup) {
+  const sentAt = original.sentAt ?? campaign.sentAt;
+  if (sentAt) return { label: "최초 발송", value: formatKoreaDateTime(sentAt) };
+  if (campaign.scheduledAt) return { label: "예약 시각", value: formatKoreaDateTime(campaign.scheduledAt) };
+  return { label: "발송 요청", value: formatKoreaDateTime(campaign.createdAt) };
+}
+
 export function MessageHistory(props: MessagesPageProps) {
   const { campaigns, detail, selectedId, onSelect, onRetry, isLoading, detailLoading, isPending, onRetryDelivery, onReconcile, hasOlderCampaigns, olderCampaignsLoading } = props;
   const feedback = useActionFeedback();
@@ -28,6 +39,23 @@ export function MessageHistory(props: MessagesPageProps) {
       heading.current?.focus(); props.onRefreshSummary();
     }
   };
+  async function retryDelivery(group: DeliveryGroup) {
+    const { campaign, final } = group;
+    const time = initialDeliveryTime(group);
+    const confirmed = await confirm({
+      title: "다시 보낼까요?",
+      description: [
+        `${recipientLabel(final)} · ${final.maskedPhone}`,
+        campaign.title,
+        `${time.label} · ${time.value}`,
+        "다시 보내면 문자 비용이 발생해요.",
+      ].join("\n"),
+      confirmLabel: "다시 보내기",
+      destructive: false,
+    });
+    if (confirmed) void feedback.run(() => onRetryDelivery({ campaignId: campaign.id, deliveryId: final.id }));
+  }
+
   const [studentId, setStudentId] = useState("");
   const [reconciling, setReconciling] = useState<DeliveryGroup | null>(null);
   const hydrated = campaigns.map(item => detail?.id === item.id ? detail : item);
@@ -73,7 +101,7 @@ export function MessageHistory(props: MessagesPageProps) {
     const hidden = isRemoved(group);
     const { campaign, original, final } = group;
     return <article className={styles.row} key={`${campaign.id}-${original.id}`} data-status={final.status}>
-      <div className={styles.rowHeading}><div><strong>{studentGuardianLabel(final.studentName, { name: final.guardianName, relationship: final.guardianRelationship })}</strong><span>{final.maskedPhone} · {campaign.title}</span></div><strong>{labelOf(deliveryLabels, final.status)}</strong></div>
+      <div className={styles.rowHeading}><div><strong>{recipientLabel(final)}</strong><span>{final.maskedPhone} · {campaign.title}</span></div><strong>{labelOf(deliveryLabels, final.status)}</strong></div>
       {original.id !== final.id && <p className={styles.chain}>알림톡 {labelOf(deliveryLabels, original.status)} → 대체 문자 {labelOf(deliveryLabels, final.status)}</p>}
       <p>{final.failureReason ?? (final.status === "UNKNOWN" ? "응답이 없어 결과를 확인하지 못했어요." : final.content)}</p>
       {final.providerReferenceKey && <small>조회 키 <code>{final.providerReferenceKey}</code></small>}
@@ -81,7 +109,7 @@ export function MessageHistory(props: MessagesPageProps) {
       {final.status === "UNKNOWN" && <><p>이미 발송됐을 수 있어 재시도할 수 없습니다. 뿌리오 사용내역에서 확인해 주세요.</p><button className="ghost-button" disabled={isPending} onClick={() => setReconciling(group)} type="button">뿌리오에서 확인 후 기록</button></>}
       {final.status === "FAILED" && props.canOpenStudents && final.studentId && final.guardianRelationId && <Link className={styles.guardianLink} to={`/students?student=${encodeURIComponent(final.studentId)}&guardian=${encodeURIComponent(final.guardianRelationId)}`}>보호자 정보 보기</Link>}
       {final.status === "FAILED" && <div className={styles.actions}>
-        {!hidden && final.retryable && !final.fallbackDeliveryId && <button className="ghost-button" disabled={isPending} onClick={async () => { if (await confirm({ title: "다시 보낼까요?", description: "이 수신자에게 다시 발송하며 비용이 발생할 수 있습니다.", confirmLabel: "다시 보내기", destructive: false })) void feedback.run(() => onRetryDelivery({ campaignId: campaign.id, deliveryId: final.id })); }} type="button">다시 보내기</button>}
+        {!hidden && final.retryable && !final.fallbackDeliveryId && <button className="ghost-button" disabled={isPending} onClick={() => void retryDelivery(group)} type="button">다시 보내기</button>}
         <button className="ghost-button" disabled={isPending || detailLoading || isLoading} data-delivery-action={final.id} onClick={() => toggleRemoved(group, !hidden)} type="button">
           {hidden ? <><Undo2 aria-hidden size={16} />복원</> : <><Trash2 aria-hidden size={16} />목록에서 삭제</>}
         </button>
@@ -112,8 +140,17 @@ function ReconciliationSheet({ group, isPending, onClose, onReconcile }: { group
   const [result, setResult] = useState<"ACCEPTED" | "FAILED" | "">("");
   const [note, setNote] = useState(""); const [providerMessageKey, setProviderMessageKey] = useState("");
   const feedback = useActionFeedback();
+  const { final } = group;
+  const time = initialDeliveryTime(group);
   return <Modal placement="drawer" title="발송 결과 확인" onClose={onClose} dismissible={!isPending}>
-    <div className={styles.sheet}>{feedback.notice}<p>뿌리오 사용내역에서 조회 키와 수신자를 대조한 결과를 기록합니다.</p><strong>{studentGuardianLabel(group.final.studentName, { name: group.final.guardianName, relationship: group.final.guardianRelationship })}</strong><code>{group.final.providerReferenceKey ?? "조회 키가 없습니다. 발송 시각과 수신자를 확인해 주세요."}</code>
+    <div className={styles.sheet}>{feedback.notice}<p>뿌리오 사용내역에서 조회 키와 수신자를 대조한 결과를 기록합니다.</p>
+      <dl className={styles.details}>
+        <dt>받는 사람</dt><dd>{recipientLabel(final)}</dd>
+        <dt>전화번호</dt><dd>{final.maskedPhone}</dd>
+        <dt>제목</dt><dd>{group.campaign.title}</dd>
+        <dt>{time.label}</dt><dd>{time.value}</dd>
+        <dt>조회 키</dt><dd>{final.providerReferenceKey ? <code>{final.providerReferenceKey}</code> : "없음 · 발송 시각과 수신자를 확인해 주세요."}</dd>
+      </dl>
       <fieldset disabled={isPending}><legend>뿌리오에서 확인한 결과</legend><label><input type="radio" name="reconciliation" checked={result === "ACCEPTED"} onChange={() => setResult("ACCEPTED")} />보내졌어요</label><label><input type="radio" name="reconciliation" checked={result === "FAILED"} onChange={() => setResult("FAILED")} />안 보내졌어요</label></fieldset>
       <label>발송 업체 메시지 키 (선택)<input maxLength={100} value={providerMessageKey} onChange={event => setProviderMessageKey(event.target.value)} /></label>
       <label>확인 메모<textarea required maxLength={500} value={note} onChange={event => setNote(event.target.value)} /></label><small>조회 시각과 확인 근거를 적어 주세요. 전화번호나 문자 원문은 적지 않습니다.</small><p>안 보내졌어요로 기록해도 자동으로 다시 보내지 않습니다.</p>
