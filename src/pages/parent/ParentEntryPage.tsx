@@ -35,6 +35,7 @@ export function ParentEntryPage({ hasLink, expired, ended, endingNotice, onForge
   return <main className={styles.page}>
     <BrandMark className={styles.logo} decorative /><p className={styles.campus}>{parentCampusContact.name}</p><h1>우리 아이 학습 기록</h1>
     {ended ? <p role="status">{endingNotice || "이 기기에서 학습 기록을 닫았습니다."}</p> : expired && !error && <p role="status">확인 시간이 지났어요. 다시 확인하고 들어가 주세요.</p>}
+    {ended && saved.length > 0 && <p>이 기기에 자녀 연결이 남아 있어요. 기억하지 않으려면 아래에서 모든 자녀 연결을 해제해 주세요.</p>}
     <form onSubmit={event => void submit(event)} aria-busy={pending}>
       {children.length > 1 && <fieldset disabled={pending}><legend>자녀 선택</legend>
         {children.map(child => <label key={child.id}><input type="radio" name="child" required checked={selected === child.id} onChange={() => setSelected(child.id)} />{child.label}</label>)}

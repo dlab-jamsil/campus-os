@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { enterParent, installParentMock, parentReport, parentTestKey } from "./support/parent-fixture";
 import { createHash } from "node:crypto";
-import { mkdir } from "node:fs/promises";
 
 for (const width of [1280, 768, 390]) {
   test(`${width}px 새 리포트의 세 구획·출결·작품과 이전 형식·미정 일정을 구분한다`, async ({ page }) => {
@@ -11,10 +10,10 @@ for (const width of [1280, 768, 390]) {
     await page.route("**/api/v1/parent/reports?*", route => route.fulfill({ json: { items: [report, parentReport], total: 2, page: 0, size: 20 } }));
     await page.route("**/api/v1/parent/report-plans?*", route => route.fulfill({ json: { items: [{ semesterId: 12, semesterName: "다음 학기", courseId: 71, courseName: "Python C1", phase: "ENDING", dueDate: null }], total: 1, page: 0, size: 20 } }));
     await enterParent(page, "/parent/reports");
-    await expect(page.getByRole("heading", { name: "지난 피드백(이전 형식)" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "선생님 피드백" })).toBeVisible();
     await page.getByRole("button", { name: "리포트 선택", exact: true }).click();
     await expect(page.getByRole("dialog")).toContainText("공유 예정일 미정");
-    if (process.env.CAPTURE_PORTAL_REPORT === "1") { await mkdir("docs/reviews/559-portal-report", { recursive: true }); await page.screenshot({ path: `docs/reviews/559-portal-report/list-${width}.png` }); }
+    if (process.env.CAPTURE_PORTAL_REPORT === "1") { await page.screenshot({ path: test.info().outputPath(`list-${width}.png`) }); }
     await page.getByRole("dialog").getByRole("button", { name: /마무리/ }).click();
     for (const text of ["반복과 조건을 연결했습니다.", "실패한 이유를 스스로 찾았습니다.", "게임의 규칙을 설계합니다."]) await expect(page.getByText(text, { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "출결 요약" })).toBeVisible();
@@ -22,13 +21,13 @@ for (const width of [1280, 768, 390]) {
     await expect(page.getByRole("link", { name: "작품 링크 열기" })).toHaveCount(0);
     await expect(page.getByText("공유 예정일 미정", { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    if (process.env.CAPTURE_PORTAL_REPORT === "1") { await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: `docs/reviews/559-portal-report/parent-${width}.png`, fullPage: true }); }
+    if (process.env.CAPTURE_PORTAL_REPORT === "1") { await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: test.info().outputPath(`parent-${width}.png`), fullPage: true }); }
   });
 }
 
 for (const width of [1280, 390]) {
-  test(`${width}px 새로고침은 재확인을 요구하고 확인 마치기는 링크를 지운다`, async ({ page }) => {
-    await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
+  test(`${width}px 새로고침은 재확인을 요구하고 나가기는 링크를 지운다`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
     const { calls } = await installParentMock(page);
     await enterParent(page);
     await expect(page.getByRole("heading", { name: "홈", exact: true })).toBeVisible();
@@ -41,7 +40,7 @@ for (const width of [1280, 390]) {
     await page.getByRole("button", { name: "확인하고 들어가기" }).click();
     await expect(page.getByRole("heading", { name: "홈", exact: true })).toBeVisible();
     expect(calls.filter(call => call.path.endsWith("/verify"))).toHaveLength(2);
-    await page.getByRole("button", { name: "확인 마치기" }).click();
+    await page.getByRole("button", { name: "나가기" }).click();
     await page.reload();
     await expect(page.getByLabel("알림톡 확인번호 6자리")).toBeVisible();
   });
@@ -93,13 +92,13 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     await expect(page).toHaveURL(/\/parent$/);
     // The shared default button is ink; orange requires an explicit brand variant.
     await expect(page.getByRole("button", { name: "확인하고 들어가기" })).toHaveCSS("background-color", "rgb(20, 24, 31)");
-    await page.screenshot({ path: `docs/reviews/494-parent/portal/entry-${viewport.width}.png`, fullPage: true });
+    await page.screenshot({ path: test.info().outputPath(`entry-${viewport.width}.png`), fullPage: true });
     await page.getByLabel("보호자 휴대폰 번호 끝 4자리", { exact: true }).fill("5678");
     await page.getByRole("button", { name: "확인하고 들어가기" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "홈", exact: true })).toBeVisible();
     await expect(page.getByText("변경된 3강의실", { exact: false })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "학부모 메뉴" }).getByRole("link")).toHaveCount(5);
-    await page.screenshot({ path: `docs/reviews/494-parent/portal/home-${viewport.width}.png`, fullPage: true });
+    await page.screenshot({ path: test.info().outputPath(`home-${viewport.width}.png`), fullPage: true });
     const skip = page.getByRole("link", { name: "본문 바로가기" });
     await skip.focus(); await page.keyboard.press("Enter");
     await expect(page.locator("#parent-content")).toBeFocused();
@@ -120,7 +119,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const links = await page.getByRole("navigation", { name: "학부모 메뉴" }).getByRole("link").all();
     for (const link of links) { const box = await link.boundingBox(); expect(box!.height).toBeGreaterThanOrEqual(44); expect(box!.width).toBeGreaterThanOrEqual(44); }
-    await page.screenshot({ path: `docs/reviews/494-parent/portal/curriculum-${viewport.width}.png`, fullPage: true });
+    await page.screenshot({ path: test.info().outputPath(`curriculum-${viewport.width}.png`), fullPage: true });
     const course = page.getByRole("button", { name: "Python AI Studio 1 자세히 보기", exact: true });
     await course.focus(); await page.keyboard.press("Enter");
     await expect(page.getByRole("dialog", { name: "Python AI Studio 1", exact: true })).toBeVisible();
@@ -128,26 +127,26 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     await expect(page.getByRole("button", { name: /과정 편집|초안 저장|시간표/ })).toHaveCount(0);
     const skipBox = await skip.boundingBox();
     expect(skipBox!.y + skipBox!.height).toBeLessThanOrEqual(0);
-    await page.screenshot({ path: `docs/reviews/494-parent/portal/detail-${viewport.width}.png` });
+    await page.screenshot({ path: test.info().outputPath(`detail-${viewport.width}.png`) });
     await page.keyboard.press("Escape"); await expect(course).toBeFocused();
     await page.getByRole("navigation", { name: "학부모 메뉴" }).getByRole("link", { name: "리포트", exact: true }).click();
     await expect(page.getByText("반복문을 직접 설계하고 친구에게 설명했습니다.", { exact: false })).toBeVisible();
     await page.getByRole("button", { name: "리포트 선택", exact: true }).click();
     await page.getByRole("dialog").getByRole("button", { name: /초기/ }).click();
     await expect(page.getByText("지난 학습 기록입니다.", { exact: true })).toBeVisible();
-    await page.screenshot({ path: `docs/reviews/494-parent/portal/report-${viewport.width}.png`, fullPage: true });
+    await page.screenshot({ path: test.info().outputPath(`report-${viewport.width}.png`), fullPage: true });
     await page.getByRole("navigation", { name: "학부모 메뉴" }).getByRole("link", { name: "포트폴리오" }).click();
     await expect(page.getByRole("heading", { name: "내가 만든 미로 게임" })).toBeVisible();
     await expect(page.getByText("이미지를 불러오지 못했어요.")).toBeVisible();
     await expect(page.getByText(/비공개 AI|비공개 학생|010-1234-5678/)).toHaveCount(0);
     await expect(page.getByRole("link", { name: "작품 링크 열기" })).toHaveAttribute("rel", "noopener noreferrer");
-    await page.screenshot({ path: `docs/reviews/494-parent/portal/works-${viewport.width}.png`, fullPage: true });
+    await page.screenshot({ path: test.info().outputPath(`works-${viewport.width}.png`), fullPage: true });
     await page.getByRole("navigation", { name: "학부모 메뉴" }).getByRole("link", { name: "일정", exact: true }).click();
     await expect(page.getByText("학습 확인 시험", { exact: true })).toBeVisible();
     await expect(page.getByText("응시 마감", { exact: false })).toBeVisible();
-    await page.screenshot({ path: `docs/reviews/494-parent/portal/schedule-${viewport.width}.png`, fullPage: true });
+    await page.screenshot({ path: test.info().outputPath(`schedule-${viewport.width}.png`), fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.getByRole("button", { name: "확인 마치기" }).click();
+    await page.getByRole("button", { name: "나가기" }).click();
     await expect(page.getByLabel("알림톡 확인번호 6자리")).toBeVisible();
     await expect(page.getByText(/긴이름을가진테스트학생/)).toHaveCount(0);
     expect(calls.every(call => call.path.startsWith("/api/v1/parent/") || call.path === "/api/v1/public/campuses/1/curriculum")).toBe(true);
@@ -172,7 +171,7 @@ test("없는 링크·만료/폐기·시도 제한·네트워크 실패는 재시
   await expect(page.getByRole("alert")).toContainText("확인 요청이 많아요");
   state.networkFailure = true; await page.getByRole("button", { name: "확인하고 들어가기" }).click();
   await expect(page.getByRole("alert")).toContainText("연결하지 못했어요");
-  await page.screenshot({ path: "docs/reviews/494-parent/portal/error.png", fullPage: true });
+  await page.screenshot({ path: test.info().outputPath(`error.png`), fullPage: true });
   state.networkFailure = false; state.verifyStatus = 200; await page.getByRole("button", { name: "확인하고 들어가기" }).click();
   await expect(page.getByLabel("커리큘럼 연결 보드")).toBeVisible();
   await page.reload();
@@ -188,7 +187,7 @@ test("조회 중 세션 401과 종료 실패 뒤에도 공유 자료를 숨긴�
   await page.getByLabel("보호자 휴대폰 번호 끝 4자리", { exact: true }).fill("5678");
   await page.getByRole("button", { name: "확인하고 들어가기" }).click();
   await expect(page.getByRole("heading", { name: "내가 만든 미로 게임" })).toBeVisible();
-  state.logoutStatus = 503; await page.getByRole("button", { name: "확인 마치기" }).click();
+  state.logoutStatus = 503; await page.getByRole("button", { name: "나가기" }).click();
   await expect(page.getByRole("status")).toContainText("로그아웃 여부를 확인하지 못했어요");
   await expect(page.getByRole("heading", { name: "내가 만든 미로 게임" })).toHaveCount(0);
 });
@@ -200,16 +199,16 @@ test("미게시·미배치·빈 공유 기록과 학습 요약 실패를 구별�
   await expect(page.getByRole("heading", { name: "공유된 리포트가 아직 없어요" })).toBeVisible();
   await page.getByRole("navigation", { name: "학부모 메뉴" }).getByRole("link", { name: "포트폴리오" }).click();
   await expect(page.getByText(/공유된 작품이 아직/)).toBeVisible();
-  await page.getByRole("button", { name: "확인 마치기" }).click();
+  await page.getByRole("button", { name: "나가기" }).click();
   state.summaryStatus = 503; await enterParent(page, "/parent/curriculum");
   await expect(page.getByRole("alert")).toContainText("학습 요약을");
   state.summaryStatus = 200; await page.getByRole("button", { name: "다시 불러오기", exact: true }).click();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
-for (const width of [390, 1280]) {
+for (const width of [390, 768, 1280]) {
   test(`${width}px 공통 링크는 기억한 자녀만 가려서 보여 주고 번호로 입장한다`, async ({ page }) => {
-    await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
+    await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
     const { calls } = await installParentMock(page);
     const id = createHash("sha256").update(parentTestKey).digest("hex");
     await page.route("**/api/v1/parent/verify", route => route.request().headers()["x-parent-device"] === "remember"
@@ -233,9 +232,11 @@ for (const width of [390, 1280]) {
     await page.getByRole("button", { name: "확인하고 들어가기" }).click();
     await expect(page.getByRole("alert")).toContainText("연결하지 못했어요");
     await page.getByRole("button", { name: "확인하고 들어가기" }).click();
-    await expect(page.getByText("테스트학생의 학습 기록")).toBeVisible();
+    await expect(page.getByRole("banner").getByText("테스트학생")).toBeVisible();
     expect(exchanges).toBe(1);
-    await page.getByRole("button", { name: "확인 마치기" }).click();
+    await page.getByRole("button", { name: "나가기" }).click();
+    await expect(page.getByText(/자녀 연결이 남아/)).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath("logout.png"), fullPage: true });
     await page.goto("/parent");
     await expect(page.getByLabel("보호자 휴대폰 번호 끝 4자리")).toBeVisible();
     await expect(page.getByRole("radio")).toHaveCount(0);
@@ -253,12 +254,12 @@ for (const width of [390, 1280]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.getByLabel("보호자 휴대폰 번호 끝 4자리").fill("0123");
     await page.getByRole("button", { name: "확인하고 들어가기" }).click();
-    await expect(page.getByText("테스트학생의 학습 기록")).toBeVisible();
+    await expect(page.getByRole("banner").getByText("테스트학생")).toBeVisible();
     await expect(page.getByRole("dialog", { name: "보강할 시간을 확인해 주세요" })).toHaveCount(0);
     const verify = calls.find(call => call.path.endsWith("/verify"))!;
     expect(verify.headers["x-parent-device"]).toBe(id);
     expect(verify.body).toEqual({ linkToken: null, challengeToken: "test-challenge", phoneLast4: "0123" });
-    await page.getByRole("button", { name: "확인 마치기" }).click();
+    await page.getByRole("button", { name: "나가기" }).click();
     await page.route("**/api/v1/parent/forget", route => route.fulfill({ status: 204 }));
     await page.getByRole("button", { name: /모든 자녀 연결 해제/ }).click();
     await expect(page.getByLabel("알림톡 확인번호 6자리")).toBeVisible();

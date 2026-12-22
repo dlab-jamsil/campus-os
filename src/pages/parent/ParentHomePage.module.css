@@ -3,7 +3,7 @@
 .report { border-top: 3px solid var(--ink); }
 .page h2 { font-size: 20px; line-height: 1.5; margin: 0; }
 .page p { margin: 0; line-height: 1.7; }
-.eyebrow, .meta { color: var(--muted); font-size: 14px; }
+.meta { color: var(--muted); font-size: 14px; }
 .excerpt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }
 .heading { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .heading button, .textLink { padding: 0; background: none; border: none; min-height: 44px; display: inline-flex; align-items: center; color: var(--ink); font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }

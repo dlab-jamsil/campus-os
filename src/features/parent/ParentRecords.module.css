@@ -11,6 +11,8 @@
 .body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16px; line-height: 1.85; }
 .notice { padding: 16px; border: 1px solid var(--line); border-radius: 8px; display: grid; gap: 12px; }
 .notice p { margin: 0; }
+.notice h2 { margin: 0; font-size: 18px; }
+.notice a { min-height: 44px; }
 .pagination { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 12px; font-size: 14px; }
 .empty { padding: 28px 16px; text-align: center; color: var(--muted); line-height: 1.7; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
