@@ -30,3 +30,18 @@
 .sheet textarea { min-height: 110px; resize: vertical; }
 @media (max-width: 680px) { .filters { grid-template-columns: minmax(0, 1fr); } .toolbar, .rowHeading { align-items: flex-start; flex-wrap: wrap; } .history button, .history select, .sheet button, .sheet input:not([type="radio"]) { min-height: 44px; } }
 .toolbar button { border: 1px solid var(--line); }
+.details {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 16px;
+  margin: 0;
+  padding-block: 12px;
+  border-block: 1px solid var(--line);
+}
+.details dt { color: var(--muted); }
+.details dd { margin: 0; overflow-wrap: anywhere; }
+@media (pointer: coarse), (max-width: 900px) {
+  .sheet fieldset label, .sheet input:not([type="radio"]), .sheet button, .actions button {
+    min-height: var(--control-touch-height);
+  }
+}
