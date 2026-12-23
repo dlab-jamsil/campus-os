@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { CounselingAssignee, CounselingLead, CreateCounselingLeadInput } from "../../entities/counseling/api/counseling-repository";
 import { FormField, SelectControl, TextareaControl, TextInput } from "../../shared/ui/FormControls";
-import { Modal } from "../../shared/ui/Modal";
+import { DraftModal, DraftCancelButton } from "../../shared/ui/DraftModal";
 import styles from "./CounselingCreateModal.module.css";
 
 type Props = {
@@ -30,7 +30,7 @@ export function CounselingCreateModal({ assignees, courses, error, isPending, on
     onClose();
   };
 
-  return <Modal className={styles.modal} dismissible={!isPending} eyebrow="상담 목록" onClose={onClose} title="새 상담 등록">
+  return <DraftModal draft={draft} className={styles.modal} dismissible={!isPending} eyebrow="상담 목록" onClose={onClose} title="새 상담 등록">
     <p className={styles.description}>최초 문의 내용을 등록합니다. 상담 메모와 진행 상태는 등록 후 상세에서 이어서 관리할 수 있습니다.</p>
     {error && <p className={styles.error} role="alert">상담을 등록하지 못했습니다. {error.message}</p>}
     <div className={styles.formGrid}>
@@ -47,6 +47,6 @@ export function CounselingCreateModal({ assignees, courses, error, isPending, on
       <FormField label="다음 연락"><TextInput onChange={(event) => setDraft({ ...draft, nextContactAt: event.target.value || null })} type="datetime-local" value={draft.nextContactAt ?? ""} /></FormField>
       <FormField className={styles.wide} label="추천·상담 메모"><TextareaControl maxLength={500} onChange={(event) => setDraft({ ...draft, recommendationNote: event.target.value || null })} rows={3} value={draft.recommendationNote ?? ""} /></FormField>
     </div>
-    <div className={styles.actions}><button className="ghost-button" disabled={isPending} onClick={onClose} type="button">취소</button><button className="primary-button" disabled={!valid || isPending} onClick={() => void submit().catch(() => undefined)} type="button">상담 등록</button></div>
-  </Modal>;
+    <div className={styles.actions}><DraftCancelButton /><button className="primary-button" disabled={!valid || isPending} onClick={() => void submit().catch(() => undefined)} type="button">상담 등록</button></div>
+  </DraftModal>;
 }

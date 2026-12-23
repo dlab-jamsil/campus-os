@@ -3,7 +3,7 @@ import { IconButton } from "../../shared/ui/IconButton";
 import { useState, type RefObject } from "react";
 
 import type { Lesson } from "../../entities/models";
-import { Modal } from "../../shared/ui/Modal";
+import { DraftModal } from "../../shared/ui/DraftModal";
 import { SegmentedControl } from "../../shared/ui/SegmentedControl";
 import { ManagedChapterRow } from "./ManagedChapterRow";
 import type { ChapterLearningStats } from "./useChapterLearningStats";
@@ -68,6 +68,6 @@ export function ManagedChapterList({ chapters, busy, heading, stats, statsError,
     })}</ol>
     {chapters.length > 0 && !rows.length && <p className={styles.empty} role="status">{query ? "검색 결과가 없습니다." : filter === "draft" ? "초안 챕터가 없습니다." : "검토 대기 답안이 있는 챕터가 없습니다."}</p>}
     {!chapters.length && <p className={styles.empty}>아직 챕터가 없습니다. 챕터를 추가해 목차를 구성해 주세요.</p>}
-    {renaming && <Modal title="챕터 제목 바꾸기" onClose={() => { if (!busy) setRenaming(null); }}><form className={styles.rename} onSubmit={event => { event.preventDefault(); void onRename(renaming, title.trim()).then(saved => { if (saved) setRenaming(null); }); }}><label>챕터 제목<input required maxLength={150} value={title} disabled={busy} onChange={event => setTitle(event.target.value)}/></label><button className="primary-button" disabled={busy || !title.trim()} type="submit">제목 저장</button></form></Modal>}
+    {renaming && <DraftModal draft={title} title="챕터 제목 바꾸기" onClose={() => { if (!busy) setRenaming(null); }}><form className={styles.rename} onSubmit={event => { event.preventDefault(); void onRename(renaming, title.trim()).then(saved => { if (saved) setRenaming(null); }); }}><label>챕터 제목<input required maxLength={150} value={title} disabled={busy} onChange={event => setTitle(event.target.value)}/></label><button className="primary-button" disabled={busy || !title.trim()} type="submit">제목 저장</button></form></DraftModal>}
   </section>;
 }
