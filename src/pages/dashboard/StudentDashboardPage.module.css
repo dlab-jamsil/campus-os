@@ -16,6 +16,7 @@
 .attendance li strong { font-size: 13px; }
 .attendance time { color: var(--muted); font-size: 11px; }
 .attendance li > span { width: fit-content; padding: 4px 7px; border-radius: 5px; background: #fff0e8; color: #8a3d28; font-size: 11px; font-weight: 800; }
+.attendance li > span[data-makeup="COMPLETED"],
 .attendance li > span[data-makeup="SCHEDULED"] { background: var(--soft); color: var(--muted); }
 .attendance li p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
 .summary { background: #f2f8ff; }
