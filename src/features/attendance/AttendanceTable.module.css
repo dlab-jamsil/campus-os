@@ -10,7 +10,7 @@
 .groupHeader strong { font-size: 14px; }
 .groupCourse { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 .groupTeacher, .groupCount { color: var(--muted); font-size: 12px; }
-.groupAction { min-height: 40px; margin-left: auto; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel); color: var(--ink); font-size: 12px; font-weight: 600; }
+.groupAction { min-height: var(--control-min-height); margin-left: auto; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel); color: var(--ink); font-size: 12px; font-weight: 600; }
 .groupAction:hover { border-color: var(--line-strong); }
 .row:hover { background: var(--soft); }
 .row[data-selected] { background: var(--brand-soft); }
@@ -31,7 +31,7 @@
   .table .groupRow > th, .table .groupRow > td { display: block; min-width: 0; padding: 12px 12px 10px 0; border: 0; }
   .table .groupRow > td { padding-left: 12px; }
   .table .group + .group .groupRow { border-top: 6px solid var(--soft); }
-  .groupAction { min-height: 44px; margin-left: 0; }
+  .groupAction { margin-left: 0; }
   .table .row { display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: "select student" ". status"; align-items: center; border-bottom: 1px solid var(--line); }
   .row > th, .row > td { min-width: 0; padding: 10px 12px 10px 0; border-bottom: 0; }
   .row > td.select { grid-area: select; padding-left: 12px; }
@@ -45,8 +45,7 @@
 }
 
 .student strong { overflow-wrap: anywhere; }
-@media (pointer: coarse) { .groupAction { min-height: 44px; } }
-.profileLink { color: var(--ink); text-decoration: underline; min-height: 40px; display: inline-flex; align-items: center; }
+.profileLink { color: var(--ink); text-decoration: underline; min-height: var(--control-min-height); display: inline-flex; align-items: center; }
 
 .checkout, .notice { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; font-size: 13px; }
 .checkout { margin-top: 6px; margin-left: auto; width: fit-content; }

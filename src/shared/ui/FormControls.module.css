@@ -18,11 +18,7 @@
 }
 
 .control:not(.textarea) {
-  min-height: var(--control-height);
-}
-
-@media (pointer: coarse) {
-  .control:not(.textarea) { min-height: var(--control-touch-height); }
+  min-height: var(--control-min-height);
 }
 
 .textarea {

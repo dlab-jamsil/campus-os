@@ -6,7 +6,7 @@
 .sectionHeading h3 { margin: 0; }
 .sectionHeading span, .sectionHeading > strong, .help { color: var(--muted); font-size: .875rem; line-height: 1.6; }
 .tabs { display: flex; gap: 4px; }
-.tabs button { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); }
+.tabs button { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-min-height); padding: 0 16px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); }
 .tabs button[aria-selected="true"] { background: var(--ink); color: #fff; }
 .workspace { display: grid; grid-template-columns: minmax(220px, .8fr) minmax(0, 1.6fr); gap: 16px; align-items: start; }
 .workspace > article { display: grid; align-content: start; min-width: 0; gap: 16px; padding: var(--space-5); border-radius: var(--radius-panel); }
@@ -31,14 +31,14 @@
 .variableGroup { display: grid; gap: 12px; min-width: 0; }
 .variableGroup h4 { margin: 0; }
 .variableField { display: grid; gap: 4px; min-width: 0; }
-.formGrid label.variableToggle { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
+.formGrid label.variableToggle { display: inline-flex; align-items: center; gap: 8px; min-height: var(--control-min-height); }
 .formGrid .variableToggle input { width: auto; }
 .studentVariableFields { min-width: 0; margin: 0; border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
 .studentVariableFields legend { padding-inline: 4px; font-weight: 600; }
 .studentVariableFields textarea { width: 100%; min-width: 0; font: inherit; resize: vertical; }
 .recipientScope { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .recipientScope legend { margin-bottom: 6px; padding: 0; color: var(--ink); font-size: .875rem; }
-.recipientScope label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; color: var(--ink); font-size: .875rem; }
+.recipientScope label { display: inline-flex; align-items: center; gap: 8px; min-height: var(--control-min-height); color: var(--ink); font-size: .875rem; }
 .recipientScope small, .recipientNotice { flex-basis: 100%; margin: 0; color: var(--muted); font-size: .875rem; line-height: 1.6; }
 
 .policies { display: grid; gap: 8px; padding: 0; margin: 0; border: 0; }

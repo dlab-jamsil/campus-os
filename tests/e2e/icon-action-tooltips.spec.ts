@@ -56,17 +56,16 @@ test("반복 행의 아이콘 버튼은 접근성 이름과 같은 툴팁을 호
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
-test("390px에서는 아이콘 버튼의 터치 영역이 44px이고 시각 크기와 터치 호버 동작은 유지한다", async ({ page }) => {
+test("390px에서는 아이콘 버튼의 터치 영역이 44px이고 터치 호버 동작은 유지한다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await installAuthMock(page);
   await page.goto("/certifications");
   await loginAs(page, "관리자");
 
-  // 헤더 높이 계약을 지키도록 알림 버튼은 시각 40px 그대로 두고 ::before로 44px를 누를 수 있게 한다.
   const bell = page.getByRole("button", { name: "알림", exact: true });
   const bellBox = (await bell.boundingBox())!;
-  expect(bellBox.height).toBe(40);
-  expect(bellBox.width).toBe(40);
+  expect(bellBox.height).toBe(44);
+  expect(bellBox.width).toBe(44);
   const hitArea = await bell.evaluate((node) => {
     const rect = node.getBoundingClientRect();
     const hits = (x: number, y: number) => node.contains(document.elementFromPoint(x, y));
