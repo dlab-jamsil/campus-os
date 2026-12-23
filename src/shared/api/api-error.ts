@@ -13,6 +13,7 @@ export type ApiErrorOptions = {
   kind: ApiErrorKind;
   message: string;
   status?: number;
+  retryAfterSeconds?: number;
   requestId?: string;
   details?: unknown;
   cause?: unknown;
@@ -25,15 +26,17 @@ export type ApiErrorOptions = {
 export class ApiError extends Error {
   readonly kind: ApiErrorKind;
   readonly status?: number;
+  readonly retryAfterSeconds?: number;
   readonly requestId?: string;
   readonly details?: unknown;
   readonly cause?: unknown;
 
-  constructor({ kind, message, status, requestId, details, cause }: ApiErrorOptions) {
+  constructor({ kind, message, status, retryAfterSeconds, requestId, details, cause }: ApiErrorOptions) {
     super(message);
     this.name = "ApiError";
     this.kind = kind;
     this.status = status;
+    this.retryAfterSeconds = retryAfterSeconds;
     this.requestId = requestId;
     this.details = details;
     this.cause = cause;

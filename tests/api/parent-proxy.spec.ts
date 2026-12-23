@@ -63,7 +63,7 @@ test("개별 입장 기기 키는 동의한 경우에만 별도 쿠키에 넣고
   const linkToken = "l".repeat(43), deviceToken = "d".repeat(43), alias = "a".repeat(64);
   const origin = "https://campus.test";
   let forwarded: unknown;
-  async function send(path: string, body: object, cookie = "", source = origin) {
+  async function send(path: string, body: object, cookie = "", source = origin, status = 200, token = deviceToken) {
     const headers = { Origin: source, Cookie: cookie, "X-Parent-Device": alias };
     const request = new Request(origin + "/api/v1/parent/" + path, { method: "POST", headers, body: JSON.stringify(body) });
     return proxyCloudRunRequest(request, "https://backend.test", async (upstream: Request) => {
@@ -71,10 +71,17 @@ test("개별 입장 기기 키는 동의한 경우에만 별도 쿠키에 넣고
       expect(upstream.headers.has("X-Parent-Device")).toBe(false);
       forwarded = await upstream.json();
       return path.endsWith("forget") ? new Response(null, { status: 204 })
-        : Response.json({}, { headers: { "X-Parent-Child": alias, "X-Parent-Device": deviceToken } });
+        : Response.json({}, { status, headers: { "X-Parent-Child": alias, "X-Parent-Device": token } });
     });
   }
   const input = { linkToken, challengeToken: "test", code: "0012", remember: true };
+  for (const rejected of [
+    await send("link-codes/verify", input, "", origin, 202),
+    await send("link-codes/verify", input, "", origin, 200, linkToken),
+  ]) {
+    expect(rejected.headers.has("Set-Cookie")).toBe(false);
+    expect(rejected.headers.has("X-Parent-Device")).toBe(false);
+  }
   const ordinary = await send("link-codes/verify", { ...input, remember: false });
   expect(ordinary.headers.has("Set-Cookie")).toBe(false);
   expect(ordinary.headers.has("X-Parent-Device")).toBe(false);

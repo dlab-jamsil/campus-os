@@ -3,6 +3,12 @@ import { ApiError, type ApiErrorKind } from "./api-error";
 const DEFAULT_TIMEOUT_MS = 10_000;
 const REQUEST_ID_HEADER = "x-request-id";
 
+function retryAfterSeconds(value: string | null) {
+  if (!value) return undefined;
+  const seconds = /^\d+$/.test(value) ? Number(value) : Math.ceil((Date.parse(value) - Date.now()) / 1000);
+  return Number.isSafeInteger(seconds) && seconds >= 0 ? seconds : undefined;
+}
+
 export type ApiClientOptions = {
   baseUrl: string;
   timeoutMs?: number;
@@ -164,6 +170,7 @@ export const createApiClient = ({
             kind,
             message: getHttpErrorMessage(kind, response.status),
             status: response.status,
+            retryAfterSeconds: response.status === 429 ? retryAfterSeconds(response.headers.get("Retry-After")) : undefined,
             requestId: responseRequestId,
             details: data,
           });

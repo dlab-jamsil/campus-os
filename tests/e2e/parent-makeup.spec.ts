@@ -165,7 +165,7 @@ for (const width of [1280, 768, 390]) {
     await page.screenshot({ path: `docs/reviews/561-parent-guidance/p-error-${width}.png`, fullPage: true });
     state.verifyStatus = 429;
     await page.getByRole("button", { name: "확인하고 들어가기" }).click();
-    await expect(page.getByRole("alert")).toHaveText("확인 요청이 많아요. 1분 뒤 다시 시도해 주세요.");
+    await expect(page.getByRole("alert")).toHaveText("확인 요청이 많아요. 60초 뒤 다시 시도해 주세요.");
     state.verifyStatus = 200;
     await page.getByRole("button", { name: "확인하고 들어가기" }).click();
     await expect(page.getByRole("heading", { name: "출결", exact: true })).toBeVisible();

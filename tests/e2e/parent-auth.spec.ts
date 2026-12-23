@@ -54,9 +54,16 @@ test("직접 재요청 후 중복 발송을 막고 동의한 기기만 다시 �
   await expect(page.getByRole("heading", { name: "홈", exact: true })).toBeVisible();
   expect(calls.find(c => c.path.endsWith("/link-devices/session"))?.body).toEqual({ linkToken: parentTestKey });
   await page.getByRole("button", { name: "확인 마치기" }).click();
-  await page.getByRole("button", { name: /기기 기억 삭제/ }).click();
+  const remove = page.getByRole("button", { name: /기기 기억 삭제/ });
+  await expect(remove).toBeVisible();
+  await page.reload();
+  await expect(remove).toBeVisible();
+  expect(calls.filter(c => c.path.endsWith("/link-devices/session"))).toHaveLength(1);
+  await remove.click();
   await page.getByRole("dialog").getByRole("button", { name: "기기 기억 삭제" }).click();
   await expect(page.getByText(/자녀 연결을 해제했어요/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /기록 열기/ })).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("campus-os.parent.individual"))).toBe("[]");
   expect(calls.at(-1)?.path).toBe("/api/v1/parent/link-devices/forget");
 });
 
@@ -72,6 +79,7 @@ test("다른 자녀 링크에는 기억한 기기를 적용하지 않고 기기 
   const failed = page.waitForResponse(r => r.url().endsWith("/link-devices/session") && r.status() === 401);
   await page.goto("/parent/home#key=" + parentTestKey);
   await failed;
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("campus-os.parent.individual"))).toBe("[]");
   await expect(page.getByLabel("알림톡 인증번호")).toBeVisible();
   expect(calls.filter(c => c.path.endsWith("/link-devices/session")).map(c => c.body)).toEqual([{ linkToken: parentTestKey }]);
   expect(calls.some(c => c.path.endsWith("/resend"))).toBe(false);
@@ -119,3 +127,30 @@ for (const width of [390, 768, 1280]) {
     expect(calls.find(call => call.path.endsWith("/link-devices/session"))?.body).toEqual({});
   });
 }
+
+test("기기 기억 삭제 시 이미 만료된 기기도 목록에서 지운다", async ({ page }) => {
+  const { state } = await installParentMock(page);
+  state.forgetStatus = 401;
+  await page.goto(entry);
+  await page.getByRole("checkbox").check();
+  await page.getByLabel("알림톡 인증번호").fill("0012");
+  await page.getByRole("button", { name: "확인하고 들어가기" }).click();
+  await page.waitForFunction(() => localStorage.getItem("campus-os.parent.individual"));
+  await page.getByRole("button", { name: "확인 마치기" }).click();
+  await page.getByRole("button", { name: /기기 기억 삭제/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "기기 기억 삭제" }).click();
+  await expect(page.getByRole("alert")).toContainText("이 기기에서 확인할 수 없어요");
+  await expect(page.getByRole("button", { name: /기록 열기/ })).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("campus-os.parent.individual"))).toBe("[]");
+});
+
+test("재요청이 제한되면 서버가 보낸 대기 시간을 안내한다", async ({ page }) => {
+  await installParentMock(page);
+  await page.route("**/api/v1/parent/link-codes/resend", route => route.fulfill({
+    status: 429, headers: { "Retry-After": "125" }, json: {},
+  }));
+  await page.goto(entry);
+  await page.getByRole("button", { name: "새 인증번호 요청하기" }).click();
+  await expect(page.getByRole("alert")).toContainText("125초 뒤");
+  await expect(page.getByRole("button", { name: /새 번호 요청까지/ })).toBeDisabled();
+});

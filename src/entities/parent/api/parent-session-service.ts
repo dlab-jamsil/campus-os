@@ -72,11 +72,20 @@ export function createParentSessionService(transport: ApiClient, entryToken: str
         const response = await secureRequest("/v1/parent/link-devices/session", { method: "POST", body: { linkToken: linkToken ?? undefined }, signal }, null, id);
         activate(response, signal);
         if (!linkToken) activeDeviceId = id;
+      } catch (cause) {
+        if (!signal.aborted && isApiError(cause) && cause.status === 401) updateIndividual(id);
+        throw cause;
       } finally { if (!signal.aborted) verifying = false; }
     },
     async forgetIndividual(id: string) {
-      const response = await secureRequest("/v1/parent/link-devices/forget", { method: "POST", body: {}, signal: controller.signal }, null, id);
-      if (response.status !== 204) throw invalidSession();
+      const signal = controller.signal;
+      try {
+        const response = await secureRequest("/v1/parent/link-devices/forget", { method: "POST", body: {}, signal }, null, id);
+        if (response.status !== 204) throw invalidSession();
+      } catch (cause) {
+        if (!signal.aborted && isApiError(cause) && cause.status === 401) updateIndividual(id);
+        throw cause;
+      }
       updateIndividual(id);
     },
     async resend() {

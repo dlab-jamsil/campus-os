@@ -40,8 +40,9 @@ export function ParentEntryPage({ onCommon, hasLink, expired, ended, endingNotic
     try { await action(); }
     catch (cause) {
       const status = isApiError(cause) ? cause.status : null;
-      if (status === 429) setWait(60);
-      setError(status === 429 ? "요청이 많아요. 1분 뒤 다시 시도해 주세요."
+      const seconds = isApiError(cause) ? cause.retryAfterSeconds ?? 60 : 60;
+      if (status === 429) setWait(seconds);
+      setError(status === 429 ? `요청이 많아요. ${seconds}초 뒤 다시 시도해 주세요.`
         : status === 503 ? "지금은 알림톡을 보낼 수 없어요. 학원에 문의해 주세요."
         : status === 401 ? "이 기기에서 확인할 수 없어요. 알림톡 링크를 열고 새 인증번호를 요청해 주세요."
         : "요청을 마치지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.");
@@ -65,12 +66,12 @@ export function ParentEntryPage({ onCommon, hasLink, expired, ended, endingNotic
       if (isApiError(cause) && cause.kind === "aborted") return;
       if (hasLink) {
         input.current?.focus();
-        if (isApiError(cause) && cause.status === 429) setWait(60);
+        if (isApiError(cause) && cause.status === 429) setWait(cause.retryAfterSeconds ?? 60);
         if (isApiError(cause) && cause.status === 400) return setError("알림톡에 적힌 인증번호를 그대로 입력해 주세요.");
         if (isApiError(cause) && cause.status === 503) return setError("지금은 새 번호를 보낼 수 없어요. 학원에 문의해 주세요.");
       }
       setError(isApiError(cause) && cause.status === 401 ? !hasLink ? needsCode ? "휴대폰 번호와 학원에서 받은 6자리 번호를 확인해 주세요. 번호가 만료됐다면 학원에 새 번호를 요청해 주세요." : "휴대폰 번호 끝 4자리를 확인해 주세요." : "입장 정보를 확인할 수 없어요. 가장 최근 알림톡의 인증번호를 확인해 주세요. 여러 번 틀려 잠겼다면 학원에 문의해 주세요."
-        : isApiError(cause) && cause.status === 429 ? "확인 요청이 많아요. 1분 뒤 다시 시도해 주세요."
+        : isApiError(cause) && cause.status === 429 ? `확인 요청이 많아요. ${cause.retryAfterSeconds ?? 60}초 뒤 다시 시도해 주세요.`
         : "연결하지 못했어요. 입력한 내용은 남아 있어요. 연결 상태를 확인하고 다시 시도해 주세요.");
     } finally { setPending(false); }
   };
