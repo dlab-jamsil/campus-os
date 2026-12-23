@@ -1,0 +1,49 @@
+.editor { display: grid; align-content: start; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--panel); }
+
+.header { position: sticky; top: 0; z-index: 2; display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--line); border-radius: var(--radius-panel) var(--radius-panel) 0 0; background: var(--panel); }
+.heading { display: flex; align-items: flex-start; gap: var(--space-3); min-width: 0; }
+.back { display: none; flex: none; }
+.titleBlock { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.titleBlock h2 { margin: 0; overflow-wrap: anywhere; color: var(--ink); font-size: var(--text-title-sm); line-height: var(--leading-heading); }
+.titleBlock p { margin: 0; color: var(--muted); font-size: var(--text-body-sm); }
+.badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-1); padding-top: 2px; }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); }
+.version { display: grid; gap: var(--space-1); min-width: 200px; }
+.version span { color: var(--muted); font-size: var(--text-caption); font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.actions button { display: inline-flex; align-items: center; gap: var(--space-2); }
+.hint { margin: 0; color: var(--muted); font-size: var(--text-caption); line-height: 1.5; }
+
+.failure { margin: var(--space-4) var(--space-5) 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--error); border-radius: var(--radius-control); background: var(--error-soft); }
+.failure p { margin: 0; color: var(--ink); font-size: var(--text-body-sm); line-height: 1.5; }
+.notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); margin: var(--space-4) var(--space-5) 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--soft); color: var(--ink); font-size: var(--text-body-sm); line-height: 1.5; }
+
+/* 고정된 머리 영역이 오류로 옮긴 초점을 가리지 않게 한다. */
+.blocks :is(input, textarea, select, button) { scroll-margin-top: 220px; }
+.blocks { display: grid; margin: var(--space-4) var(--space-5) 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-panel); list-style: none; overflow: hidden; }
+
+.addRow { display: grid; gap: var(--space-2); margin: var(--space-4) var(--space-5) var(--space-5); }
+.addRow > label { color: var(--ink); font-size: var(--text-body-sm); font-weight: 600; }
+.addControls { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.addControls select { flex: 0 1 240px; min-width: 0; }
+.addControls button { display: inline-flex; align-items: center; gap: var(--space-2); }
+
+@media (max-width: 900px) {
+  .back { display: inline-flex; }
+}
+
+@media (max-width: 640px) {
+  .header { position: static; padding: var(--space-4); }
+  .heading { flex-wrap: wrap; }
+  .badges { flex-basis: 100%; justify-content: flex-start; }
+  .version { flex: 1 1 100%; }
+  .version select { width: 100%; }
+  .actions { width: 100%; }
+  .actions button { flex: 1 1 auto; justify-content: center; }
+  .failure, .notice { margin-inline: var(--space-4); }
+  .blocks { margin-inline: 0; border-inline: 0; border-radius: 0; }
+  .addRow { margin-inline: var(--space-4); }
+  .addControls select { flex: 1 1 100%; }
+  .addControls button { flex: 1 1 100%; justify-content: center; }
+}
