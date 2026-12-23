@@ -1,6 +1,6 @@
 import { Component, createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
-import { useUnsavedChanges } from "../shared/ui/useUnsavedChanges";
+import { useDiscardConfirmation } from "../shared/ui/useUnsavedChanges";
 import { ErrorReportCopy } from "../shared/ui/ErrorReportCopy";
 import styles from "./PageErrorBoundary.module.css";
 
@@ -34,7 +34,7 @@ function PageErrorNotice({ error, fromBoundary = false }: { error: unknown; from
   const markHandled = useContext(HandledErrorContext);
   const heading = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
-  const { confirmDiscard } = useUnsavedChanges(false);
+  const { confirmDiscard } = useDiscardConfirmation();
   const loadingFailed = isPageLoadError(error);
   const [repeated] = useState(repeatedFailure);
   useEffect(() => heading.current?.focus(), []);

@@ -12,7 +12,7 @@ import { ScheduleToday } from "../../features/schedule/ScheduleToday";
 import { ScheduleDateEvent } from "../../features/schedule/ScheduleDateEvent";
 import { calendarEntries, type CalendarEntry } from "../../entities/schedule/semester-calendar";
 import { getKoreaDateTimeParts } from "../../shared/lib/korea-date";
-import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
+import { useDiscardConfirmation } from "../../shared/ui/useUnsavedChanges";
 import { useActionFeedback } from "../../shared/ui/useActionFeedback";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CourseColors, useCourseColors } from "../../features/schedule/CourseColors";
@@ -74,7 +74,7 @@ export function SchedulePage({ account, boardLanes, canManage, canSetDefault, co
 }) {
   const feedback = useActionFeedback();
   const [createOpen, setCreateOpen] = useState(false);
-  const { confirmDiscard } = useUnsavedChanges(false);
+  const { confirmDiscard } = useDiscardConfirmation();
   const [createSemesterOpen, setCreateSemesterOpen] = useState(false);
   const [duplicateOpen, setDuplicateOpen] = useState(false);
   const [renaming, setRenaming] = useState<ScheduleClass | null>(null);

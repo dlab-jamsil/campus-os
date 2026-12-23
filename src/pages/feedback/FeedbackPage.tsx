@@ -8,7 +8,7 @@ import { feedbackDeliveryKey } from "../../entities/feedback/api/feedback-mapper
 import { FeedbackEditor } from "../../features/feedback/FeedbackEditor";
 import { FormField, SelectControl, TextInput } from "../../shared/ui/FormControls";
 import { LoadingSkeleton } from "../../shared/ui/LoadingSkeleton";
-import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
+import { useDiscardConfirmation } from "../../shared/ui/useUnsavedChanges";
 import styles from "./FeedbackPage.module.css";
 
 type Props = FeedbackWorkflowActions & Pick<ComponentProps<typeof FeedbackEditor>, "onSaveDraft" | "onSend" | "isSaving" | "isSending"> & {
@@ -39,7 +39,7 @@ export function FeedbackPage(props: Props) {
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
-  const { confirmDiscard } = useUnsavedChanges(false);
+  const { confirmDiscard } = useDiscardConfirmation();
   const semesterId = semester || semesters.find((item) => item.status === "current")?.id || semesters[0]?.id;
   const scoped = targets.filter((target) => target.semester.id === semesterId && (view === "report" || writable(target) || !!target.phases.find((item) => item.phase === phase)?.feedbackId) && `${target.student.name} ${target.course.name} ${target.instructor?.name ?? ""}`.includes(search.trim()));
   const filtered = scoped.filter((target) => view === "report" || status === "all" || target.phases.find((item) => item.phase === phase)?.status === status);

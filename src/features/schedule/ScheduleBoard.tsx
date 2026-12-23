@@ -16,7 +16,7 @@ import nowStyles from "./ScheduleBoardNow.module.css";
 import { InlineRoster, RosterNames, StudentGrade } from "./InlineRoster";
 import { ScheduleSessionDetail } from "./ScheduleSessionDetail";
 import { type BoardEditorCommands, type SlotPreset } from "./ScheduleInlineClass";
-import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
+import { useDiscardConfirmation } from "../../shared/ui/useUnsavedChanges";
 import type { StudentAssignmentCommands } from "./StudentAssignmentDrawer";
 import { useTimetableStudentMove } from "./useTimetableStudentMove";
 import moveStyles from "./TimetableStudentMove.module.css";
@@ -84,7 +84,7 @@ export function ScheduleBoard({ settingsTarget, onViewToggle, highlightNow = fal
     const timer = window.setInterval(() => setNow(getKoreaDateTimeParts()), 30_000);
     return () => window.clearInterval(timer);
   }, [highlightNow]);
-  const { confirmDiscard } = useUnsavedChanges(false);
+  const { confirmDiscard } = useDiscardConfirmation();
   const editing = active;
   const closeEditor = () => {
     setActive(null);

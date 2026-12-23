@@ -14,7 +14,7 @@ export function DraftModal({ draft, onClose, children, ...props }: ComponentProp
   const [initial] = useState(() => JSON.stringify(draft));
   const dirty = JSON.stringify(draft) !== initial;
   const { confirmDiscard, rememberField } = useUnsavedChanges(dirty);
-  const requestClose = () => dirty ? confirmDiscard(onClose) : onClose();
+  const requestClose = () => confirmDiscard(onClose);
   return <Modal {...props} onClose={requestClose} onFocusCapture={rememberField}>
     <CloseContext.Provider value={props.dismissible === false ? null : requestClose}>{children}</CloseContext.Provider>
   </Modal>;
