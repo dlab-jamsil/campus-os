@@ -245,7 +245,7 @@ test("보강 버전이 같아도 시간표에서 사라진 후보를 재전송�
   await expect.poll(() => calls[1]?.body.slotKeys).toEqual(["last", "before"]);
 });
 
-for (const width of [390, 768, 1280]) {
+for (const width of [390, 768, 1024, 1280]) {
   test(`${width}px 보강 행은 학생과 작업을 함께 보여 주고 확인 후에만 종료한다`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
     const loaded = page.waitForResponse(response => response.url().includes("/attendance/makeups?"));
@@ -267,6 +267,23 @@ for (const width of [390, 768, 1280]) {
     }
     await expect(table.locator('[data-tone="action"]')).toHaveCount(2);
     await expect(table.locator('[data-status="예정"]')).toHaveAttribute("data-tone", "progress");
+    if (width <= 900) {
+      await expect(table.getByRole("cell", { name: "결석 8/20 · 학교 행사" })).toBeVisible();
+      await expect(table.getByRole("cell", { name: "보강 일정 미정 · 담당 미배정" })).toBeVisible();
+      await expect(table.getByRole("cell", { name: "보강 8/27 15:00 · Young 선생님" })).toBeVisible();
+    }
+    if (width === 1024) {
+      const student = table.getByRole("rowheader").first();
+      const action = table.getByRole("button", { name: "보강 안 함" });
+      const positions = async () => Promise.all([student, action].map(item => item.evaluate(el => el.getBoundingClientRect().x)));
+      const before = await positions();
+      const offset = await table.locator("..").evaluate(el => {
+        el.scrollLeft = el.scrollWidth;
+        return el.scrollLeft;
+      });
+      expect(offset).toBeGreaterThan(0);
+      expect(await positions()).toEqual(before);
+    }
     await page.screenshot({ path: testInfo.outputPath(`rows-${width}.png`) });
     for (const row of await table.getByRole("row").filter({ has: page.getByRole("rowheader") }).all()) {
       const student = row.locator("strong");

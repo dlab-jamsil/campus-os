@@ -127,7 +127,7 @@ export function AttendancePage({ onCheckout, onRetryNotice, canReadStudents, bat
     ["완료", matches.filter(row => row.status === "완료")],
     ["전체", matches],
   ]);
-  const pendingScheduleCount = groups.get("일정 필요")!.length;
+  const pendingScheduleCount = makeupRows.filter(row => row.status === "일정 필요").length;
   const checkedCount = summary.totalCount ? summary.checkedCount : rows.filter((row) => row.status === "출석" || row.status === "지각").length;
   const lateCount = summary.totalCount ? summary.lateCount : rows.filter((row) => row.status === "지각").length;
   const waitingCount = summary.totalCount ? summary.notArrivedCount : rows.filter((row) => row.status === "미도착").length;

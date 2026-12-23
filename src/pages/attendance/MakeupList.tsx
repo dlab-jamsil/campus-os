@@ -14,6 +14,11 @@ type Props = Pick<PageProps, "onNotify"> & {
   onSave: (row: MakeupRow) => Promise<void>;
 };
 
+function shortDate(date: string) {
+  const [, month, day] = date.split("-").map(Number);
+  return `${month}/${day}`;
+}
+
 export function MakeupList({ groups, filter, onFilter, onEdit, onSave, onNotify }: Props) {
   const confirm = useConfirmation();
   const rows = groups.get(filter) ?? [];
@@ -57,11 +62,18 @@ export function MakeupList({ groups, filter, onFilter, onEdit, onSave, onNotify 
           return <div className={styles.row} key={row.id} role="row">
             <div role="rowheader"><strong>{row.student}</strong> <small>{row.grade}</small></div>
             <div role="cell">{row.course}</div>
-            <div role="cell">{row.absentDate} <small>{row.reason}</small></div>
+            <div role="cell">
+              <span className={styles.full}>{row.absentDate}</span>
+              <span className={styles.compact}>결석 {shortDate(row.absentDate)} · </span>
+              <small>{row.reason}</small>
+            </div>
             <div role="cell" className={styles.schedule}>
-              {row.contactRequested ? <StatusBadge status="연락 요청" tone="warn" /> :
-                row.scheduledDate === "-" ? "미정" : `${row.scheduledDate} ${row.scheduledTime}`}
-              <small>{row.teacher}</small>
+              {row.contactRequested ? <StatusBadge status="연락 요청" tone="warn" /> : <>
+                <span className={styles.full}>{row.scheduledDate === "-" ? "미정" : `${row.scheduledDate} ${row.scheduledTime}`}</span>
+                <span className={styles.compact}>보강 {row.scheduledDate === "-" ? "일정 미정" : `${shortDate(row.scheduledDate)} ${row.scheduledTime}`}</span>
+              </>}
+              <small className={styles.full}>{row.teacher}</small>
+              <small className={styles.compact}> · {row.teacher === "미배정" ? "담당 미배정" : `${row.teacher} 선생님`}</small>
             </div>
             <div role="cell" className={styles.badges}>
               <StatusBadge status={row.status} tone={pending ? "action" : undefined} />
