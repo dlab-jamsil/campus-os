@@ -128,7 +128,7 @@ for (const source of [null, "KIOSK", "INSTRUCTOR", "OPERATOR", "FUTURE_SOURCE"])
 });
 
 for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) test(`${viewport.width}px 문자 편집과 확인 창은 긴 한국어·키보드·인접 입력을 유지한다`, async ({ page }, testInfo) => {
-  await page.setViewportSize(viewport); await installTeacherHomeMock(page, { longName: true, inputSource: "KIOSK" }); await installTeacherMessageMock(page); await open(page);
+  await page.setViewportSize(viewport); await installTeacherHomeMock(page, { longName: true, extraStudents: 6, inputSource: "KIOSK" }); await installTeacherMessageMock(page); await open(page);
   const toggle = page.getByRole("button", { name: "보호자 문자" });
   const editor = page.getByRole("textbox", { name: "문자 내용" });
   await expect(editor).toBeFocused();
@@ -136,11 +136,17 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
   await expect(editor).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("button", { name: "문자 대상·내용 확인" })).toBeInViewport({ ratio: 1 });
   if (viewport.width >= 768) {
+    const rows = await page.getByRole("group", { name: "문자 대상 선택" }).getByRole("checkbox").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().y));
+    expect(rows[1] - rows[0]).toBeLessThanOrEqual(56);
     const students = page.getByRole("list", { name: "수업 출결", exact: true }).getByRole("listitem");
     await expect(students.first()).toBeInViewport({ ratio: 1 });
-    await expect(students.last()).toBeInViewport({ ratio: 1 });
+    await expect(students.nth(2)).toBeInViewport({ ratio: 1 });
   }
   await page.screenshot({ path: testInfo.outputPath(`expanded-${viewport.width}.png`) });
+  const reload = page.getByRole("button", { name: "문자 대상 다시 불러오기" });
+  await reload.click();
+  await expect(editor).toBeVisible();
+  await expect(reload).toBeFocused();
   await page.getByRole("button", { name: "대상 선택", exact: true }).click();
   await expect(page.getByRole("checkbox", { name: "이서윤 어머니" })).toBeFocused();
   await page.getByRole("checkbox", { name: "이서윤 어머니" }).check();
@@ -175,9 +181,24 @@ for (const [deliveryStatus, label] of [["FAILED", "발송 실패"], ["UNKNOWN", 
   await page.getByRole("button", { name: "출결 확인", exact: true }).click();
   const toggle = page.getByRole("button", { name: "보호자 문자" });
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByText(/문자 요청이 접수됐습니다/)).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("list", { name: "문자 수신 결과" })).toContainText(label);
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByText(label, { exact: true })).toBeVisible();
   expect(mock.writes).toHaveLength(1);
+});
+
+test.describe("터치 출결 창", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  test("펼치면 키보드를 열지 않고 작성 영역으로 이동한다", async ({ page }) => {
+    await installTeacherHomeMock(page, { extraStudents: 6 });
+    await installTeacherMessageMock(page);
+    await openAttendance(page);
+    await page.getByRole("button", { name: "보호자 문자" }).tap();
+    const editor = page.getByRole("textbox", { name: "문자 내용" });
+    await expect(editor).toBeInViewport({ ratio: 1 });
+    await expect(editor).not.toBeFocused();
+    await expect(page.getByRole("button", { name: "문자 대상·내용 확인" })).toBeInViewport({ ratio: 1 });
+  });
 });
