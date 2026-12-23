@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ImportAlimtalkInput, MessageChannelPolicy, MessageTemplate, MessageTemplateInput, MessageVariableField } from "../../entities/messages/message-models";
 import { hasReportLink, needsReport, alimtalkVariableLabel, studentFieldLabels, templateVariableNames, validAlimtalkSyntax } from "../../entities/messages/message-template-variables";
-import { Modal } from "../../shared/ui/Modal";
+import { DraftModal } from "../../shared/ui/DraftModal";
 import { useActionFeedback } from "../../shared/ui/useActionFeedback";
 import { brand } from "../../shared/config/brand";
 import styles from "./MessageTemplates.module.css";
@@ -38,7 +38,7 @@ export function TemplateEditor({ mode, template, canManageBindings, isPending, o
   };
   const missingLink = reportOnly && !withCode && (!hasReportLink(content, variableBindings) || (useSms && !hasReportLink(fallback, variableBindings)));
   const valid = !invalidCode && !missingLink && name.trim() && content.trim() && (!alimtalk || ((!useSms || fallback.trim()) && content.length <= 1000 && !invalidSyntax && !variableLimitExceeded)) && (!importing || (/^[A-Za-z0-9_.:-]{1,100}$/.test(code) && confirmed));
-  return <Modal title={mode === "edit" ? "템플릿 수정" : "새 템플릿"} onClose={onClose} dismissible={!isPending}>
+  return <DraftModal draft={{ name, content, channel, fallback, code, policy, bindings, confirmed }} title={mode === "edit" ? "템플릿 수정" : "새 템플릿"} onClose={onClose} dismissible={!isPending}>
     <form className={styles.editor} onSubmit={event => { event.preventDefault(); if (!valid || isPending) return; void feedback.run(async () => { if (importing) await onImport({ name, content, providerTemplateId: code, ...delivery }); else await onSave({ name, content, channel, ...(alimtalk ? { ...delivery, purpose: "INFORMATIONAL" } : {}) }); onClose(); }); }}>
       {feedback.notice}<fieldset disabled={isPending}><div className={styles.fields}><label>이름<input maxLength={100} autoComplete="off" value={name} onChange={event => setName(event.target.value)} /></label><label>템플릿 종류<select name="templateChannel" value={channel} disabled={mode === "edit"} onChange={event => { setChannel(event.target.value as MessageTemplateInput["channel"]); setConfirmed(false); }}><option value="TEXT">문자</option>{canManageBindings && <option value="ALIMTALK">알림톡 (뿌리오 승인 완료)</option>}{template && !["TEXT", "ALIMTALK"].includes(template.channel) && <option value={template.channel}>{template.channel}</option>}</select></label></div>
       {importing && <p className={styles.notice}>뿌리오에서 승인받은 코드와 원문을 그대로 입력하세요. 연결해도 발송되지 않습니다.</p>}
@@ -65,5 +65,5 @@ export function TemplateEditor({ mode, template, canManageBindings, isPending, o
       <details><summary data-disclosure>미리 보기</summary><div className={styles.preview}><strong>{brand.shortName}</strong><p>{content || "입력한 내용이 여기에 표시됩니다."}</p>{withCode ? <span className={styles.buttonExample}>전체 피드백 보기</span> : useSms && <p>대체 문자: {fallback}</p>}</div></details>
       <button className="primary-button" aria-label={mode === "new" && !alimtalk ? "새 템플릿 저장" : undefined} disabled={!valid || isPending} type="submit">{importing ? "연결 저장" : "템플릿 저장"}</button>
     </form>
-  </Modal>;
+  </DraftModal>;
 }

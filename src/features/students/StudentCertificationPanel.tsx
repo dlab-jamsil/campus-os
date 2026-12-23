@@ -9,7 +9,7 @@ import type { CertificationMaster, StudentCertification } from "../../entities/s
 import type { CertificationStatusDto } from "../../entities/student/api/student-certification-dto";
 import type { StudentCertificationInput } from "../../entities/student/api/student-certification-repository";
 import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
-import { Modal } from "../../shared/ui/Modal";
+import { DraftModal, DraftCancelButton } from "../../shared/ui/DraftModal";
 import { IconButton } from "../../shared/ui/IconButton";
 import styles from "./StudentCertificationPanel.module.css";
 
@@ -74,7 +74,7 @@ export function StudentCertificationPanel({ canManage, records, masters, error, 
         {canManage && <IconButton label={`${record.name} 이력 수정`} onClick={() => edit(record)}><Pencil aria-hidden="true" size={16} /></IconButton>}
       </div>)}
     </div>
-    {draft && <Modal className={styles.modal} dismissible={!isPending} eyebrow="학생 자격증" onClose={() => setDraft(null)} title={draft.recordId ? "자격증 이력 수정" : "자격증 이력 추가"}>
+    {draft && <DraftModal draft={draft} className={styles.modal} dismissible={!isPending} eyebrow="학생 자격증" onClose={() => { feedback.clear(); setDraft(null); }} title={draft.recordId ? "자격증 이력 수정" : "자격증 이력 추가"}>
       <p className={styles.modalDescription}>학생이 준비 중이거나 취득한 자격증과 일정을 기록합니다.</p>
       <div className={styles.formGrid}>
         <label><span>자격증</span><select disabled={Boolean(draft.recordId)} value={draft.certificationId} onChange={(event) => setDraft({ ...draft, certificationId: event.target.value })}><option value="">선택해 주세요</option>{(draft.recordId ? masters : selectableMasters).map((master) => <option key={master.id} value={master.id}>{master.name}{master.active ? "" : " · 보관됨"}</option>)}</select></label>
@@ -83,7 +83,7 @@ export function StudentCertificationPanel({ canManage, records, masters, error, 
         {draft.status === "ACQUIRED" && <label><span>취득일</span><input aria-required="true" type="date" value={draft.acquiredAt ?? ""} onChange={(event) => setDraft({ ...draft, acquiredAt: event.target.value || null })} /></label>}
         <label className={styles.wide}><span>내부 메모</span><textarea rows={2} value={draft.memo ?? ""} onChange={(event) => setDraft({ ...draft, memo: event.target.value || null })} /></label>
       </div>
-      {feedback.notice}<div className={styles.editorActions}>{draft.recordId && <button className="ghost-button" disabled={isPending} onClick={async () => { if (await confirm({ title: "자격증 이력을 삭제할까요?", description: "이 학생의 자격증 이력만 삭제됩니다.", confirmLabel: "이력 삭제" })) void feedback.run(() => onDelete({ recordId: draft.recordId!, version: draft.version }).then(() => setDraft(null))); }} type="button">이력 삭제</button>}<span /><button className="ghost-button" onClick={() => { feedback.clear(); setDraft(null); }} type="button">취소</button><button className="primary-button" disabled={!valid || isPending} onClick={() => void feedback.run(save)} type="button">저장</button></div>
-    </Modal>}
+      {feedback.notice}<div className={styles.editorActions}>{draft.recordId && <button className="ghost-button" disabled={isPending} onClick={async () => { if (await confirm({ title: "자격증 이력을 삭제할까요?", description: "이 학생의 자격증 이력만 삭제됩니다.", confirmLabel: "이력 삭제" })) void feedback.run(() => onDelete({ recordId: draft.recordId!, version: draft.version }).then(() => setDraft(null))); }} type="button">이력 삭제</button>}<span /><DraftCancelButton /><button className="primary-button" disabled={!valid || isPending} onClick={() => void feedback.run(save)} type="button">저장</button></div>
+    </DraftModal>}
   </article>;
 }

@@ -11,6 +11,8 @@
 .workspace { display: grid; grid-template-columns: minmax(220px, .8fr) minmax(0, 1.6fr); gap: 16px; align-items: start; }
 .workspace > article { display: grid; align-content: start; min-width: 0; gap: 16px; padding: var(--space-5); border-radius: var(--radius-panel); }
 .composeFields { display: grid; gap: 16px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.scheduleField { display: grid; gap: 6px; min-width: 0; }
+.formGrid [aria-invalid="true"] { border-color: var(--error); }
 .formGrid { display: grid; gap: 12px; }
 .formGrid label, .wideField, .newTemplate label { display: grid; gap: 6px; min-width: 0; color: var(--ink); font-size: .875rem; }
 .formGrid input, .formGrid select, .wideField input, .wideField select, .wideField textarea, .newTemplate input, .newTemplate select, .newTemplate textarea, .templateRow input, .templateRow select, .templateRow textarea { width: 100%; min-width: 0; font: inherit; }

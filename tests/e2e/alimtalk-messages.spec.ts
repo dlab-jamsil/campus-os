@@ -20,6 +20,7 @@ test("대체 문자는 선택한 경우만 필수이고 승인 전에는 문자�
   await sms.check();
   await expect(page.getByRole("button", { name: "연결 저장" })).toBeDisabled();
   await page.keyboard.press("Escape");
+  await page.getByRole("dialog", { name: "작성 중인 내용이 있어요" }).getByRole("button", { name: "닫기", exact: true }).click();
   expect(mutations).toHaveLength(0);
   await page.getByRole("tab", { name: "새 발송", exact: true }).click();
   await page.getByRole("combobox", { name: "템플릿", exact: true }).selectOption("1202");

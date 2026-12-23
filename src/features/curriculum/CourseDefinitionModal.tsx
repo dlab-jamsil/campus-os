@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useState } from "react";
 import type { CourseDefinition } from "../../entities/models";
 import type { CourseInput } from "../../entities/course/api/course-roadmap-repository";
-import { Modal } from "../../shared/ui/Modal";
+import { DraftModal, DraftCancelButton } from "../../shared/ui/DraftModal";
 import styles from "./CurriculumModals.module.css";
 
 export function CourseDefinitionModal({ initialName, course, onClose, onSave }: { initialName?: string; course?: CourseDefinition; onClose: () => void; onSave: (course: CourseInput) => Promise<void> }) {
@@ -16,7 +16,7 @@ export function CourseDefinitionModal({ initialName, course, onClose, onSave }: 
     catch (cause) { setSaveError(cause instanceof Error ? cause.message : "과정을 저장하지 못했습니다. 입력 내용을 유지한 채 다시 시도해 주세요."); }
     finally { setSubmitting(false); }
   };
-  return <Modal ariaLabel={course ? "과정 수정" : initialName ? "수업 설정" : "새 과정 추가"} className={styles["curriculum-modal"]} dismissible={!submitting} onClose={onClose} title={course ? "과정 수정" : initialName ? "수업 설정" : "새 과정 추가"}>
+  return <DraftModal draft={draft} ariaLabel={course ? "과정 수정" : initialName ? "수업 설정" : "새 과정 추가"} className={styles["curriculum-modal"]} dismissible={!submitting} onClose={onClose} title={course ? "과정 수정" : initialName ? "수업 설정" : "새 과정 추가"}>
     <div className={styles["curriculum-form-grid"]}>
       <label><span>과정명</span><input autoComplete="off" autoFocus maxLength={120} readOnly={!!initialName && initialName.length <= 120} name="course-name" onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="예: Python C2" value={draft.name} /></label>
       <label><span>분류</span><select name="course-category" onChange={(event) => setDraft({ ...draft, category: event.target.value })} value={draft.category}>{initialName && <option value="" disabled>분류 선택</option>}<option>블록코딩</option><option>Python</option><option>프로젝트/기타</option></select></label>
@@ -28,6 +28,6 @@ export function CourseDefinitionModal({ initialName, course, onClose, onSave }: 
     </div>
     {draft.name.trim().length > 120 && <p role="alert">시간표에 사용할 이름을 120자 이하로 줄여 주세요.</p>}
     {saveError && <div className={styles.saveError} role="alert">{saveError}</div>}
-    <div className="feedback-actions"><button className="ghost-button" disabled={submitting} onClick={onClose} type="button">취소</button><button className="primary-button" disabled={submitting || !draft.category || draft.name.trim().length > 120 || !draft.name.trim() || draft.durationMinutes < 1} onClick={() => void save()} type="button">{submitting ? "저장 중…" : "저장"}</button></div>
-  </Modal>;
+    <div className="feedback-actions"><DraftCancelButton /><button className="primary-button" disabled={submitting || !draft.category || draft.name.trim().length > 120 || !draft.name.trim() || draft.durationMinutes < 1} onClick={() => void save()} type="button">{submitting ? "저장 중…" : "저장"}</button></div>
+  </DraftModal>;
 }

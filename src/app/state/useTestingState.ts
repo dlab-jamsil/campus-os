@@ -145,12 +145,14 @@ export function useTestingState(onNotify: (message: string) => void, access: Ass
       throw cause;
     }
   });
-  const refreshAttempt = useAsyncCommand(async () => {
+  const refreshAttempt = useCallback(async () => {
     const currentAttempt = activeAttemptRef.current;
     if (!requester || !currentAttempt) throw new Error("진행 중인 응시가 없습니다.");
     const saved = await getAssessmentAttempt(requester, currentAttempt.id);
-    storeActiveAttempt(saved); return saved;
-  });
+    // Ignore a late refresh after an answer, submission or navigation changed the attempt.
+    if (activeAttemptRef.current === currentAttempt) storeActiveAttempt(saved);
+    return saved;
+  }, [requester, storeActiveAttempt]);
   const review = useAsyncCommand(async (input: { attemptId: string; questionId: string; awardedPoints: number; correct: boolean | null; version: number }) => {
     if (!requester || mode !== "author") throw new Error("진단 테스트 검토 권한이 없습니다.");
     try {
@@ -162,7 +164,7 @@ export function useTestingState(onNotify: (message: string) => void, access: Ass
   const closeAttempt = useCallback(() => { setActiveDetail(null); storeActiveAttempt(null); }, [storeActiveAttempt]);
 
   return {
-    query: { data: { managed, assignments, reviews, activeDetail, activeAttempt }, isLoading, error, retry, closeAttempt },
-    commands: { create, saveDraft, publish, deactivate, assign, start, saveAnswer, submit, refreshAttempt, review },
+    query: { data: { managed, assignments, reviews, activeDetail, activeAttempt }, isLoading, error, retry, closeAttempt, refreshAttempt },
+    commands: { create, saveDraft, publish, deactivate, assign, start, saveAnswer, submit, review },
   };
 }
