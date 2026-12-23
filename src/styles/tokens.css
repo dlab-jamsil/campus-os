@@ -35,6 +35,15 @@
   --brand-button: #d03a18;
   --brand-soft: #fff4ef;
   --brand-ink: #14181f;
+  --page-tab-gap: var(--space-6);
+  --page-tab-size: var(--text-body);
+  --page-tab-weight: 400;
+  --page-tab-active-weight: 700;
+  --page-tab-active: var(--brand-strong);
+  --page-tab-underline: 2px;
+  --page-tab-badge-bg: #fff0e9;
+  --page-tab-badge-ink: #a93a1f;
+  --page-tab-badge-size: 11px;
   --canvas: #f4f5f7;
   --panel: #ffffff;
   --ink: #14181f;

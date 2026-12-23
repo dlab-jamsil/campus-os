@@ -1,3 +1,4 @@
+import { PageTabs, PageTabPanels } from "../../shared/ui/PageTabs";
 import { discardPrompts } from "../../shared/ui/discardPrompts";
 import { ContestQuickEntry } from "./ContestQuickEntry";
 import { CalendarDays, CheckCircle2, ExternalLink, Flag, Pencil, Plus, RefreshCw, SearchCheck, Trash2, X } from "lucide-react";
@@ -72,12 +73,23 @@ export function ContestGuidePage({ commands, mode, query }: { commands: ContestS
   const [adminView, setAdminView] = useState<"guides" | "review">("guides");
   const selected = query.data.find((contest) => contest.id === selectedId) ?? query.data[0] ?? null;
   useEffect(() => setSelectedId((current) => query.data.some((item) => item.id === current) ? current : query.data[0]?.id ?? null), [query.data]);
+  const tabs = {
+    id: "contest", value: adminView,
+    options: [
+      { value: "guides", label: "게시 정보" },
+      { value: "review", label: "수집 정보", disabled: commands.save.isPending,
+        count: query.candidates.filter(item => item.status === "PENDING").length },
+    ],
+  } as const;
+  const showTabs = mode === "admin" && query.canReview;
   return <section className={styles.page} onFocusCapture={rememberField}>
     <AsyncStateNotice error={query.error} isLoading={query.isLoading} isPending={commands.save.isPending || commands.publish.isPending || commands.end.isPending || commands.remove.isPending} onRetry={query.retry} />
     {feedback.notice}
     <p className={styles.pageGuide}>{mode === "admin" ? "대회 정보를 직접 작성하거나 공식 출처에서 수집한 내용을 검토해 게시합니다." : "캠퍼스가 추천하는 대회와 준비 일정을 확인하세요. 접수 전에는 공식 공지를 다시 확인해야 합니다."}</p>
-    {mode === "admin" && query.canReview && <nav aria-label="대회 관리 보기" className={styles.viewTabs}><button aria-current={adminView === "guides" ? "page" : undefined} onClick={() => setAdminView("guides")} type="button">게시 정보</button><button aria-current={adminView === "review" ? "page" : undefined} disabled={commands.save.isPending} onClick={() => void switchEditor("review")} type="button">수집 정보 <span>{query.candidates.filter((item) => item.status === "PENDING").length}</span></button></nav>}
-    {mode === "admin" && adminView === "review" ? <ContestReviewPanel commands={commands} contests={query.data} candidates={query.candidates} error={query.reviewError} onRetry={query.retry} sources={query.sources} /> : <>
+    {showTabs && <PageTabs {...tabs} ariaLabel="대회 관리 보기"
+      onChange={next => next === "review" ? void switchEditor("review") : setAdminView(next)} />}
+    <PageTabPanels {...tabs} options={showTabs ? tabs.options : []} className={styles.panel}>
+    {showTabs && adminView === "review" ? <ContestReviewPanel commands={commands} contests={query.data} candidates={query.candidates} error={query.reviewError} onRetry={query.retry} sources={query.sources} /> : <>
     {mode === "student" && <section className={styles.scheduleNotice} aria-labelledby="contest-schedule-heading"><CalendarDays size={20} /><div><h3 id="contest-schedule-heading">캠퍼스 참가 일정</h3><p>{selected?.schedule[0] ?? "현재 LMS에 확정 등록된 단체 참가 일정이 없습니다."}</p></div></section>}
     {(mode === "admin" || canRegister) && <div className={styles.adminActions}>
       {canRegister && !editing && <button type="button" className="primary-button" disabled={!query.data.length} onClick={() => setQuickId("")}>학생 신청·수상 등록</button>}
@@ -103,6 +115,7 @@ export function ContestGuidePage({ commands, mode, query }: { commands: ContestS
       </article>}
     </section>}
     </>}
+    </PageTabPanels>
     {deleteTarget && <ContestDeleteDialog contest={deleteTarget} error={commands.remove.error} isPending={commands.remove.isPending} onClose={() => setDeleteTarget(null)} onConfirm={async () => { await commands.remove.execute({ id: deleteTarget.id, version: deleteTarget.version }); setDeleteTarget(null); }} />}
   </section>;
 }

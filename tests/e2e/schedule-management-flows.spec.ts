@@ -13,7 +13,7 @@ test("관리자의 전체 시간표 상세에는 서버가 허용한 roster를 �
 test("관리자는 실제 회차를 월간 달력에서 날짜별로 확인하고 상세를 연다", async ({ page }) => {
   await page.goto("/schedule");
   await loginAs(page, "관리자");
-  await page.getByRole("button", { name: "월간 달력", exact: true }).click();
+  await page.getByRole("tab", { name: "월간 달력", exact: true }).click();
 
   const calendar = page.getByRole("article", { name: "월간 시간표" });
   await expect(calendar.getByText("2026년 8월", { exact: true })).toBeVisible();

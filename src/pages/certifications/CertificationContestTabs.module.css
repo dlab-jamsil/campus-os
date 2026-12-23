@@ -1,3 +1,3 @@
-.tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
-.tabs a { display: inline-flex; align-items: center; min-height: 40px; padding: 8px 0; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; }
-.tabs a[aria-current="page"] { color: var(--brand-strong); border-bottom-color: currentColor; font-weight: 700; }
+.tabs { display: flex; gap: var(--page-tab-gap); border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+.tabs a { display: inline-flex; align-items: center; min-height: 40px; padding: 8px 0; color: var(--muted); text-decoration: none; font-size: var(--page-tab-size); font-weight: var(--page-tab-weight); border-bottom: var(--page-tab-underline) solid transparent; }
+.tabs a[aria-current="page"] { color: var(--page-tab-active); border-bottom-color: currentColor; font-weight: var(--page-tab-active-weight); }
