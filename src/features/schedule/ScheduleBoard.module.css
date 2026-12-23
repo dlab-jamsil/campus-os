@@ -19,8 +19,7 @@
 
 .viewTabs {
   display: inline-flex;
-  min-height: 36px;
-  padding: 2px;
+  padding: 3px;
   border: 1px solid var(--line);
   border-radius: 4px;
   background: #fff;
@@ -28,7 +27,7 @@
 
 .viewTabs button {
   min-width: 76px;
-  min-height: var(--control-min-height);
+  min-height: var(--schedule-tab-height);
   border: 0;
   border-radius: 3px;
   background: transparent;

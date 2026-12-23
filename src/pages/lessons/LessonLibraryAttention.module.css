@@ -36,7 +36,7 @@
 
 .link {
   flex: 0 0 auto;
-  min-height: var(--control-height);
+  min-height: var(--control-min-height);
   padding: 0 var(--space-1);
   border: 0;
   background: transparent;
@@ -64,5 +64,4 @@
   .cell + .cell { border-left: 0; }
   .position { display: block; }
   .attention[data-multiple="true"] .detail { display: none; }
-  .link { min-height: var(--control-touch-height); }
 }
