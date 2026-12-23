@@ -270,7 +270,7 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
   ];
   let assessmentDraft = { id: 2001, number: 1, title: "Python 기초 진단", description: "Python 핵심 개념의 현재 수준을 확인합니다.", status: "DRAFT", targetStageId: 91, durationMinutes: 30, publishedAt: null as string | null, version: 2, questions: assessmentQuestions, bands: [{ id: 3201, minimumPercentage: 0, recommendedStageId: 91 }] };
   let managedAssessment = { id: 1001, courseId: 71, title: assessmentDraft.title, description: assessmentDraft.description, active: true, version: 4, draft: assessmentDraft, published: { ...assessmentDraft, id: 2000, status: "PUBLISHED", publishedAt: "2026-08-24T01:00:00Z", version: 1 }, versions: [assessmentDraft] };
-  let assessmentAttempt = { id: 4001, assessmentId: 1001, assignmentId: 5001, studentId: 4, status: "IN_PROGRESS", score: null as number | null, maximumScore: null as number | null, recommendedStageId: null as number | null, startedAt: "2026-08-25T04:30:00Z", expiresAt: "2099-08-25T05:00:00Z", remainingSeconds: 1800, submittedAt: null as string | null, version: 0, answers: [] as Array<Record<string, unknown>> };
+  let assessmentAttempt = { id: 4001, assessmentId: 1001, assignmentId: 5001, studentId: 4, status: "IN_PROGRESS", score: null as number | null, maximumScore: null as number | null, recommendedStageId: null as number | null, startedAt: "2026-08-25T04:30:00Z", expiresAt: "2026-08-25T05:00:00Z", remainingSeconds: 1800, submittedAt: null as string | null, version: 0, answers: [] as Array<Record<string, unknown>> };
   let assessmentReviewAttempt = { id: 4002, assessmentId: 1001, assignmentId: 5002, studentId: 5, status: "REVIEW_REQUIRED", score: 5, maximumScore: 15, recommendedStageId: null as number | null, startedAt: "2026-08-25T02:30:00Z", expiresAt: "2026-08-25T03:00:00Z", remainingSeconds: 0, submittedAt: "2026-08-25T03:00:00Z", version: 3, answers: [{ questionId: 3001, selectedOptionId: 3101, textAnswer: null, codeAnswer: null, gradingStatus: "AUTO_GRADED", correct: true, awardedPoints: 5 }, { questionId: 3002, selectedOptionId: null, textAnswer: null, codeAnswer: "def add(a, b):\n    return a + b", gradingStatus: "REVIEW_REQUIRED", correct: null, awardedPoints: null }] };
   const assessmentAssignment = { id: 5001, assessmentId: 1001, assessmentTitle: "Python 기초 진단", assessmentDescription: "Python 핵심 개념의 현재 수준을 확인합니다.", studentId: 4, status: "ASSIGNED", assignedAt: "2026-08-25T04:00:00Z", availableFrom: null, dueAt: null, durationMinutes: 30, questionCount: 2, attemptId: null as number | null, attemptStatus: null as string | null, startedAt: null as string | null, expiresAt: null as string | null, remainingSeconds: 0, version: 0 };
   const messageMutations: { path: string; method: string; body: Record<string, unknown> | null }[] = [];
@@ -1501,6 +1501,9 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
     getContestRecordMutations: () => contestRecordMutations,
     getCurriculumCourseQueries: () => curriculumCourseQueries,
     getScheduleMutations: () => scheduleMutations,
+    setAssessmentRemainingSeconds: (remainingSeconds: number) => {
+      assessmentAttempt = { ...assessmentAttempt, remainingSeconds };
+    },
     getAssessmentMutations: () => assessmentMutations,
     getMessageMutations: () => messageMutations,
     getCounselingMutations: () => counselingMutations,
