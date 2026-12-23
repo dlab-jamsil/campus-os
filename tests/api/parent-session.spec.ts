@@ -6,7 +6,7 @@ import { parseParentWork, parseParentReport, parseParentSummary } from "../../sr
 
 const token = "p".repeat(43);
 const expiry = () => new Date(Date.now() + 60_000).toISOString();
-const credentials = { phoneLast4: "5678" };
+const credentials = { phoneLast4: "", code: "0012", remember: false };
 function setup() {
   const calls: { path: string; init: RequestInit }[] = [];
   let fail = 0;
@@ -34,7 +34,7 @@ test("확인과 조회는 운영 JWT·쿠키·referrer와 격리되고 읽기 �
     await service.verify(credentials);
     await service.request("/v1/parent/summary", { headers: { Authorization: "Bearer operating", Cookie: "operating=secret", "X-Parent-Session": "forged" }, credentials: "include" });
     expect(JSON.parse(String(calls[0].init.body))).toEqual({ linkToken: token });
-    expect(JSON.parse(String(calls[1].init.body))).toEqual({ linkToken: token, challengeToken: "challenge", ...credentials });
+    expect(JSON.parse(String(calls[1].init.body))).toEqual({ linkToken: token, challengeToken: "challenge", code: "0012", remember: false });
     for (const call of calls) {
       expect(call.init).toMatchObject({ credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer", redirect: "error" });
       expect(new Headers(call.init.headers).has("authorization")).toBe(false);

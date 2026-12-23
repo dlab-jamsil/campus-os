@@ -68,6 +68,10 @@ export function TypingPracticePage() {
   const [now, setNow] = useState(Date.now());
   const [keyProgress, setKeyProgress] = useState(0);
   const [completedSpeeds, setCompletedSpeeds] = useState<number[]>([]);
+  const keyboardRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const composing = useRef(false);
+  const [bulkInput, setBulkInput] = useState(false);
   const startedRef = useRef<number | null>(null);
   const target = prompts[mode][index % prompts[mode].length];
   const targetStrokes = useMemo(() => toStrokes(target), [target]);
@@ -77,8 +81,9 @@ export function TypingPracticePage() {
   const elapsedSeconds = startedAt ? Math.max((now - startedAt) / 1000, 1) : 0;
   const accuracy = typed.length === 0 ? null : Math.round((correct / typed.length) * 100);
   const cpm = startedAt ? Math.round(correct / (elapsedSeconds / 60)) : 0;
-  const best = Math.max(0, cpm, ...completedSpeeds);
-  const average = completedSpeeds.length === 0 ? cpm : Math.round([...completedSpeeds, ...(typed.length > 0 ? [cpm] : [])].reduce((sum, value) => sum + value, 0) / (completedSpeeds.length + (typed.length > 0 ? 1 : 0)));
+  const speeds = typed && !bulkInput ? [...completedSpeeds, cpm] : completedSpeeds;
+  const best = Math.max(0, ...speeds);
+  const average = speeds.length ? Math.round(speeds.reduce((sum, speed) => sum + speed, 0) / speeds.length) : 0;
 
   useEffect(() => {
     if (!startedAt || complete) return;
@@ -86,10 +91,31 @@ export function TypingPracticePage() {
     return () => window.clearInterval(timer);
   }, [complete, startedAt]);
 
+  useEffect(() => {
+    const input = inputRef.current;
+    const keyboard = keyboardRef.current;
+    if (!input || !keyboard || document.activeElement !== input || !nextStroke) return;
+    const bottom = keyboard.getBoundingClientRect().bottom;
+    const viewport = window.visualViewport;
+    const height = viewport?.height ?? window.innerHeight;
+    if (bottom > height + (viewport?.offsetTop ?? 0) && bottom - input.getBoundingClientRect().top < height) {
+      keyboard.scrollIntoView({ block: "nearest" });
+    }
+  }, [nextStroke, typed]);
+
   const reset = (nextMode = mode, nextIndex = index) => {
+    composing.current = false;
+    setBulkInput(false);
     setMode(nextMode); setIndex(nextIndex); setTyped(""); setStartedAt(null); setKeyProgress(0); startedRef.current = null;
   };
-  const update = (value: string) => {
+  const update = (value: string, input: InputEvent) => {
+    const transfer = input.inputType?.startsWith("insertFromPaste") || input.inputType === "insertFromDrop";
+    const ime = composing.current || input.isComposing || input.inputType === "insertCompositionText" || input.inputType === "insertFromComposition";
+    // 조합 이벤트 없이 받침을 다음 음절로 옮기는 한글 입력기는 두 글자를 한 번에 바꾼다.
+    const insertedLength = Math.max(input.data?.length ?? 0, value.length - typed.length);
+    if (transfer || (!ime && insertedLength >= 3)) {
+      setBulkInput(true);
+    }
     if (startedRef.current === null && value.length > 0) { startedRef.current = Date.now(); setStartedAt(startedRef.current); setNow(startedRef.current); }
     const trimmed = value.slice(0, target.length);
     setTyped(trimmed);
@@ -100,7 +126,7 @@ export function TypingPracticePage() {
     if (nextStroke?.code === code) setKeyProgress((current) => Math.min(current + 1, targetStrokes.length));
   };
   const next = () => {
-    if (complete) setCompletedSpeeds((values) => [...values, cpm]);
+    if (complete && !bulkInput) setCompletedSpeeds((values) => [...values, cpm]);
     reset(mode, (index + 1) % prompts[mode].length);
   };
 
@@ -113,18 +139,39 @@ export function TypingPracticePage() {
     <section aria-label="현재 타자 기록" className={styles.metrics}>
       <small>기록은 새로고침하면 초기화됩니다.</small>
       <dl className={styles.metricList}>
-        <div><dt>현재 속도</dt><dd>{typed ? <>{cpm}<small>타/분</small></> : "—"}</dd></div>
+        <div><dt>현재 속도</dt><dd>{typed && !bulkInput ? <>{cpm}<small>타/분</small></> : "—"}</dd></div>
         <div><dt>정확도</dt><dd>{accuracy === null ? "—" : `${accuracy}%`}</dd></div>
-        {(complete || completedSpeeds.length > 0) && <><div><dt>최고 속도</dt><dd>{best}<small>타/분</small></dd></div>
+        {((complete && !bulkInput) || completedSpeeds.length > 0) && <><div><dt>최고 속도</dt><dd>{best}<small>타/분</small></dd></div>
         <div><dt>평균 속도</dt><dd>{average}<small>타/분</small></dd></div></>}
       </dl>
+      <small role="status">{bulkInput ? "한 번에 입력한 문장은 기록에 넣지 않았어요." : ""}</small>
     </section>
     <section className={styles.practice} data-mode={mode}>
       <div className={styles.practiceMeta}><span>{mode === "coding" ? "Python 코딩 타자" : "한글 짧은글"}</span><strong>{typed.length}/{target.length}자 · 오타 {Math.max(0, typed.length - correct)}타 · {elapsedSeconds.toFixed(1)}초</strong></div>
       <div aria-label="연습 문장" className={styles.target} data-mode={mode}>{Array.from(target).map((character, characterIndex) => <span data-state={characterIndex < typed.length ? (typed[characterIndex] === character ? "correct" : "wrong") : characterIndex === typed.length ? "current" : "pending"} key={`${characterIndex}-${character}`}>{character === "\n" ? "↵\n" : character}</span>)}</div>
-      <label><span>{mode === "coding" ? "코드를 그대로 입력하세요" : "문장을 입력하세요"}</span><textarea autoCapitalize="off" autoCorrect="off" onChange={(event) => update(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && complete) { event.preventDefault(); next(); return; } handleKeyDown(event.code); }} placeholder="여기에 입력을 시작하세요" spellCheck={false} value={typed} /></label>
+      <label><span>{mode === "coding" ? "코드를 그대로 입력하세요" : "문장을 입력하세요"}</span>
+        <textarea
+          ref={inputRef}
+          autoCapitalize="off"
+          autoCorrect="off"
+          onCompositionStart={() => { composing.current = true; }}
+          onCompositionEnd={() => { composing.current = false; }}
+          onChange={(event) => update(event.target.value, event.nativeEvent as InputEvent)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && complete && !composing.current && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              next();
+              return;
+            }
+            handleKeyDown(event.code);
+          }}
+          placeholder="여기에 입력을 시작하세요"
+          spellCheck={false}
+          value={typed}
+        />
+      </label>
       <div className={styles.nextGuide}><span>다음 키</span><strong>{nextStroke?.shift ? "Shift + " : ""}{nextStroke?.label ?? "Enter"}</strong><small>{nextStroke ? "키보드의 강조 위치를 확인하세요" : "Enter를 눌러 다음 문장으로 이동하세요"}</small></div>
-      <div className={styles.keyboardWrap}><div aria-label="가상 키보드" className={styles.keyboard}>{keyboardRows.map((row, rowIndex) => <div className={styles.keyboardRow} key={rowIndex}>{row.map((key) => <span className={styles.key} data-active={nextStroke?.code === key.code || Boolean(nextStroke?.shift && key.code.startsWith("Shift"))} data-space={"space" in key && key.space} data-wide={"wide" in key && key.wide} key={key.code}><small>{"sub" in key ? key.sub : undefined}</small><b>{mode === "general" && koreanLabels[key.code] ? koreanLabels[key.code] : key.main}</b>{mode === "general" && koreanLabels[key.code] && <em>{key.main}</em>}</span>)}</div>)}</div></div>
+      <div ref={keyboardRef} className={styles.keyboardWrap}><div aria-label="가상 키보드" className={styles.keyboard}>{keyboardRows.map((row, rowIndex) => <div className={styles.keyboardRow} key={rowIndex}>{row.map((key) => <span className={styles.key} data-active={nextStroke?.code === key.code || Boolean(nextStroke?.shift && key.code.startsWith("Shift"))} data-space={"space" in key && key.space} data-wide={"wide" in key && key.wide} key={key.code}><small>{"sub" in key ? key.sub : undefined}</small><b>{mode === "general" && koreanLabels[key.code] ? koreanLabels[key.code] : key.main}</b>{mode === "general" && koreanLabels[key.code] && <em>{key.main}</em>}</span>)}</div>)}</div></div>
       <div className={styles.actions}><IconButton label="다시 시작" onClick={() => reset()} type="button"><RotateCcw aria-hidden="true" size={18} /></IconButton><button className="primary-button button-brand" disabled={!complete} onClick={next} type="button">다음 문장</button></div>
     </section>
   </section>;

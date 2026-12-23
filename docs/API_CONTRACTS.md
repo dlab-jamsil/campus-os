@@ -686,3 +686,13 @@ roster 학생/현재 보호자 관계를 검증한다. 현재 동의·전화번�
 null, 미래의 알 수 없는 값은 UNKNOWN으로 처리한다. null/UNKNOWN은 출처 미확인이고 KIOSK만
 키오스크로 표시한다. 기존 checkedAt을 유지하며 현재 역할·시각에서 과거 출처를 추측하지 않는다.
 동일 상태 저장이 출처/시각을 바꾸지 않는다는 서버 no-op 계약을 따른다.
+
+## 보호자 개별 알림톡 입장 (#153)
+
+[백엔드 PR #493](https://github.com/dlab-jamsil/dlab-jamsil-campus_backend/pull/493)과 함께 전환한다. 아래 요청은 JSON POST이며 응답을 캐시하지 않는다.
+
+- 캠퍼스 ADMIN은 `/v1/parent-links/students/{studentId}/send`에 숫자 guardianRelationId, 미래 180일 이내 expiresAt, idempotencyKey를 보낸다. 202의 linkId·deliveryId·status는 접수 결과다. 같은 요청 재시도는 같은 키를 사용한다. GET 링크 이력의 SEND_PENDING·SEND_UNKNOWN 동안 재발급을 막고 SEND_SENT·SEND_FAILED·SEND_CANCELLED를 구분한다.
+- 링크를 열 때는 발송하지 않는다. 제출 직전 `/v1/parent/challenges`에서 받은 challengeToken과 linkToken, 앞 0을 보존한 code 문자열, remember 불리언을 `/v1/parent/link-codes/verify`에 보낸다. 200에서만 sessionToken과 expiresAt을 사용한다. 202 RESEND_QUEUED는 만료 번호 재발송 접수다. 직접 요청은 `/v1/parent/link-codes/resend`에 linkToken만 보내 202 REQUEST_ACCEPTED를 받는다. 두 경우 retryAfterSeconds 동안 재요청을 막는다.
+- 직접 재요청은 형식이 맞으면 링크 미상·잠금, 미결 발송, 수신자 제한, 승인본 부재에도 동일하게 202 REQUEST_ACCEPTED와 retryAfterSeconds 60을 받는다. 보호자에게 접수만 안내한다. 대상별 제한은 관리자 이력에 RESEND_SUPPRESSED로 표시한다. IP 제한만 429로 응답하며 Retry-After 헤더의 대기 시간을 사용한다.
+- 동의한 경우 edge가 응답 X-Parent-Device 원문을 제거해 X-Parent-Child 별칭별 Secure·HttpOnly·SameSite=Strict 쿠키로 30일 보관한다. 로컬에는 별칭과 가린 이름, 링크 해시, 표시 기한만 둔다. 같은 출처의 `/v1/parent/link-devices/session`과 `/v1/parent/link-devices/forget`에서 edge가 별칭에 해당하는 deviceToken을 주입한다. 링크 진입 시 linkToken도 함께 검증한다. 200 기기 입장은 쿠키 기한을 연장하지 않는다. 해제 204 후 쿠키와 목록에서 삭제한다. 기기 입장·해제 401은 해당 자녀를 로컬 목록에서 지운다.
+- 공용 주소의 code 교환과 휴대폰 끝 4자리 검증, 공용 기기 쿠키는 별도로 유지한다. 학생별 링크의 인증번호를 공용 확인번호에 사용하지 않는다.

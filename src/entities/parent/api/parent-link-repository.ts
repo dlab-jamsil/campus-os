@@ -11,10 +11,13 @@ export const getParentLinks = async (client: ApiClient, page: number, signal?: A
 export const issueParentLink = async (client: ApiClient, input: ParentLinkIssue): Promise<ParentLinkIssued> => {
   const relation = Number(id(Number(input.guardianRelationId), "guardianRelationId"));
   const student = id(Number(input.studentId), "studentId");
-  const o = asRecord((await client.request(`/v1/parent-links/students/${student}`, { method: "POST", body: { guardianRelationId: relation, expiresAt: asIsoInstant(input.expiresAt, "expiresAt") }, cache: "no-store" })).data);
-  const linkToken = asString(o.linkToken, "response.linkToken");
-  if (!/^[A-Za-z0-9_-]{43}$/.test(linkToken)) throw new Error("발급 결과를 확인하지 못했어요. 목록을 다시 확인해 주세요.");
-  return { link: parseParentLink(o.link, "response.link"), linkToken };
+  const response = await client.request(`/v1/parent-links/students/${student}/send`, {
+    method: "POST", body: { guardianRelationId: relation, expiresAt: asIsoInstant(input.expiresAt, "expiresAt"), idempotencyKey: input.idempotencyKey }, cache: "no-store",
+  });
+  if (response.status !== 202) throw new Error("발송 접수를 확인하지 못했습니다.");
+  const o = asRecord(response.data);
+  return { linkId: id(o.linkId, "response.linkId"), deliveryId: id(o.deliveryId, "response.deliveryId"),
+    status: asEnum(o.status, ["PENDING", "SENT", "FAILED", "UNKNOWN", "CANCELLED"] as const, "response.status") };
 };
 export const changeParentLink = async (client: ApiClient, action: "revoke" | "unlock", link: ParentLink) => parseParentLink((await client.request(`/v1/parent-links/${id(Number(link.id), "linkId")}/${action}`, { method: "POST", body: { version: link.version }, cache: "no-store" })).data);
 export const getParentLinkHistory = async (client: ApiClient, linkId: string, signal?: AbortSignal): Promise<ParentLinkAudit[]> => list((await client.request(`/v1/parent-links/${id(Number(linkId), "linkId")}/history`, { signal, cache: "no-store" })).data, "response", (v, p) => { const o = asRecord(v, p); return { id: id(o.id, p + ".id"), actorAccountId: nullable(o.actorAccountId, p + ".actorAccountId", id), action: asString(o.action, p + ".action"), occurredAt: asIsoInstant(o.occurredAt, p + ".occurredAt") }; });

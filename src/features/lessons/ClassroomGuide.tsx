@@ -43,7 +43,7 @@ export function ClassroomGuide({
   return (
     <>
       <button className="ghost-button" type="button" onClick={() => void load()}>
-        해설 보기
+        해설
       </button>
       {open && (
         <DraftModal draft={editing && JSON.stringify(guide) !== JSON.stringify(original)} dismissible={!busy} title="페이지 해설" onClose={close}>

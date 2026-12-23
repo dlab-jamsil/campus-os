@@ -8,6 +8,7 @@ import {
 } from "react";
 import styles from "./ClassroomPanes.module.css";
 
+export const InitialExercise = createContext<string | undefined>(undefined);
 const PaneWidth = createContext({ width: 52, resize: (_width: number) => {} });
 
 export function ClassroomPaneProvider({ children }: { children: ReactNode }) {

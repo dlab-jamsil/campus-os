@@ -102,7 +102,10 @@ test("학생은 시작을 확인하고 답안 전체를 한 번에 제출한 뒤
   await expect(page.getByRole("status", { name: /답안을 제출하고 있습니다/ })).toBeVisible();
   await expect(page).toHaveURL(/\/testing\/results\/4001$/);
   await expect(page.getByRole("heading", { name: "진단 테스트 결과" })).toBeVisible();
-  await expect(page.getByText("0/15점", { exact: true })).toBeVisible();
+  await expect(page.getByText("자동 채점 0/5점")).toBeVisible();
+  await expect(page.getByText("코드 1문항(10점) 선생님 검토 중")).toBeVisible();
+  await expect(page.getByText("배점 10점")).toBeVisible();
+  await expect(page.getByText(/0\/(15|10)점|\d+%/)).toHaveCount(0);
   await expect(page.getByText("오답", { exact: true })).toBeVisible();
   await expect(page.getByText("0/5점", { exact: true })).toBeVisible();
   await expect(page.getByText("검토 중", { exact: true }).first()).toBeVisible();
