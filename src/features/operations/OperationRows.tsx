@@ -12,7 +12,7 @@ export function OperationRows({
 }: {
   rows: OperationLog[];
   currentAccountId: string;
-  onConfirm: (log: OperationLog) => Promise<void>;
+  onConfirm?: (log: OperationLog) => Promise<void>;
 }) {
   const [limit, setLimit] = useState(1);
   const feedback = useActionFeedback();
@@ -35,7 +35,7 @@ export function OperationRows({
                 <strong>{row.author.name}</strong>
                 <time dateTime={row.occurredAt}>{occurred.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}</time>
                 <span className={styles.kind}>{row.typeLabel}</span>
-                {row.canConfirm && <StatusBadge status="확인 필요" />}
+                {row.canConfirm && onConfirm && <StatusBadge status="확인 필요" />}
               </div>
               <div className={styles.bubble}>
                 <p>{row.content}</p>
@@ -43,11 +43,11 @@ export function OperationRows({
               </div>
               <div className={styles.messageFooter}>
                 <div className={styles.mentions}>
-                  {row.mentions.map((account) => <span className={account.confirmedAt ? styles.confirmed : ""} key={account.id}>@{account.name}</span>)}
+                  {row.mentions.map((account) => <span className={account.confirmedAt ? styles.confirmed : ""} key={account.id}>@{account.name}{!onConfirm && row.canConfirm && account.id === currentAccountId && " · 확인 필요"}</span>)}
                 </div>
                 {row.mentions.length === 0 ? <span className={styles.readState}>전체 공유</span> : isConfirmed ? (
                   <span className={styles.readState}><CheckCircle2 size={14} /> 확인 완료</span>
-                ) : row.canConfirm ? <button onClick={() => void feedback.run(() => onConfirm(row))} type="button">확인</button> : <span className={styles.readState} data-tone="waiting">확인 대기</span>}
+                ) : row.canConfirm ? onConfirm && <button onClick={() => void feedback.run(() => onConfirm(row))} type="button">확인</button> : <span className={styles.readState} data-tone="waiting">확인 대기</span>}
               </div>
             </div>
           </article>

@@ -2,7 +2,15 @@ import { expect, installAuthMock, loginAs, test } from "./support/core-flow-fixt
 import { installTeacherHomeMock } from "./support/teacher-home-mock";
 import { classCampaign, classDelivery, installTeacherMessageMock } from "./support/teacher-message-mock";
 import type { Page } from "@playwright/test";
-const open = async (page: Page) => { await page.goto("/dashboard"); await loginAs(page, "Young 강사"); await page.getByRole("button", { name: "출결 확인", exact: true }).click(); };
+const openAttendance = async (page: Page) => {
+  await page.goto("/dashboard");
+  await loginAs(page, "Young 강사");
+  await page.getByRole("button", { name: "출결 확인", exact: true }).click();
+};
+const open = async (page: Page) => {
+  await openAttendance(page);
+  await page.getByRole("button", { name: "보호자 문자", exact: true }).click();
+};
 const prepare = async (page: Page) => {
   await page.getByRole("checkbox", { name: "이서윤 어머니" }).check();
   await page.getByLabel("문자 내용", { exact: true }).fill("샘플 문자: 도착 여부를 확인해 주세요.");
@@ -29,6 +37,7 @@ test("발송 응답 유실과 새로고침은 저장한 키로 조회하고 새 
   await installTeacherHomeMock(page); const mock = await installTeacherMessageMock(page, { lostResponse: true }); await open(page); await send(page);
   await expect(page.getByRole("alert")).toContainText("발송됐을 수 있으므로");
   await page.reload(); await page.getByRole("button", { name: "출결 확인", exact: true }).click();
+  await expect(page.getByRole("button", { name: "보호자 문자" })).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("list", { name: "문자 수신 결과" })).toContainText("발송 대기");
   expect(mock.writes).toHaveLength(1); expect(mock.reads.some(path => path.endsWith(`/by-idempotency-key/${mock.writes[0].idempotencyKey}`))).toBeTruthy();
   const stored = await page.evaluate(() => Object.entries(localStorage).filter(([key]) => key.startsWith("campus-os.teacher-message-request")));
@@ -101,10 +110,10 @@ test("재시도 직전 UNKNOWN으로 바뀐 결과와 3회 시도 결과는 재�
   await expect(page.getByRole("button", { name: /실패 문자 재시도/ })).toHaveCount(0); expect(mock.retries).toHaveLength(0);
 });
 
-test("수신 관계 조회 실패는 실패 상태를 남기며 발송을 열지 않는다", async ({ page }) => {
-  await installTeacherHomeMock(page); const options = { recipientStatus: 403 }; const mock = await installTeacherMessageMock(page, options); await open(page);
-  await expect(page.getByRole("alert")).toContainText("수신 관계를 불러오지 못했습니다");
-  await expect(page.getByRole("button", { name: "문자 대상·내용 확인" })).toBeDisabled();
+test("받는 보호자 조회 실패는 실패 상태를 남기며 발송을 열지 않는다", async ({ page }) => {
+  await installTeacherHomeMock(page); const options = { recipientStatus: 403 }; const mock = await installTeacherMessageMock(page, options); await openAttendance(page);
+  await expect(page.getByRole("alert")).toContainText("받는 보호자를 불러오지 못했습니다");
+  await expect(page.getByRole("button", { name: "문자 대상·내용 확인" })).toHaveCount(0);
   options.recipientStatus = 0; await page.getByRole("button", { name: "문자 대상 다시 불러오기" }).click();
   await expect(page.getByRole("checkbox", { name: "이서윤 어머니" })).toBeEnabled(); expect(mock.writes).toHaveLength(0);
 });
@@ -113,12 +122,27 @@ for (const source of [null, "KIOSK", "INSTRUCTOR", "OPERATOR", "FUTURE_SOURCE"])
   await installTeacherHomeMock(page, { inputSource: source }); await open(page);
   const row = page.getByRole("list", { name: "수업 출결", exact: true }).getByRole("listitem").filter({ hasText: "샘플학생01" });
   await expect(row).toContainText("확인 09:57");
-  await expect(row).toContainText(source === "KIOSK" ? "키오스크" : source === "INSTRUCTOR" ? "강사 입력" : source === "OPERATOR" ? "운영자 입력" : "입력 출처 미확인");
+  await expect(row).not.toContainText("입력 출처");
+  if (source && source !== "FUTURE_SOURCE") await expect(row).toContainText(source === "KIOSK" ? "키오스크" : source === "INSTRUCTOR" ? "강사 입력" : "운영자 입력");
   if (source !== "KIOSK") await expect(row).not.toContainText("키오스크");
 });
 
 for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) test(`${viewport.width}px 문자 편집과 확인 창은 긴 한국어·키보드·인접 입력을 유지한다`, async ({ page }, testInfo) => {
   await page.setViewportSize(viewport); await installTeacherHomeMock(page, { longName: true, inputSource: "KIOSK" }); await installTeacherMessageMock(page); await open(page);
+  const toggle = page.getByRole("button", { name: "보호자 문자" });
+  const editor = page.getByRole("textbox", { name: "문자 내용" });
+  await expect(editor).toBeFocused();
+  expect(await toggle.evaluate(button => document.getElementById(button.getAttribute("aria-controls")!)?.contains(document.activeElement))).toBe(true);
+  await expect(editor).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "문자 대상·내용 확인" })).toBeInViewport({ ratio: 1 });
+  if (viewport.width >= 768) {
+    const students = page.getByRole("list", { name: "수업 출결", exact: true }).getByRole("listitem");
+    await expect(students.first()).toBeInViewport({ ratio: 1 });
+    await expect(students.last()).toBeInViewport({ ratio: 1 });
+  }
+  await page.screenshot({ path: testInfo.outputPath(`expanded-${viewport.width}.png`) });
+  await page.getByRole("button", { name: "대상 선택", exact: true }).click();
+  await expect(page.getByRole("checkbox", { name: "이서윤 어머니" })).toBeFocused();
   await page.getByRole("checkbox", { name: "이서윤 어머니" }).check();
   const content = "안녕하세요. 오늘 수업의 출결을 확인하고 있습니다. 보호자님께서는 학생의 도착 여부를 확인해 주세요. ".repeat(4);
   const textarea = page.getByRole("textbox", { name: "문자 내용", exact: true }); await textarea.fill(content); await textarea.scrollIntoViewIfNeeded();
@@ -131,4 +155,29 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
   const modal = await confirmation.boundingBox(); expect(modal!.x).toBeGreaterThanOrEqual(0); expect(modal!.x + modal!.width).toBeLessThanOrEqual(viewport.width);
   await page.screenshot({ path: testInfo.outputPath(`teacher-message-confirm-${viewport.width}.png`), fullPage: true });
   await page.keyboard.press("Escape"); await expect(textarea).toHaveValue(content);
+});
+
+test("받는 보호자가 없으면 작성기 대신 안내만 표시한다", async ({ page }) => {
+  await installTeacherHomeMock(page);
+  await page.route("**/teacher-class-actions/sessions/*/recipients", route => route.fulfill({ json: [] }));
+  await open(page);
+  await expect(page.getByText("문자를 받을 보호자가 없어요.")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "문자 내용" })).toHaveCount(0);
+});
+
+for (const [deliveryStatus, label] of [["FAILED", "발송 실패"], ["UNKNOWN", "결과 미확인"]]) test(`${deliveryStatus} 결과 복구 시 자동으로 펼치고 접어도 경고를 표시한다`, async ({ page }) => {
+  await installTeacherHomeMock(page);
+  const mock = await installTeacherMessageMock(page, { deliveryStatus });
+  await open(page);
+  await send(page);
+  await expect(page.getByRole("list", { name: "문자 수신 결과" })).toContainText(label);
+  await page.reload();
+  await page.getByRole("button", { name: "출결 확인", exact: true }).click();
+  const toggle = page.getByRole("button", { name: "보호자 문자" });
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("list", { name: "문자 수신 결과" })).toContainText(label);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByText(label, { exact: true })).toBeVisible();
+  expect(mock.writes).toHaveLength(1);
 });

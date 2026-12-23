@@ -1,5 +1,8 @@
-.boundary { display: grid; gap: var(--space-3); padding-block: var(--space-4); border-top: 1px solid var(--line); min-width: 0; }
-.boundary h3 { margin: 0; font-size: var(--text-heading); }
+.boundary { display: grid; grid-template-rows: auto minmax(0, 1fr); max-height: min(42dvh, 320px); border-top: 1px solid var(--line); min-width: 0; }
+.heading { padding-inline: var(--space-1); display: flex; align-items: center; gap: var(--space-2); }
+.heading > button:first-child { flex: 1; display: flex; align-items: center; gap: var(--space-2); background: transparent; border: 0; font-weight: 700; }
+.heading button[aria-expanded="true"] svg { transform: rotate(180deg); }
+.body:not([hidden]) { display: grid; gap: var(--space-3); overflow: auto; padding: var(--space-1); }
 .boundary p { margin: 0; color: var(--muted); font-size: var(--text-body-sm); overflow-wrap: anywhere; }
 .boundary ul { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .boundary button { justify-self: start; min-height: var(--control-touch-height); white-space: normal; }
@@ -12,4 +15,5 @@
 .delivery { display: grid; gap: var(--space-2); padding-block: var(--space-3); border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .delivery span { color: var(--muted); font-size: var(--text-body-sm); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-@media (max-width: 560px) { .actions > button, .boundary > button { width: 100%; } }
+@media (min-width: 561px) { .boundary { max-height: min(39dvh, 320px); } }
+@media (max-width: 560px) { .actions > button, .body > button { width: 100%; } }

@@ -9,7 +9,10 @@ export const missingSession = { sessionId: 46009, classId: 46007, className: "�
 export const classLogResponse = { id: 81, sessionId: 46009, authorAccountId: 2, clientSubmissionId: "11111111-1111-4111-8111-111111111111", progress: "단계 2", body: "저장된 수업 기록", version: 0, operationLogId: null as number | null, studentNotes: [] as Array<{ enrollmentId: number; noteId: number }>, createdAt: "2026-08-22T03:01:00Z", updatedAt: "2026-08-22T03:01:00Z" };
 export const classStudentNoteResponse = { id: 100, enrollmentId: 46018, classSessionId: 46009, authorAccountId: 2, authorName: "Young" as string | null, body: "이전에 저장한 학생 메모", recordedAt: "2026-08-22T03:01:00Z", version: 2 };
 
-export async function installTeacherHomeMock(page: Page, options: { bothUnconfirmed?: boolean; lessonPlan?: boolean; lessonPlanFails?: boolean; lostResponse?: boolean; conflict?: boolean; failAttendance?: boolean; overlapping?: boolean; longName?: boolean; noMissing?: boolean; auto?: boolean; inputSource?: string | null } = {}) {
+export async function installTeacherHomeMock(page: Page, options: { extraStudents?: number; bothUnconfirmed?: boolean; lessonPlan?: boolean; lessonPlanFails?: boolean; lostResponse?: boolean; conflict?: boolean; failAttendance?: boolean; overlapping?: boolean; longName?: boolean; noMissing?: boolean; auto?: boolean; inputSource?: string | null } = {}) {
+  const extra = Array.from({ length: options.extraStudents ?? 0 }, (_, index) => ({
+    studentId: 100 + index, studentName: `추가학생${index + 1}`, grade: "초5", enrollmentId: 47000 + index,
+  }));
   if (!options.auto) await page.addInitScript(() => {
     for (const sessionId of [46009, 46010]) for (const kind of ["start", "end"]) sessionStorage.setItem(`campus-os.teacher-prompt:v1:1:2:${sessionId}:${kind}`, "seen");
   });
@@ -27,7 +30,7 @@ export async function installTeacherHomeMock(page: Page, options: { bothUnconfir
     if (request.method() !== "GET" && /\/(messages|class-student-notes|operation-logs)(\/|$)/.test(new URL(request.url()).pathname)) forbiddenRequests.push(request.url());
   });
   await page.route("**/api/v1/academic/schedule?*", route => {
-    const first = { ...teacherSession, ...(options.longName ? { courseName: "생성형 인공지능과 파이썬 프로젝트를 함께 만드는 아주 긴 한국어 수업" } : {}) };
+    const first = { ...teacherSession, roster: [...teacherSession.roster, ...extra], ...(options.longName ? { courseName: "생성형 인공지능과 파이썬 프로젝트를 함께 만드는 아주 긴 한국어 수업" } : {}) };
     const previous = options.lessonPlan ? [{ ...first, sessionId: 46001, date: "2026-08-15" }] : [];
     return route.fulfill({ json: { items: [...previous, first, ...(options.overlapping ? [{ ...teacherSession, sessionId: 46010, classId: 46008, courseName: "겹치는 별도 수업" }] : [])], page: 0, size: 100, totalElements: (options.overlapping ? 2 : 1) + previous.length, totalPages: 1 } });
   });
@@ -69,7 +72,7 @@ export async function installTeacherHomeMock(page: Page, options: { bothUnconfir
   });
   const attendanceRow = (studentId: number, studentName: string, state: string, enrollmentId: number) => ({ version: state === "NOT_ARRIVED" ? 0 : 1, attendanceId: state === "NOT_ARRIVED" ? null : enrollmentId + 1, enrollmentId, sessionId: 46009, studentId, studentName, grade: "초5", courseId: 71, courseName: "Python C1", instructorId: 2, instructorName: "Young", scheduledAt: "10:00:00", checkedAt: state === "NOT_ARRIVED" ? null : "2026-08-22T00:57:00Z", status: state, guardianRelationship: "MOTHER", guardianName: "김보호", guardianPhone: "010-****-5678", smsStatus: "NOT_SENT", inputSource: state === "NOT_ARRIVED" ? null : options.inputSource ?? null });
   await page.route("**/api/v1/attendance/today?*", route => {
-    const items = [attendanceRow(4, "샘플학생01", firstStatus, 46008), attendanceRow(5, "이서윤", status, 46018)];
+    const items = [attendanceRow(4, "샘플학생01", firstStatus, 46008), attendanceRow(5, "이서윤", status, 46018), ...extra.map(row => attendanceRow(row.studentId, row.studentName, "NOT_ARRIVED", row.enrollmentId))];
     const count = (value: string) => items.filter(item => item.status === value).length;
     const summary = {
       totalCount: items.length, checkedCount: count("PRESENT") + count("LATE"), lateCount: count("LATE"),
@@ -86,7 +89,8 @@ export async function installTeacherHomeMock(page: Page, options: { bothUnconfir
     }
     return route.fulfill({ json: { items: body.items.map((item: { enrollmentId: number; sessionId: number }) => ({ id: item.enrollmentId + 1, enrollmentId: item.enrollmentId, classSessionId: item.sessionId, status: body.status, checkedAt: "2026-08-22T01:01:00Z", modifiedByName: "Young", version: 1 })), changedCount: body.items.length, unchangedCount: 0 } });
   });
-  await page.route("**/api/v1/academic/classes/*/roster", route => route.fulfill({ json: { classId: 46007, activeCount: 2, items: [
+  await page.route("**/api/v1/academic/classes/*/roster", route => route.fulfill({ json: { classId: 46007, activeCount: 2 + extra.length, items: [
+    ...extra.map(row => ({ ...row, enrollmentVersion: 0, temporary: false, status: "ENROLLED", effectiveFrom: "2026-08-01" })),
     { enrollmentId: 46008, enrollmentVersion: 0, studentId: 4, studentName: "샘플학생01", grade: "초5", temporary: false, status: "ENROLLED", effectiveFrom: "2026-08-01" },
     { enrollmentId: 46018, enrollmentVersion: 0, studentId: 5, studentName: "이서윤", grade: "초5", temporary: false, status: "ENROLLED", effectiveFrom: "2026-08-01" },
     { enrollmentId: 46028, enrollmentVersion: 0, studentId: 6, studentName: "휴원학생", grade: "초6", temporary: false, status: "PAUSED", effectiveFrom: "2026-08-01" },
