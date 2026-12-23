@@ -2,6 +2,8 @@
 
 ## 미출시
 
+- 타자 연습에서 한 번에 붙여넣은 문장은 속도 기록에서 제외하고, 좁은 화면에서도 다음 키가 보이도록 키보드 크기를 맞췄다. ([#157](https://github.com/dlab-jamsil/campus-os/issues/157))
+
 - 학생 기기의 시계가 달라도 진단 평가에서 서버 기준 남은 시간 동안 답안을 작성하고 제출할 수 있다. 시간 확인 실패 시 재시도할 수 있고 시험 종료 버튼의 터치 영역을 넓혔다. ([#142](https://github.com/dlab-jamsil/campus-os/issues/142))
 
 - 대회 수정 중 새 초안으로 전환하면 변경을 버릴지 먼저 묻고, 새 대회를 기존 대회와 별도로 저장한다. ([#139](https://github.com/dlab-jamsil/campus-os/issues/139))

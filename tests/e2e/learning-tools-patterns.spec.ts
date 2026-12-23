@@ -68,20 +68,56 @@ for (const width of [1280, 768, 390]) {
     await page.screenshot({ path: info.outputPath(`contests-${width}.png`), fullPage: true });
   });
 
-  test(`${width}px 타자 기록은 현재 세션에만 남고 키보드는 내부에서 스크롤된다`, async ({ page }, info) => {
+  test(`${width}px 타자 기록은 한글 조합을 포함하고 일괄 입력은 제외하며 다음 키가 화면 안에 보인다`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
     await page.goto("/typing"); await loginAs(page, "샘플학생01");
     await expect(page.getByLabel("가상 키보드")).toBeVisible();
     const metrics = page.getByLabel("현재 타자 기록");
     await expect(metrics).toContainText("새로고침하면 초기화됩니다.");
+    const general = page.getByLabel("문장을 입력하세요");
+    const sentence = await page.getByLabel("연습 문장").innerText();
+    await general.fill(sentence);
+    await expect(metrics.getByRole("status")).toContainText("기록에 넣지 않았어요");
+    await expect(metrics.locator("dd")).toHaveText(["—", "100%"]);
+    await general.press("Enter");
+    await expect(metrics.locator("dd")).toHaveCount(2);
+
+    await page.getByRole("button", { name: "일반 타자" }).click();
+    await general.focus();
+    const session = await page.context().newCDPSession(page);
+    for (const text of ["ㅊ", "천천"]) {
+      await session.send("Input.imeSetComposition", { text, selectionStart: text.length, selectionEnd: text.length });
+    }
+    await session.send("Input.insertText", { text: "천천" });
+    await general.pressSequentially(sentence.slice(2));
+    await expect(metrics.locator("dd")).toHaveCount(4);
+    await general.press("Enter");
+    const saved = await metrics.locator("dd").allTextContents();
+    expect(saved[2]).toMatch(/^[1-9]\d*타\/분$/);
+    expect(saved[3]).toBe(saved[2]);
+
     await page.getByRole("button", { name: "코딩 타자" }).click();
     const input = page.getByLabel("코드를 그대로 입력하세요");
+    await input.press("f");
+    const keyboard = page.getByLabel("가상 키보드");
+    const active = keyboard.locator('[data-active="true"]');
+    await expect(active).toHaveText("O");
+    await expect(active).toBeInViewport({ ratio: 1 });
+    await expect(input).toBeFocused();
+    await fits(page, active);
+    await fits(page, keyboard);
+    expect(await keyboard.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath(`typing-key-${width}.png`), fullPage: true });
+    await input.pressSequentially("or");
+    await expect(active).toHaveText("Space");
+    await expect(active).toBeInViewport({ ratio: 1 });
     await input.fill("wrong");
     await expect(metrics.locator("div").filter({ has: page.locator("dt", { hasText: "정확도" }) }).last()).toContainText("0%");
     await expect(page.getByRole("button", { name: "다음 문장" })).toBeDisabled();
     await input.fill("for number in range(1, 6):\n    print(number)");
     await expect(page.getByRole("button", { name: "다음 문장" })).toBeEnabled();
     await fits(page, input);
+    await expect(metrics.locator("dd")).toHaveText(["—", "100%", ...saved.slice(2)]);
     const cells = metrics.locator("dl > div");
     await expect(cells).toHaveCount(4);
     const bounds = await cells.evaluateAll((elements) => elements.map((element) => { const box = element.getBoundingClientRect(); return { x: box.x, y: box.y, right: box.right }; }));
@@ -90,6 +126,7 @@ for (const width of [1280, 768, 390]) {
     await page.screenshot({ path: info.outputPath(`typing-${width}.png`), fullPage: true });
     await input.press("Enter");
     await expect(page.getByLabel("연습 문장")).toContainText("def greet");
+    await expect(metrics.locator("dd")).toHaveText(saved);
     await page.reload();
     await expect(page.getByRole("button", { name: "일반 타자" })).toHaveAttribute("aria-pressed", "true");
     await expect(metrics.locator("dd")).toHaveText(["—", "—"]);
