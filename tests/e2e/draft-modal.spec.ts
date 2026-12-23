@@ -23,17 +23,24 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
     await body.fill("방학입니다.");
     await page.keyboard.press("Escape");
     const prompt = page.getByRole("dialog", { name: "작성 중인 내용이 있어요" });
-    await expect(prompt).toContainText("닫으면 입력한 내용이 사라져요.");
+    await expect(prompt).toHaveAccessibleDescription("닫으면 입력한 내용이 사라져요.");
     const keep = prompt.getByRole("button", { name: "계속 작성" });
     const discard = prompt.getByRole("button", { name: "닫기" });
     await expect(keep).toBeFocused();
     await expect(discard).toBeInViewport();
+    await expect(prompt.getByRole("button")).toHaveCount(2);
+    await page.screenshot({ animations: "disabled", path: info.outputPath("confirm.png") });
+    if (width >= 768) await expect(prompt).toHaveCSS("width", "440px");
     const [a, b] = await prompt.getByRole("button", { name: /^(계속 작성|닫기)$/ }).evaluateAll(buttons =>
       buttons.map(button => button.getBoundingClientRect().toJSON()),
     );
     expect(Math.abs(a.y - b.y) + Math.abs(a.height - b.height)).toBeLessThan(2);
     expect(a.x + a.width).toBeLessThan(b.x);
-    await page.screenshot({ animations: "disabled", path: info.outputPath("confirm.png") });
+    if (width === 390) {
+      expect(Math.min(a.height, b.height)).toBeGreaterThanOrEqual(44);
+      expect(Math.min(a.width, b.width)).toBeGreaterThan((b.right - a.left) * 0.45);
+      expect(b.right - a.left).toBeCloseTo(await keep.evaluate(button => button.parentElement!.clientWidth), 0);
+    }
     await keep.click();
     await expect(body).toBeFocused();
     await expect(body).toHaveValue("방학입니다.");
@@ -49,6 +56,7 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
     await page.mouse.click(2, 2);
     await discard.click();
     await expect(editor).toHaveCount(0);
+    await expect(open).toBeFocused();
     await open.click();
     await expect(title).toHaveValue("");
     await page.keyboard.press("Escape");
