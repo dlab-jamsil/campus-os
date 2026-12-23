@@ -148,3 +148,18 @@ home pages. Each alert includes a required student name, so rendering alerts doe
 student details or guardian information. Missing or null names are rejected as contract errors.
 Lifecycle success invalidates both summaries and return alerts. Authentication expiry keeps
 the common session policy (return to login), while other summary errors remain local.
+
+## Objective sets
+
+`useLmsData().objectives` is null for students and signed-out sessions. Staff and instructors
+can request sets on demand with `load`, `revisions`, `revision` and `sources`. Scope queries
+by `scopeKey` and owner and pass an AbortSignal when switching targets. The server enforces
+campus and collection access. Collection edits require materials edit access and course edits
+require staff schedule edit access. Administrators can edit both.
+
+`save` replaces the entire list. Keep the loaded version and stable keys, omit keys for new
+rows and send an empty list only to remove all items. Each rubric runs from 1 (lowest) to
+its own 2–5 level maximum. The server computes levels and sequence. Use `objectives.error`
+for field paths and conflict detection. Preserve drafts on conflict and compare against a
+fresh load before retrying. The mock in `tests/api/fixtures/objectives.ts` also provides
+`installObjectiveMock` for future browser flows.

@@ -696,3 +696,12 @@ null, 미래의 알 수 없는 값은 UNKNOWN으로 처리한다. null/UNKNOWN�
 - 직접 재요청은 형식이 맞으면 링크 미상·잠금, 미결 발송, 수신자 제한, 승인본 부재에도 동일하게 202 REQUEST_ACCEPTED와 retryAfterSeconds 60을 받는다. 보호자에게 접수만 안내한다. 대상별 제한은 관리자 이력에 RESEND_SUPPRESSED로 표시한다. IP 제한만 429로 응답하며 Retry-After 헤더의 대기 시간을 사용한다.
 - 동의한 경우 edge가 응답 X-Parent-Device 원문을 제거해 X-Parent-Child 별칭별 Secure·HttpOnly·SameSite=Strict 쿠키로 30일 보관한다. 로컬에는 별칭과 가린 이름, 링크 해시, 표시 기한만 둔다. 같은 출처의 `/v1/parent/link-devices/session`과 `/v1/parent/link-devices/forget`에서 edge가 별칭에 해당하는 deviceToken을 주입한다. 링크 진입 시 linkToken도 함께 검증한다. 200 기기 입장은 쿠키 기한을 연장하지 않는다. 해제 204 후 쿠키와 목록에서 삭제한다. 기기 입장·해제 401은 해당 자녀를 로컬 목록에서 지운다.
 - 공용 주소의 code 교환과 휴대폰 끝 4자리 검증, 공용 기기 쿠키는 별도로 유지한다. 학생별 링크의 인증번호를 공용 확인번호에 사용하지 않는다.
+
+## 교안·과정 평가지표
+
+백엔드 [평가지표 계약](https://github.com/dlab-jamsil/dlab-jamsil-campus_backend/blob/9547a64/docs/OBJECTIVE_API.md)과 같은 커밋의 OpenAPI를 기준으로 한다.
+
+- 기본 경로는 `/v1/lesson-collections/{collectionId}/objectives`와 `/v1/academic/courses/{courseId}/objectives`다. 같은 캠퍼스의 관리자·직원·강사가 인증 세션으로 조회한다. 관리자는 양쪽을 저장할 수 있다. 교안 저장에는 교안 편집 권한과 편집 범위, 과정 저장에는 직원의 시간표 편집 권한이 필요하다.
+- GET은 미저장 상태에서도 200과 빈 목록을 준다. 이때 ID·버전·수정자·수정 시각은 null이고 이력 번호는 0이다. PUT은 조회한 버전과 순서대로 나열한 전체 항목을 받아 새 세트를 돌려준다. 기존 키는 유지하며 단계 수와 순번은 서버가 계산한다.
+- GET `/revisions?page=0&size=20`은 최신순 요약을 `content`로, GET `/revisions/{revision}`은 당시 전체 항목을 준다. 시각은 ISO 8601 문자열로 보존한다. 과정 전용 GET `/sources`는 과정 세트와 연결 순서대로 게시 전 교안까지 포함한 교안 세트를 준다.
+- 400·422는 항목 경로, 401·403은 세션과 권한, 404는 대상 없음, 409는 저장 충돌로 처리한다. 서버 오류는 원문을 노출하지 않는다. 충돌 시 자동으로 덮어쓰지 않는다.
