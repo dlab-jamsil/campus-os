@@ -2,6 +2,7 @@
 
 ## 미출시
 
+- 학생 기기의 시계가 달라도 진단 평가에서 서버 기준 남은 시간 동안 답안을 작성하고 제출할 수 있다. 시간 확인 실패 시 재시도할 수 있고 시험 종료 버튼의 터치 영역을 넓혔다. ([#142](https://github.com/dlab-jamsil/campus-os/issues/142))
 - 문자 발송 화면에서 탭을 바꿔도 초안과 대상을 유지하고, 예약 시각이 지나면 새 시각을 선택하도록 안내한다. ([#140](https://github.com/dlab-jamsil/campus-os/issues/140))
 
 - 대회 수정 중 새 초안으로 전환하면 변경을 버릴지 먼저 묻고, 새 대회를 기존 대회와 별도로 저장한다. ([#139](https://github.com/dlab-jamsil/campus-os/issues/139))

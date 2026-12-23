@@ -39,3 +39,120 @@ test("저장 실패 뒤 재시도는 화면의 답안을 유지하고 서버에 
   await expect(page.getByText("답안 저장 완료", { exact: true })).toBeVisible();
   expect(mock.getAssessmentMutations().at(-1)?.body?.codeAnswer).toBe("print('유지')");
 });
+
+for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
+  test(`기기 시각과 무관하게 서버 잔여 시간으로 응시하고 탭 복귀와 만료 때 다시 맞춘다 (${width})`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height });
+    await page.unroute("**/api/v1/**");
+    const mock = await installAuthMock(page);
+    await page.clock.install({ time: new Date(width === 768 ? "2026-08-24T05:00:00Z" : "2026-08-25T05:01:00Z") });
+    await start(page);
+    const timer = page.getByText(/남은 시간 00:/);
+    await expect(timer).toHaveText(/00:(30:00|29:59)/);
+    await page.getByRole("button", { name: /1student/ }).click();
+    await page.getByLabel("Python 코드 답안").fill("print(1)");
+    const buttons = page.getByRole("button", { name: "시험 종료" });
+    const finish = buttons.first();
+    await expect(finish).toBeEnabled();
+    await expect(page.getByText("답안 저장 완료", { exact: true })).toBeVisible();
+    await finish.focus();
+    await expect(finish).toBeFocused();
+    for (const button of [finish, buttons.last()]) {
+      const box = (await button.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+    }
+    const boxes = await page.locator(".preview-badges > *:visible").evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()));
+    expect(boxes).toHaveLength(width === 390 ? 2 : 4);
+    const topButton = boxes.at(-1);
+    for (const badge of boxes.slice(0, -1)) {
+      expect(badge.height).toBe(32);
+      expect(badge.y + badge.height / 2).toBeCloseTo(topButton.y + topButton.height / 2, 0);
+    }
+    for (const [index, box] of boxes.entries()) {
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(width);
+      for (const other of boxes.slice(index + 1)) {
+        expect(box.right <= other.left || box.bottom <= other.top).toBeTruthy();
+      }
+    }
+    await page.screenshot({ path: testInfo.outputPath("exam.png") });
+    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 60000)));
+    mock.setAssessmentRemainingSeconds(3);
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await expect(timer).toHaveText(/00:00:03/);
+    mock.setAssessmentRemainingSeconds(120);
+    await page.clock.fastForward(4000);
+    await expect(timer).toHaveText(/00:02:00/);
+    await page.clock.fastForward(1100);
+    await expect(timer).toHaveText(/00:01:59/);
+    await page.clock.resume();
+    await finish.press("Enter");
+    await expect(page.getByRole("dialog", { name: "시험을 종료할까요?" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(finish).toBeEnabled();
+  });
+}
+
+const attemptUrl = "**/assessments/attempts/4001";
+
+test("0초에 시간 확인이 실패하면 한 번 자동 재시도하고 직접 다시 확인할 수 있다", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.unroute("**/api/v1/**");
+  const mock = await installAuthMock(page);
+  mock.setAssessmentRemainingSeconds(1);
+  let calls = 0;
+  await page.route(attemptUrl, route => ++calls <= 2 ? route.abort() : route.fallback());
+  await start(page);
+  await expect(page.getByText("남은 시간을 다시 확인하고 있어요")).toBeVisible();
+  await expect(page.getByText("시간을 확인하지 못했어요")).toBeVisible();
+  expect(calls).toBe(2);
+  await expect(page.getByLabel("Python 코드 답안")).toBeDisabled();
+  await page.screenshot({ path: testInfo.outputPath("retry.png") });
+  mock.setAssessmentRemainingSeconds(120);
+  await page.getByRole("button", { name: "다시 확인", exact: true }).click();
+  await expect(page.getByLabel("Python 코드 답안")).toBeEnabled();
+});
+
+test("탭 복귀 조회가 답안 저장보다 늦게 도착해도 최신 응시 버전을 유지한다", async ({ page }) => {
+  await page.unroute("**/api/v1/**");
+  const mock = await installAuthMock(page);
+  const started = page.waitForResponse("**/assessments/1001/attempts");
+  await start(page);
+  const stale = await (await started).json();
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  await page.route(attemptUrl, async route => {
+    await held;
+    await route.fulfill({ json: { ...stale, remainingSeconds: 10 } });
+  });
+  const request = page.waitForRequest(attemptUrl);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await request;
+  await page.getByRole("button", { name: /1student/ }).click();
+  await expect(page.getByText("답안 저장 완료", { exact: true })).toBeVisible();
+  const response = page.waitForResponse(attemptUrl);
+  release();
+  await (await response).finished();
+  await page.getByLabel("Python 코드 답안").fill("print(2)");
+  await expect(page.getByText("답안 저장 완료", { exact: true })).toBeVisible();
+  expect(mock.getAssessmentMutations().filter(item => item.path.endsWith("/answer")).map(item => item.body?.version)).toEqual([0, 1]);
+});
+
+test("탭 복귀 조회가 실패해도 기존 제출 오류가 남는다", async ({ page }) => {
+  await start(page);
+  await page.route("**/assessments/attempts/4001/submit", route => route.fulfill({ status: 503, json: { message: "제출 실패" } }));
+  await page.getByRole("button", { name: /1student/ }).click();
+  await page.getByLabel("Python 코드 답안").fill("print(1)");
+  await page.getByRole("button", { name: "시험 종료" }).first().click();
+  await page.getByRole("dialog").getByRole("button", { name: "답안 제출" }).click();
+  const alert = page.getByRole("article").getByRole("alert");
+  await expect(alert).toBeVisible();
+  const original = (await alert.textContent())!;
+  await page.route(attemptUrl, route => route.abort());
+  const failed = page.waitForEvent("requestfailed", request => request.url().endsWith("/attempts/4001"));
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await failed;
+  await expect(alert).toHaveText(original);
+  await expect(page.getByLabel("Python 코드 답안")).toBeEnabled();
+});
