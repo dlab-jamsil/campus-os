@@ -70,6 +70,7 @@ export function ClassroomFrame({ student, area, studio, canEdit, onArea, onLibra
               }
             }}>
               <Maximize2 aria-hidden="true" size={18} />
+              <span className={styles.fullLabel}>전체 화면</span>
             </IconButton>
           )}
         </div>

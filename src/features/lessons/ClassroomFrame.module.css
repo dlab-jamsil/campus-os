@@ -25,14 +25,12 @@
 @media(max-width:900px){.rail .brand{min-height:44px;padding-inline:4px;}.brand .logo{width:26px;height:26px;}}
 
 .more, .extra { display: contents; }
-.rail .trigger { display: none; }
+.rail .trigger, .fullLabel { display: none; }
 @media (max-width: 900px) {
-  .rail[data-student="true"] {
-    overflow: visible;
-    justify-content: space-between;
-  }
+  .rail[data-student="true"] { overflow: visible; }
+  .rail[data-student="true"] .fullLabel { display: inline; }
   .rail[data-student="true"] .brand { display: none; }
-  .rail[data-student="true"] .more { display: block; }
+  .rail[data-student="true"] .more { display: block; margin-left: auto; }
   .rail[data-student="true"] .trigger {
     display: flex;
     min-width: 44px;

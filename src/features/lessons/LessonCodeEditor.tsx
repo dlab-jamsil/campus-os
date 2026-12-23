@@ -10,9 +10,13 @@ const languageLabel: Record<LessonCodeLanguage, string> = { python: "Python", ja
 
 export function LessonCodeEditor({ autoFocus, ariaLabel, fillAvailableSpace = false, extensions = [], language, onChange, value, readOnly = false }: { autoFocus?: boolean; ariaLabel?: string; fillAvailableSpace?: boolean; readOnly?: boolean; extensions?: Extension[]; language: LessonCodeLanguage; onChange: (value: string) => void; value: string }) {
   const label = ariaLabel ?? `실행할 ${languageLabel[language]} 코드`;
+  const focusEditor = autoFocus && window.matchMedia("(pointer: fine)").matches;
   const support = lessonCodeLanguages[language];
   return <div className={styles.editor} data-fill={fillAvailableSpace}>
-    <CodeMirror autoFocus={autoFocus}
+    <CodeMirror autoFocus={focusEditor}
+      onCreateEditor={view => {
+        if (autoFocus && !focusEditor) view.dom.scrollIntoView({ block: "nearest" });
+      }}
       basicSetup={{
         autocompletion: true,
         bracketMatching: true,

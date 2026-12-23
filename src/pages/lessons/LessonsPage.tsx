@@ -1,5 +1,5 @@
 import { LessonLibraryTools } from "./LessonLibraryTools";
-import { BookOpenText, ChevronLeft, List, Plus } from "lucide-react";
+import { BookOpenText, ChevronLeft, Plus } from "lucide-react";
 import { CourseLessonManager } from "../../features/lessons/CourseLessonManager";
 import { LessonLibraryContent } from "./LessonLibraryContent";
 import { LearningSites, matchingSites } from "./LearningSites";
@@ -278,7 +278,7 @@ export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoa
         <div className={book.actions} ref={setEditorHeader}>
           {!editing && studio && activeUnitId && <ClassroomGuide key={activeUnitId} api={studio} unit={activeUnitId} editable={canEditStudio}/>}
           {studioTabs.includes(searchParams.get("returnView") as StudioTab) && <button className="ghost-button" type="button" onClick={()=>setLocation({collection:selectedCollection.id,view:searchParams.get("returnView")??"projects",template:searchParams.get("returnTemplate")??undefined,work:searchParams.get("returnWork")??undefined})}>프로젝트로 돌아가기</button>}
-          {isStudentMode && <IconButton label="교안 목록" onClick={() => setLocation({}, true)}><List aria-hidden="true" size={18} /></IconButton>}
+          {isStudentMode && <button type="button" className="ghost-button" onClick={() => setLocation({}, true)}>교안 목록</button>}
 
         </div>
       </header>

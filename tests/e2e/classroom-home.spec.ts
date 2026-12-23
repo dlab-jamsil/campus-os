@@ -12,6 +12,7 @@ for (const width of [390, 768, 1280]) test(`${width}px 강의 홈에서 목차�
   const rail = page.getByRole("navigation", { name: "강의실 탐색" });
   const header = page.getByTestId("lesson-book-header");
   await expect(header.getByRole("button", { name: "교안 목록" })).toBeInViewport();
+  await expect(header.getByRole("button", { name: "교안 목록" })).toHaveText("교안 목록");
   const pane = page.getByRole("group", { name: "학습 영역" });
   if (width <= 900) {
     await expect(pane.getByRole("button", { name: "교안" })).toHaveAttribute("aria-pressed", "true");
@@ -20,6 +21,7 @@ for (const width of [390, 768, 1280]) test(`${width}px 강의 홈에서 목차�
     await page.keyboard.press("Tab");
     const projects = rail.getByRole("button", { name: "프로젝트" });
     await expect(projects).toBeFocused();
+    await expect(rail.getByText("전체 화면", { exact: true })).toBeVisible();
     await expect(projects).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: testInfo.outputPath(`more-${width}.png`) });
     await page.keyboard.press("Escape");
@@ -54,6 +56,19 @@ for (const width of [390, 768, 1280]) test(`${width}px 강의 홈에서 목차�
   await expect(page.getByRole("button", { name: "실습 완료" })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath(`practice-${width}.png`) });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test.describe("모바일 실습", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("터치 화면에서는 편집기에 초점을 주지 않고 실습을 보여 준다", async ({ page }) => {
+    await page.goto("/lessons?collection=601&view=activities");
+    await loginAs(page, "샘플학생01");
+    await page.getByRole("button", { name: /생성자와 self/ }).click();
+    const editor = page.getByLabel("실행할 Python 코드");
+    await expect(editor).toBeInViewport();
+    await expect(editor).not.toBeFocused();
+  });
 });
 
 for (const width of [1280, 390]) test(`${width}px 교안 목록과 옛 관리 주소는 검색·펼침을 유지하는 하나의 목차를 사용한다`, async ({ page }) => {
