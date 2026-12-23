@@ -35,7 +35,8 @@ for (const account of ["관리자", "권한 있는 직원", "권한 없는 직�
       await expect(changes).toContainText("출결 관리 권한이 없어 보강 일정을 조회할 수 없습니다.");
       await expect(contacts).not.toContainText("연락할 학생이 없습니다");
       await expect(changes).not.toContainText("예정된 보강이 없습니다");
-      await expect(contacts.getByRole("button")).toHaveCount(0);
+      await expect(contacts.getByRole("button")).toHaveCount(1);
+      await expect(contacts.getByRole("button")).toHaveAccessibleName(/^문자 발송/);
       await expect(changes.getByRole("button")).toHaveCount(0);
       await expect(summary.getByRole("button")).toHaveCount(0);
       await expect(page.getByRole("button", { name: "출결 열기", exact: true })).toHaveCount(0);
