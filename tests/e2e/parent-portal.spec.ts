@@ -32,17 +32,17 @@ for (const width of [1280, 768, 390]) {
     await enterParent(page);
     await expect(page.getByRole("heading", { name: "홈", exact: true })).toBeVisible();
     await page.reload();
-    await expect(page.getByLabel("보호자 휴대폰 번호 끝 4자리", { exact: true })).toBeVisible();
-    await expect(page.getByLabel("알림톡 확인번호 6자리")).toHaveCount(0);
+    await expect(page.getByLabel("알림톡 인증번호", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("학원에서 받은 입장 번호 6자리")).toHaveCount(0);
     await expect(page.getByRole("navigation", { name: "학부모 메뉴" })).toHaveCount(0);
     expect(await page.evaluate(() => JSON.stringify({ ...sessionStorage }))).not.toContain("parent-test-session");
-    await page.getByLabel("보호자 휴대폰 번호 끝 4자리", { exact: true }).fill("5678");
+    await page.getByLabel("알림톡 인증번호", { exact: true }).fill("5678");
     await page.getByRole("button", { name: "확인하고 들어가기" }).click();
     await expect(page.getByRole("heading", { name: "홈", exact: true })).toBeVisible();
     expect(calls.filter(call => call.path.endsWith("/verify"))).toHaveLength(2);
     await page.getByRole("button", { name: "나가기" }).click();
     await page.reload();
-    await expect(page.getByLabel("알림톡 확인번호 6자리")).toBeVisible();
+    await expect(page.getByLabel("학원에서 받은 입장 번호 6자리")).toBeVisible();
   });
 }
 
@@ -52,19 +52,19 @@ test("새 링크는 이전 키를 교체하고 무효 링크와 입장 401은 �
   await expect(page.getByRole("heading", { name: "홈", exact: true })).toBeVisible();
   const nextKey = "n".repeat(43);
   await page.evaluate(key => { location.hash = `key=${key}`; }, nextKey);
-  await expect(page.getByLabel("보호자 휴대폰 번호 끝 4자리", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("알림톡 인증번호", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem("campus-os.parent.link-token"))).toBe(nextKey);
   await page.reload();
-  await expect(page.getByLabel("보호자 휴대폰 번호 끝 4자리", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("알림톡 인증번호", { exact: true })).toBeVisible();
   await page.evaluate(() => { location.hash = "key=invalid"; });
-  await expect(page.getByLabel("알림톡 확인번호 6자리")).toBeVisible();
+  await expect(page.getByLabel("학원에서 받은 입장 번호 6자리")).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("알림톡 확인번호 6자리")).toBeVisible();
+  await expect(page.getByLabel("학원에서 받은 입장 번호 6자리")).toBeVisible();
   state.verifyStatus = 401;
   await enterParent(page);
   await expect(page.getByRole("alert")).toContainText("입장 정보를 확인할 수 없어요");
   await page.reload();
-  await expect(page.getByLabel("알림톡 확인번호 6자리")).toBeVisible();
+  await expect(page.getByLabel("학원에서 받은 입장 번호 6자리")).toBeVisible();
 });
 
 test("탭 저장소가 차단되어도 링크 확인은 동작한다", async ({ page }) => {
@@ -81,7 +81,7 @@ test("탭 저장소가 차단되어도 링크 확인은 동작한다", async ({ 
   await enterParent(page);
   await expect(page.getByRole("heading", { name: "홈", exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("알림톡 확인번호 6자리")).toBeVisible();
+  await expect(page.getByLabel("학원에서 받은 입장 번호 6자리")).toBeVisible();
 });
 
 for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
@@ -93,7 +93,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     // The shared default button is ink; orange requires an explicit brand variant.
     await expect(page.getByRole("button", { name: "확인하고 들어가기" })).toHaveCSS("background-color", "rgb(20, 24, 31)");
     await page.screenshot({ path: test.info().outputPath(`entry-${viewport.width}.png`), fullPage: true });
-    await page.getByLabel("보호자 휴대폰 번호 끝 4자리", { exact: true }).fill("5678");
+    await page.getByLabel("알림톡 인증번호", { exact: true }).fill("5678");
     await page.getByRole("button", { name: "확인하고 들어가기" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "홈", exact: true })).toBeVisible();
     await expect(page.getByText("변경된 3강의실", { exact: false })).toBeVisible();
@@ -156,11 +156,11 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     await page.screenshot({ path: test.info().outputPath(`schedule-${viewport.width}.png`), fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.getByRole("button", { name: "나가기" }).click();
-    await expect(page.getByLabel("알림톡 확인번호 6자리")).toBeVisible();
+    await expect(page.getByLabel("학원에서 받은 입장 번호 6자리")).toBeVisible();
     await expect(page.getByText(/긴이름을가진테스트학생/)).toHaveCount(0);
     expect(calls.every(call => call.path.startsWith("/api/v1/parent/") || call.path === "/api/v1/public/campuses/1/curriculum")).toBe(true);
     expect(calls.every(call => !call.headers.authorization && !call.headers.cookie && !call.headers.referer)).toBe(true);
-    expect(calls.filter(call => call.method !== "GET").map(call => call.path)).toEqual(["/api/v1/parent/challenges", "/api/v1/parent/verify", "/api/v1/parent/logout"]);
+    expect(calls.filter(call => call.method !== "GET").map(call => call.path)).toEqual(["/api/v1/parent/challenges", "/api/v1/parent/link-codes/verify", "/api/v1/parent/logout"]);
     expect(await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }))).not.toMatch(/parent-test-session|pppppppp|5678/);
   });
 }
@@ -168,14 +168,16 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
 test("없는 링크·만료/폐기·시도 제한·네트워크 실패는 재시도와 학원 연락으로 복구한다", async ({ page }) => {
   const { state } = await installParentMock(page);
   await page.goto("/parent/curriculum?student=another");
-  await expect(page.getByLabel("알림톡 확인번호 6자리")).toBeVisible();
+  await expect(page.getByLabel("학원에서 받은 입장 번호 6자리")).toBeVisible();
   // Without VITE_BRAND_PHONE/VITE_BRAND_KAKAO_URL the contact actions stay hidden and only the guidance remains.
   await expect(page.getByRole("region", { name: "학원에 문의" })).toContainText("학원으로 연락해 주세요");
   await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
   await expect(page.getByRole("link", { name: /카카오/ })).toHaveCount(0);
   state.verifyStatus = 401; await enterParent(page, "/parent/curriculum");
   await expect(page.getByRole("alert")).toContainText("입장 정보를 확인할 수 없어요");
-  await expect(page.getByLabel("보호자 휴대폰 번호 끝 4자리", { exact: true })).toHaveValue("5678");
+  await expect(page.getByLabel("알림톡 인증번호", { exact: true })).toHaveValue("5678");
+  await expect(page.getByLabel("알림톡 인증번호")).toBeFocused();
+  await expect(page.getByRole("alert")).toContainText("학원에 문의");
   state.verifyStatus = 429; await page.getByRole("button", { name: "확인하고 들어가기" }).click();
   await expect(page.getByRole("alert")).toContainText("확인 요청이 많아요");
   state.networkFailure = true; await page.getByRole("button", { name: "확인하고 들어가기" }).click();
@@ -184,7 +186,7 @@ test("없는 링크·만료/폐기·시도 제한·네트워크 실패는 재시
   state.networkFailure = false; state.verifyStatus = 200; await page.getByRole("button", { name: "확인하고 들어가기" }).click();
   await expect(page.getByLabel("커리큘럼 연결 보드")).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("보호자 휴대폰 번호 끝 4자리", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("알림톡 인증번호", { exact: true })).toBeVisible();
 });
 test("조회 중 세션 401과 종료 실패 뒤에도 공유 자료를 숨긴다", async ({ page }) => {
   const { state } = await installParentMock(page); await enterParent(page);
@@ -193,7 +195,7 @@ test("조회 중 세션 401과 종료 실패 뒤에도 공유 자료를 숨긴�
   await page.getByRole("navigation", { name: "학부모 메뉴" }).getByRole("link", { name: "포트폴리오" }).click();
   await expect(page.getByText("확인 시간이 지났어요. 다시 확인하고 들어가 주세요.")).toBeVisible();
   state.readStatus = 200;
-  await page.getByLabel("보호자 휴대폰 번호 끝 4자리", { exact: true }).fill("5678");
+  await page.getByLabel("알림톡 인증번호", { exact: true }).fill("5678");
   await page.getByRole("button", { name: "확인하고 들어가기" }).click();
   await expect(page.getByRole("heading", { name: "내가 만든 미로 게임" })).toBeVisible();
   state.logoutStatus = 503; await page.getByRole("button", { name: "나가기" }).click();
@@ -231,8 +233,8 @@ for (const width of [390, 768, 1280]) {
       return route.fulfill({ json: { linkToken: parentTestKey } });
     });
     await page.goto(width === 1280 ? `/parent#key=${parentTestKey}` : "/parent");
-    if (width === 1280) await page.getByRole("button", { name: /확인번호로 다시/ }).click();
-    const input = page.getByLabel("알림톡 확인번호 6자리");
+    if (width === 1280) await page.getByRole("button", { name: /학원에서 받은 다른 번호/ }).click();
+    const input = page.getByLabel("학원에서 받은 입장 번호 6자리");
     await input.fill("001234");
     await expect(input).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -270,8 +272,11 @@ for (const width of [390, 768, 1280]) {
     expect(verify.body).toEqual({ linkToken: null, challengeToken: "test-challenge", phoneLast4: "0123" });
     await page.getByRole("button", { name: "나가기" }).click();
     await page.route("**/api/v1/parent/forget", route => route.fulfill({ status: 204 }));
-    await page.getByRole("button", { name: /모든 자녀 연결 해제/ }).click();
-    await expect(page.getByLabel("알림톡 확인번호 6자리")).toBeVisible();
+    await page.getByRole("button", { name: /자녀 모두 연결 해제/ }).click();
+    const dialog = page.getByRole("dialog", { name: /테.*생, 박.*우 기기 기억/ });
+    await expect(dialog.getByRole("button", { name: "취소" })).toBeFocused();
+    await dialog.getByRole("button", { name: "기기 기억 삭제" }).click();
+    await expect(page.getByLabel("학원에서 받은 입장 번호 6자리")).toBeVisible();
   });
 }
 
