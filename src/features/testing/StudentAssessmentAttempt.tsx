@@ -3,11 +3,31 @@ import { useAssessmentClock } from "./useAssessmentClock";
 import { useRef, useState } from "react";
 import { ChevronLeft, Clock3, LoaderCircle, ShieldCheck } from "lucide-react";
 import type { AssessmentAnswerInput, AssessmentAttempt, AssessmentDetail } from "../../entities/testing/assessment-models";
+import { formatKoreaShortDate } from "../../shared/lib/korea-date";
 import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { StudentCodeAnswer } from "./StudentCodeAnswer";
 import { submissionAnswer, useAssessmentDrafts } from "./useAssessmentDrafts";
 import styles from "./StudentAssessmentAttempt.module.css";
+
+const maxClockSkewMs = 60_000;
+const deadlineTime = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
+
+function timerText(seconds: number, expiresAt: string | null) {
+  if (seconds > 86400) {
+    const now = new Date();
+    const expiry = expiresAt ? Date.parse(expiresAt) : NaN;
+    const delta = expiry - now.getTime();
+    if (delta > 0 && Math.abs(delta - seconds * 1000) <= maxClockSkewMs) {
+      return `제출 기한 ${formatKoreaShortDate(expiresAt, now)} ${deadlineTime.format(expiry)}`;
+    }
+    return `남은 시간 ${Math.floor(seconds / 86400)}일 ${Math.floor(seconds % 86400 / 3600)}시간`;
+  }
+  const clock = [Math.floor(seconds / 3600), Math.floor(seconds % 3600 / 60), seconds % 60];
+  return `남은 시간 ${clock.map((part) => String(part).padStart(2, "0")).join(":")}`;
+}
 
 type Props = {
   detail: AssessmentDetail;
@@ -38,13 +58,12 @@ export function StudentAssessmentAttempt({ detail, attempt, error, isSubmitting,
     try { await flush(); await onSubmit(detail.questions.map((question) => submissionAnswer(question, drafts[question.id!] ?? ""))); }
     finally { setFinishing(false); }
   };
-  const timerLabel = `${String(Math.floor(remainingSeconds / 3600)).padStart(2, "0")}:${String(Math.floor((remainingSeconds % 3600) / 60)).padStart(2, "0")}:${String(remainingSeconds % 60).padStart(2, "0")}`;
   return <article className={["student-preview", "test-student-preview", dedicated ? styles.dedicated : ""].join(" ")}>
     <div className={["preview-toolbar", dedicated ? styles.examToolbar : ""].join(" ")}>{dedicated ? <div className={styles.examIdentity}><ShieldCheck size={18} /><strong>진단 테스트 응시</strong><span>답안은 자동 저장됩니다. 저장 완료를 확인하세요.</span></div> : <button className="back-button" onClick={onBack} type="button"><ChevronLeft size={16} /> 목록으로</button>}<div className="preview-badges">
       {atZero ? <div className={styles.clockNotice} role="status">
         {status === "failed" ? <><span>시간을 확인하지 못했어요</span><button className="ghost-button" onClick={retry} type="button">다시 확인</button></>
           : status === "checking" ? "남은 시간을 다시 확인하고 있어요" : "제한 시간이 종료되었습니다."}
-      </div> : <>{inProgress && <span className={styles.timer}><Clock3 size={16} /> 남은 시간 {timerLabel}</span>}<StatusBadge status={`${detail.questions.length}문항`} /><StatusBadge status="응시 중" />{dedicated && <button className={["primary-button", styles.finishButton].join(" ")} disabled={!inProgress || remainingSeconds === 0 || !allAnswered || submitting} onClick={() => void finish().catch(() => undefined)} type="button">{submitting ? "제출 중…" : "시험 종료"}</button>}</>}
+      </div> : <>{inProgress && <span className={styles.timer}><Clock3 size={16} /> {timerText(remainingSeconds, attempt.expiresAt)}</span>}<StatusBadge status={`${detail.questions.length}문항`} /><StatusBadge status="응시 중" />{dedicated && <button className={["primary-button", styles.finishButton].join(" ")} disabled={!inProgress || remainingSeconds === 0 || !allAnswered || submitting} onClick={() => void finish().catch(() => undefined)} type="button">{submitting ? "제출 중…" : "시험 종료"}</button>}</>}
     </div></div>
     <header><h2>{detail.title}</h2><p>{detail.description}</p></header>
     <div className={styles.saveStatus} role="status">{saving ? "답안을 저장하고 있습니다…" : saveError ? "답안 저장에 실패했습니다. 입력 내용은 이 화면에 유지됩니다." : hasUnsaved ? "저장하지 못한 답안이 있습니다." : "답안 저장 완료"}</div>

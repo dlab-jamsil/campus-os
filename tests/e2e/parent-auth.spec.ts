@@ -53,7 +53,7 @@ test("직접 재요청 후 중복 발송을 막고 동의한 기기만 다시 �
   await page.reload();
   await expect(page.getByRole("heading", { name: "홈", exact: true })).toBeVisible();
   expect(calls.find(c => c.path.endsWith("/link-devices/session"))?.body).toEqual({ linkToken: parentTestKey });
-  await page.getByRole("button", { name: "확인 마치기" }).click();
+  await page.getByRole("button", { name: "나가기" }).click();
   const remove = page.getByRole("button", { name: /기기 기억 삭제/ });
   await expect(remove).toBeVisible();
   await page.reload();
@@ -95,7 +95,7 @@ for (const width of [390, 768, 1280]) {
     await page.getByLabel("알림톡 인증번호").fill("0012");
     await page.getByRole("button", { name: "확인하고 들어가기" }).click();
     await page.waitForFunction(() => localStorage.getItem("campus-os.parent.individual"));
-    await page.getByRole("button", { name: "확인 마치기" }).click();
+    await page.getByRole("button", { name: "나가기" }).click();
     const open = page.getByRole("button", { name: "테***생 기록 열기" });
     const remove = page.getByRole("button", { name: "테***생 기기 기억 삭제" });
     await expect(open).toHaveClass(/primary-button/);
@@ -136,7 +136,7 @@ test("기기 기억 삭제 시 이미 만료된 기기도 목록에서 지운다
   await page.getByLabel("알림톡 인증번호").fill("0012");
   await page.getByRole("button", { name: "확인하고 들어가기" }).click();
   await page.waitForFunction(() => localStorage.getItem("campus-os.parent.individual"));
-  await page.getByRole("button", { name: "확인 마치기" }).click();
+  await page.getByRole("button", { name: "나가기" }).click();
   await page.getByRole("button", { name: /기기 기억 삭제/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "기기 기억 삭제" }).click();
   await expect(page.getByRole("alert")).toContainText("이 기기에서 확인할 수 없어요");

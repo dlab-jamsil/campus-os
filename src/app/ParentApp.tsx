@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { NavLink, Navigate, useLocation } from "react-router-dom";
-import { CalendarDays, FileText, Home, Route, Shapes } from "lucide-react";
+import { CalendarDays, FileText, Home, LogOut, Route, Shapes } from "lucide-react";
 import { parentCampusContact, parentTabs } from "../entities/parent/config";
 import type { ParentSessionService } from "../entities/parent/api/parent-session-service";
+import type { ParentMakeup } from "../entities/parent/models";
 import { ParentEntryPage } from "../pages/parent/ParentEntryPage";
 import { ParentHomePage } from "../pages/parent/ParentHomePage";
 import { ParentReportsPage } from "../pages/parent/ParentReportsPage";
@@ -42,19 +43,19 @@ function VerifiedParent({ service, onClose }: { service: ParentSessionService; o
   useEffect(() => { heading.current?.focus({ preventScroll: true }); window.scrollTo(0, 0); }, [location.pathname]);
   if (!tab && !makeupId) return <Navigate to="/parent/home" replace />;
   return <div className={styles.shell}><SkipToContent target="parent-content" />
-    <header className={styles.header}><div><BrandMark className={styles.logo} decorative /><span>{summary?.campusName || parentCampusContact.name}</span></div><button type="button" onClick={onClose}>확인 마치기</button></header>
-    <div className={styles.title}><p>{makeupId ? summary?.studentName : summary ? `${summary.studentName}의 학습 기록` : "우리 아이 학습 기록"}</p><h1 ref={heading} tabIndex={-1}>{makeupId ? "보강 시간 선택" : tab?.label}</h1></div>
+    <header className={styles.header}><div><BrandMark className={styles.logo} decorative /><span>{summary?.campusName || parentCampusContact.name}</span>{summary && <strong title={summary.studentName}>{summary.studentName}</strong>}</div><button type="button" onClick={onClose}><LogOut size={18} aria-hidden="true" />나가기</button></header>
+    <div className={styles.title}><h1 ref={heading} tabIndex={-1}>{makeupId ? "보강 시간 선택" : tab?.label}</h1></div>
     <main id="parent-content" className={`${styles.main} ${route === "curriculum" ? styles.boardMain : ""}`} tabIndex={-1}>
       <ParentQueryState query={data.summary} label="학습 요약을" />
       {route === "curriculum" && <ParentCurriculumPage query={data.curriculum} />}
-      {makeupId ? <ParentMakeupSelection key={makeupId} service={service} id={makeupId} onSelected={() => { data.summary.retry(); data.makeups.retry(); data.schedule.retry(); }} /> : summary && <>{route === "home" && <ParentHomePage guidanceScope={guidanceScope} summary={summary} curriculum={data.curriculum} attendance={data.attendance} makeups={data.makeups} />}{route === "reports" && <ParentReportsPage reports={data.reports} plans={data.plans} latest={summary.latestReport} timezone={summary.timezone} openList={!!(location.state as { openList?: boolean } | null)?.openList} />}{route === "works" && <ParentWorksPage query={data.works} timezone={summary.timezone} />}{route === "schedule" && <ParentSchedulePage schedule={data.schedule} makeups={data.makeups} timezone={summary.timezone} />}</>}
-      {!makeupId && <footer className={styles.footer}><ParentContact /><p>선생님이 공유한 기록을 읽는 공간입니다.</p></footer>}
+      {makeupId ? <ParentMakeupSelection key={makeupId} service={service} id={makeupId} absence={data.makeups.data?.items.find(item => item.id === makeupId)} onSelected={() => { data.summary.retry(); data.makeups.retry(); data.schedule.retry(); }} /> : summary && <>{route === "home" && <ParentHomePage guidanceScope={guidanceScope} summary={summary} curriculum={data.curriculum} attendance={data.attendance} makeups={data.makeups} />}{route === "reports" && <ParentReportsPage reports={data.reports} plans={data.plans} latest={summary.latestReport} timezone={summary.timezone} openList={!!(location.state as { openList?: boolean } | null)?.openList} />}{route === "works" && <ParentWorksPage query={data.works} timezone={summary.timezone} />}{route === "schedule" && <ParentSchedulePage schedule={data.schedule} makeups={data.makeups} timezone={summary.timezone} />}</>}
+      {!makeupId && <footer className={styles.footer}><ParentContact /></footer>}
     </main>
     <nav className={styles.tabs} aria-label="학부모 메뉴">{parentTabs.map((item, index) => { const Icon = icons[index]; return <NavLink to={item.path} key={item.path}><Icon size={20} aria-hidden="true" /><span>{item.label}</span></NavLink>; })}</nav>
   </div>;
 }
 
-function ParentMakeupSelection({ service, id, onSelected }: { service: ParentSessionService; id: string; onSelected: () => void }) {
+function ParentMakeupSelection({ service, id, absence, onSelected }: { absence?: ParentMakeup; service: ParentSessionService; id: string; onSelected: () => void }) {
   const selection = useParentMakeupSelection(service, id, onSelected);
-  return <ParentMakeupPickPage {...selection} />;
+  return <ParentMakeupPickPage absence={absence} {...selection} />;
 }

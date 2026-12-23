@@ -77,6 +77,7 @@ export function ParentEntryPage({ onCommon, hasLink, expired, ended, endingNotic
   return <main className={styles.page}>
     <BrandMark className={styles.logo} decorative /><p className={styles.campus}>{parentCampusContact.name}</p><h1>우리 아이 학습 기록</h1>
     {ended ? <p role="status">{endingNotice || "이 기기에서 학습 기록을 닫았습니다."}</p> : expired && !error && <p role="status">확인 시간이 지났어요. 다시 확인하고 들어가 주세요.</p>}
+    {ended && !showRecords && children.length > 0 && <p>이 기기에 자녀 연결이 남아 있어요. 기억하지 않으려면 아래에서 휴대폰 번호로 입장하는 자녀 모두 연결 해제를 선택해 주세요.</p>}
     <form onSubmit={event => void submit(event)} aria-busy={pending}>
       {showRecords ? individual.map(child => <section key={child.id} aria-label={child.label}>
         <button type="button" className="primary-button" disabled={pending} onClick={() => void run(() => onDevice(child.id))}>{child.label} 기록 열기</button>
@@ -102,7 +103,7 @@ export function ParentEntryPage({ onCommon, hasLink, expired, ended, endingNotic
       {hasLink && <button type="button" className="ghost-button" disabled={pending} onClick={() => {
         setCode(""); setRemember(false); setError(""); setNotice(""); setWait(0); setOtherMethod(true); setAdding(true); onCommon();
       }}>학원에서 받은 다른 번호로 들어가기</button>}
-      {!!children.length && <button type="button" className={styles.remove} disabled={pending} onClick={() =>
+      {!!children.length && <button type="button" className={styles.forget} disabled={pending} onClick={() =>
         setRemoval({ label: children.map(child => child.label).join(", ") })}>휴대폰 번호로 입장하는 자녀 모두 연결 해제</button>}
       {!!saved.length && <button type="button" className="ghost-button" disabled={pending} onClick={() => {
         setAdding(!adding); setError(""); setCode(""); setRemember(false); setSelected("");
