@@ -41,7 +41,7 @@ async function selectionMock(page: Page, options: { hourly?: boolean; empty?: bo
 async function openCandidates(page: Page) {
   await page.goto("/attendance?view=makeup");
   await loginAs(page, "관리자");
-  await page.getByRole("button", { name: "일정 잡기", exact: true }).first().click();
+  await page.getByRole("button", { name: /보강 일정 등록$/ }).first().click();
   return page.getByRole("dialog", { name: "보강 후보와 일정" });
 }
 
@@ -105,7 +105,7 @@ test("빈 후보는 직접 등록으로 안내하고 권한 없음은 관리자 
   await expect(dialog.getByRole("button", { name: "학부모에게 후보 안내" })).toBeDisabled();
   await page.keyboard.press("Escape");
   await selectionMock(page, { forbidden: true });
-  await page.getByRole("button", { name: "일정 잡기", exact: true }).first().click();
+  await page.getByRole("button", { name: /보강 일정 등록$/ }).first().click();
   dialog = page.getByRole("dialog", { name: "보강 후보와 일정" });
   await expect(dialog.getByRole("alert")).toContainText("담당 수업과 출결 권한");
 });
@@ -156,7 +156,7 @@ test("기존 결석 보강은 실제 회차로 확정하고 예정 보강은 최
   await dialog.getByRole("button", { name: "보강 확정" }).click();
   await expect(dialog).toBeHidden();
   expect(calls[0]).toEqual({ path: "/api/v1/attendance/makeups/701/registration", body: { replacementSessionId: 9001, reason: "학교 행사로 다른 반 참석", sendNotice: true, version: 0 } });
-  await page.getByRole("button", { name: "일정 수정", exact: true }).click();
+  await page.getByRole("button", { name: /보강 수정$/ }).click();
   await dialog.getByText("확정 일정 취소", { exact: true }).click();
   await dialog.getByLabel("취소 사유", { exact: true }).fill("가족 일정 변경");
   await dialog.getByRole("button", { name: "확정 취소", exact: true }).click();
@@ -178,17 +178,18 @@ test("후보 이력은 목록에 없는 회차와 행위자의 내부 ID를 표�
   await expect(dialog).not.toContainText(/987654|876543|765432|담당 계정/);
 });
 
-for (const width of [1280, 390]) {
-  test(width + "px 보강 후보를 시간별로 확인한 뒤 선택한 시간만 안내한다", async ({ page }) => {
-    await page.setViewportSize({ width, height: 844 });
+for (const width of [1280, 768, 390]) {
+  test(width + "px 보강 후보를 시간별로 확인한 뒤 선택한 시간만 안내한다", async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 720 : width === 768 ? 1024 : 844 });
     const calls = await selectionMock(page, { hourly: true });
     const dialog = await openCandidates(page);
     await expect(dialog.getByText(/휴강 대체/)).toBeVisible();
+    await expect(dialog.getByText("15:50–16:50", { exact: true })).toBeVisible();
     await expect(dialog.getByRole("button", { name: "보호자에게 공개" })).toBeDisabled();
     await dialog.getByLabel(/15:00–16:00/).uncheck();
     await dialog.getByLabel(/강사·교실/).check();
     await expectDialogFitsViewport(page, dialog);
-    await page.screenshot({ path: "/tmp/makeup-hours-" + width + ".png" });
+    await page.screenshot({ path: testInfo.outputPath(`hours-${width}.png`) });
     await dialog.getByRole("button", { name: "보호자에게 공개" }).click();
     await expect.poll(() => calls[0]?.body).toEqual({ slotKeys: ["last", "before"], sendNotice: false, version: 0 });
   });
@@ -200,17 +201,17 @@ test("하루 시간표를 확인하고 협의한 한 시간을 직접 확정한�
   await dialog.getByRole("button", { name: "시간표 보기" }).first().click();
   await expect(dialog.getByRole("button", { name: "시간표 닫기" })).toBeVisible();
   await dialog.getByLabel(/전체 선택/).uncheck();
-  await expect(dialog.getByLabel(/16:00–17:00/)).not.toBeChecked();
+  await expect(dialog.getByLabel(/15:50–16:50/)).not.toBeChecked();
   await dialog.getByRole("button", { name: "직접 확정" }).click();
   await dialog.getByRole("button", { name: "보호자 안내" }).click();
-  await expect(dialog.getByLabel(/16:00–17:00/)).not.toBeChecked();
+  await expect(dialog.getByLabel(/15:50–16:50/)).not.toBeChecked();
   await dialog.getByLabel("문자 발송 요청").check();
   await dialog.getByRole("button", { name: "직접 확정" }).click();
   await expect(dialog.getByLabel("문자 발송 요청")).not.toBeChecked();
   await dialog.getByRole("radio", { name: /15:00–16:00/ }).check();
-  await dialog.getByRole("radio", { name: /16:00–17:00/ }).check();
+  await dialog.getByRole("radio", { name: /15:50–16:50/ }).check();
   await expect(dialog.getByRole("radio").first()).not.toBeChecked();
-  await expect(dialog.getByText("실제 보강 시간 15:50–16:50")).toBeVisible();
+  await expect(dialog.getByText(/실제 보강 시간/)).toHaveCount(0);
   await dialog.getByLabel("확정 사유").fill("학부모와 협의");
   await dialog.getByRole("button", { name: "보강 확정", exact: true }).click();
   await expect.poll(() => calls[0]?.body).toEqual({ replacementSessionId: 901, slotKey: "last", reason: "학부모와 협의", sendNotice: false, version: 0 });
@@ -226,7 +227,7 @@ for (const account of ["admin", "young"]) {
     const table = page.getByRole("table", { name: "보강 관리 목록" });
     await expect(table.getByText("연락 요청")).toBeVisible();
     await expect(table.getByText("이서윤")).toHaveCount(0);
-    await page.getByRole("button", { name: "진행 중", exact: true }).click();
+    await page.getByRole("button", { name: /^진행 중 / }).click();
     await expect(page).not.toHaveURL(/makeupStatus/);
     await expect(table.getByText("이서윤")).toBeVisible();
   });
@@ -243,3 +244,71 @@ test("보강 버전이 같아도 시간표에서 사라진 후보를 재전송�
   await dialog.getByRole("button", { name: "보호자에게 공개" }).click();
   await expect.poll(() => calls[1]?.body.slotKeys).toEqual(["last", "before"]);
 });
+
+for (const width of [390, 768, 1024, 1280]) {
+  test(`${width}px 보강 행은 학생과 작업을 함께 보여 주고 확인 후에만 종료한다`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
+    const loaded = page.waitForResponse(response => response.url().includes("/attendance/makeups?"));
+    await page.goto("/attendance?view=makeup");
+    await loginAs(page, "관리자");
+    const original = (await (await loaded).json()).items[0];
+    let requests = 0;
+    await page.route("**/attendance/makeups/701/skip", route => {
+      requests++;
+      return route.fulfill({ json: { ...original, status: "SKIPPED", noticeStatus: "NOT_APPLICABLE", version: 1 } });
+    });
+    await expect(page.getByRole("tab", { name: "보강 관리, 일정 필요 1건" })).toBeVisible();
+    const table = page.getByRole("table", { name: "보강 관리 목록" });
+    const filters = page.getByRole("group", { name: "보강 상태" });
+    for (const [status, count] of [["일정 필요", 1], ["예정", 1], ["완료", 0], ["전체", 2], ["진행 중", 2]] as const) {
+      await filters.getByRole("button", { name: status + " " + count, exact: true }).click();
+      await expect(filters.getByRole("button", { name: status + " " + count, exact: true })).toHaveAttribute("aria-pressed", "true");
+      await expect(table.getByRole("rowheader")).toHaveCount(count);
+    }
+    await expect(table.locator('[data-tone="action"]')).toHaveCount(2);
+    await expect(table.locator('[data-status="예정"]')).toHaveAttribute("data-tone", "progress");
+    if (width <= 900) {
+      await expect(table.getByRole("cell", { name: "결석 8/20 · 학교 행사" })).toBeVisible();
+      await expect(table.getByRole("cell", { name: "보강 일정 미정 · 담당 미배정" })).toBeVisible();
+      await expect(table.getByRole("cell", { name: "보강 8/27 15:00 · Young 선생님" })).toBeVisible();
+    }
+    if (width === 1024) {
+      const student = table.getByRole("rowheader").first();
+      const action = table.getByRole("button", { name: "보강 안 함" });
+      const positions = async () => Promise.all([student, action].map(item => item.evaluate(el => el.getBoundingClientRect().x)));
+      const before = await positions();
+      const offset = await table.locator("..").evaluate(el => {
+        el.scrollLeft = el.scrollWidth;
+        return el.scrollLeft;
+      });
+      expect(offset).toBeGreaterThan(0);
+      expect(await positions()).toEqual(before);
+    }
+    await page.screenshot({ path: testInfo.outputPath(`rows-${width}.png`) });
+    for (const row of await table.getByRole("row").filter({ has: page.getByRole("rowheader") }).all()) {
+      const student = row.locator("strong");
+      const name = await student.textContent();
+      await expect(row.getByRole("button").first()).toHaveAccessibleName(new RegExp(name + " 보강 (일정 등록|수정)"));
+      for (const item of [student, ...await row.getByRole("button").all()]) {
+        await expect(item).toBeInViewport({ ratio: 1 });
+        const box = (await item.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        if (item !== student) expect(box.height).toBeGreaterThanOrEqual(width <= 900 ? 44 : 40);
+      }
+    }
+    const skip = table.getByRole("button", { name: "보강 안 함" });
+    await skip.click();
+    const dialog = page.getByRole("dialog", { name: "샘플학생01 · Python C1 · 8월 20일 결석 보강을 진행하지 않을까요?" });
+    await expect(dialog.getByRole("button", { name: "취소" })).toBeFocused();
+    await page.screenshot({ animations: "disabled", path: testInfo.outputPath(`skip-${width}.png`) });
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeHidden();
+    expect(requests).toBe(0);
+    await skip.click();
+    await dialog.getByRole("button", { name: "보강 안 함" }).click();
+    await expect(filters.getByRole("button", { name: "진행 중 1" })).toBeVisible();
+    await expect(table.getByRole("rowheader")).toHaveCount(1);
+    expect(requests).toBe(1);
+  });
+}

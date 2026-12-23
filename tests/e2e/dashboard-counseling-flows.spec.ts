@@ -119,7 +119,7 @@ test("관리자 대시보드와 사용자 알림은 API 집계를 표시하고 �
   await page.getByRole("button", { name: /진행 중 보강/ }).click();
   await expect(page).toHaveURL(/\/attendance\?view=makeup/);
   await expect(page.getByRole("tab", { name: /보강 관리/ })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByText("2건 표시", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "진행 중 2", exact: true })).toBeVisible();
   await page.goBack();
   await page.getByRole("button", { name: "알림", exact: true }).click();
   const drawer = page.getByLabel("알림 기록");

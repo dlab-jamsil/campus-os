@@ -4,7 +4,7 @@ import type { AttendanceRow, MakeupRow } from "../../entities/models";
 import { getKoreaDateTimeParts } from "../../shared/lib/korea-date";
 import { retryMessageDelivery } from "../../entities/messages/api/message-repository";
 import { checkoutAttendance, isAttendanceConflict, changeAttendance, changeAttendanceBatch, getTodayAttendance, type AttendanceBatchResult, type AttendanceRequester, type TodayAttendanceResult } from "../../entities/attendance/api/attendance-repository";
-import { completeMakeup, getMakeups, requestMakeupNotice, scheduleMakeup, skipMakeup, type MakeupResult } from "../../entities/attendance/api/makeup-repository";
+import { completeMakeup, getMakeups, requestMakeupNotice, scheduleMakeup, skipMakeup } from "../../entities/attendance/api/makeup-repository";
 import { getPrimaryGuardianPhone } from "../../entities/student/api/student-directory-repository";
 import { isApiError } from "../../shared/api/api-error";
 import { useAsyncCommand } from "./async-command";
@@ -22,12 +22,9 @@ const initialSummary: TodayAttendanceResult["summary"] = {
 };
 export type { AttendanceBatchResult } from "../../entities/attendance/api/attendance-repository";
 
-const initialMakeupSummary: MakeupResult["summary"] = { requestedCount: 0, scheduledCount: 0, completedCount: 0 };
-
 export function useAttendanceState(onNotify: (message: string) => void, requester: AttendanceRequester | null) {
   const [attendanceRows, setAttendanceRows] = useState<AttendanceRow[]>([]);
   const [makeupRows, setMakeupRows] = useState<MakeupRow[]>([]);
-  const [makeupSummary, setMakeupSummary] = useState(initialMakeupSummary);
   const [date, setDate] = useState(getKoreaDateTimeParts().date);
   const [summary, setSummary] = useState(initialSummary);
   const [attendanceLoading, setAttendanceLoading] = useState(false);
@@ -127,7 +124,6 @@ export function useAttendanceState(onNotify: (message: string) => void, requeste
   useEffect(() => {
     if (!requester) {
       setMakeupRows([]);
-      setMakeupSummary(initialMakeupSummary);
       setMakeupError(null);
       setMakeupLoading(false);
       return;
@@ -137,7 +133,7 @@ export function useAttendanceState(onNotify: (message: string) => void, requeste
     setMakeupError(null);
     setMakeupLoading(true);
     getMakeups(requester)
-      .then((result) => { if (active) { setMakeupRows(result.rows); setMakeupSummary(result.summary); } })
+      .then((result) => { if (active) setMakeupRows(result.rows); })
       .catch((cause: unknown) => { if (active) setMakeupError(cause instanceof Error ? cause : new Error("보강 목록을 불러오지 못했습니다.")); })
       .finally(() => { if (active) setMakeupLoading(false); });
     return () => { active = false; };
@@ -235,7 +231,7 @@ export function useAttendanceState(onNotify: (message: string) => void, requeste
         }
       }
       if (status === "결석" || targets.some((row) => row.status === "결석")) {
-        getMakeups(requester).then((result) => { setMakeupRows(result.rows); setMakeupSummary(result.summary); }).catch(() => undefined);
+        getMakeups(requester).then((result) => setMakeupRows(result.rows)).catch(() => undefined);
       }
       return { changedCount: saved.changedCount, unchangedCount: saved.unchangedCount };
     } catch (cause) {
@@ -258,11 +254,6 @@ export function useAttendanceState(onNotify: (message: string) => void, requeste
         if (updated.notice === "안내 대기") saved = await requestMakeupNotice(requester, saved);
       }
       setMakeupRows((rows) => rows.map((row) => row.id === saved.id ? saved : row));
-      setMakeupSummary((summary) => ({
-        requestedCount: summary.requestedCount + (current.status === "일정 필요" ? -1 : 0),
-        scheduledCount: summary.scheduledCount + (current.status === "예정" ? -1 : 0) + (saved.status === "예정" ? 1 : 0),
-        completedCount: summary.completedCount + (saved.status === "완료" ? 1 : 0),
-      }));
       return;
     }
     throw new Error("보강 API에 연결된 계정에서만 보강을 저장할 수 있습니다.");
@@ -279,7 +270,7 @@ export function useAttendanceState(onNotify: (message: string) => void, requeste
   return {
     selection,
     query: {
-      data: { attendanceRows, makeupRows, makeupSummary, date, summary, pendingKeys },
+      data: { attendanceRows, makeupRows, date, summary, pendingKeys },
       isLoading: attendanceLoading || makeupLoading,
       error: attendanceError ?? makeupError,
       attendanceError,

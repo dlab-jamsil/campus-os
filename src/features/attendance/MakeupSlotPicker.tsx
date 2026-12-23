@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { MakeupCandidate, MakeupCandidates, MakeupSelectionActions } from "../../entities/attendance/makeup-selection";
 import type { ScheduleSession } from "../../entities/schedule/api/schedule-mapper";
-import { exactTime, makeupTime } from "../../shared/lib/makeup-time";
+import { exactTime } from "../../shared/lib/makeup-time";
 import styles from "./MakeupSlotPicker.module.css";
 
 type Props = {
@@ -72,11 +72,11 @@ export function MakeupSlotPicker({ data, direct, disabled, actions, onShare, onC
             <div><strong>{first.className}</strong><small>{first.instructorName} · {first.room || "교실 미정"}</small></div>
             <div className={styles.options}>{group.map(item => {
               const active = selected.some(value => value.slotKey === item.slotKey);
-              return <label key={item.slotKey} title={exactTime(item)} data-active={active}>
+              return <label key={item.slotKey} data-active={active}>
                 <input type={direct ? "radio" : "checkbox"} name={direct ? "direct-slot" : undefined}
-                  aria-label={[day(date), first.className, makeupTime(item)].join(" ")}
+                  aria-label={[day(date), first.className, exactTime(item)].join(" ")}
                   checked={active} onChange={() => setSelected(direct ? [item] : active ? selected.filter(value => value.slotKey !== item.slotKey) : [...selected, item])} />
-                <span>{item.kind === "BEFORE" ? "수업 전" : item.kind === "AFTER" ? "수업 후" : null}<strong>{makeupTime(item)}</strong></span>
+                <span>{item.kind === "BEFORE" ? "수업 전" : item.kind === "AFTER" ? "수업 후" : null}<strong>{exactTime(item)}</strong></span>
               </label>;
             })}</div>
           </div>;
@@ -95,7 +95,6 @@ function SlotActions({ direct, selected, data, onConfirm, onShare }: Pick<Props,
   const needsCheck = selected.some(item => item.kind !== "CROSS");
   return <>
     {needsCheck && <label><input type="checkbox" checked={checked} onChange={event => setVerified(event.target.checked ? selected : null)} />수업 전후 강사·교실 확인 완료</label>}
-    {direct && selected[0] && makeupTime(selected[0]) !== exactTime(selected[0]) && <span role="status">실제 보강 시간 {exactTime(selected[0])}</span>}
     {direct && <label>확정 사유<input type="text" value={reason} maxLength={500} onChange={event => setReason(event.target.value)} /></label>}
     <div className={styles.footer}>
       <label><input type="checkbox" checked={notice} onChange={event => setNotice(event.target.checked)} />문자 발송 요청</label>
