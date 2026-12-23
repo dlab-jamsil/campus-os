@@ -89,17 +89,21 @@ function BindingsEditor({ server, access, save }: { server: ReportTemplateBindin
   };
 
   return <div className={styles.panel} onFocusCapture={rememberField}>
-    <div className={styles.toolbar}>
-      <p>과정을 지정하지 않은 수업은 캠퍼스 기본 템플릿으로 리포트를 만들어요. 저장한 뒤 새로 만드는 리포트부터 적용되고, 이미 만든 리포트는 바뀌지 않아요.</p>
-      <button className="primary-button" type="button" disabled={!dirty || save.isPending} onClick={submit}>{save.isPending ? "저장하는 중…" : "적용 범위 저장"}</button>
-    </div>
-    {failure && <div className={styles.failure} role="alert"><p>{failure.message}</p></div>}
+    <p className={styles.intro}>과정을 지정하지 않은 수업은 캠퍼스 기본 템플릿으로 리포트를 만들어요. 저장한 뒤 새로 만드는 리포트부터 적용되고, 이미 만든 리포트는 바뀌지 않아요.</p>
     {bindings.error && <AsyncStateNotice error={bindings.error} isLoading={false} isPending={false} onRetry={bindings.retry} message="최신 적용 범위나 과정 목록을 다시 불러오지 못했어요." />}
     <div className={styles.phases}>
       {reportPhases.map((phase) => <BindingPhaseSection key={phase} phase={phase} draft={draft[phase]} errors={errors}
         templates={published.filter((template) => template.phase === phase)} allTemplates={templates.data} courses={bindings.courses}
         onChange={(next) => update(phase, next)}
         onAddRow={() => update(phase, { ...draft[phase], courses: [...draft[phase].courses, { rowId: nextRowId(), courseId: "", templateId: "" }] })} />)}
+    </div>
+    {/* 마지막 유형까지 고친 뒤에도 위로 돌아가지 않도록 저장 동작을 화면 아래에 붙여 둔다. */}
+    <div className={styles.actions}>
+      {failure && <div className={styles.failure} role="alert"><p>{failure.message}</p></div>}
+      <div className={styles.actionRow}>
+        <p>{dirty ? "저장하지 않은 변경이 있어요." : "저장한 적용 범위와 같아요."}</p>
+        <button className="primary-button" type="button" disabled={!dirty || save.isPending} onClick={submit}>{save.isPending ? "저장하는 중…" : "적용 범위 저장"}</button>
+      </div>
     </div>
   </div>;
 }

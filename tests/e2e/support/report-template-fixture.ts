@@ -1,8 +1,11 @@
 import type { Page } from "@playwright/test";
+import { invalidSchemaPath, storedSchema } from "./report-template-schema-rules";
 
 /**
  * In-memory report template API (backend REPORT_TEMPLATE_API.md). Synthetic data only.
- * It applies the same version, draft and binding rules so conflicts and validation can be exercised locally.
+ * Like the server it validates schemas (400 with the first invalid path), checks versions and ARCHIVED templates
+ * (409), rejects duplicate binding scopes (400), unknown courses or templates (404) and unpublished, other-phase or
+ * archived templates (422). Stored schemas come back trimmed and with keys in jsonb order.
  */
 type Section = { key: string; type: string; label: string; help?: string; required: boolean; parentVisible: boolean; config: Record<string, unknown> };
 type Revision = { id: number; revision: number; status: "DRAFT" | "PUBLISHED" | "RETIRED"; schema: { schemaVersion: 1; sections: Section[] }; createdBy: number | null; createdAt: string; publishedBy: number | null; publishedAt: string | null };
@@ -15,6 +18,10 @@ export type ReportTemplateMockOptions = {
   conflictOnSaveOnce?: boolean;
   invalidLabelOnSaveOnce?: boolean;
   bindingsConflictOnce?: boolean;
+  /** Another admin archives the template right before this admin's next draft save. */
+  archiveBeforeSaveOnce?: boolean;
+  /** This course disappears right before the next bindings save. */
+  removeCourseBeforeBindingsSave?: number;
 };
 
 const text = (key: string, label: string, extra: Partial<Section> = {}): Section => ({ key, type: "TEXT", label, required: true, parentVisible: true, config: { maxLength: 1000 }, ...extra });
@@ -43,16 +50,21 @@ export function createReportTemplateSeed(): Template[] {
   ];
 }
 
-const courses = [
+const seedCourses = [
   { id: 71, code: "PY-C1", name: "Python C1", category: "PYTHON", target: "초등 고학년", description: "기본 문법", durationMinutes: 120, status: "ACTIVE", version: 3 },
   { id: 72, code: "SC-B1", name: "스크래치 기초", category: "BLOCK_CODING", target: "초등 저학년", description: "블록 코딩", durationMinutes: 90, status: "ACTIVE", version: 1 },
   { id: 73, code: "OLD-1", name: "보관한 과정", category: "PYTHON", target: "중등", description: "", durationMinutes: 90, status: "INACTIVE", version: 2 },
 ];
 
+const invalidSchema = (path: string) => apiError(400, "PORTAL_REPORT_INVALID_SCHEMA", { [path]: "유효하지 않은 값입니다." });
 const apiError = (status: number, code: string, fieldErrors: Record<string, string> = {}) => ({ timestamp: "2026-12-24T00:00:00Z", status, code, message: "요청을 확인해 주세요.", fieldErrors });
 
 export async function installReportTemplateApi(page: Page, options: ReportTemplateMockOptions = {}) {
-  const templates = options.empty ? [] : createReportTemplateSeed();
+  const templates = options.empty ? [] : createReportTemplateSeed().map((template) => ({
+    ...template, versions: template.versions.map((version) => ({ ...version, schema: storedSchema(version.schema) })),
+  }));
+  let courses = [...seedCourses];
+  let archiveBeforeSave = options.archiveBeforeSaveOnce ?? false;
   let bindings: Binding[] = options.empty ? [] : [{ phase: "ENDING", courseId: null, templateId: 101 }];
   let bindingVersion = 0;
   let nextId = 200;
@@ -70,8 +82,9 @@ export async function installReportTemplateApi(page: Page, options: ReportTempla
   const detail = (template: Template) => ({ template: summary(template), versions: [...template.versions].sort((a, b) => b.revision - a.revision) });
   const writeDraft = (template: Template, schema: Revision["schema"]) => {
     const draft = template.versions.find((version) => version.status === "DRAFT");
-    if (draft) draft.schema = schema;
-    else template.versions.push({ id: nextId++, revision: Math.max(0, ...template.versions.map((version) => version.revision)) + 1, status: "DRAFT", schema, createdBy: 1, createdAt: "2026-12-24T03:00:00Z", publishedBy: null, publishedAt: null });
+    const stored = storedSchema(schema);
+    if (draft) draft.schema = stored;
+    else template.versions.push({ id: nextId++, revision: Math.max(0, ...template.versions.map((version) => version.revision)) + 1, status: "DRAFT", schema: stored, createdBy: 1, createdAt: "2026-12-24T03:00:00Z", publishedBy: null, publishedAt: null });
   };
   /** Another admin saves the draft first: version moves on and one label changes. */
   const otherAdminSaves = (template: Template) => {
@@ -104,7 +117,11 @@ export async function installReportTemplateApi(page: Page, options: ReportTempla
     if (path === "/report-templates" && method === "GET") return route.fulfill({ json: templates.map(summary) });
     if (path === "/report-templates" && method === "POST") {
       const input = body as { phase: Template["phase"]; name: string; schema: Revision["schema"] };
-      const template: Template = { id: nextId++, phase: input.phase, name: input.name, status: "ACTIVE", version: 0, versions: [] };
+      const name = typeof input.name === "string" ? input.name.trim() : "";
+      if (!name || name.length > 100) return route.fulfill({ status: 400, json: apiError(400, "VALIDATION_ERROR", { name: "이름을 확인해 주세요." }) });
+      const invalid = invalidSchemaPath(input.schema);
+      if (invalid) return route.fulfill({ status: 400, json: invalidSchema(invalid) });
+      const template: Template = { id: nextId++, phase: input.phase, name, status: "ACTIVE", version: 0, versions: [] };
       writeDraft(template, input.schema);
       templates.push(template);
       return route.fulfill({ json: detail(template) });
@@ -113,9 +130,19 @@ export async function installReportTemplateApi(page: Page, options: ReportTempla
       if (method === "GET") return route.fulfill({ json: { version: bindingVersion, bindings } });
       const input = body as { version: number; bindings: Binding[] };
       if (bindingsConflict) { bindingsConflict = false; bindingVersion += 1; return route.fulfill({ status: 409, json: apiError(409, "PORTAL_REPORT_VERSION_CONFLICT") }); }
+      if (options.removeCourseBeforeBindingsSave) courses = courses.filter((course) => course.id !== options.removeCourseBeforeBindingsSave);
       if (input.version !== bindingVersion) return route.fulfill({ status: 409, json: apiError(409, "PORTAL_REPORT_VERSION_CONFLICT") });
-      const unpublished = input.bindings.find((binding) => !templates.find((template) => template.id === binding.templateId && template.phase === binding.phase)?.versions.some((version) => version.status === "PUBLISHED"));
-      if (unpublished) return route.fulfill({ status: 422, json: apiError(422, "PORTAL_REPORT_INVALID_TEMPLATE") });
+      const scopes = new Set<string>();
+      for (const binding of input.bindings) {
+        const scope = `${binding.phase}:${binding.courseId ?? "campus"}`;
+        if (scopes.has(scope)) return route.fulfill({ status: 400, json: apiError(400, "PORTAL_REPORT_DUPLICATE_SCOPE") });
+        scopes.add(scope);
+        if (binding.courseId !== null && !courses.some((course) => course.id === binding.courseId)) return route.fulfill({ status: 404, json: apiError(404, "PORTAL_REPORT_NOT_FOUND") });
+        const target = templates.find((item) => item.id === binding.templateId);
+        if (!target) return route.fulfill({ status: 404, json: apiError(404, "PORTAL_REPORT_NOT_FOUND") });
+        const usable = target.phase === binding.phase && target.status === "ACTIVE" && target.versions.some((version) => version.status === "PUBLISHED");
+        if (!usable) return route.fulfill({ status: 422, json: apiError(422, "PORTAL_REPORT_INVALID_TEMPLATE") });
+      }
       bindingVersion += 1;
       bindings = input.bindings;
       return route.fulfill({ json: { version: bindingVersion, bindings } });
@@ -127,8 +154,11 @@ export async function installReportTemplateApi(page: Page, options: ReportTempla
     if (template && match![2] === "/draft" && method === "PUT") {
       const input = body as { version: number; schema: Revision["schema"] };
       if (conflictOnSave) { conflictOnSave = false; otherAdminSaves(template); return route.fulfill({ status: 409, json: apiError(409, "PORTAL_REPORT_VERSION_CONFLICT") }); }
-      if (invalidLabel) { invalidLabel = false; return route.fulfill({ status: 400, json: apiError(400, "PORTAL_REPORT_INVALID_SCHEMA", { "schema.sections[1].label": "schema.sections[1].label 값을 확인해 주세요." }) }); }
-      if (input.version !== template.version) return route.fulfill({ status: 409, json: apiError(409, "PORTAL_REPORT_VERSION_CONFLICT") });
+      if (invalidLabel) { invalidLabel = false; return route.fulfill({ status: 400, json: invalidSchema("schema.sections[1].label") }); }
+      const invalid = invalidSchemaPath(input.schema);
+      if (invalid) return route.fulfill({ status: 400, json: invalidSchema(invalid) });
+      if (archiveBeforeSave) { archiveBeforeSave = false; template.status = "ARCHIVED"; template.version += 1; }
+      if (input.version !== template.version || template.status === "ARCHIVED") return route.fulfill({ status: 409, json: apiError(409, "PORTAL_REPORT_VERSION_CONFLICT") });
       template.version += 1;
       writeDraft(template, input.schema);
       return route.fulfill({ json: detail(template) });
@@ -136,7 +166,7 @@ export async function installReportTemplateApi(page: Page, options: ReportTempla
     if (template && match![2] === "/publish" && method === "POST") {
       const input = body as { revision: number; expectedVersion: number };
       const draft = template.versions.find((version) => version.status === "DRAFT" && version.revision === input.revision);
-      if (input.expectedVersion !== template.version || !draft) return route.fulfill({ status: 409, json: apiError(409, "PORTAL_REPORT_VERSION_CONFLICT") });
+      if (input.expectedVersion !== template.version || template.status === "ARCHIVED" || !draft) return route.fulfill({ status: 409, json: apiError(409, "PORTAL_REPORT_VERSION_CONFLICT") });
       template.version += 1;
       for (const version of template.versions) if (version.status === "PUBLISHED") version.status = "RETIRED";
       draft.status = "PUBLISHED"; draft.publishedBy = 1; draft.publishedAt = "2026-12-24T04:00:00Z";

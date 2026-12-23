@@ -8,4 +8,6 @@
   .layout { grid-template-columns: minmax(0, 1fr); }
   .layout:not([data-has-selection]):not([data-empty]) .workspace { display: none; }
   .layout[data-has-selection] > nav { display: none; }
+  /* 템플릿이 없을 때는 무엇을 만드는지 먼저 읽고 새 템플릿 버튼으로 내려간다. */
+  .layout[data-empty] .workspace { order: -1; }
 }

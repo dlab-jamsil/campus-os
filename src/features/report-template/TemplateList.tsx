@@ -14,7 +14,8 @@ export function TemplateList({ templates, selectedId, onCreate }: {
   const linkTo = (id: string) => { const next = new URLSearchParams(params); next.set("template", id); return { search: `?${next}` }; };
   return <nav className={styles.list} aria-label="리포트 템플릿 목록">
     <button className={["primary-button", styles.create].join(" ")} type="button" onClick={onCreate}><Plus aria-hidden="true" size={16} />새 템플릿</button>
-    {reportPhases.map((phase) => {
+    {/* 템플릿이 하나도 없으면 유형별 빈 칸 대신 옆의 안내를 읽게 한다. */}
+    {templates.length > 0 && reportPhases.map((phase) => {
       const items = templates.filter((template) => template.phase === phase);
       return <section key={phase} className={styles.group} aria-labelledby={`report-template-group-${phase}`}>
         <h3 id={`report-template-group-${phase}`}>{reportPhaseLabels[phase]}</h3>

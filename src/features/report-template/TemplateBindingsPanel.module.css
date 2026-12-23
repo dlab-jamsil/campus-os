@@ -1,9 +1,15 @@
 .panel { display: grid; gap: var(--space-4); max-width: 960px; }
-.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-5); }
-.toolbar p { flex: 1 1 360px; max-width: 72ch; margin: 0; color: var(--muted); font-size: var(--text-body-sm); line-height: var(--leading-body); }
+.intro { max-width: 72ch; margin: 0; color: var(--muted); font-size: var(--text-body-sm); line-height: var(--leading-body); }
 .failure { padding: var(--space-3) var(--space-4); border: 1px solid var(--error); border-radius: var(--radius-control); background: var(--error-soft); }
 .failure p { margin: 0; color: var(--ink); font-size: var(--text-body-sm); line-height: 1.5; }
 .phases { display: grid; gap: var(--space-4); }
+/* 고정된 저장 영역이 오류로 옮긴 초점을 가리지 않게 한다. */
+.phases :is(select, button) { scroll-margin-bottom: 120px; }
+
+.actions { position: sticky; bottom: 0; z-index: 2; display: grid; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--line); background: var(--surface); }
+.actionRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.actionRow p { margin: 0; color: var(--muted); font-size: var(--text-body-sm); line-height: 1.5; }
+
 @media (max-width: 640px) {
-  .toolbar button { width: 100%; }
+  .actionRow button { width: 100%; }
 }

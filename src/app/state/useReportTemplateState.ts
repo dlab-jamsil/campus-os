@@ -14,6 +14,7 @@ import {
   type ReportTemplateRequester,
   type SaveReportTemplateDraftInput,
 } from "../../entities/report-template/api/report-template-repository";
+import { revisionWithObjectParticle } from "../../entities/report-template/config";
 import type { ReportTemplateBindings, ReportTemplateDetail, ReportTemplateSummary } from "../../entities/report-template/models";
 import { isApiError } from "../../shared/api/api-error";
 import { useAsyncCommand } from "./async-command";
@@ -146,7 +147,7 @@ export function useReportTemplateState(onNotify: (message: string) => void, requ
   const publish = useAsyncCommand(async (input: PublishReportTemplateInput) => {
     const detail = await withConflictReload(() => publishReportTemplate(requireRequester(), input), () => fetchDetail(input.templateId));
     applyDetail(detail);
-    onNotify(`v${input.revision}을 게시했어요.`);
+    onNotify(`${revisionWithObjectParticle(input.revision)} 게시했어요.`);
     return detail;
   });
 

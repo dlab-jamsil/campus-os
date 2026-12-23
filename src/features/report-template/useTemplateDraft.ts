@@ -1,33 +1,36 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { reportSectionsFingerprint as fingerprint } from "../../entities/report-template/lib/schema-fingerprint";
 import type { ReportTemplateDetail, ReportTemplateSection } from "../../entities/report-template/models";
 
 type Edit = { sections: ReportTemplateSection[]; base: string };
 
-const serialize = (sections: ReportTemplateSection[] | null) => JSON.stringify(sections);
+const draftOf = (detail: ReportTemplateDetail) => detail.versions.find((version) => version.status === "DRAFT") ?? null;
 
 /**
  * The editor's copy of the server draft. A newer server draft replaces it only while it is unchanged, so a
- * 409 reload or another admin's save never discards what this admin typed. Mount one per template (keyed).
+ * 409 reload or another admin's save never discards what this admin typed. Blocks are compared in the stored
+ * form (trimmed, sorted keys), and a successful save adopts the server's response as the new base.
+ * Mount one per template (keyed).
  */
 export function useTemplateDraft(detail: ReportTemplateDetail) {
-  const serverDraft = detail.versions.find((version) => version.status === "DRAFT") ?? null;
+  const serverDraft = draftOf(detail);
   const serverSections = serverDraft?.schema.sections ?? null;
-  const serverJson = serialize(serverSections);
-  const [edit, setEdit] = useState<Edit | null>(() => serverSections ? { sections: serverSections, base: serverJson } : null);
-  const lastServer = useRef(serverJson);
+  const serverPrint = fingerprint(serverSections);
+  const [edit, setEdit] = useState<Edit | null>(() => serverSections ? { sections: serverSections, base: serverPrint } : null);
+  const lastServer = useRef(serverPrint);
 
   useEffect(() => {
-    if (lastServer.current === serverJson) return;
-    lastServer.current = serverJson;
+    if (lastServer.current === serverPrint) return;
+    lastServer.current = serverPrint;
     setEdit((current) => {
-      const local = current ? serialize(current.sections) : null;
-      const untouched = !current || local === current.base || local === serverJson;
+      const local = current ? fingerprint(current.sections) : null;
+      const untouched = !current || local === current.base || local === serverPrint;
       if (!untouched) return current;
-      return serverSections ? { sections: serverSections, base: serverJson } : null;
+      return serverSections ? { sections: serverSections, base: serverPrint } : null;
     });
-  }, [serverJson, serverSections]);
+  }, [serverPrint, serverSections]);
 
-  const dirty = useMemo(() => edit !== null && serialize(edit.sections) !== serverJson, [edit, serverJson]);
+  const dirty = useMemo(() => edit !== null && fingerprint(edit.sections) !== serverPrint, [edit, serverPrint]);
 
   return {
     serverDraft,
@@ -35,5 +38,13 @@ export function useTemplateDraft(detail: ReportTemplateDetail) {
     dirty,
     update: (change: (sections: ReportTemplateSection[]) => ReportTemplateSection[]) =>
       setEdit((current) => current ? { ...current, sections: change(current.sections) } : current),
+    /** After a successful save the response becomes the base, unless the admin kept typing while it was sent. */
+    acceptSaved: (sent: ReportTemplateSection[], saved: ReportTemplateDetail) => {
+      const sections = draftOf(saved)?.schema.sections;
+      if (!sections) return;
+      const base = fingerprint(sections);
+      lastServer.current = base;
+      setEdit((current) => current && fingerprint(current.sections) === fingerprint(sent) ? { sections, base } : current);
+    },
   };
 }

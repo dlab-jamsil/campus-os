@@ -43,6 +43,7 @@ export function describeTemplateFailure(cause: unknown, subject: "save" | "publi
   }
   if (cause.status === 400) {
     if (subject === "bindings") return "같은 유형과 과정을 두 번 지정했어요. 중복된 행을 정리해 주세요.";
+    if (subject === "create") return "만들 수 없는 값이 있어요. 이름과 유형을 확인해 주세요.";
     return "저장할 수 없는 값이 있어요. 표시된 블록을 확인해 주세요.";
   }
   return "작업을 마치지 못했어요. 잠시 후 다시 시도해 주세요.";

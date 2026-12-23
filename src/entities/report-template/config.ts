@@ -114,3 +114,8 @@ export function exampleReportSections(phase: ReportPhase): ReportTemplateSection
 }
 
 export const exampleReportBlockTypes = (phase: ReportPhase) => exampleStructures[phase].map(([type]) => type);
+
+// 숫자를 한자어로 읽은 끝소리(영·일·이·삼…, 십·백·천)에 맞춰 목적격 조사를 붙인다: v2를, v3을, v10을.
+const vowelEndingDigits = new Set(["2", "4", "5", "9"]);
+export const revisionWithObjectParticle = (revision: number) =>
+  `v${revision}${vowelEndingDigits.has(String(revision).slice(-1)) ? "를" : "을"}`;

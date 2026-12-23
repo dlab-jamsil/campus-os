@@ -35,11 +35,11 @@ test("관리자는 초안 블록을 고쳐 저장하고 게시한 뒤 새 버전
   expect(sent[0]).toMatchObject({ label: "이번 기간 출결", help: "결석이 많으면 사유를 함께 적어 주세요.", config: {} });
 
   await page.getByRole("button", { name: "게시", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "v2을 게시할까요?" });
+  const dialog = page.getByRole("dialog", { name: "v2를 게시할까요?" });
   await expect(dialog).toContainText("이미 만든 리포트는 바뀌지 않아요");
   await expect(dialog.getByRole("button", { name: "취소" })).toBeFocused();
   await dialog.getByRole("button", { name: "게시" }).click();
-  await expect(page.getByText("v2을 게시했어요.")).toBeVisible();
+  await expect(page.getByText("v2를 게시했어요.")).toBeVisible();
   expect(mock.requests.find((request) => request.path.endsWith("/publish"))?.body).toEqual({ revision: 2, expectedVersion: 4 });
 
   await expect(page.getByLabel("보는 버전")).toHaveValue("2");
@@ -54,6 +54,66 @@ test("관리자는 초안 블록을 고쳐 저장하고 게시한 뒤 새 버전
   await expect(page.getByLabel("보는 버전")).toHaveValue("draft");
   await expect(page.getByRole("list", { name: "v3 초안 블록 순서" })).toBeVisible();
   await expect(page.getByRole("region", { name: "버전 이력" }).getByRole("listitem")).toHaveCount(3);
+});
+
+const draftSections = (mock: Awaited<ReturnType<typeof installReportTemplateApi>>, id = 102) =>
+  mock.templates().find((template) => template.id === id)!.versions.find((version) => version.status === "DRAFT")!.schema.sections;
+
+test("끝에 공백이 있는 라벨도 저장하면 바로 게시할 수 있다", async ({ page }) => {
+  const mock = await installReportTemplateApi(page);
+  await openTemplates(page, "?tab=report-templates&template=102");
+  await page.getByRole("button", { name: "출결 블록 설정 펼치기" }).click();
+  await page.getByRole("textbox", { name: "라벨" }).fill("출결 요약 ");
+  await expect(page.getByLabel("보는 버전").locator("option:checked")).toHaveText("v2 초안 (저장 안 함)");
+
+  await page.getByRole("button", { name: "초안 저장" }).click();
+  await expect(page.getByText("초안을 저장했어요.")).toBeVisible();
+  expect(draftSections(mock)[0].label).toBe("출결 요약");
+  await expect(page.getByLabel("보는 버전").locator("option:checked")).toHaveText("v2 초안");
+  await expect(page.getByRole("button", { name: "게시", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "게시", exact: true })).toHaveClass(/primary-button/);
+  await expect(page.getByRole("button", { name: "초안 저장" })).toHaveClass(/ghost-button/);
+  await expect(page.getByText("초안을 저장한 뒤 게시할 수 있어요.", { exact: false })).toHaveCount(0);
+});
+
+test("목표 평가 블록을 더해 저장하면 설정 키 순서가 바뀌어 돌아와도 게시할 수 있다", async ({ page }) => {
+  const mock = await installReportTemplateApi(page);
+  await openTemplates(page, "?tab=report-templates&template=101");
+  await page.getByRole("button", { name: "새 버전 만들기" }).click();
+  await expect(page.getByText("v2 초안을 만들었어요.")).toBeVisible();
+
+  await page.getByLabel("추가할 블록").selectOption({ label: "목표 평가" });
+  await page.getByRole("button", { name: "블록 추가" }).click();
+  await page.getByLabel("추가할 블록").selectOption({ label: "잘한 점" });
+  await page.getByRole("button", { name: "블록 추가" }).click();
+  await expect(page.getByRole("button", { name: "초안 저장" })).toHaveClass(/primary-button/);
+  await page.getByRole("button", { name: "초안 저장" }).click();
+  await expect(page.getByText("초안을 저장했어요.")).toBeVisible();
+
+  const sent = (mock.requests.filter((request) => request.method === "PUT").at(-1)?.body as { schema: { sections: { config: object }[] } }).schema.sections;
+  const stored = draftSections(mock, 101);
+  expect(Object.keys(sent.at(-2)!.config)).toEqual(["scale", "passLevel", "showAuto"]);
+  expect(Object.keys(stored.at(-2)!.config)).toEqual(["scale", "showAuto", "passLevel"]);
+
+  await expect(page.getByLabel("보는 버전").locator("option:checked")).toHaveText("v2 초안");
+  await page.getByRole("button", { name: "게시", exact: true }).click();
+  await page.getByRole("dialog", { name: "v2를 게시할까요?" }).getByRole("button", { name: "게시" }).click();
+  await expect(page.getByText("v2를 게시했어요.")).toBeVisible();
+  await expect(page.getByLabel("보는 버전")).toHaveValue("2");
+});
+
+test("다른 관리자가 보관한 템플릿은 저장을 멈추고 이유를 알린다", async ({ page }) => {
+  await installReportTemplateApi(page, { archiveBeforeSaveOnce: true });
+  await openTemplates(page, "?tab=report-templates&template=102");
+  await page.getByRole("button", { name: "출결 블록 설정 펼치기" }).click();
+  await page.getByRole("textbox", { name: "라벨" }).fill("출결 요약");
+  await page.getByRole("button", { name: "초안 저장" }).click();
+
+  await expect(page.getByRole("alert")).toContainText("다른 관리자가 이 템플릿을 보관해서 고친 내용을 저장할 수 없어요.");
+  await expect(page.getByText("보관한 템플릿이라 고칠 수 없어요.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "초안 저장" })).toHaveCount(0);
+  await page.getByRole("tab", { name: "캠퍼스 운영", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "캠퍼스 운영", exact: true })).toHaveAttribute("aria-selected", "true");
 });
 
 test("블록을 더하고 비운 라벨은 저장 전에 해당 입력칸에서 안내한다", async ({ page }) => {
@@ -200,6 +260,51 @@ test("관리자는 유형별 캠퍼스 기본과 과정 지정 템플릿을 저�
     { phase: "ENDING", courseId: 71, templateId: 101 },
   ] });
   await expect(page.getByRole("button", { name: "적용 범위 저장" })).toBeDisabled();
+});
+
+test("저장하는 사이 없어진 과정을 지정하면 다시 고르도록 안내한다", async ({ page }) => {
+  const mock = await installReportTemplateApi(page, { removeCourseBeforeBindingsSave: 72 });
+  await openTemplates(page, "?tab=report-bindings", "리포트 적용 범위");
+  const ending = page.getByRole("region", { name: "마무리" });
+  await ending.getByRole("button", { name: "마무리 과정 지정 추가" }).click();
+  await ending.getByRole("combobox", { name: "과정", exact: true }).selectOption({ label: "스크래치 기초" });
+  await ending.getByRole("combobox", { name: "템플릿", exact: true }).selectOption("101");
+  await page.getByRole("button", { name: "적용 범위 저장" }).click();
+
+  await expect(page.getByRole("alert")).toContainText("지정한 템플릿이나 과정을 찾지 못했어요.");
+  await expect(ending.getByRole("combobox", { name: "과정", exact: true })).toHaveValue("72");
+  expect(mock.bindings().version).toBe(0);
+});
+
+test("390px에서 템플릿이 없으면 안내를 새 템플릿 버튼보다 먼저 보인다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installReportTemplateApi(page, { empty: true });
+  await openTemplates(page);
+  const intro = page.getByRole("heading", { name: "아직 리포트 템플릿이 없어요" });
+  const create = page.getByRole("button", { name: "새 템플릿" });
+  await expect(intro).toBeVisible();
+  await expect(page.getByText("아직 없어요.", { exact: true })).toHaveCount(0);
+  expect((await intro.boundingBox())!.y).toBeLessThan((await create.boundingBox())!.y);
+});
+
+test("390px에서 적용 범위 저장은 화면 아래에 붙고 과정 지정 행은 빼기 버튼과 한 묶음이다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installReportTemplateApi(page);
+  await openTemplates(page, "?tab=report-bindings", "리포트 적용 범위");
+  const save = page.getByRole("button", { name: "적용 범위 저장" });
+  const ending = page.getByRole("region", { name: "마무리" });
+  await ending.getByRole("button", { name: "마무리 과정 지정 추가" }).click();
+  await page.getByRole("region", { name: "학기 초" }).scrollIntoViewIfNeeded();
+  await expect(save).toBeInViewport();
+  const saveBox = (await save.boundingBox())!;
+  expect(saveBox.y + saveBox.height).toBeLessThanOrEqual(844);
+  const row = ending.getByRole("listitem").first();
+  const remove = ending.getByRole("button", { name: /과정 지정 빼기/ });
+  const rowBox = (await row.boundingBox())!;
+  const removeBox = (await remove.boundingBox())!;
+  const templateBox = (await ending.getByRole("combobox", { name: "템플릿", exact: true }).boundingBox())!;
+  expect(removeBox.x + removeBox.width).toBeLessThanOrEqual(rowBox.x + rowBox.width);
+  expect(templateBox.y + templateBox.height).toBeLessThanOrEqual(rowBox.y + rowBox.height);
 });
 
 test("강사는 설정과 리포트 템플릿 화면에 들어갈 수 없다", async ({ page }) => {

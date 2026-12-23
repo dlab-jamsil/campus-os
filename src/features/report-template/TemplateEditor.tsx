@@ -1,7 +1,7 @@
 import { ArrowLeft, Eye, Plus } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Location } from "react-router-dom";
-import { createReportBlock, reportBlockTypeInfo, reportPhaseLabels, reportRevisionStatusLabels } from "../../entities/report-template/config";
+import { createReportBlock, reportBlockTypeInfo, reportPhaseLabels, reportRevisionStatusLabels, revisionWithObjectParticle } from "../../entities/report-template/config";
 import { reportBlockTypes, type ReportBlockType, type ReportTemplateDetail, type ReportTemplateSection } from "../../entities/report-template/models";
 import { hasReportSchemaErrors, mapReportSchemaFieldErrors, reportBlockFields, validateReportSections, type ReportSchemaErrors } from "../../entities/report-template/lib/schema-validation";
 import { useCommandFeedback } from "../../shared/lib/command-feedback";
@@ -35,7 +35,7 @@ export function TemplateEditor({ detail, commands, onBack, fallbackId }: {
 }) {
   const { template, versions } = detail;
   const draft = useTemplateDraft(detail);
-  const { rememberField } = useUnsavedChanges(draft.dirty, leavesEditor(template.id, fallbackId));
+  const { rememberField } = useUnsavedChanges(draft.dirty && !template.archived, leavesEditor(template.id, fallbackId));
   const confirm = useConfirmation();
   const feedback = useCommandFeedback();
   const published = versions.find((version) => version.status === "PUBLISHED") ?? null;
@@ -118,7 +118,8 @@ export function TemplateEditor({ detail, commands, onBack, fallbackId }: {
     setFailure(null); setServerErrors(null);
     const sent = draft.sections;
     try {
-      await commands.saveDraft.execute({ templateId: template.id, version: template.version, schema: { sections: sent } });
+      const saved = await commands.saveDraft.execute({ templateId: template.id, version: template.version, schema: { sections: sent } });
+      draft.acceptSaved(sent, saved);
       setShowErrors(false);
     } catch (cause) {
       const fieldErrors = fieldErrorsOf(cause);
@@ -133,7 +134,7 @@ export function TemplateEditor({ detail, commands, onBack, fallbackId }: {
     const revision = draft.serverDraft?.revision;
     if (!revision || draft.dirty || commands.publish.isPending) return;
     const accepted = await confirm({
-      title: `v${revision}을 게시할까요?`,
+      title: `${revisionWithObjectParticle(revision)} 게시할까요?`,
       description: `게시한 버전은 고칠 수 없어요. 이 템플릿을 적용한 ${reportPhaseLabels[template.phase]} 리포트 중 새로 만드는 리포트부터 쓰이고, 이미 만든 리포트는 바뀌지 않아요.`,
       confirmLabel: "게시",
       destructive: false,
@@ -154,6 +155,8 @@ export function TemplateEditor({ detail, commands, onBack, fallbackId }: {
 
   const draftLabel = draft.serverDraft ? `v${draft.serverDraft.revision} 초안` : "저장하지 않은 초안";
   const viewLabel = effective === "draft" ? draftLabel : shown ? `v${shown.revision} ${reportRevisionStatusLabels[shown.status]}` : "";
+  // 저장할 변경이 있으면 초안 저장이, 없으면 누를 수 있는 게시가 주 동작이다.
+  const saveFirst = draft.dirty || !draft.serverDraft;
   const canStartNewVersion = !template.archived && !draft.sections && !!published && shown?.status === "PUBLISHED";
 
   return <section className={styles.editor} aria-labelledby={`${id}-title`} onFocusCapture={rememberField}>
@@ -181,8 +184,8 @@ export function TemplateEditor({ detail, commands, onBack, fallbackId }: {
         <div className={styles.actions}>
           <button className="ghost-button" type="button" disabled={!sections.length} onClick={() => setPreviewing(true)}><Eye aria-hidden="true" size={16} />미리보기</button>
           {editing && <>
-            <button className="ghost-button" type="button" disabled={draft.dirty || !draft.serverDraft || commands.publish.isPending} aria-describedby={draft.dirty ? `${id}-publish-hint` : undefined} onClick={publish}>{commands.publish.isPending ? "게시하는 중…" : "게시"}</button>
-            <button className="primary-button" type="button" disabled={!draft.dirty || commands.saveDraft.isPending} onClick={save}>{commands.saveDraft.isPending ? "저장하는 중…" : "초안 저장"}</button>
+            <button className={saveFirst ? "ghost-button" : "primary-button"} type="button" disabled={draft.dirty || !draft.serverDraft || commands.publish.isPending} aria-describedby={draft.dirty ? `${id}-publish-hint` : undefined} onClick={publish}>{commands.publish.isPending ? "게시하는 중…" : "게시"}</button>
+            <button className={saveFirst ? "primary-button" : "ghost-button"} type="button" disabled={!draft.dirty || commands.saveDraft.isPending} onClick={save}>{commands.saveDraft.isPending ? "저장하는 중…" : "초안 저장"}</button>
           </>}
           {canStartNewVersion && <button className="primary-button" type="button" disabled={commands.saveDraft.isPending} onClick={startNewVersion}><Plus aria-hidden="true" size={16} />새 버전 만들기</button>}
         </div>
@@ -190,7 +193,7 @@ export function TemplateEditor({ detail, commands, onBack, fallbackId }: {
       {editing && draft.dirty && <p className={styles.hint} id={`${id}-publish-hint`}>저장하지 않은 변경이 있어요. 초안을 저장한 뒤 게시할 수 있어요.</p>}
     </header>
 
-    {failure && <div className={styles.failure} role="alert"><p>{failure.message}</p></div>}
+    {failure && <div className={styles.failure} role="alert"><p>{failure.conflict && template.archived ? "다른 관리자가 이 템플릿을 보관해서 고친 내용을 저장할 수 없어요." : failure.message}</p></div>}
     {template.archived && <p className={styles.notice}>보관한 템플릿이라 고칠 수 없어요.</p>}
     {!template.archived && !editing && draft.sections && <p className={styles.notice}>
       <span>{shown?.status === "RETIRED" ? "이전 게시본" : "게시한 버전"}은 고칠 수 없어요. 고치는 중인 {draftLabel}이 있어요.</span>
