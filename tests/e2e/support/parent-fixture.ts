@@ -12,19 +12,30 @@ export async function installParentMock(page: Page, options: { showMakeupGuidanc
     const scope = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
     localStorage.setItem(`campus-os.parent.makeup-guidance.seen:${scope}`, '["1"]');
   }, parentTestKey);
-  const state = { verifyStatus: 200, summaryStatus: 200, readStatus: 200, logoutStatus: 200, networkFailure: false };
+  const state = { deviceStatus: 401, forgetStatus: 204, resendIpWait: 0, scheduledMakeups: options.empty ? 0 : 1, requestedMakeups: options.empty ? 0 : 1, verifyStatus: 200, summaryStatus: 200, readStatus: 200, logoutStatus: 200, networkFailure: false };
   const calls: { path: string; method: string; headers: Record<string, string>; body: unknown }[] = [];
   await page.route("**/api/v1/**", async route => {
     const request = route.request(), url = new URL(request.url()), path = url.pathname;
     calls.push({ path, method: request.method(), headers: request.headers(), body: request.postData() ? request.postDataJSON() : null });
     const reply = (data: unknown, status = 200) => route.fulfill({ status, json: data });
     if (path === "/api/v1/parent/challenges") return state.networkFailure ? route.abort("failed") : reply({ challengeToken: "test-challenge", expiresAt: new Date(Date.now() + 300_000).toISOString() });
+    if (path === "/api/v1/parent/link-codes/resend") {
+      if (state.resendIpWait) return route.fulfill({ status: 429, headers: { "Retry-After": String(state.resendIpWait) }, json: {} });
+      return reply({ status: "REQUEST_ACCEPTED", retryAfterSeconds: 60 }, 202);
+    }
+    if (path === "/api/v1/parent/link-devices/forget") return route.fulfill({ status: state.forgetStatus });
+    if (path === "/api/v1/parent/link-devices/session") return reply({ sessionToken: "device-session", expiresAt: new Date(Date.now() + 1800000).toISOString() }, state.deviceStatus);
+    if (path === "/api/v1/parent/link-codes/verify") {
+      if (state.verifyStatus === 202) return reply({ status: "RESEND_QUEUED", retryAfterSeconds: 60 }, 202);
+      return route.fulfill({ status: state.verifyStatus, headers: request.postDataJSON().remember ? { "X-Parent-Child": "a".repeat(64) } : {},
+        json: { sessionToken: "parent-test-session", expiresAt: new Date(Date.now() + 1800000).toISOString() } });
+    }
     if (path === "/api/v1/parent/verify") return reply({ sessionToken: "parent-test-session", expiresAt: new Date(Date.now() + 1_800_000).toISOString() }, state.verifyStatus);
     if (path === "/api/v1/parent/logout") return reply({}, state.logoutStatus);
     if (path === "/api/v1/public/campuses/1/curriculum") return reply({ revision: 1, content: curriculumSeed.content, layout: curriculumSeed.layout, linkedContests: [] }, options.unpublished ? 404 : 200);
     if (!path.startsWith("/api/v1/parent/")) return reply({ message: "Unexpected operating API" }, 500);
     if (state.readStatus !== 200) return reply({}, state.readStatus);
-    if (path.endsWith("/summary")) return reply({ studentName: options.longName ? "긴이름을가진테스트학생과보호자확인용" : "테스트학생", campusName: "예시 학원", timezone: options.timezone ?? "Asia/Seoul", latestReport: options.empty ? null : parentReport, nextReport: options.empty ? null : plan, attendance: { total: 4, present: 1, late: 1, absent: 1, unconfirmed: 1 }, nextClass: options.empty ? null : { courseName: "Python C1", date: "2026-12-05", startsAt: "13:00:00", endsAt: "14:50:00", room: "변경된 3강의실", instructorName: "테스트강사" }, scheduledMakeups: options.empty ? 0 : 1, requestedMakeups: options.empty ? 0 : 1 }, state.summaryStatus);
+    if (path.endsWith("/summary")) return reply({ studentName: options.longName ? "긴이름을가진테스트학생과보호자확인용" : "테스트학생", campusName: "예시 학원", timezone: options.timezone ?? "Asia/Seoul", latestReport: options.empty ? null : parentReport, nextReport: options.empty ? null : plan, attendance: { total: 4, present: 1, late: 1, absent: 1, unconfirmed: 1 }, nextClass: options.empty ? null : { courseName: "Python C1", date: "2026-12-05", startsAt: "13:00:00", endsAt: "14:50:00", room: "변경된 3강의실", instructorName: "테스트강사" }, scheduledMakeups: state.scheduledMakeups, requestedMakeups: state.requestedMakeups }, state.summaryStatus);
     if (path.endsWith("/curriculum")) return reply({ campusId: 1, position: { revision: 2, currentNodeId: options.empty ? null : "pas1", currentStageIndex: null, nextNodeId: options.empty ? null : "pas2", completedNodeIds: ["intro"] } });
     if (options.empty) return reply(pageOf([]));
     if (path.endsWith("/attendance")) return reply(pageOf(["PRESENT", "LATE", "ABSENT", "NOT_ARRIVED"].map((status, i) => ({ id: i + 1, courseName: "Python C1", sessionNumber: i + 1, date: "2026-12-01", startsAt: "13:00:00", status }))));
@@ -41,6 +52,6 @@ export async function installParentMock(page: Page, options: { showMakeupGuidanc
 export async function enterParent(page: Page, path = "/parent") {
   await page.goto(`${path}#key=${parentTestKey}`);
   await expect(page.getByLabel("학생 이름", { exact: true })).toHaveCount(0);
-  await page.getByLabel("보호자 휴대폰 번호 끝 4자리", { exact: true }).fill("5678");
+  await page.getByLabel("알림톡 인증번호", { exact: true }).fill("5678");
   await page.getByRole("button", { name: "확인하고 들어가기" }).click();
 }

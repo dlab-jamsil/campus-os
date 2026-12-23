@@ -4,7 +4,7 @@ export function exactTime({ startsAt, endsAt }: TimeRange) {
   return startsAt.slice(0, 5) + "–" + endsAt.slice(0, 5);
 }
 
-// Only the hourly picker uses the next hour for :50 slots. Keep bookings and full sessions exact.
+// Only the staff hourly picker uses the next hour for :50 slots. Keep bookings and full sessions exact.
 export function makeupTime(slot: TimeRange) {
   const start = Number(slot.startsAt.slice(0, 2));
   const end = Number(slot.endsAt.slice(0, 2));

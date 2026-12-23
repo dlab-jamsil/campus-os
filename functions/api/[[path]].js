@@ -111,13 +111,19 @@ export const proxyCloudRunRequest = async (request, rawOrigin, requestFetch = fe
   if (isParent) {
     responseHeaders.set("Referrer-Policy", "no-referrer");
     responseHeaders.delete("Set-Cookie");
+    const deviceToken = responseHeaders.get("X-Parent-Device");
     responseHeaders.delete("X-Parent-Device");
     const alias = responseHeaders.get("X-Parent-Child");
     responseHeaders.delete("X-Parent-Child");
     if (device.remember && upstreamResponse.status === 200) {
-      const saved = device.remember(alias);
-      responseHeaders.set("Set-Cookie", saved.value);
-      responseHeaders.set("X-Parent-Device", saved.id);
+      const saved = device.remember(alias, deviceToken);
+      if (saved) {
+        responseHeaders.set("Set-Cookie", saved.value);
+        responseHeaders.set(saved.individual ? "X-Parent-Child" : "X-Parent-Device", saved.id);
+      }
+    }
+    if (device.clear && upstreamResponse.status === 204) {
+      responseHeaders.set("Set-Cookie", device.clear);
     }
     for (const name of [...responseHeaders.keys()]) if (name.startsWith("access-control-")) responseHeaders.delete(name);
   }

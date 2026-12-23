@@ -2,15 +2,22 @@
 .logo { width: 44px; height: 44px; object-fit: contain; border-radius: var(--radius-control); }
 .campus { margin: 20px 0 4px; font-weight: 600; }
 .page h1 { font-size: var(--text-title); margin: 0 0 32px; line-height: 1.4; }
+.page form section { display: grid; gap: 8px; }
 .page form { display: grid; gap: 20px; margin-bottom: 24px; }
 .page label { display: grid; gap: 8px; font-size: var(--text-body-sm); font-weight: 600; }
 .page input { min-height: 48px; width: 100%; font-size: var(--text-body); }
 .page button { min-height: 48px; width: 100%; }
 .error { color: var(--error); margin: 0; line-height: 1.6; }
-.help { margin: 0; font-size: var(--text-body-sm); line-height: 1.6; color: var(--muted); }
+.help { word-break: keep-all; margin: 0; font-size: var(--text-body-sm); line-height: 1.6; color: var(--muted); }
 .notice { padding: 20px 0; margin-bottom: 20px; line-height: 1.6; }
 .notice h2 { font-size: var(--text-title-sm); margin: 0; }
 @media (min-width: 700px) { .page { margin-top: 40px; min-height: auto; } }
 .page fieldset { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
 .page fieldset label, .page .remember { display: flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
 .page input:is([type="checkbox"], [type="radio"]) { width: 20px; min-height: 20px; accent-color: var(--ink); }
+.page .remove { width: fit-content; justify-self: center; padding: 0 12px; background: transparent; border: 0; color: var(--error); font-size: var(--text-body-sm); }
+.page .remember + .help, .page label + .help { margin-top: -12px; }
+.confirm { max-width: 430px; overflow-wrap: anywhere; }
+.confirm p { margin: 0 0 24px; line-height: 1.6; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.actions button { min-height: 48px; }

@@ -3,14 +3,15 @@
 .content p { margin: 0; }
 .content section, .content form { display: grid; gap: 16px; }
 .content label { display: grid; gap: 8px; font-size: 14px; font-weight: 600; }
-.content select, .content input, .content textarea { min-height: 44px; width: 100%; min-width: 0; font-size: 16px; }
-.content textarea { overflow-wrap: anywhere; resize: vertical; font-family: inherit; }
+.content select, .content input { min-height: 44px; width: 100%; min-width: 0; font-size: 16px; }
+.delivery { display: flex; align-items: center; gap: 12px; }
+.delivery button { min-width: 44px; }
 .error { color: var(--error); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .current, .history { border-bottom: 1px solid var(--line); padding-bottom: 20px; }
 .history ul { display: grid; gap: 12px; list-style: none; padding: 0; }
 .history li { display: grid; gap: 4px; font-size: 14px; }
 .history li span { color: var(--muted); }
-.issued, .confirm { padding: 4px 0; }
+.confirm { padding: 4px 0; }
 
 .content button { min-height: 44px; }
