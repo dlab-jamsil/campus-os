@@ -57,7 +57,7 @@
   .detail:has([aria-label="학생 편집 패널"]) { position: sticky; top: 16px; max-height: calc(100dvh - 232px); overflow-y: auto; }
 }
 
-.phone { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.phone { display: block; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .summaryCell { min-width: 0; }
 .summaryCell > small { display: block; margin-bottom: 4px; }
 .page[data-selected="true"] .head > :nth-child(6), .page[data-selected="true"] .row > :nth-child(6) { display: none; }
@@ -66,7 +66,7 @@
 @media (max-width: 1050px) {
   .head, .row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 68px; row-gap: 6px; }
   .head > :nth-child(2), .row > :nth-child(2), .head > :nth-child(4), .row > :nth-child(4),
-  .head > :nth-child(6), .head > :nth-child(7), .row > .summaryCell:empty { display: none; }
+  .head > :nth-child(6), .head > :nth-child(7), .row > .summaryCell[data-missing="true"] { display: none; }
   .row > :nth-child(6) { grid-column: 1 / 3; }
   .row > :nth-child(7) { grid-column: 3; }
   .row > .summaryCell { color: var(--muted); font-size: var(--text-caption); }

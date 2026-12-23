@@ -30,11 +30,33 @@ test("현재 페이지 ID를 한 번 조회하고 분모·네 출결 상태·미
   await expect(row).not.toContainText("%");
 });
 
+test("요약 응답을 기다리는 동안 출결과 피드백을 빈 기록으로 표시하지 않는다", async ({ page }) => {
+  await mockSummary(page, { empty: true });
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/v1/students/operation-summaries?*", async route => {
+    await pending;
+    await route.fallback();
+  });
+  await page.goto("/students");
+  await loginAs(page, "관리자");
+  const row = page.getByRole("row", { name: /샘플학생01/ });
+  try {
+    await expect(row.getByText("요약 불러오는 중", { exact: true })).toHaveCount(3);
+    await expect(row.getByRole("img", { name: "기록 없음" })).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await expect(row.getByRole("img", { name: "기록 없음" })).toHaveCount(2);
+});
+
 for (const [status, message] of [[403, "요약을 볼 권한"], [404, "학기 또는 학생"], [500, "서버에서 요약"]] as const) test(`${status} 오류를 구분하고 목록을 보존한 채 재시도한다`, async ({ page }) => {
   const mock = await mockSummary(page, { status });
   await page.goto("/students"); await loginAs(page, "관리자");
   await expect(page.getByRole("alert").filter({ hasText: message })).toBeVisible();
-  await expect(page.getByRole("row", { name: /샘플학생01/ })).toContainText("요약 오류");
+  const row = page.getByRole("row", { name: /샘플학생01/ });
+  await expect(row.getByText("요약 오류", { exact: true })).toHaveCount(3);
+  await expect(row.getByRole("img", { name: "기록 없음" })).toHaveCount(0);
   await expect(page.getByRole("row", { name: /샘플학생01/ })).not.toContainText("미작성 0건");
   mock.recover(); await page.getByRole("button", { name: "요약 다시 불러오기" }).click();
   await expect(page.getByRole("row", { name: /샘플학생01/ })).toContainText("미작성 3건");
@@ -79,11 +101,17 @@ for (const width of [390, 768, 1280]) test(`${width}px 학생 목록은 빈 출�
   await page.goto("/students");
   await loginAs(page, "관리자");
   const row = page.getByRole("row", { name: /샘플학생01/ });
-  await expect(row.getByRole("img", { name: "기록 없음" })).toHaveText(["—", "—"]);
-  if (width === 1280) {
+  await expect(row).toContainText("학기 정보 확인 필요");
+  const missing = row.getByRole("img", { name: "기록 없음" });
+  if (width <= 1050) {
+    await expect(missing).toHaveCount(0);
+    await expect(row.getByText("—", { exact: true }).first()).toBeHidden();
+  } else {
+    await expect(missing).toHaveText(["—", "—"]);
+    await expect(row).not.toContainText("보호자 ·");
     const phone = row.getByText("010-0000-5678", { exact: true });
     await expect(phone).toHaveCSS("font-variant-numeric", "tabular-nums");
-    expect(await phone.evaluate(node => node.getClientRects().length)).toBe(1);
+    expect(await phone.evaluate(node => node.scrollWidth <= node.clientWidth && node.offsetHeight < 2 * parseFloat(getComputedStyle(node).lineHeight))).toBe(true);
   }
   await page.screenshot({ path: testInfo.outputPath(`directory-${width}.png`) });
 });

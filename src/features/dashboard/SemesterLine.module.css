@@ -22,7 +22,9 @@
 }
 
 @media (max-width: 600px) {
-  .track { mask-image: linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent); }
+  .track { mask-image: linear-gradient(to right, var(--left-edge, transparent), black 16px, black calc(100% - 16px), var(--right-edge, transparent)); }
+  .track:has(li:first-child[aria-current="step"]) { --left-edge: black; }
+  .track:has(li:last-child[aria-current="step"]) { --right-edge: black; }
 }
 
 .note { margin: 0; color: var(--muted); font-size: var(--text-body-sm); }

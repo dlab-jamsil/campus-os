@@ -121,3 +121,14 @@ for (const width of [390, 768, 1280]) {
     });
   }
 }
+
+test("390px 첫 주에는 주차 목록 왼쪽을 흐리지 않는다", async ({ page }, testInfo) => {
+  await page.route("**/api/v1/academic/semesters", route => route.fulfill({ json: [{ ...semester, startDate: "2026-08-22" }] }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dashboard");
+  await loginAs(page, "관리자");
+  const track = page.getByRole("region", { name: "개강일 기준 주차별 시작일" });
+  await expect(track.locator('li:first-child[aria-current="step"]')).toBeVisible();
+  await expect(track).toHaveCSS("mask-image", /^linear-gradient\(to right, rgb\(0, 0, 0\),/);
+  await page.screenshot({ path: testInfo.outputPath("first-week.png") });
+});
