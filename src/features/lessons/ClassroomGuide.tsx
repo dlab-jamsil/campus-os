@@ -42,7 +42,7 @@ export function ClassroomGuide({
   return (
     <>
       <button className="ghost-button" type="button" onClick={() => void load()}>
-        해설 보기
+        해설
       </button>
       {open && (
         <Modal title="페이지 해설" onClose={close}>

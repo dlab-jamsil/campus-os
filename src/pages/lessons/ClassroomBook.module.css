@@ -140,3 +140,16 @@
     justify-content: flex-end;
   }
 }
+
+.reader[data-student="true"] .header button { min-height: 40px; min-width: 40px; }
+@media (max-width: 900px) {
+  .reader[data-student="true"] .header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .reader[data-student="true"] .actions {
+    grid-column: auto;
+    flex-wrap: nowrap;
+  }
+  .reader[data-student="true"] .header button { min-width: 44px; min-height: 44px; }
+}

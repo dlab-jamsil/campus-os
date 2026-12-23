@@ -1,5 +1,5 @@
 import { LessonLibraryTools } from "./LessonLibraryTools";
-import { BookOpenText, ChevronLeft, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
+import { BookOpenText, ChevronLeft, List, Plus } from "lucide-react";
 import { CourseLessonManager } from "../../features/lessons/CourseLessonManager";
 import { LessonLibraryContent } from "./LessonLibraryContent";
 import { LearningSites, matchingSites } from "./LearningSites";
@@ -27,9 +27,10 @@ import type { LessonAttachmentDownloader } from "../../entities/lesson/markdown-
 import { ManagedClassroomHome } from "../../features/lessons/ManagedClassroomHome";
 import { LessonMarkdownImport } from "../../features/lessons/LessonMarkdownImport";
 import { useLessonProgressOverview } from "../../features/lessons/useLessonProgressOverview";
-import { ClassroomPaneProvider } from "../../features/lessons/ClassroomPanes";
+import { ClassroomPaneProvider, InitialExercise } from "../../features/lessons/ClassroomPanes";
 import { ClassroomPager } from "../../features/lessons/ClassroomPager";
 import { lessonTypeLabels, chapterKinds } from "../../entities/lesson/page-settings";
+import { ClassroomNavigation } from "./ClassroomNavigation";
 import book from "./ClassroomBook.module.css";
 import { findLessonContinuation } from "../../entities/lesson/lesson-continuation";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
@@ -131,7 +132,7 @@ export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoa
   const progressOverview = useLessonProgressOverview(selectedCollection ? chapters : lessonRows, isStudentMode && Boolean(selectedCollection), onLoadProgressSummary);
   const progressByChapter = progressOverview.data;
 
-  const setLocation = ({ manage, ...input }: { manage?: boolean; collection?: string; chapter?: string; page?: string; external?: string; view?: string; work?: string; template?: string; edit?: string; returnWork?: string; returnTemplate?: string; returnView?: string; student?: string }, replace = false) => {
+  const setLocation = ({ manage, exercise, ...input }: { exercise?: string; manage?: boolean; collection?: string; chapter?: string; page?: string; external?: string; view?: string; work?: string; template?: string; edit?: string; returnWork?: string; returnTemplate?: string; returnView?: string; student?: string }, replace = false) => {
     if (!input.chapter) setEditingCollection(null);
     const next = new URLSearchParams(searchParams);
     ["lesson", "collection", "chapter", "page", "external", "view", "tab", "student", "work", "template", "edit", "returnWork", "returnTemplate", "returnView"].forEach((key) => next.delete(key));
@@ -139,7 +140,7 @@ export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoa
       for(const key of ["returnView","returnTemplate","returnWork"] as const) { const value=searchParams.get(key);if(value)next.set(key,value); }
     }
     Object.entries(input).forEach(([key, value]) => { if (value) next.set(key, value); });
-    setSearchParams(next, { replace, state: manage && input.collection ? { manageCollection: input.collection } : null });
+    setSearchParams(next, { replace, state: exercise ? { exercise } : manage && input.collection ? { manageCollection: input.collection } : null });
   };
 
   useEffect(() => {
@@ -177,8 +178,8 @@ export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoa
     setCreateChapterOpen(false); setLocation({ collection: selectedCollection.id, chapter: saved.id }); onNotify("챕터를 추가했습니다"); return saved;
   }} />;
 
-  const openChapterPage = (chapter: Lesson, page?: string) => {
-    if (selectedCollection) setLocation({ collection: selectedCollection.id, chapter: chapter.id, page: page ?? chapter.units?.[0]?.id });
+  const openChapterPage = (chapter: Lesson, page?: string, exercise?: string) => {
+    if (selectedCollection) setLocation({ collection: selectedCollection.id, chapter: chapter.id, exercise, page: page ?? chapter.units?.[0]?.id });
   };
   const openArea = (area: ClassroomArea) => {
     if (!selectedCollection) return;
@@ -189,7 +190,7 @@ export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoa
     }
     setLocation({ collection: selectedCollection.id, view: area === "classroom" ? undefined : area });
   };
-  const classroom = (area: ClassroomArea, content: React.ReactNode) => <ClassroomFrame studio={studio} canEdit={canEditStudio} area={area} onArea={destination => {
+  const classroom = (area: ClassroomArea, content: React.ReactNode) => <ClassroomFrame student={isStudentMode} studio={studio} canEdit={canEditStudio} area={area} onArea={destination => {
     if (area === "classroom" && destination === "classroom") return;
     if (area === "reader" && destination === "reader") setTocOpen(open => !open);
     else openArea(destination);
@@ -263,12 +264,13 @@ export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoa
           const go = () => { setLocation({ collection: selectedCollection.id, chapter: item.chapterId, page: item.pageId }); if (useDrawer) setTocOpen(false); };
           if (editing) void editor.perform(async () => go()); else go();
         }} onAddChapter={() => void editor.perform(async () => setCreateChapterOpen(true))} />;
-    return classroom("reader", <section className={book.reader} data-classroom-book data-authoring={editing}>
+    return classroom("reader", <section className={book.reader} data-classroom-book data-student={isStudentMode} data-authoring={editing}>
       <header className={book.header} data-testid="lesson-book-header">
-        <div className={book.navigation}>
-          <IconButton label={isStudentMode ? "내 수업" : "강의 목차로 돌아가기"} onClick={() => { if (isStudentMode && onExitStudentLesson) onExitStudentLesson(); else setLocation(isStudentMode ? {} : {collection:selectedCollection.id}); }}><ChevronLeft aria-hidden="true" size={18} /></IconButton>
-          <IconButton aria-controls="lesson-toc" aria-expanded={tocOpen} label={tocOpen ? "목차 닫기" : "목차 열기"} onClick={() => setTocOpen((open) => !open)}>{tocOpen ? <PanelLeftClose aria-hidden="true" size={18} /> : <PanelLeftOpen aria-hidden="true" size={18} />}</IconButton>
-        </div>
+        <ClassroomNavigation student={isStudentMode} tocOpen={tocOpen} onToggle={() => setTocOpen(open => !open)}
+          onBack={() => {
+            if (isStudentMode && onExitStudentLesson) onExitStudentLesson();
+            else setLocation(isStudentMode ? {} : { collection: selectedCollection.id });
+          }} />
         <nav className={book.path} aria-label="현재 학습 위치" title={selectedCollection.title}>
           {chapterKind && <small>{chapterKind}</small>}{currentUnit ? <span>{selectedChapter?.title ?? selectedCollection.title}</span> : <h1>{selectedChapter?.title ?? selectedCollection.title}</h1>}
           {currentUnit && <><span aria-hidden="true">›</span><h1 aria-current="page">{currentUnit.settings && <em>{lessonTypeLabels[currentUnit.settings.lessonType]}</em>}{currentUnit.title}</h1></>}
@@ -276,12 +278,12 @@ export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoa
         <div className={book.actions} ref={setEditorHeader}>
           {!editing && studio && activeUnitId && <ClassroomGuide key={activeUnitId} api={studio} unit={activeUnitId} editable={canEditStudio}/>}
           {studioTabs.includes(searchParams.get("returnView") as StudioTab) && <button className="ghost-button" type="button" onClick={()=>setLocation({collection:selectedCollection.id,view:searchParams.get("returnView")??"projects",template:searchParams.get("returnTemplate")??undefined,work:searchParams.get("returnWork")??undefined})}>프로젝트로 돌아가기</button>}
-          {isStudentMode && <button className="ghost-button" onClick={() => setLocation({}, true)} type="button">교안 목록</button>}
+          {isStudentMode && <IconButton label="교안 목록" onClick={() => setLocation({}, true)}><List aria-hidden="true" size={18} /></IconButton>}
 
         </div>
       </header>
       {editing && editor.error && <p role="alert" className={styles.moveError}>{editor.error}</p>}
-      <ClassroomPaneProvider><div className={book.body} data-toc-open={tocOpen && !useDrawer}>
+      <InitialExercise.Provider value={location.state?.exercise}><ClassroomPaneProvider><div className={book.body} data-toc-open={tocOpen && !useDrawer}>
         {tocOpen && (useDrawer ? <Modal placement="drawer" title="교안 목차" onClose={() => setTocOpen(false)}>{toc}</Modal> : toc)}
         <div className={book.studyArea}>
         <div className={book.chapter}>
@@ -297,7 +299,7 @@ export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoa
         </div>
         </div>
       </div>
-      </ClassroomPaneProvider>
+      </ClassroomPaneProvider></InitialExercise.Provider>
       {currentUnit && !editing && <ClassroomPager readingPending={isStudentMode && progressOverview.readingPending(selectedChapter?.id, currentUnit.id)} editing={editing} index={selectedUnits.indexOf(currentUnit) + 1} total={selectedUnits.length}
         previous={previous && (() => openChapterPage(previous.chapter, previous.pageId))} next={next && (() => openChapterPage(next.chapter, next.pageId))}
         nextChapter={next?.chapter.id !== selectedChapter?.id ? next?.chapter.title : undefined} />}

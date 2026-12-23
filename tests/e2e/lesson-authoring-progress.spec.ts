@@ -60,7 +60,7 @@ test("실행은 채점하지 않고 직접 제출한 결과와 진도를 새로�
   const hint = page.getByText(/다 읽었다면/);
   await expect(complete).toHaveCount(0);
   await expect(hint).toHaveCount(0);
-  await page.getByRole("button", { name: "활동 완료", exact: true }).click();
+  await page.getByRole("button", { name: "실습 완료", exact: true }).click();
   await expect(page.getByLabel("학습 상태")).toHaveText("페이지 완료");
   await page.getByRole("button", { name: "다음 페이지", exact: true }).click();
   await expect(page).toHaveURL(/page=403/);

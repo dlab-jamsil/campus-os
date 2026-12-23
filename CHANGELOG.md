@@ -2,6 +2,8 @@
 
 ## 미출시
 
+- 학생 강의실의 좁은 화면에서 보조 메뉴를 더보기로 모았다. 실습 찾기에서 코드 실습을 열면 편집기에 바로 입력할 수 있다. ([#155](https://github.com/dlab-jamsil/campus-os/issues/155))
+
 - 학생 기기의 시계가 달라도 진단 평가에서 서버 기준 남은 시간 동안 답안을 작성하고 제출할 수 있다. 시간 확인 실패 시 재시도할 수 있고 시험 종료 버튼의 터치 영역을 넓혔다. ([#142](https://github.com/dlab-jamsil/campus-os/issues/142))
 
 - 대회 수정 중 새 초안으로 전환하면 변경을 버릴지 먼저 묻고, 새 대회를 기존 대회와 별도로 저장한다. ([#139](https://github.com/dlab-jamsil/campus-os/issues/139))

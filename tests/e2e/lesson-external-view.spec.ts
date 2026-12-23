@@ -7,7 +7,7 @@ async function withExternalLesson(page: Page) {
   await page.route("**/api/v1/lessons?*", route => route.fulfill({ json: { content: [externalLesson], page: 0, size: 100, totalElements: 1, totalPages: 1 } }));
 }
 
-for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) test(`${viewport.width}px 학생은 외부 교안을 정돈된 화면에서 확인하고 새 탭으로 연다`, async ({ page }) => {
+for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) test(`${viewport.width}px 학생은 외부 교안을 정돈된 화면에서 확인하고 새 탭으로 연다`, async ({ page }, testInfo) => {
   await page.setViewportSize(viewport);
   await withExternalLesson(page);
   await page.goto("/lessons?collection=601&chapter=201");
@@ -21,6 +21,11 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
   await expect(open).toHaveAttribute("target", "_blank");
   await expect(open).toHaveAttribute("href", "https://python.example.com/start");
   await expect(open).toHaveAttribute("rel", /noopener/);
+  const header = page.getByTestId("lesson-book-header");
+  await expect(header.getByRole("button", { name: "교안 목록" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "강의실 나가기" })).toHaveCount(0);
+  expect((await header.boundingBox())!.height).toBeLessThanOrEqual(56);
+  await page.screenshot({ path: testInfo.outputPath(`external-${viewport.width}.png`) });
   const box = (await card.boundingBox())!;
   const chapter = (await page.locator("[data-classroom-book]").boundingBox())!;
   expect(box.x - chapter.x).toBeGreaterThanOrEqual(12);
