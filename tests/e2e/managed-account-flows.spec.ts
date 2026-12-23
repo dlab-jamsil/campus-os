@@ -131,7 +131,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 768, height: 1024 }, {
     await reset.click();
     const confirmation = page.getByRole("dialog", { name: "teacher-new 계정의 임시 비밀번호를 다시 발급할까요?" });
     await expect(confirmation.getByRole("button", { name: "취소" })).toBeFocused();
-    await page.screenshot({ path: info.outputPath(`confirm-${size.width}.png`) });
+    await page.screenshot({ path: info.outputPath(`confirm-${size.width}.png`), animations: "disabled" });
     await confirmation.getByRole("button", { name: "재발급" }).click();
     await expect(page.getByRole("dialog", { name: "임시 비밀번호를 발급했습니다" }).getByText("teacher-new")).toBeVisible();
     expect(api.writes()).toBe(2);

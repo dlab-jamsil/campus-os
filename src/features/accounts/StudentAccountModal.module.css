@@ -52,7 +52,7 @@
 
 .passwordReset {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   margin: 0 20px;
@@ -72,11 +72,17 @@
   font-size: 11px;
 }
 
-.passwordReset code {
-  padding: 7px 9px;
-  border-radius: 5px;
-  background: #26211e;
-  color: #fff;
+.passwordReset button {
+  min-height: var(--control-touch-height);
+}
+
+.passwordReset p {
+  grid-column: 1 / -1;
+  justify-self: end;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
 }
 
 .pendingNotice,
@@ -106,6 +112,8 @@
 }
 
 @media (max-width: 760px) {
+  .passwordReset p { justify-self: start; }
+
   .summary,
   .formGrid,
   .passwordReset {

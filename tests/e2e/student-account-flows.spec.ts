@@ -176,6 +176,47 @@ const hasValidFocusOutsideDialog = (page: Page) => page.evaluate(() => {
     && !active.closest("[role='dialog']");
 });
 
+for (const size of [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1280, height: 720 }]) {
+  test(`학생 아이디 편집 중 재발급을 막고 저장 후 새 아이디를 확인한다 (${size.width}px)`, async ({ page }, info) => {
+    await page.setViewportSize(size);
+    await installAccountApi(page);
+    await page.goto("/accounts");
+    await login(page);
+    const manage = page.getByRole("button", { name: "샘플학생01 계정 관리" });
+    await manage.click();
+    const dialog = page.getByRole("dialog", { name: "샘플학생01" });
+    const input = dialog.getByLabel("로그인 아이디");
+    const reset = dialog.getByRole("button", { name: "임시 비밀번호 재발급" });
+    const message = "아이디 변경을 저장한 뒤 재발급할 수 있어요.";
+    const hint = dialog.getByText(message);
+    await input.fill("student-new");
+    await expect(reset).toBeDisabled();
+    await expect(reset).toHaveAccessibleDescription(message);
+    await expect(hint).toBeVisible();
+    const buttonBox = (await reset.boundingBox())!;
+    const hintBox = (await hint.boundingBox())!;
+    expect(buttonBox.height).toBeGreaterThanOrEqual(44);
+    expect(hintBox.y).toBeGreaterThanOrEqual(buttonBox.y + buttonBox.height);
+    expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath(`student-edit-${size.width}.png`), animations: "disabled" });
+
+    await input.fill("sample-student");
+    await expect(reset).toBeEnabled();
+    await expect(hint).toBeHidden();
+    await input.fill("student-new");
+    await dialog.getByRole("button", { name: "저장", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("row", { name: /샘플학생01/ })).toContainText("student-new");
+    await manage.click();
+    await reset.click();
+    const confirmation = page.getByRole("dialog", { name: "student-new 계정의 임시 비밀번호를 다시 발급할까요?" });
+    await expect(confirmation.getByRole("button", { name: "취소" })).toBeFocused();
+    await page.screenshot({ path: info.outputPath(`student-confirm-${size.width}.png`), animations: "disabled" });
+    await confirmation.getByRole("button", { name: "재발급" }).click();
+    await expect(page.getByLabel("student-new 임시 비밀번호")).toHaveText("Reset12345");
+  });
+}
+
 test("관리자는 학생 계정 lifecycle을 서버 응답과 재조회로 관리한다", async ({ page }) => {
   const mock = await installAccountApi(page);
   await page.goto("/accounts");
