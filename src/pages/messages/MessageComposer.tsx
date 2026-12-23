@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { MessageSquareText, Send } from "lucide-react";
 import type { MessageTargetType, MessageChannelPolicy } from "../../entities/messages/message-models";
 import { emptyTargetConditions, hasTargetConditions, initialTargetSelection, matchTargetStudents, selectedTargetIds, summarizeTargetConditions, targetConditionOptions, type MessageTargetConditions, type TargetSelection } from "../../entities/messages/message-target-filter";
@@ -92,18 +92,24 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
   const scheduleErrorId = useId();
   const deadline = scheduledAt ? new Date(scheduledAt).getTime() : Infinity;
   const [, refreshClock] = useState(0);
+  const scheduleInput = useRef<HTMLInputElement>(null);
+  const sendButton = useRef<HTMLButtonElement>(null);
+  const expireSchedule = useCallback(() => {
+    if (sendButton.current === document.activeElement) scheduleInput.current?.focus();
+    refreshClock(value => value + 1);
+  }, []);
   const scheduleValid = deadline > Date.now();
   useEffect(() => {
     if (!active || !scheduledAt || !scheduleValid) return;
     let timer: number;
     const checkTime = () => {
       const remaining = deadline - Date.now();
-      if (remaining <= 0) refreshClock(value => value + 1);
+      if (remaining <= 0) expireSchedule();
       else timer = window.setTimeout(checkTime, Math.min(remaining, 2_147_483_647));
     };
     checkTime();
     return () => window.clearTimeout(timer);
-  }, [active, deadline, scheduledAt, scheduleValid]);
+  }, [active, deadline, expireSchedule, scheduledAt, scheduleValid]);
   // Each entry names what still blocks 발송 내용 확인, so the disabled button explains itself.
   const missing = [
     !title.trim() && "제목",
@@ -122,7 +128,7 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
   const submit = async () => {
     if (submitting.current || isPending || !valid || !previewOpen || !recipientsReady) return;
     if (deadline <= Date.now()) {
-      refreshClock(value => value + 1);
+      expireSchedule();
       return;
     }
     submitting.current = true;
@@ -170,7 +176,7 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
           </select>
         </label>
         <div className={styles.scheduleField}>
-          <label><span>예약 시각</span><input aria-invalid={!scheduleValid} aria-describedby={!scheduleValid ? scheduleErrorId : undefined} onChange={(event) => setScheduledAt(event.target.value)} type="datetime-local" value={scheduledAt} /></label>
+          <label><span>예약 시각</span><input ref={scheduleInput} aria-invalid={!scheduleValid} aria-describedby={!scheduleValid ? scheduleErrorId : undefined} onChange={(event) => setScheduledAt(event.target.value)} type="datetime-local" value={scheduledAt} /></label>
           {!scheduleValid && <span id={scheduleErrorId} className={styles.error} role="alert">현재보다 늦은 예약 시각을 선택해 주세요.</span>}
         </div>
       </div>
@@ -237,7 +243,7 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
         {alimtalk && policy === "ALIMTALK_FIRST" && (!personalized || previewStudent) && <p>대체 문자: {previewText(fallback)}</p>}
         {templateId && <small>수신자별 정보는 미리 보기에 없어도 발송할 때 자동으로 채워집니다.</small>}
         <span>{scheduledAt ? `${scheduledAt.replace("T", " ")} (현재 기기 시간대) 예약` : "즉시 발송"}</span>
-        <button className="primary-button button-brand" disabled={!valid || isPending || !recipientsReady} onClick={() => void feedback.run(submit)} type="button"><Send aria-hidden="true" size={16} />{isPending ? "접수 중…" : scheduledAt ? "예약하기" : "발송 접수"}</button>
+        <button ref={sendButton} className="primary-button button-brand" disabled={!valid || isPending || !recipientsReady} onClick={() => void feedback.run(submit)} type="button"><Send aria-hidden="true" size={16} />{isPending ? "접수 중…" : scheduledAt ? "예약하기" : "발송 접수"}</button>
       </section>}
     </article>
 

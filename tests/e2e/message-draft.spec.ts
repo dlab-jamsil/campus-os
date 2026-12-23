@@ -31,7 +31,9 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 
     await expect(schedule).toHaveValue("2030-01-01T06:00");
     await preview.click();
     await expect(send).toBeEnabled();
+    await send.focus();
     await page.clock.fastForward(60_000);
+    await expect(schedule).toBeFocused();
     await expect(page.getByRole("region", { name: "발송 전 확인" })).toHaveCount(0);
     await expect(preview).toBeDisabled();
     await expect(schedule).toHaveAccessibleDescription(/현재보다 늦은 예약 시각/);
