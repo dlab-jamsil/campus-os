@@ -257,7 +257,7 @@ test("관리자는 학생 계정 lifecycle을 서버 응답과 재조회로 관�
   await expect(page.getByRole("row", { name: /학년 없는 학생/ })).toBeVisible();
   await page.getByLabel("계정 상태").selectOption("");
 
-  await page.getByRole("button", { name: "미발급 계정 발급" }).click();
+  await page.getByRole("button", { name: "미발급 일괄 발급" }).click();
   await page.getByRole("button", { name: "전체 발급", exact: true }).click();
   await expect(page.getByLabel("student102 임시 비밀번호")).toHaveText("Issued12345");
   await page.getByRole("button", { name: "확인 후 닫기" }).click();
@@ -381,7 +381,7 @@ test("발급 성공 뒤 목록 재조회가 실패해도 1회 임시 비밀번�
   await installAccountApi(page, { failListAfterIssue: true });
   await page.goto("/accounts");
   await login(page);
-  await page.getByRole("button", { name: "미발급 계정 발급" }).click();
+  await page.getByRole("button", { name: "미발급 일괄 발급" }).click();
   await page.getByRole("button", { name: "전체 발급", exact: true }).click();
 
   await expect(page.getByLabel("student102 임시 비밀번호")).toHaveText("Issued12345");
@@ -392,7 +392,7 @@ test("1회 임시 비밀번호는 명시적으로 확인하기 전 닫히지 않
   await installAccountApi(page);
   await page.goto("/accounts");
   await login(page);
-  const issueButton = page.getByRole("button", { name: "미발급 계정 발급" });
+  const issueButton = page.getByRole("button", { name: "미발급 일괄 발급" });
   await issueButton.click();
   await page.getByRole("button", { name: "전체 발급", exact: true }).click();
 
@@ -470,7 +470,7 @@ test("발급 후 목록 갱신의 401 처리 전에 1회 비밀번호를 먼저 
   const mock = await installAccountApi(page, { expireOnSecretRefresh: true });
   await page.goto("/accounts");
   await login(page);
-  await page.getByRole("button", { name: "미발급 계정 발급" }).click();
+  await page.getByRole("button", { name: "미발급 일괄 발급" }).click();
   await page.getByRole("button", { name: "전체 발급", exact: true }).click();
 
   await expect(page.getByLabel("student102 임시 비밀번호")).toHaveText("Issued12345");

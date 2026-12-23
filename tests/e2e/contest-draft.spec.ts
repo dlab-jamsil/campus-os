@@ -7,7 +7,7 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
     await loginAs(page, "관리자");
     const list = page.getByRole("navigation", { name: "대회 선택" });
     const original = list.getByRole("group", { name: "NYPC", exact: true });
-    await original.getByRole("button", { name: /NYPC/ }).click();
+    await original.getByRole("button").filter({ hasText: "NYPC" }).click();
     await expect(original).toContainText("참가 2명");
     const before = await original.innerText();
     const writes: string[] = [];
@@ -19,7 +19,7 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
     });
 
     const create = page.getByRole("button", { name: "새 대회", exact: true });
-    const edit = page.getByRole("button", { name: "선택 대회 수정" });
+    const edit = page.getByRole("button", { name: /대회 수정$/ });
     await edit.click();
     const name = page.getByLabel("대회명", { exact: true });
     await expect(page.getByRole("button", { name: "수정 내용 저장" })).toBeVisible();

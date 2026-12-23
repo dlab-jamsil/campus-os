@@ -64,7 +64,7 @@ for (const width of [1280, 768, 390]) {
     const registrations = page.getByRole("region", { name: /참가 학생/ });
     await expect(registrations.getByRole("listitem")).toHaveCount(3);
     await fits(page, registrations);
-    await expect(page.locator(".button-brand:visible")).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "학생 신청·수상 등록", exact: true })).toHaveCSS("background-color", "rgb(20, 24, 31)");
     await page.screenshot({ path: info.outputPath(`contests-${width}.png`), fullPage: true });
   });
 

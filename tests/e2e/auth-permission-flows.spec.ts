@@ -206,7 +206,7 @@ test("학생은 대회별 공식 일정과 준비 체크리스트를 확인한�
   await expect(page.getByText(/접수 전에는 공식 공지를 다시 확인해야 합니다/)).toBeVisible();
   await expect(page.getByText("참가 접수 · 2026년 8월 10일(월) 오후 6:00까지", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("KOI 준비반", { exact: true })).toHaveCount(0);
-  await page.getByRole("navigation", { name: "대회 선택" }).getByRole("button", { name: /NYPC/ }).click();
+  await page.getByRole("navigation", { name: "대회 선택" }).getByRole("button").filter({ hasText: "NYPC" }).click();
   await expect(page.getByRole("heading", { name: "NYPC", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: /공식 일정 확인/ })).toHaveAttribute("href", "https://new.nypc.co.kr/ko/");
 });
@@ -218,8 +218,8 @@ test("관리자는 대회 초안을 편집하고 학생에게 게시한다", asy
   await page.getByRole("navigation", { name: "자격증·대회 보기" }).getByRole("link", { name: "대회 참가", exact: true }).click();
 
   await expect(page.getByText(/공식 출처에서 수집한 내용을 검토해 게시합니다/)).toBeVisible();
-  await page.getByRole("navigation", { name: "대회 선택" }).getByRole("button", { name: /KOI 준비반/ }).click();
-  await page.getByRole("button", { name: "선택 대회 수정" }).click();
+  await page.getByRole("navigation", { name: "대회 선택" }).getByRole("button").filter({ hasText: "KOI 준비반" }).click();
+  await page.getByRole("button", { name: /대회 수정$/ }).click();
   await page.getByLabel("요약").fill("공식 공고를 검토해 학생에게 안내하는 알고리즘 대회");
   await page.getByRole("button", { name: "수정 내용 저장" }).click();
 
@@ -235,8 +235,9 @@ test("관리자는 선택한 대회를 확인 후 삭제한다", async ({ page }
   await loginAs(page, "관리자");
   await page.getByRole("link", { name: "자격증·대회", exact: true }).click();
   await page.getByRole("navigation", { name: "자격증·대회 보기" }).getByRole("link", { name: "대회 참가", exact: true }).click();
-  await page.getByRole("navigation", { name: "대회 선택" }).getByRole("button", { name: /KOI 준비반/ }).click();
+  await page.getByRole("navigation", { name: "대회 선택" }).getByRole("button").filter({ hasText: "KOI 준비반" }).click();
 
+  await page.getByRole("button", { name: /대회 더보기$/ }).click();
   await page.getByRole("button", { name: "삭제", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "대회 삭제 확인" });
   await expect(dialog).toContainText("KOI 준비반");
@@ -245,7 +246,7 @@ test("관리자는 선택한 대회를 확인 후 삭제한다", async ({ page }
 
   await expect(page.getByText("대회 정보를 삭제했습니다.")).toBeVisible();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "대회 선택" }).getByRole("button", { name: /KOI 준비반/ })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "대회 선택" }).getByRole("button").filter({ hasText: "KOI 준비반" })).toHaveCount(0);
 });
 
 test("대회 삭제가 충돌하면 확인 화면과 선택한 대회를 유지한다", async ({ page }) => {
@@ -254,7 +255,8 @@ test("대회 삭제가 충돌하면 확인 화면과 선택한 대회를 유지�
   await loginAs(page, "관리자");
   await page.getByRole("link", { name: "자격증·대회", exact: true }).click();
   await page.getByRole("navigation", { name: "자격증·대회 보기" }).getByRole("link", { name: "대회 참가", exact: true }).click();
-  await page.getByRole("navigation", { name: "대회 선택" }).getByRole("button", { name: /KOI 준비반/ }).click();
+  await page.getByRole("navigation", { name: "대회 선택" }).getByRole("button").filter({ hasText: "KOI 준비반" }).click();
+  await page.getByRole("button", { name: /대회 더보기$/ }).click();
   await page.getByRole("button", { name: "삭제", exact: true }).click();
 
   const dialog = page.getByRole("dialog", { name: "대회 삭제 확인" });
@@ -288,7 +290,7 @@ test("관리자는 누락 항목을 안내받고 새 대회 초안을 실제 목
 
   await expect(page.getByText("대회 초안을 만들었습니다.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "서울 청소년 코딩대회", exact: true })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "대회 선택" }).getByRole("button", { name: /서울 청소년 코딩대회/ })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "대회 선택" }).getByRole("button").filter({ hasText: "서울 청소년 코딩대회" })).toBeVisible();
 });
 
 test("대회 생성 API가 거절되면 입력 폼과 오류 안내를 유지한다", async ({ page }) => {

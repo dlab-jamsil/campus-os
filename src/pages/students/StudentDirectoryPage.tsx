@@ -1,5 +1,4 @@
 import { List, Table2, UserPlus } from "lucide-react";
-import { IconButton } from "../../shared/ui/IconButton";
 import { StudentAssessmentSummary, type StudentAssessmentQuery } from "../../features/students/StudentAssessmentSummary";
 import { AttendanceCounts, OperationFailure, StudentOperationSummary } from "../../features/students/StudentOperationSummary";
 import type { OperationQuery, OperationSummaries } from "../../entities/student/api/student-operation-repository";
@@ -136,7 +135,7 @@ export function StudentDirectoryPage({ assessment, stageNames, operationSummary,
           <button aria-pressed={viewMode === "list"} onClick={() => setViewMode("list")} type="button"><List aria-hidden="true" size={16} /> 목록</button>
           <button aria-pressed={viewMode === "spreadsheet"} onClick={() => setViewMode("spreadsheet")} type="button"><Table2 aria-hidden="true" size={16} /> 전체 정보</button>
         </div>
-        {canManage && <IconButton tone="primary" label="학생 등록" onClick={() => setRegistrationOpen(true)} type="button"><UserPlus aria-hidden="true" size={18} /></IconButton>}
+        {canManage && <button className="primary-button" onClick={() => setRegistrationOpen(true)} type="button"><UserPlus aria-hidden="true" size={18} /> 학생 등록</button>}
       </div>
       <div className={styles.toolbar}>
         <label><span>검색</span><input aria-label="학생 검색" onChange={(event) => query.setKeyword(event.target.value)} placeholder="학생명, 보호자, 과정 검색" value={filters.keyword} /></label>

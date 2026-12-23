@@ -19,7 +19,7 @@
 :root:has(.toolbar) { scrollbar-gutter: stable; }
 .toolbar {
   display: grid;
-  grid-template-columns: minmax(280px, 1fr) 160px auto auto;
+  grid-template-columns: minmax(0, 1fr) 160px auto auto;
   align-items: center;
   gap: 12px;
   padding: 16px;
@@ -173,3 +173,8 @@
 .loginId > span { overflow-wrap: anywhere; min-width: 0; }
 .failure { color: var(--error, #982b24); }
 .actions { justify-content: flex-end; gap: 8px; }
+
+@media (max-width: 600px) {
+  .toolbar { grid-template-columns: minmax(0, 1fr) auto; }
+  .toolbar > button { grid-column: 1 / -1; }
+}

@@ -35,7 +35,7 @@ export function AccountsPage({ history, query, commands, managed, currentAccount
   return <section className={styles.page}>
     <div className={styles.heading}>
       {!history.enabled && <nav className={styles.roles} aria-label="계정 역할 필터">{([{ id: "student", label: "학생" }, { id: "teacher", label: "강사" }, { id: "admin", label: "관리자" }] as const).map((item) => <button aria-current={role === item.id ? "page" : undefined} key={item.id} onClick={() => changeRole(item.id)} type="button">{item.label}</button>)}</nav>}
-      {!history.enabled && <IconButton tone="primary" label="계정 추가" disabled={isPending} onClick={() => setAdding(true)} type="button"><UserPlus aria-hidden="true" size={18} /></IconButton>}
+      {!history.enabled && <button className="primary-button" disabled={isPending} onClick={() => setAdding(true)} type="button"><UserPlus aria-hidden="true" size={18} /> 계정 추가</button>}
       <IconButton label={history.enabled ? "계정 목록으로 돌아가기" : "변경 이력 보기"} aria-expanded={history.enabled} onClick={() => history.setEnabled(!history.enabled)} type="button">{history.enabled ? <ArrowLeft aria-hidden="true" size={18} /> : <History aria-hidden="true" size={18} />}</IconButton>
     </div>
     {history.enabled ? <AccountHistoryPanel history={history} /> : role === "student" ? <StudentAccountsPanel commands={commands} query={query} /> : <>

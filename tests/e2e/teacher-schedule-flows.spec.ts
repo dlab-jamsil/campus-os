@@ -14,7 +14,7 @@ test("강사 로그인 후 URL과 뒤로가기가 메뉴 이동을 반영한다"
   await loginAs(page, "Young 강사");
   await expect(page).toHaveURL(/\/schedule$/);
   await expect(page.getByRole("heading", { name: "내 시간표" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /토요 파이썬/ }).first()).toBeVisible();
+  await expect(page.getByRole("button").filter({ hasText: "토요 파이썬" }).first()).toBeVisible();
   expect(scheduleRequests.length).toBeGreaterThan(0);
   expect(new Set(scheduleRequests).size).toBe(scheduleRequests.length);
 
@@ -32,8 +32,8 @@ test("토요일 전담 강사는 토요일 내 시간표로 시작하고 전체 
   await expect(page.getByRole("button", { name: "토요일", exact: true })).toBeVisible();
   await expect(page.getByText("10:00 ~ 12:00", { exact: true })).toBeVisible();
   await expect(page.getByText("Young", { exact: true }).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: /토요 파이썬/ })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: /토요 파이썬/ }).first()).toHaveAttribute("data-course-tone", "blue");
+  await expect(page.getByRole("button").filter({ hasText: "토요 파이썬" })).toHaveCount(1);
+  await expect(page.getByRole("button").filter({ hasText: "토요 파이썬" }).first()).toHaveAttribute("data-course-tone", "blue");
   await expect(page.getByTitle("과정 보드 색상").first()).toContainText("Python AI Studio 1");
   await expect(page.getByRole("button", { name: "수정 저장", exact: true })).toHaveCount(0);
 
@@ -65,9 +65,9 @@ test("실제 강사는 담당 시간표 API의 수업만 보고 다른 강사의
   await loginAs(page, "Young 강사");
   await page.getByRole("link", { name: "시간표", exact: true }).click();
 
-  await expect(page.getByRole("button", { name: /토요 파이썬/ }).first()).toBeVisible();
+  await expect(page.getByRole("button").filter({ hasText: "토요 파이썬" }).first()).toBeVisible();
   await expect(page.getByText("Hyun", { exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: /토요 파이썬/ }).first().click();
+  await page.getByRole("button").filter({ hasText: "토요 파이썬" }).first().click();
   await expect(page.getByRole("complementary", { name: "학기 수업 패널" }).getByText("샘플학생01", { exact: true })).toBeVisible();
   await expect(page.getByText(/^(반|회차) ID$/)).toHaveCount(0);
 });
@@ -77,7 +77,7 @@ test("반복 정규 수업은 학기 반 카드 하나로 표시한다", async (
   await loginAs(page, "Young 강사");
   await page.getByRole("link", { name: "시간표", exact: true }).click();
 
-  const classCard = page.getByRole("button", { name: /토요 파이썬/ });
+  const classCard = page.getByRole("button").filter({ hasText: "토요 파이썬" });
   await expect(classCard).toHaveCount(1);
   await expect(classCard).not.toContainText("학기 정규 수업");
   await expect(classCard).not.toContainText("8/29");
@@ -89,7 +89,7 @@ test("수업 상세 패널은 모바일 viewport 안에서 내용과 닫기 동�
   await loginAs(page, "Young 강사");
   await page.getByRole("button", { name: "메뉴 열기", exact: true }).click();
   await page.getByRole("link", { name: "시간표", exact: true }).click();
-  await page.getByRole("button", { name: /토요 파이썬/ }).first().click();
+  await page.getByRole("button").filter({ hasText: "토요 파이썬" }).first().click();
 
   const dialog = page.getByRole("complementary", { name: "학기 수업 패널" });
   await expect(dialog).toBeVisible();

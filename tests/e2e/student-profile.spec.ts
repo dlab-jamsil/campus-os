@@ -139,6 +139,9 @@ test("목록 선택은 읽기 패널을 열고 프로필에서 뒤로 가면 선
   await expect(panel).toBeVisible();
   await expect(page.getByRole("row", { name: /샘플학생01/ })).toHaveAttribute("aria-selected", "true");
   await link.click();
+  // 읽기 패널에도 같은 이름의 버튼이 있으므로 프로필 전환 완료를 기다린다.
+  await expect(panel).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "학생 프로필 탭" })).toBeVisible();
   await page.getByRole("button", { name: "학생 목록", exact: true }).click();
   await expect(panel).toBeVisible();
   await expect(page).toHaveURL(/students\?student=4$/);

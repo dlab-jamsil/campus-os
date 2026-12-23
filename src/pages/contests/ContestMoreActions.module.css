@@ -1,0 +1,6 @@
+.moreTrigger { anchor-name: --contest-more; }
+.more { position: fixed; inset: auto; margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); }
+.more:popover-open { display: grid; gap: 6px; }
+@supports (position-anchor: --contest-more) {
+  .more { position-anchor: --contest-more; inset: anchor(bottom) anchor(right) auto auto; margin-block: 6px; position-try-fallbacks: flip-block, flip-inline; }
+}

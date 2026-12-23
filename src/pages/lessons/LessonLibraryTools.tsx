@@ -21,7 +21,7 @@ export function LessonLibraryTools({ lessons, query, onEdit, onLinks, onProgress
     {onEdit && <>
       {onProgress && <IconButton label="학습 현황" onClick={onProgress} type="button"><ChartNoAxesCombined aria-hidden="true" size={17} /></IconButton>}
       <IconButton label="외부 교안 등록" onClick={onRegister} type="button"><ExternalLink aria-hidden="true" size={17} /></IconButton>
-      <IconButton label="교안 만들기" tone="primary" className="button-brand" onClick={onCreate} type="button"><FilePlus2 aria-hidden="true" size={17} /></IconButton>
+      <button className="primary-button" onClick={onCreate} type="button"><FilePlus2 aria-hidden="true" size={17} /> 교안 만들기</button>
     </>}
   </div>;
 }

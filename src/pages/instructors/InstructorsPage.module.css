@@ -9,8 +9,7 @@
 .permissionPanel > :first-child > div { min-width: 0; overflow-wrap: anywhere; }
 .permissionPanel h3, .instructorList strong, .profileFacts dd { overflow-wrap: anywhere; }
 .instructorList button > span { display: grid; gap: 4px; text-align: right; flex-shrink: 0; }
-.listPanel h4 { margin: 0; }
-.listPanel h4 span { font-weight: 400; }
+.toolbar { display: flex; justify-content: flex-end; }
 .permissionList { display: grid; border-top: 1px solid var(--line); }
 .permissionList label { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px 2px; border-bottom: 1px solid var(--line); }
 .permissionList label div { display: grid; gap: 3px; }
