@@ -4,6 +4,7 @@ import { installTeacherHomeMock } from "./support/teacher-home-mock";
 
 async function checkConfirmation(page: Page, name: string, date: string, width: number, confirmLabel: string) {
   const dialog = page.getByRole("dialog", { name: `${name} 학생을 결석으로 기록할까요?` });
+  await expect(dialog.getByText(`${name} 학생을 결석으로 기록할까요?`, { exact: true })).toHaveCSS("word-break", "keep-all");
   await expect(dialog).toContainText(`Python C1 · ${date} 10:00`);
   await expect(dialog).toContainText("보강 대상으로 등록됩니다.");
   const cancel = dialog.getByRole("button", { name: "취소" });
