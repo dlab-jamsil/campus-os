@@ -34,6 +34,7 @@ function store(collectionId: number | null) {
 
   function save({ version = null, items }: { version?: number | null; items: Draft[] }) {
     if (version !== read().version) return failure(409, "OBJECTIVE_SET_VERSION_CONFLICT");
+    if (!history.length && !items.length) return { status: 200, json: read() };
     const keys = new Set<string>();
     for (const [i, item] of items.entries()) {
       const path = `items[${i}]`;
@@ -52,20 +53,31 @@ function store(collectionId: number | null) {
       const key = item.objectiveKey;
       if (!key) continue;
       if (keys.has(key)) return failure(400, "OBJECTIVE_KEY_DUPLICATE", path + ".objectiveKey");
-      if (used.has(key) && !read().items.some(row => row.objectiveKey === key)) return failure(422, "OBJECTIVE_KEY_RETIRED", path + ".objectiveKey");
       keys.add(key);
     }
+    for (const [i, { objectiveKey: key }] of items.entries()) {
+      if (key && used.has(key) && !read().items.some(row => row.objectiveKey === key)) {
+        return failure(422, "OBJECTIVE_KEY_RETIRED", `items[${i}].objectiveKey`);
+      }
+    }
+    // Use a fixed field order for comparison, independent of request property order.
+    const normalized = items.map((item, i) => ({
+      objectiveKey: item.objectiveKey, sequence: i + 1, title: item.title.trim(),
+      description: item.description?.trim() ?? "", lessonIds: item.lessonIds ?? [], weight: item.weight ?? 1,
+      levels: item.rubric.length,
+      rubric: item.rubric.map(row => ({
+        level: row.level, label: row.label.trim(), descriptor: row.descriptor?.trim() ?? "",
+      })),
+    }));
+    if (JSON.stringify(normalized) === JSON.stringify(history[0]?.items)) return { status: 200, json: read() };
     keys.forEach(key => used.add(key));
-    const saved = items.map((item, i) => {
+    const saved = normalized.map(item => {
       let key = item.objectiveKey;
       if (!key) {
         do { key = `obj-${++counter}`; } while (used.has(key));
         used.add(key);
       }
-      return {
-        description: "", lessonIds: [], weight: 1, ...item, objectiveKey: key, sequence: i + 1,
-        levels: item.rubric.length, rubric: item.rubric.map(row => ({ descriptor: "", ...row })),
-      };
+      return { ...item, objectiveKey: key };
     });
     history.unshift({ revision: history.length + 1, items: saved });
     return { status: 200, json: read() };

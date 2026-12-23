@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { useObjectives } from "../../src/app/state/useObjectives";
 import { createApiClient } from "../../src/shared/api/api-client";
 import { ApiError } from "../../src/shared/api/api-error";
 import { WireContractError } from "../../src/shared/api/wire-contract";
@@ -95,4 +98,58 @@ test("교안에 속하지 않거나 중복된 챕터는 저장하지 않는다",
       .resolves.toMatchObject({ code, paths: ["items[0].lessonIds"] });
   }
   expect((await api.load(collection)).revision).toBe(0);
+});
+
+test("빈 목록을 처음 저장하면 세트와 이력이 생기지 않는다", async () => {
+  const { api } = setup();
+  const result = await api.save(course, { version: null, items: [] });
+  expect(result).toMatchObject({ id: null, version: null, revision: 0, items: [] });
+  expect(await api.revisions(course)).toMatchObject({ totalElements: 0, content: [] });
+});
+
+test("정규화 후 같은 지표를 저장하면 버전과 이력이 유지된다", async () => {
+  const { api } = setup();
+  const first = await api.save(collection, { version: null, items: [{ ...objectiveDraft, lessonIds: ["201"] }] });
+  const item = first.items[0];
+  const draft = {
+    objectiveKey: item.objectiveKey, title: ` ${item.title} `, lessonIds: item.lessonIds, description: " ",
+    rubric: item.rubric.map(row => ({ ...row, label: ` ${row.label} `, descriptor: " " })),
+  };
+  expect(await api.save(collection, { version: first.version, items: [draft] })).toEqual(first);
+  expect(await api.save(collection, first)).toEqual(first);
+  expect((await api.revisions(collection)).totalElements).toBe(1);
+  const changed = await api.save(collection, { version: first.version, items: [{ ...draft, weight: 2 }] });
+  expect(changed.revision).toBe(2);
+});
+
+test("다른 항목의 입력 오류를 삭제한 키보다 먼저 알린다", async () => {
+  const { api } = setup();
+  const saved = await api.save(course, { version: null, items: [objectiveDraft] });
+  const empty = await api.save(course, { version: saved.version, items: [] });
+  for (const [patch, status, code] of [
+    [{ title: "" }, 400, "VALIDATION_FAILED"],
+    [{ lessonIds: ["201"] as string[] }, 422, "OBJECTIVE_LESSON_NOT_ALLOWED"],
+  ] as const) {
+    const result = api.save(course, { version: empty.version, items: [...saved.items, { ...objectiveDraft, ...patch }] });
+    await expect(result.catch(objectiveError)).resolves.toMatchObject({ status, code });
+  }
+});
+
+test("편집 권한이 없는 대상은 요청 전에 403으로 거부한다", async () => {
+  let requests = 0;
+  const requester = createApiClient({ baseUrl: "https://example.test/api", fetch: async () => {
+    requests++;
+    throw new Error("Unexpected request");
+  } });
+  for (const owner of [collection, course]) {
+    let actions!: NonNullable<ReturnType<typeof useObjectives>>;
+    function Probe() {
+      actions = useObjectives({ requester, scopeKey: "test", editCollection: owner === course, editCourse: owner === collection })!;
+      return null;
+    }
+    renderToStaticMarkup(createElement(Probe));
+    expect(actions.canEdit(owner)).toBe(false);
+    await expect(actions.save(owner, { version: null, items: [objectiveDraft] })).rejects.toMatchObject({ status: 403, kind: "forbidden" });
+  }
+  expect(requests).toBe(0);
 });

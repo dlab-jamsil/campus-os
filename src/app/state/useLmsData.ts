@@ -1,4 +1,3 @@
-import { useObjectives, type ObjectiveAccess } from "./useObjectives";
 import { useCallback } from "react";
 import { useCurriculumQuery } from "./useCurriculumQuery";
 import { getPublishedCourseMap } from "../../entities/curriculum/api/curriculum-repository";
@@ -6,6 +5,7 @@ import { useMessageNotifications } from "./useMessageNotifications";
 import { useStudentAssessmentSummary } from "./useStudentAssessmentSummary";
 import { usePortalReportState } from "./usePortalReportState";
 import { useCourseLessonLinks } from "./useCourseLessonLinks";
+import { useObjectives, type ObjectiveAccess } from "./useObjectives";
 import { useStudentOperationState, useReturnAlerts } from "./useStudentOperationState";
 import { useParentLinksState } from "./useParentLinksState";
 import { useStudentParentLink } from "./useStudentParentLink";
