@@ -1,3 +1,4 @@
+import { PageTabs, PageTabPanels } from "../../shared/ui/PageTabs";
 import { UserRoundPlus } from "lucide-react";
 import { BookOpen } from "lucide-react";
 import { CalendarPlus, Plus, Settings2 } from "lucide-react";
@@ -129,6 +130,14 @@ export function SchedulePage({ account, boardLanes, canManage, canSetDefault, co
   const canEditClasses = canEditViewedSemester && mode === "admin";
   const canEditEvents = canEditClasses && selectedSemester?.calendarEvents !== undefined;
   const saving = commands.loadClass.isPending || commands.changeException.isPending || commands.deleteSemester.isPending || commands.duplicateSemester.isPending || commands.createSemester.isPending || commands.setDefaultSemester.isPending || commands.createClass.isPending || commands.updateClass.isPending || commands.closeClass.isPending || commands.editTodaySession.isPending || commands.updateEnrollments.isPending || commands.changeSessionStudent.isPending || commands.addTemporary.isPending || commands.updateSemester.isPending;
+  const tabs = {
+    id: "schedule", value: scheduleView,
+    options: [
+      { value: "today", label: "오늘 수업", disabled: assignmentMode || saving },
+      { value: "board", label: "요일 시간표", disabled: saving },
+      { value: "month", label: "월간 달력", disabled: assignmentMode || saving },
+    ],
+  } as const;
   const switchView = (view: typeof scheduleView) => {
     if (!saving) setScheduleView(view);
   };
@@ -140,7 +149,7 @@ export function SchedulePage({ account, boardLanes, canManage, canSetDefault, co
     <div className={styles.toolbar} aria-label="학기 시간표 선택 및 편집">
       <div className={styles.semesterControls}><label className={styles.semesterSelect}><span className="sr-only">조회할 시간표</span><select aria-label="조회할 시간표 선택" disabled={semesters.length === 0 || saving} onChange={(event) => { const id = event.target.value; confirmDiscard(() => onSemesterChange(id)); }} value={selectedSemesterId}>{semesters.length === 0 ? <option value="">등록된 학기 없음</option> : semesters.map((semester) => <option key={semester.id} value={semester.id}>{semester.name}{semester.id === defaultSemesterId ? " · 현재" : ""}</option>)}</select></label>{canEditClasses && <IconButton label="학기 관리" disabled={saving} onClick={() => confirmDiscard(() => setSettingsOpen(true))} type="button"><Settings2 aria-hidden="true" size={18} /></IconButton>}</div>
       {mode === "teacher" && <div className={styles.scopeTabs} aria-label="강사 시간표 범위"><button aria-pressed={scope === "mine"} onClick={() => onScopeChange("mine")} type="button">내 시간표</button><button aria-pressed={scope === "campus"} onClick={() => { setAssignmentMode(false); onScopeChange("campus"); }} type="button">전체 시간표</button></div>}
-      <div className={styles.viewSwitch} aria-label="시간표 화면 방식"><button aria-pressed={scheduleView === "today"} disabled={assignmentMode || saving} onClick={() => switchView("today")} type="button">오늘 수업</button><button aria-pressed={scheduleView === "board"} disabled={saving} onClick={() => switchView("board")} type="button">요일 시간표</button><button aria-pressed={scheduleView === "month"} disabled={assignmentMode || saving} onClick={() => switchView("month")} type="button">월간 달력</button></div>
+      <PageTabs {...tabs} className={styles.viewSwitch} ariaLabel="시간표 화면 방식" onChange={switchView} />
       <div className={styles.managementActions} aria-label="시간표 관리">
         {canEditEvents && !assignmentMode && <IconButton label="일정 등록" type="button" disabled={!selectedSemester || saving}
           onClick={() => editEvent(scheduleView === "month" ? calendarDate : today>= window.from && today <= window.to ? today : calendarDate)}><CalendarPlus aria-hidden="true" size={17} /></IconButton>}
@@ -156,6 +165,7 @@ export function SchedulePage({ account, boardLanes, canManage, canSetDefault, co
     </div>
     {settingsOpen && <SemesterSettingsModal semester={selectedSemester} canSetDefault={canSetDefault} isDefault={selectedSemesterId === defaultSemesterId} isPending={commands.updateSemester.isPending || commands.setDefaultSemester.isPending} onClose={() => setSettingsOpen(false)} onCreate={() => { setSettingsOpen(false); setCreateSemesterOpen(true); }} onDuplicate={() => { setSettingsOpen(false); setDuplicateOpen(true); }} onSave={commands.updateSemester.execute} onDelete={canSetDefault && selectedSemester ? () => { setSettingsOpen(false); setDeletingSemester(selectedSemester); } : undefined} onSetDefault={commands.setDefaultSemester.execute} />}
     {deletingSemester && <SemesterDeleteModal semester={deletingSemester} onClose={() => setDeletingSemester(null)} onLoad={commands.loadSemesterDeletionPreview.execute} onDelete={commands.deleteSemester.execute} isPending={commands.deleteSemester.isPending} />}
+    <PageTabPanels {...tabs} className={styles.panel}>
     {isLoading ? <LoadingSkeleton label="시간표를 불러오는 중" rows={6} variant="table" />
       : error ? <div className={styles.queryError} role="alert"><div><strong>시간표를 불러오지 못했습니다.</strong><span>{error.message}</span></div><button className="ghost-button" onClick={onRetry} type="button">다시 시도</button></div>
         : scheduleView === "today"
@@ -176,6 +186,7 @@ export function SchedulePage({ account, boardLanes, canManage, canSetDefault, co
                 loadClass: commands.loadClass.execute, updateClass: commands.updateClass.execute, createClass: commands.createClass.execute,
                 closure: { load: commands.loadClassClosure.execute, close: commands.closeClass.execute },
               } : undefined} />}
+    </PageTabPanels>
     {eventEditor && <ScheduleDateEvent semester={eventEditor.semester} initialDate={eventEditor.date} entry={eventEditor.entry}
       pending={commands.updateSemester.isPending} onSave={commands.updateSemester.execute} onClose={() => setEventEditor(undefined)}
       onSaved={(date) => { selectDate(date); setEventEditor(undefined); if (scheduleView !== "today" || date !== today) requestAnimationFrame(() => setScheduleView("month")); }} />}

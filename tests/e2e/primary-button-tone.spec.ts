@@ -137,7 +137,7 @@ for (const width of [1280, 390]) test.describe(`${width}px 기본 주 버튼`, (
     await page.screenshot({ path: testInfo.outputPath("contest-save.png") });
     await save.focus(); await page.keyboard.press("Enter");
     await expect(page.getByRole("alert")).toContainText("모두 입력해 주세요");
-    await expect(page.getByRole("heading", { name: "새 대회 초안" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "새 대회 작성 중" })).toBeVisible();
     await page.getByRole("button", { name: "취소", exact: true }).click();
     await page.mouse.move(0, 0);
     await expectButton(register, ink, minHeight);

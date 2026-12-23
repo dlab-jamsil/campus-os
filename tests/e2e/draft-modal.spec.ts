@@ -48,11 +48,20 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
     await expect(keep).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(body).toBeFocused();
-    if (!template) {
-      await editor.getByRole("button", { name: "취소" }).click();
-      await keep.click();
-      await expect(body).toBeFocused();
+    const cancel = editor.getByRole("button", { name: "취소" });
+    await cancel.scrollIntoViewIfNeeded();
+    if (template) {
+      const save = editor.getByRole("button", { name: "연결 저장" });
+      const left = (await cancel.boundingBox())!;
+      const right = (await save.boundingBox())!;
+      expect(left.y).toBe(right.y);
+      expect(left.height).toBe(right.height);
+      expect(left.x + left.width).toBeLessThan(right.x);
     }
+    await page.screenshot({ path: info.outputPath(`${template ? "template" : "notice"}-${width}.png`), animations: "disabled" });
+    await cancel.click();
+    await keep.click();
+    await expect(body).toBeFocused();
     await page.mouse.click(2, 2);
     await discard.click();
     await expect(editor).toHaveCount(0);

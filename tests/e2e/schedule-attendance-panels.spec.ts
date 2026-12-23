@@ -29,7 +29,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
     await page.screenshot({ path: info.outputPath("schedule-edit.png"), fullPage: true });
     await panel.getByLabel("반 이름").press("Escape");
-    await page.getByRole("button", { name: "변경 내용 버리기" }).click();
+    await page.getByRole("dialog", { name: "작성 중인 내용이 있어요" }).getByRole("button", { name: "닫기" }).click();
     await panel.getByRole("button", { name: "닫기", exact: true }).click();
     await expect(card).toBeFocused();
     await expect(card).toBeInViewport();

@@ -24,7 +24,7 @@ for (const width of [1280, 768, 390]) {
     await expect(dialog).toBeHidden();
     await expect(page.getByRole("group", { name: "토요 심화 수업" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "토요 심화" })).toBeVisible();
-    await button("오늘 수업").click();
+    await page.getByRole("tab", { name: "오늘 수업" }).click();
     await page.getByRole("group", { name: "토요 심화 수업" }).getByRole("button", { name: "수업 이름·단계 변경" }).click();
     await expect(field).toHaveValue("토요 심화");
     await field.fill("취소할 이름");
@@ -54,7 +54,7 @@ test("월간 달력에서 이름을 저장하면 열린 상세와 달력에 함�
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/schedule");
   await loginAs(page, "관리자");
-  await page.getByRole("button", { name: "월간 달력", exact: true }).click();
+  await page.getByRole("tab", { name: "월간 달력", exact: true }).click();
   const calendar = page.getByRole("article", { name: "월간 시간표" });
   await calendar.getByRole("button", { name: "10:00 토요 파이썬 정규 수업 예정" }).click();
   const detail = page.getByRole("dialog", { name: "수업 회차 상세" });

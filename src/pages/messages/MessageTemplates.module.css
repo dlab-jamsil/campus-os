@@ -22,7 +22,9 @@
 .bindingControls > label, .editor label { display: grid; gap: 8px; min-width: 0; }
 .bindingControls input:not([type="checkbox"]), .bindingControls textarea, .editor input:not([type="checkbox"]), .editor textarea, .editor select { min-width: 0; width: 100%; min-height: 40px; font: inherit; }
 .bindingControls textarea, .editor textarea { padding: 12px; line-height: 1.6; resize: vertical; }
-.bindingControls button, .editor > button { justify-self: start; }
+.editorActions { display: flex; justify-content: flex-end; gap: 8px; }
+.editorActions button { min-height: 44px; }
+.bindingControls button { justify-self: start; }
 .editor .check, .bindingControls .check { display: flex; align-items: flex-start; gap: 10px; font-size: .875rem; line-height: 1.6; }
 .check input { margin-top: 4px; flex-shrink: 0; }
 .fields { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; }

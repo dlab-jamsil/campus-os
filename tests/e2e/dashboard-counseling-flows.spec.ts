@@ -19,7 +19,7 @@ for (const user of ["관리자", "직원"] as const) test(`${user} 대시보드�
   await expect(page).toHaveURL(/\/schedule\?view=today$/);
   await expect(page.getByRole("article", { name: "오늘 회차 시간표" })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("button", { name: "오늘 수업", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("tab", { name: "오늘 수업", exact: true })).toHaveAttribute("aria-selected", "true");
 });
 
 for (const hasList of [true, false]) test(`${hasList ? "빈" : "생략된"} 수업 목록에서도 관리자는 오늘 시간표를 열 수 있다`, async ({ page }) => {
@@ -389,7 +389,7 @@ for (const viewport of [
       await page.getByLabel("상담 메모 입력").fill("초안");
       await page.getByRole("button", { name: "상담 목록" }).click();
       await expect(page.getByRole("button", { name: "계속 작성" })).toBeFocused();
-      await page.getByRole("button", { name: "닫기", exact: true }).click();
+      await page.getByRole("button", { name: "이동하기", exact: true }).click();
       await expect(row).toBeFocused();
       expect(Math.abs((await row.boundingBox())!.y - top)).toBeLessThanOrEqual(1);
     }
