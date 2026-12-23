@@ -66,6 +66,20 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
       const card = (await page.getByRole("button", { name: /토요 파이썬/ }).first().boundingBox())!;
       expect(slot.x + slot.width).toBeLessThanOrEqual(card.x);
       expect(await time.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+
+      // 운영체제별 대체 글꼴보다 넓은 경우에도 시간 열이 문구에 맞춰 늘어나야 한다.
+      const wide = await time.evaluate(node => {
+        node.style.fontFamily = "monospace";
+        node.style.letterSpacing = "2px";
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const text = range.getBoundingClientRect();
+        const cell = node.getBoundingClientRect();
+        return { left: text.left - cell.left, right: cell.right - text.right, overflow: node.scrollWidth - node.clientWidth };
+      });
+      expect(wide.overflow).toBe(0);
+      expect(wide.left).toBeGreaterThanOrEqual(0);
+      expect(wide.right).toBeGreaterThanOrEqual(0);
     }
   });
 }

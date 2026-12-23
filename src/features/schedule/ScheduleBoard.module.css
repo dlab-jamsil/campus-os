@@ -49,9 +49,9 @@
 
 .boardScroll {
   --day-width: 58px;
-  --time-width: 94px;
+  --time-width: 104px;
   --time-offset: calc(var(--day-width) + 1px);
-  --label-columns: var(--day-width) var(--time-width);
+  --label-columns: var(--day-width) max-content;
   width: fit-content;
   max-width: 100%;
   overflow-x: auto;
@@ -62,7 +62,7 @@
 }
 
 .saturdayBoard {
-  --label-columns: var(--time-width);
+  --label-columns: max-content;
   --time-offset: 0px;
 }
 
@@ -75,7 +75,7 @@
 }
 
 @media (max-width: 410px) {
-  .panel { padding: 8px; container-type: inline-size; }
+  .panel { padding: 8px 4px; container-type: inline-size; }
   .boardScroll { --day-width: 38px; }
   .board {
     --available: calc(100cqi - var(--time-offset) - var(--time-width) - 3px);
@@ -153,6 +153,7 @@
 
 .timeCell {
   display: grid;
+  min-width: var(--time-width);
   place-items: center;
   padding-inline: 4px;
   background: var(--weekday-time, #f7f6f4);
