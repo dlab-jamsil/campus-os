@@ -1,6 +1,6 @@
 import { expect, installAuthMock, loginAs, test } from "./support/core-flow-fixture";
 import { installMessages } from "./support/messaging-follow-up-fixture";
-import { installProductionShapedMessages } from "./support/messages-production-shapes";
+import { deletedStudentCampaign, installProductionShapedMessages } from "./support/messages-production-shapes";
 
 for (const width of [390, 768, 1280]) {
   const viewport = { width, height: width === 1280 ? 720 : width === 768 ? 1024 : 844 };
@@ -22,6 +22,10 @@ for (const width of [390, 768, 1280]) {
     const cancel = dialog.getByRole("button", { name: "취소" });
     const confirm = dialog.getByRole("button", { name: "다시 보내기" });
     await expect(cancel).toBeFocused();
+    // Wait for the dialog to settle before comparing positions across frames.
+    await dialog.evaluate(async node => {
+      await Promise.all(node.getAnimations().map(animation => animation.finished));
+    });
     const box = (await confirm.boundingBox())!;
     expect(box.y).toBeCloseTo((await cancel.boundingBox())!.y, 0);
     expect(box.x + box.width).toBeLessThanOrEqual(width);
@@ -61,4 +65,23 @@ test("최초 발송 시각이 있으면 요청 시각 대신 표시한다", asyn
   const dialog = page.getByRole("dialog", { name: "다시 보낼까요?" });
   await expect(dialog).toContainText(/최초 발송 · 2026년 12월 10일.*오후 3:00/);
   await expect(dialog).toContainText("삭제된 학생 안내");
+});
+
+test("발송 시각이 없는 예약 건은 예약 시각을 구분해 표시한다", async ({ page }) => {
+  const campaign = {
+    ...deletedStudentCampaign,
+    scheduledAt: "2026-12-11T01:30:00Z",
+    sentAt: null,
+    recipients: deletedStudentCampaign.recipients.map(item => ({ ...item, sentAt: null })),
+  };
+  await page.route(/\/api\/v1\/messages(\?.*)?$/, route => route.fulfill({
+    json: { content: [campaign], page: 0, size: 20, totalElements: 1, totalPages: 1 },
+  }));
+  await page.goto("/messages");
+  await loginAs(page, "관리자");
+  await page.getByRole("tab", { name: /문자 기록/ }).click();
+  await page.getByRole("button", { name: "다시 보내기", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "다시 보낼까요?" });
+  await expect(dialog).toContainText(/예약 시각 · 2026년 12월 11일.*오전 10:30/);
+  await expect(dialog).not.toContainText("최초 발송");
 });
