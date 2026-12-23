@@ -42,7 +42,7 @@ test("직접 재요청 후 중복 발송을 막고 동의한 기기만 다시 �
   const { state, calls } = await installParentMock(page);
   await page.goto(entry);
   await page.getByRole("button", { name: "새 인증번호 요청하기" }).click();
-  await expect(page.getByRole("status")).toContainText("접수");
+  await expect(page.getByRole("status")).toHaveText("요청을 접수했어요. 새 알림톡이 오지 않으면 학원에 문의해 주세요.");
   await expect(page.getByRole("button", { name: /새 번호 요청까지/ })).toBeDisabled();
   expect(calls.map(c => c.body)).toEqual([{ linkToken: parentTestKey }]);
   await page.getByRole("checkbox").check();
@@ -144,13 +144,23 @@ test("기기 기억 삭제 시 이미 만료된 기기도 목록에서 지운다
   expect(await page.evaluate(() => localStorage.getItem("campus-os.parent.individual"))).toBe("[]");
 });
 
-test("재요청이 제한되면 서버가 보낸 대기 시간을 안내한다", async ({ page }) => {
-  await installParentMock(page);
-  await page.route("**/api/v1/parent/link-codes/resend", route => route.fulfill({
-    status: 429, headers: { "Retry-After": "125" }, json: {},
-  }));
+test("IP별 재요청 제한은 서버가 보낸 대기 시간을 안내한다", async ({ page }) => {
+  const { state } = await installParentMock(page);
+  state.resendIpWait = 125;
   await page.goto(entry);
   await page.getByRole("button", { name: "새 인증번호 요청하기" }).click();
   await expect(page.getByRole("alert")).toContainText("125초 뒤");
   await expect(page.getByRole("button", { name: /새 번호 요청까지/ })).toBeDisabled();
+});
+
+test("알 수 없는 링크의 재요청도 발송 여부를 밝히지 않고 접수만 안내한다", async ({ page }) => {
+  await installParentMock(page);
+  const response = page.waitForResponse(r => r.url().endsWith("/link-codes/resend"));
+  await page.goto("/parent#key=" + "n".repeat(43));
+  await page.getByRole("button", { name: "새 인증번호 요청하기" }).click();
+  await expect(page.getByRole("status")).toHaveText("요청을 접수했어요. 새 알림톡이 오지 않으면 학원에 문의해 주세요.");
+  expect((await response).status()).toBe(202);
+  expect(await (await response).json()).toEqual({ status: "REQUEST_ACCEPTED", retryAfterSeconds: 60 });
+  await expect(page.getByRole("button", { name: /새 번호 요청까지/ })).toBeDisabled();
+  await expect(page.getByLabel("알림톡 인증번호")).toBeFocused();
 });

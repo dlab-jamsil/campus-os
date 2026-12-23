@@ -43,7 +43,6 @@ export function ParentEntryPage({ onCommon, hasLink, expired, ended, endingNotic
       const seconds = isApiError(cause) ? cause.retryAfterSeconds ?? 60 : 60;
       if (status === 429) setWait(seconds);
       setError(status === 429 ? `요청이 많아요. ${seconds}초 뒤 다시 시도해 주세요.`
-        : status === 503 ? "지금은 알림톡을 보낼 수 없어요. 학원에 문의해 주세요."
         : status === 401 ? "이 기기에서 확인할 수 없어요. 알림톡 링크를 열고 새 인증번호를 요청해 주세요."
         : "요청을 마치지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.");
     } finally { setPending(false); }
@@ -98,7 +97,7 @@ export function ParentEntryPage({ onCommon, hasLink, expired, ended, endingNotic
       <button className="primary-button" disabled={pending} type="submit">{pending ? "확인하고 있어요" : "확인하고 들어가기"}</button>
       {hasLink && <button className="ghost-button" type="button" disabled={pending || wait > 0} onClick={() => void run(async () => {
         setWait(await onResend()); setCode(""); input.current?.focus();
-        setNotice("새 인증번호 요청을 접수했어요. 알림톡이 오지 않으면 학원에 문의해 주세요.");
+        setNotice("요청을 접수했어요. 새 알림톡이 오지 않으면 학원에 문의해 주세요.");
       })}>{wait ? `새 번호 요청까지 ${wait}초` : "새 인증번호 요청하기"}</button>}
       {hasLink && <button type="button" className="ghost-button" disabled={pending} onClick={() => {
         setCode(""); setRemember(false); setError(""); setNotice(""); setWait(0); setOtherMethod(true); setAdding(true); onCommon();

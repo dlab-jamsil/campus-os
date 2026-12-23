@@ -9,6 +9,7 @@ import { isApiError } from "../../shared/api/api-error";
 import styles from "./ParentLinkDialog.module.css";
 const auditLabels: Record<string, string> = {
   SEND_PENDING: "발송 대기", SEND_SENT: "발송 완료", SEND_FAILED: "발송 실패", SEND_UNKNOWN: "발송 결과 확인 필요", SEND_CANCELLED: "발송 취소",
+  RESEND_SUPPRESSED: "인증번호 재발송 제한",
   DEVICE_CREATED: "기기 기억", DEVICE_FORGOTTEN: "기기 기억 삭제", DEVICE_SESSION: "기기로 입장", DEVICE_REJECTED: "기기 입장 실패",
   ISSUED: "링크 발급", REVOKED: "링크 폐기", UNLOCKED: "잠금 복구", LOCKED: "확인 시도 잠금", VERIFIED: "입장 확인", VERIFY_FAILED: "입장 확인 실패", READ: "공유 기록 조회", SESSION_CLOSED: "접속 종료", SESSION_REJECTED: "접속 거절", CHALLENGE_REJECTED: "확인 요청 거절" };
 type Action = "issue" | "revoke" | "unlock";

@@ -60,6 +60,9 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     await refresh.click();
     await expect(dialog).toContainText("결과가 확인될 때까지");
     await expect(reissue).toBeDisabled();
+    state.action = "RESEND_SUPPRESSED";
+    await refresh.click();
+    await expect(dialog).toContainText("인증번호 재발송 제한");
     state.action = "SEND_FAILED";
     await refresh.click();
     await expect(reissue).toBeEnabled();
