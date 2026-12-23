@@ -390,7 +390,7 @@ test("학생은 서버가 공개한 본인 범위 교안을 같은 블록 렌더
   await page.goto("/lessons?lesson=201");
   await expect(page).toHaveURL(/\/lessons\?collection=601&chapter=201&page=401$/);
   await expect(page.getByRole("complementary", { name: "주 메뉴" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "내 수업", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "강의실 나가기", exact: true })).toBeVisible();
   await expect(page.getByText("페이지 1 / 4", { exact: true })).toBeVisible();
   await expect(page.getByText("class는 객체를 만들기 위한 설계도입니다.", { exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "교안 설명" }).getByRole("heading", { name: "생성자와 self", exact: true })).toHaveCount(0);

@@ -121,7 +121,7 @@ export function StudentLessonPreview({ activeUnitId, lesson, onActiveUnitChange,
         {activeUnit && (!onLoadProgress || activeProgress) && <StudentLessonUnit blocks={blocks} courseId={lesson.courseId} index={activeUnitIndex} lessonId={lesson.id} onRunCode={onRunCode} onSubmitCode={onSubmitCode} onSubmitted={onLoadProgress ? applySubmission : undefined} progress={activeProgress} runtimeQuery={runtimeQuery} total={units.length} tutoring={tutoring} unit={activeUnit}/>}
         {activeProgress && (
           <div aria-label="학습 상태" className={styles.statusBar}>
-            {!activeProgress.completedAt && activeProgress.completionType === "READING" && <CompletionAction key={activeUnit.id} hasActivity={hasActivity} hintKey={learning.readingHintKey} saving={isCompleting} onComplete={continueLearning} />}
+            {!activeProgress.completedAt && activeProgress.completionType === "READING" && <CompletionAction key={activeUnit.id} hasActivity={hasActivity} exercise={blocks.some(isLessonExercise)} hintKey={learning.readingHintKey} saving={isCompleting} onComplete={continueLearning} />}
             {activeProgress.completedAt && <span className={styles.lessonComplete}><CheckCircle2 aria-hidden="true" size={17} /> {activeProgress.finalResult === "INCORRECT" || activeProgress.finalResult === "EXECUTION_ERROR" || activeProgress.answers?.some(a => a.status === "INCORRECT" || a.status === "REVISION") ? "제출 완료" : "페이지 완료"}</span>}
             {!activeProgress.completedAt && activeProgress.answers?.some(a => a.status === "PENDING") && <span>선생님 확인 대기</span>}
           </div>
@@ -159,7 +159,7 @@ function StudentLessonUnit({ blocks, courseId, index, lessonId, onRunCode, onSub
   </section>;
 }
 
-function CompletionAction({ hasActivity, hintKey, saving, onComplete }: { hasActivity: boolean; hintKey?: string; saving: boolean; onComplete: () => Promise<void> }) {
+function CompletionAction({ exercise, hasActivity, hintKey, saving, onComplete }: { exercise: boolean; hasActivity: boolean; hintKey?: string; saving: boolean; onComplete: () => Promise<void> }) {
   const [showHint] = useState(() => {
     if (hasActivity) return false;
     try { return Boolean(hintKey && !localStorage.getItem(hintKey)); } catch { return true; }
@@ -167,7 +167,7 @@ function CompletionAction({ hasActivity, hintKey, saving, onComplete }: { hasAct
   return <>
     {showHint && <small className={styles.hint} id="reading-hint">다 읽었다면 ‘읽기 완료’를 눌러 진도를 저장하세요.</small>}
     <button className="primary-button" aria-describedby={showHint ? "reading-hint" : undefined} disabled={saving} onClick={() => void onComplete()} type="button">
-      <CheckCircle2 aria-hidden="true" size={17} />{saving ? "저장 중…" : hasActivity ? "활동 완료" : "읽기 완료"}
+      <CheckCircle2 aria-hidden="true" size={17} />{saving ? "저장 중…" : exercise ? "실습 완료" : hasActivity ? "활동 완료" : "읽기 완료"}
     </button>
   </>;
 }
