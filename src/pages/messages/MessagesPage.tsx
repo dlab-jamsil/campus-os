@@ -1,6 +1,7 @@
 import { PageTabs, PageTabPanels } from "../../shared/ui/PageTabs";
 import { AttendanceNotifications } from "./AttendanceNotifications";
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
 import { MessageComposer } from "./MessageComposer";
 import { MessageHistory } from "./MessageHistory";
@@ -8,8 +9,19 @@ import { MessageTemplates } from "./MessageTemplates";
 import type { MessagesPageProps } from "./message-page-types";
 import styles from "./MessagesPage.module.css";
 
+type MessageTab = "compose" | "history" | "templates" | "automatic";
+
 export function MessagesPage(props: MessagesPageProps) {
-  const [tab, setTab] = useState<"compose" | "history" | "templates" | "automatic">("compose");
+  const [params, setParams] = useSearchParams();
+  const requested = params.get("tab");
+  const tab: MessageTab = requested === "history" || requested === "templates" || (requested === "automatic" && props.canManageBindings) ? requested : "compose";
+  // 탭은 주소에 남겨 뒤로 가기·새로고침에서 같은 탭으로 돌아오게 한다.
+  const setTab = (next: MessageTab) => {
+    if (next === tab) return;
+    const query = new URLSearchParams(params);
+    if (next === "compose") query.delete("tab"); else query.set("tab", next);
+    setParams(query);
+  };
   const [templateId, setTemplateId] = useState("");
   const [draft, setDraft] = useState(0);
   const { failedCount = 0, needsConfirmationCount = 0 } = props.summary ?? {};

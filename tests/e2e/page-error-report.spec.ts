@@ -51,7 +51,8 @@ test("문자 화면 상단 오류 안내도 응답 위치와 기대 형식을 �
   await page.goto("/messages?tab=history"); await loginAs(page, "관리자");
   const banner = page.getByRole("alert").filter({ hasText: "처리 결과를 확인하지 못했어요." });
   await expect(banner).toBeVisible();
-  await expect(page.getByLabel("제목", { exact: true })).toBeVisible();
+  // 주소의 탭이 복원되어도 오류 정보에는 query를 남기지 않는다.
+  await expect(page.getByRole("tab", { name: /문자 기록/, selected: true })).toBeVisible();
   await banner.getByRole("button", { name: "오류 정보 복사", exact: true }).click();
   await expect(banner.getByRole("status")).toHaveText("오류 정보를 복사했어요. 관리자에게 붙여 넣어 전달해 주세요.");
   const report = await page.evaluate(() => navigator.clipboard.readText());

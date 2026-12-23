@@ -56,13 +56,6 @@ export type ScheduleBoardCell = {
   status?: "정상" | "보강" | "휴강" | "시간 변경" | "미배정";
 };
 
-export type EditableScheduleCell = ScheduleBoardCell & {
-  day: string;
-  time: string;
-  teacher: string;
-  originalTeacher: string;
-};
-
 export type WeekdayScheduleGroup = {
   day: string;
   tone: string;

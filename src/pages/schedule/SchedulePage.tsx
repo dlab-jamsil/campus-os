@@ -80,16 +80,25 @@ export function SchedulePage({ account, boardLanes, canManage, canSetDefault, co
   const [renaming, setRenaming] = useState<ScheduleClass | null>(null);
   const [editingClass, setEditingClass] = useState<ScheduleClass | null>(null);
   const [rosterRevision, setRosterRevision] = useState(0);
-  const [assignmentMode, setAssignmentMode] = useState(false);
+  const [assignmentState, setAssignmentMode] = useState(false);
   const [assignmentClassId, setAssignmentClassId] = useState<string | null>(null);
   const [params, setParams] = useSearchParams();
   const viewParam = params.get("view");
-  const scheduleView = viewParam === "month" || viewParam === "today" ? viewParam : "board";
-  const setScheduleView = (view: "board" | "month" | "today") => {
+  const requestedView = viewParam === "month" || viewParam === "today" ? viewParam : "board";
+  // 저장 중에는 뒤로 가기로 주소가 바뀌어도 보던 화면을 유지하고, 저장이 끝나면 주소의 보기로 옮긴다.
+  const shownView = useRef<"board" | "month" | "today">(requestedView);
+  const saving = commands.loadClass.isPending || commands.changeException.isPending || commands.deleteSemester.isPending || commands.duplicateSemester.isPending || commands.createSemester.isPending || commands.setDefaultSemester.isPending || commands.createClass.isPending || commands.updateClass.isPending || commands.closeClass.isPending || commands.editTodaySession.isPending || commands.updateEnrollments.isPending || commands.changeSessionStudent.isPending || commands.addTemporary.isPending || commands.updateSemester.isPending;
+  if (!saving) shownView.current = requestedView;
+  const scheduleView = shownView.current;
+  // 학생 배정은 요일 시간표에서만 켜진다. 뒤로 가기로 다른 보기에 오면 배정을 끝낸다.
+  const assignmentMode = assignmentState && scheduleView === "board";
+  useEffect(() => { if (scheduleView !== "board") setAssignmentMode(false); }, [scheduleView]);
+  // 사용자가 고른 보기는 기록에 남겨 뒤로 가기로 이전 보기를 되찾게 한다.
+  const setScheduleView = (view: "board" | "month" | "today", replace = false) => {
     if (view === scheduleView) return;
     const next = new URLSearchParams(params);
     if (view === "board") next.delete("view"); else next.set("view", view);
-    setParams(next, { replace: true });
+    setParams(next, { replace });
   };
   const [boardView, setBoardView] = useState<ScheduleBoardView>();
   const groupingKey = `schedule.grouping.${account.campusId}.${account.id}`;
@@ -131,7 +140,6 @@ export function SchedulePage({ account, boardLanes, canManage, canSetDefault, co
   const canEditClasses = canEditViewedSemester && mode === "admin";
   const canAddClass = canEditClasses && scheduleView !== "today";
   const canEditEvents = canEditClasses && selectedSemester?.calendarEvents !== undefined;
-  const saving = commands.loadClass.isPending || commands.changeException.isPending || commands.deleteSemester.isPending || commands.duplicateSemester.isPending || commands.createSemester.isPending || commands.setDefaultSemester.isPending || commands.createClass.isPending || commands.updateClass.isPending || commands.closeClass.isPending || commands.editTodaySession.isPending || commands.updateEnrollments.isPending || commands.changeSessionStudent.isPending || commands.addTemporary.isPending || commands.updateSemester.isPending;
   const tabs = {
     id: "schedule", value: scheduleView,
     options: [
@@ -180,7 +188,7 @@ export function SchedulePage({ account, boardLanes, canManage, canSetDefault, co
     setSheet(null);
     editEvent(scheduleView === "month" ? calendarDate : today >= window.from && today <= window.to ? today : calendarDate);
   };
-  const toggleAssignment = () => { setSheet(null); confirmDiscard(() => { setScheduleView("board"); setAssignmentMode(!assignmentMode); }); };
+  const toggleAssignment = () => { setSheet(null); confirmDiscard(() => { setScheduleView("board", true); setAssignmentMode(!assignmentMode); }); };
   const semesterControls = <>
       <div className={styles.semesterControls}><label className={styles.semesterSelect}><span className="sr-only">조회할 시간표</span><select aria-label="조회할 시간표 선택" disabled={semesters.length === 0 || saving} onChange={(event) => { const id = event.target.value; confirmDiscard(() => onSemesterChange(id)); }} value={selectedSemesterId}>{semesters.length === 0 ? <option value="">등록된 학기 없음</option> : semesters.map((semester) => <option key={semester.id} value={semester.id}>{semester.name}{semester.id === defaultSemesterId ? " · 현재" : ""}</option>)}</select></label>
         {canEditClasses && (compact

@@ -4,13 +4,15 @@ import styles from "./PageTabs.module.css";
 type Tabs<Value extends string> = {
   id: string;
   value: Value;
-  options: readonly { value: Value; label: string; count?: number; countLabel?: string; disabled?: boolean }[];
+  options: readonly { value: Value; label: string; ariaLabel?: string; count?: number; countLabel?: string; disabled?: boolean }[];
 };
 
-export function PageTabs<Value extends string>({ id, options, value, ariaLabel, onChange, className }: Tabs<Value> & {
+export function PageTabs<Value extends string>({ id, options, value, ariaLabel, onChange, className, controls }: Tabs<Value> & {
   ariaLabel: string;
   onChange: (next: Value) => void;
   className?: string;
+  /** 탭마다 패널을 두지 않고 내용이 바뀌는 영역 하나를 공유할 때 그 영역의 id. */
+  controls?: string;
 }) {
   const list = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -49,7 +51,7 @@ export function PageTabs<Value extends string>({ id, options, value, ariaLabel, 
 
   return <div role="tablist" aria-label={ariaLabel} ref={list} className={[styles.tabs, className].filter(Boolean).join(" ")}>
     {options.map(option => <button key={option.value} type="button" role="tab"
-      id={`${id}-${option.value}-tab`} aria-controls={`${id}-${option.value}-panel`}
+      id={`${id}-${option.value}-tab`} aria-controls={controls ?? `${id}-${option.value}-panel`} aria-label={option.ariaLabel}
       aria-selected={value === option.value} tabIndex={value === option.value ? 0 : -1}
       disabled={option.disabled} onClick={() => onChange(option.value)} onKeyDown={move}>
       {option.label}

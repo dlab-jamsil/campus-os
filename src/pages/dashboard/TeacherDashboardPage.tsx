@@ -1,6 +1,7 @@
 import { IconButton } from "../../shared/ui/IconButton";
+import { PageTabs } from "../../shared/ui/PageTabs";
 import { Link } from "react-router-dom";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Settings, CalendarCheck2 } from "lucide-react";
 import type { AttendanceRow, ClassStudentMemo, ClassStudentMemoInput } from "../../entities/models";
 import { feedbackDeliveryKey, type FeedbackDelivery, type FeedbackDeliveryState, type FeedbackPhase, type FeedbackSemester, type FeedbackTarget, type TermFeedback } from "../../entities/feedback/api/feedback-mapper";
@@ -85,7 +86,6 @@ export function TeacherDashboardPage({ announcementPanel, secondaryPanel, dashbo
   const prompts = useSessionPrompts(teacherClasses, workflow, !scheduleLoading && !scheduleError && Boolean(currentSemester), onRetrySchedule);
   useEffect(() => { workflow.query.setRange(currentSemester?.startDate ?? ""); }, [currentSemester?.startDate, workflow.query.setRange]);
 
-  const taskTabRefs = useRef<Record<"records" | "feedback", HTMLButtonElement | null>>({ records: null, feedback: null });
   const teacherRecords = operationRows.filter((row) => row.canConfirm && row.mentions.some((account) => account.id === teacherAccountId));
   const today = getKoreaDateTimeParts().date;
   const termWeeks = useMemo(() => teacherAgendaDates(currentSemester, teacherClasses), [currentSemester, teacherClasses]);
@@ -108,14 +108,13 @@ export function TeacherDashboardPage({ announcementPanel, secondaryPanel, dashbo
   useEffect(() => { setSelectedDate(null); setJournalClassIndex(null); }, [currentSemester?.id]);
   useEffect(() => { onAttendanceDateChange(selectedWeek.iso); }, [onAttendanceDateChange, selectedWeek.iso]);
 
-  const handleTaskTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    event.preventDefault();
-    const currentView = event.target === taskTabRefs.current.records ? "records" : "feedback";
-    const nextView = currentView === "records" ? "feedback" : "records";
-    setTaskView(nextView);
-    taskTabRefs.current[nextView]?.focus();
-  };
+  const taskTabs = {
+    id: "teacher-task", value: taskView,
+    options: [
+      { value: "records", label: "확인할 기록", count: teacherRecords.length, countLabel: `확인 필요 ${teacherRecords.length}건` },
+      { value: "feedback", label: "담당 학생 피드백", count: feedbackPendingCount, countLabel: `남은 피드백 ${feedbackPendingCount}명` },
+    ],
+  } as const;
 
   return (
     <section className={styles.home}>
@@ -167,16 +166,13 @@ export function TeacherDashboardPage({ announcementPanel, secondaryPanel, dashbo
       <aside aria-label="내 업무와 공지" className={styles.rail}>
         {announcementPanel}
         <article className={`section-panel ${styles.tasksPanel}`}>
-          <div className={styles.taskTabs} onKeyDown={handleTaskTabKeyDown} role="tablist" aria-label="내 업무">
-            <button aria-controls="teacher-records-panel" aria-selected={taskView === "records"} className={taskView === "records" ? styles.active : ""} id="teacher-records-tab" onClick={() => setTaskView("records")} ref={(node) => { taskTabRefs.current.records = node; }} role="tab" tabIndex={taskView === "records" ? 0 : -1} type="button">확인할 기록 <span>{teacherRecords.length}</span></button>
-            <button aria-controls="teacher-feedback-panel" aria-selected={taskView === "feedback"} className={taskView === "feedback" ? styles.active : ""} id="teacher-feedback-tab" onClick={() => setTaskView("feedback")} ref={(node) => { taskTabRefs.current.feedback = node; }} role="tab" tabIndex={taskView === "feedback" ? 0 : -1} type="button">담당 학생 피드백 <span>{feedbackPendingCount}</span></button>
-          </div>
+          <PageTabs {...taskTabs} className={styles.taskTabs} ariaLabel="내 업무" onChange={setTaskView} />
           {taskView === "records" ? (
-            <div aria-labelledby="teacher-records-tab" className={styles.mentionList} id="teacher-records-panel" role="tabpanel">
+            <div aria-labelledby="teacher-task-records-tab" className={styles.mentionList} id="teacher-task-records-panel" role="tabpanel">
               <TeacherHandoffsPanel rows={teacherRecords} onConfirm={onConfirmOperationLog} pending={operationPending} state={operationState} />
             </div>
           ) : (
-            <div aria-labelledby="teacher-feedback-tab" className={styles.feedbackView} id="teacher-feedback-panel" role="tabpanel">
+            <div aria-labelledby="teacher-task-feedback-tab" className={styles.feedbackView} id="teacher-task-feedback-panel" role="tabpanel">
               <div className={styles.feedbackControls}>
                 <FormField className={styles.feedbackSemester} label="학기">
                   <SelectControl aria-label="피드백 학기" disabled={semesters.length === 0} onChange={(event) => setFeedbackSemesterId(event.target.value)} value={feedbackSemesterId}>
@@ -205,7 +201,7 @@ export function TeacherDashboardPage({ announcementPanel, secondaryPanel, dashbo
         {secondaryPanel}
       </aside>
       {workflow.available.attendance && prompts.selection?.kind === "start" && <ClassStartModal messages={workflow.messages} scope={workflow.scopeKey ?? ""} key={prompts.selection.session.id} session={prompts.selection.session} onLoad={workflow.commands.loadAttendance.execute} onSave={workflow.commands.saveAttendance.execute} onClose={prompts.close} />}
-      {workflow.available.records && prompts.selection?.kind === "end" && <ClassEndModal key={prompts.selection.session.id} session={prompts.selection.session} accountId={teacherAccountId} scopeKey={workflow.scopeKey ?? teacherAccountId} canReadAttendance={workflow.available.attendance} onLoadAttendance={workflow.commands.loadAttendance.execute} onLoad={workflow.commands.loadLog.execute} onLoadNote={workflow.commands.loadNote.execute} previousSessions={previousClassSessions(teacherClasses, prompts.selection.session)} onLoadProgressPlan={workflow.commands.loadProgressPlan.execute} onSave={workflow.commands.saveLog.execute} onClose={prompts.close} onRecovered={workflow.refreshAfterSave} onContinueFeedback={canWriteFeedback ? () => { prompts.close(); setTaskView("feedback"); requestAnimationFrame(() => taskTabRefs.current.feedback?.focus()); } : undefined} />}
+      {workflow.available.records && prompts.selection?.kind === "end" && <ClassEndModal key={prompts.selection.session.id} session={prompts.selection.session} accountId={teacherAccountId} scopeKey={workflow.scopeKey ?? teacherAccountId} canReadAttendance={workflow.available.attendance} onLoadAttendance={workflow.commands.loadAttendance.execute} onLoad={workflow.commands.loadLog.execute} onLoadNote={workflow.commands.loadNote.execute} previousSessions={previousClassSessions(teacherClasses, prompts.selection.session)} onLoadProgressPlan={workflow.commands.loadProgressPlan.execute} onSave={workflow.commands.saveLog.execute} onClose={prompts.close} onRecovered={workflow.refreshAfterSave} onContinueFeedback={canWriteFeedback ? () => { prompts.close(); setTaskView("feedback"); requestAnimationFrame(() => document.getElementById("teacher-task-feedback-tab")?.focus()); } : undefined} />}
       {journalClassIndex !== null && (
         <TeacherClassJournalModal
           attendanceError={attendanceError}

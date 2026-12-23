@@ -1,5 +1,6 @@
 import { BookOpenText, Download, ExternalLink, FilePlus2, Link2, Paperclip, Trash2 } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
+import { LessonEditModeSwitch, lessonEditPanelId, lessonEditTabId, type LessonEditMode } from "./LessonEditModeSwitch";
 import { DeletionContext } from "../../entities/deletion/model/deletion-context";
 import { ClassroomPanes } from "./ClassroomPanes";
 import type { LessonEditorProps } from "./lesson-editor-props";
@@ -70,7 +71,7 @@ export function LessonEditor({ previousChapter, nextChapter, moving, chapterActi
   }, [saveError, errorMessage, errorFeedback.notify, errorFeedback.dismiss, commandFeedback]);
   useEffect(() => { if (draft.recovered) errorFeedback.notify("이 브라우저에 남아 있던 작성 내용을 복구했습니다."); }, []);
   useEffect(() => { if (dirty || draft.saving || saveError) saveFeedback.dismiss(); }, [snapshot, dirty, draft.saving, saveError, saveFeedback.dismiss]);
-  const [editMode, setEditMode] = useState<"document" | "blocks" | "markdown">("document");
+  const [editMode, setEditMode] = useState<LessonEditMode>("document");
   const mediaHistory = useRef(new Map<string, LessonResource>());
   units.forEach(unit => unit.resources.forEach(resource => { if (resource.uploadId) mediaHistory.current.set(`${unit.id}:${resource.uploadId}`, resource); }));
   const [mediaKind, setMediaKind] = useState<"image" | "video">("image");
@@ -200,11 +201,10 @@ export function LessonEditor({ previousChapter, nextChapter, moving, chapterActi
         <section className={styles.unitTitleCard}>
           <label><span className="sr-only">페이지 제목</span><input aria-label="페이지 제목" autoComplete="off" name="lesson-page-title" onChange={(event) => updateSelectedUnit((unit) => ({ ...unit, title: event.target.value }))} value={selectedUnit.title} /></label>
           {!resourcesOpen && <>
-            <div aria-label="교안 편집 방식" className={styles.editModeTabs} role="tablist">
-              <button aria-selected={editMode === "document"} onClick={() => setEditMode("document")} aria-label="문서 편집" role="tab" type="button">문서</button>
-              <button aria-selected={editMode === "blocks"} onClick={() => setEditMode("blocks")} aria-label="일반 편집" role="tab" type="button">일반</button>
-              <button aria-selected={editMode === "markdown"} onClick={() => { setMarkdownDrafts((current) => current.map((draft, index) => index === selectedUnitIndex ? lessonBodyMarkdown(selectedUnit) : draft)); setEditMode("markdown"); }} aria-label="Markdown 편집" role="tab" type="button">MD</button>
-            </div>
+            <LessonEditModeSwitch value={editMode} onChange={next => {
+              if (next === "markdown") setMarkdownDrafts((current) => current.map((draft, index) => index === selectedUnitIndex ? lessonBodyMarkdown(selectedUnit) : draft));
+              setEditMode(next);
+            }} />
           </>}
           <LessonPageTools last={units.length <= 1} onResources={() => setResourcesOpen(true)} onSettings={() => setChapterSettingsOpen(true)} onAdd={addUnit} onDelete={deleteSelectedUnit}/>
         <LessonPageSettingsFields unit={selectedUnit} onChange={settings => updateSelectedUnit(unit=>({...unit,settings}))}
@@ -213,7 +213,7 @@ export function LessonEditor({ previousChapter, nextChapter, moving, chapterActi
           }}/>
 
         </section>
-        <div hidden={resourcesOpen} aria-label="교안 본문" role="region">
+        <div hidden={resourcesOpen} aria-labelledby={lessonEditTabId(editMode)} id={lessonEditPanelId} role="tabpanel">
             {editMode === "document" ? <Suspense fallback={<p role="status">편집기를 준비하고 있습니다…</p>}><LessonRichEditor key={selectedUnit.id} blocks={selectedUnit.blocks.filter(block => block.type !== "question" && !isLessonPracticeCode(block))} onInsertMedia={(insert, kind) => { setMediaKind(kind); richInsertion.current = insert; setMediaPosition(null); setResourceModalOpen(true); }} onChange={body => updateSelectedUnit(unit => {
                 const exercises = unit.blocks.filter(block => block.type === "question" || isLessonPracticeCode(block));
                 const blocks = [...body, ...exercises];

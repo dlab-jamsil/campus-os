@@ -36,7 +36,7 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
   const { rememberField } = useUnsavedChanges(Boolean(
     title || content || scheduledAt || templateId || targetType !== "STUDENT" || guardianScope !== "primary" ||
     classId || sessionId || hasTargetConditions(conditions) || selection.excluded.size || selection.picked.size
-  ));
+  ), (from, to) => from.pathname !== to.pathname); // 문자 탭 이동은 작성 화면을 그대로 두므로 막지 않는다.
   const idempotencyRef = useRef("");
   if (!idempotencyRef.current) idempotencyRef.current = nextKey();
   const matched = useMemo(() => matchTargetStudents(students, conditions), [students, conditions]);
