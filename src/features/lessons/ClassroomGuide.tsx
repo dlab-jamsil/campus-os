@@ -2,7 +2,7 @@ import { Copy, Pencil } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
 import { useState } from "react";
 import type { StudioApi, UnitGuide } from "../../entities/lesson/classroom-studio";
-import { Modal } from "../../shared/ui/Modal";
+import { DraftModal } from "../../shared/ui/DraftModal";
 import { HighlightedLessonCode } from "./HighlightedLessonCode";
 import styles from "./ClassroomGuide.module.css";
 
@@ -18,6 +18,7 @@ export function ClassroomGuide({
   const [open, setOpen] = useState(false),
     [editing, setEditing] = useState(false),
     [busy, setBusy] = useState(false);
+  const [original, setOriginal] = useState<UnitGuide>();
   const [guide, setGuide] = useState<UnitGuide>(),
     [error, setError] = useState(""),
     [status, setStatus] = useState("");
@@ -45,7 +46,7 @@ export function ClassroomGuide({
         해설
       </button>
       {open && (
-        <Modal title="페이지 해설" onClose={close}>
+        <DraftModal draft={editing && JSON.stringify(guide) !== JSON.stringify(original)} dismissible={!busy} title="페이지 해설" onClose={close}>
           <div className={styles.guide}>
             {busy && <p role="status">처리 중…</p>}
             {error && <p role="alert">{error}</p>}
@@ -134,13 +135,13 @@ export function ClassroomGuide({
                     </details>
                   )}
                   {editable && (
-                    <IconButton label="해설 편집" onClick={() => setEditing(true)}><Pencil aria-hidden="true" size={18} /></IconButton>
+                    <IconButton label="해설 편집" onClick={() => { setOriginal(guide); setEditing(true); }}><Pencil aria-hidden="true" size={18} /></IconButton>
                   )}
                 </>
               ))}
             {status && <span role="status">{status}</span>}
           </div>
-        </Modal>
+        </DraftModal>
       )}
     </>
   );

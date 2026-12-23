@@ -138,6 +138,10 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
       return route.fallback();
     });
     await page.goto("/messages"); await loginAs(page, "관리자");
+    const template = page.getByRole("combobox", { name: "템플릿", exact: true });
+    const content = page.getByRole("textbox", { name: "발송 내용" });
+    await content.fill("직접 작성한 안내입니다.");
+    await template.selectOption("1201");
     await page.getByRole("tab", { name: "템플릿", exact: true }).click();
     const list = page.getByLabel("템플릿 목록");
     await expect(list.getByRole("button")).toHaveCount(1);
@@ -151,6 +155,13 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     await expect.poll(() => calls).toContain("DELETE /api/v1/messages/templates/1201?version=1");
     await expect(page.getByText("문자 템플릿을 보관했습니다.")).toBeVisible();
     await expect(list.getByRole("button", { name: /휴강 안내/ })).toHaveCount(0);
+
+    await page.getByRole("tab", { name: "새 발송" }).click();
+    await expect(template.locator("option:checked")).toHaveText("사용할 수 없는 템플릿");
+    await expect(template.locator("option:checked")).toBeDisabled();
+    await template.selectOption("");
+    await expect(content).toHaveValue("직접 작성한 안내입니다.");
+    await page.getByRole("tab", { name: "템플릿", exact: true }).click();
 
     const toggle = page.getByRole("button", { name: /보관된 템플릿 포함/ });
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
