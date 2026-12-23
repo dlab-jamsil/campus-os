@@ -247,3 +247,35 @@ test("이 반의 첫 회차는 교안 첫 챕터를 채운다", async ({ page })
   await expect(progress.locator("option:checked")).toHaveText("Python 기초 · 1강 변수와 출력");
   await expect(progress).toHaveAccessibleDescription(/이 반의 첫 기록이라 교안 첫 챕터를 채웠습니다/);
 });
+
+test("나에게 온 전달을 확인하면 공유 피드의 확인 필요 표시도 사라진다", async ({ page }) => {
+  await installTeacherHomeMock(page);
+  await page.goto("/dashboard");
+  await loginAs(page, "Young 강사");
+  await expect(page.getByText("@Young · 확인 필요")).toBeVisible();
+  await page.getByRole("region", { name: "나에게 온 전달" }).getByRole("button", { name: "확인" }).click();
+  await expect(page.getByText("@Young", { exact: true })).toBeVisible();
+  await expect(page.getByText("@Young · 확인 필요")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "확인", exact: true })).toHaveCount(0);
+});
+
+test("390px 출결 12명 명단 끝에서도 저장 바가 보인다", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installTeacherHomeMock(page, { extraStudents: 10, bothUnconfirmed: true });
+  await page.goto("/dashboard");
+  await loginAs(page, "Young 강사");
+  await page.getByRole("button", { name: "출결 확인", exact: true }).click();
+  const rows = page.getByRole("list", { name: "수업 출결", exact: true }).getByRole("listitem");
+  await expect(rows).toHaveCount(12);
+  const save = page.getByRole("button", { name: "출결 저장" });
+  await expect(save).toBeInViewport({ ratio: 1 });
+  await rows.first().getByRole("button", { name: "지각" }).click();
+  await expect(save).toBeEnabled();
+  const before = await save.boundingBox();
+  await rows.last().scrollIntoViewIfNeeded();
+  await expect(rows.first()).not.toBeInViewport();
+  await expect(rows.last()).toBeInViewport({ ratio: 1 });
+  await expect(save).toBeInViewport({ ratio: 1 });
+  expect(await save.boundingBox()).toEqual(before);
+  await page.screenshot({ path: testInfo.outputPath("roster-390.png") });
+});

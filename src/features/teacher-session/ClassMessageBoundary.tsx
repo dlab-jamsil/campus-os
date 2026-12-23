@@ -1,35 +1,69 @@
 import { ChevronDown, MessageSquarePlus, RefreshCw } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { AttendanceRow } from "../../entities/models";
 import type { ClassMessageCommands } from "../../entities/messages/teacher-class-message-models";
-import type { MessageDeliveryStatus } from "../../entities/messages/message-models";
+import type { MessageDelivery, MessageDeliveryStatus } from "../../entities/messages/message-models";
 import { canRetryClassDelivery, useClassMessages } from "./useClassMessages";
 import { studentGuardianLabel } from "../../entities/guardian/guardian-display";
 import styles from "./ClassMessageBoundary.module.css";
 
 const statusLabels: Record<MessageDeliveryStatus, string> = { PENDING: "발송 대기", SENDING: "발송 처리 중", SENT: "발송 완료", FAILED: "발송 실패", UNKNOWN: "결과 미확인", CANCELED: "취소됨", UNRECOGNIZED: "알 수 없음" };
+function deliverySummary(rows: MessageDelivery[]) {
+  if (rows.some(row => row.status === "UNKNOWN")) return "결과 미확인";
+  if (rows.some(row => row.status === "FAILED")) return "발송 실패";
+  if (rows.length && rows.every(row => row.status === "SENT")) return "발송 완료";
+  if (rows.some(row => row.status === "CANCELED" || row.status === "UNRECOGNIZED")) return "확인 필요";
+  return "결과 확인 중";
+}
+
 type Props = { sessionId: string; scope: string; rows: AttendanceRow[]; commands: ClassMessageCommands; onState: (state: { dirty: boolean; pending: boolean }) => void };
 export function ClassMessageBoundary({ sessionId, scope, rows, commands, onState }: Props) {
   const [expanded, setExpanded] = useState(false);
+  const panelId = useId();
+  const panel = useRef<HTMLDivElement>(null);
+  const editor = useRef<HTMLTextAreaElement>(null);
   const contentId = useId();
   const state = useClassMessages(sessionId, scope, commands);
   useEffect(() => onState({ dirty: state.dirty, pending: state.pending }), [onState, state.dirty, state.pending]);
   const name = (studentId: string) => rows.find(row => row.studentId === studentId)?.student ?? "학생 이름 미확인";
   const label = (row: typeof state.recipients[number]) => studentGuardianLabel(name(row.studentId), { relationship: row.relationship });
   const hasRecipients = state.recipients.some(row => row.receivable);
+  const warning = state.error || (!state.key && state.recipientError);
+  const summary = warning ? "확인 필요" : state.key ? deliverySummary(state.campaign?.recipients ?? []) : "";
+  const focusRecipients = () => {
+    if (!panel.current) return;
+    panel.current.scrollTop = 0;
+    panel.current.querySelector<HTMLInputElement>("input:enabled")?.focus();
+  };
+  useEffect(() => {
+    if (state.key || warning) setExpanded(true);
+  }, [state.key, warning, state.campaign]);
+  useLayoutEffect(() => {
+    if (!expanded || !panel.current) return;
+    if (state.key || warning) {
+      panel.current.scrollTop = 0;
+    } else if (editor.current) {
+      editor.current.focus({ preventScroll: true });
+      panel.current.scrollTop = panel.current.scrollHeight;
+    }
+  }, [expanded, state.key, warning, hasRecipients, state.loading]);
   const chosen = state.recipients.filter(row => row.receivable && state.selected.includes(row.guardianRelationId));
   return <section aria-label="보호자 문자" className={styles.boundary}>
     <div className={styles.heading}>
-      <button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
+      <button type="button" aria-expanded={expanded} aria-controls={panelId} onClick={() => setExpanded(value => !value)}>
         보호자 문자 <ChevronDown size={17} aria-hidden="true" />
       </button>
+      {summary && <p>{summary}</p>}
+      {expanded && !state.key && hasRecipients && !warning && (
+        <button type="button" className="ghost-button" disabled={state.loading || state.pending} onClick={focusRecipients}>대상 선택</button>
+      )}
       {expanded && !state.key && <IconButton plain label="문자 대상 다시 불러오기" disabled={state.loading || state.pending} onClick={() => void state.loadRecipients()}>
         <RefreshCw size={17} aria-hidden="true" />
       </IconButton>}
     </div>
-    {expanded && <div className={styles.body}>
-      {(state.key || hasRecipients) && <p>대상과 내용을 확인한 뒤 직접 발송해 주세요. 출결 저장으로 문자가 발송되지는 않습니다.</p>}
+    <div id={panelId} hidden={!expanded} ref={panel} className={styles.body}>
+      {!state.key && hasRecipients && <p>대상과 내용을 확인한 뒤 직접 발송해 주세요. 출결 저장으로 문자가 발송되지는 않습니다.</p>}
       {state.error && <p role="alert">{state.error}</p>}
       {state.key ? <>
         {state.campaign ? <>
@@ -59,11 +93,11 @@ export function ClassMessageBoundary({ sessionId, scope, rows, commands, onState
               <span>{label(row)}{!row.receivable && " · 수신 불가"}</span>
             </label>)}
           </fieldset>
-          <div className={styles.message}><label htmlFor={contentId}>문자 내용</label><textarea id={contentId} disabled={state.pending} maxLength={2000} rows={4} value={state.content} onChange={event => state.setContent(event.target.value)} /></div>
+          <div className={styles.message}><label htmlFor={contentId}>문자 내용</label><textarea ref={editor} id={contentId} disabled={state.pending} maxLength={2000} rows={3} value={state.content} onChange={event => state.setContent(event.target.value)} /></div>
           <p>{state.content.length}/2,000자 · 받는 보호자 {chosen.length}명 선택 (최대 100명, 동일 번호는 한 번 발송)</p>
           <button className="primary-button" disabled={state.pending || !state.content.trim() || chosen.length === 0 || chosen.length > 100} onClick={() => void state.send(chosen.map(label))} type="button">문자 대상·내용 확인</button>
         </>}
       </>}
-    </div>}
+    </div>
   </section>;
 }
