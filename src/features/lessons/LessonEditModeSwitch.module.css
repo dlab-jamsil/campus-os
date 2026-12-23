@@ -1,0 +1,4 @@
+.root { display:flex; min-height:var(--control-min-height); padding:2px; border:1px solid var(--line); border-radius:var(--radius-control); background:var(--soft); }
+.root button { min-height:calc(var(--control-min-height) - 6px); padding:0 8px; border:0; border-radius:4px; background:transparent; color:var(--muted); font-weight:600; font-size:12px; white-space:nowrap; }
+.root button[aria-selected=true] { background:var(--surface); color:var(--ink); box-shadow:0 0 0 1px var(--line); }
+.root button:focus-visible { outline-offset:-2px; }

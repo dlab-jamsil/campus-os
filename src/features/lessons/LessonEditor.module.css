@@ -9,7 +9,7 @@
 .bodyScroll:focus-visible { outline:2px solid var(--focus-ring); outline-offset:-2px; }
 .authoringWorkspace [hidden] { display:none; }
 .authoringPane [data-block-id] { scroll-margin-top:64px; }
-.unitTitleCard { display:grid; grid-template-columns:minmax(64px,1fr) auto auto auto; align-items:center; gap:5px; padding:4px 10px; }
+.unitTitleCard { display:grid; grid-template-columns:minmax(64px,1fr) auto auto auto; align-items:center; gap:var(--space-2); padding:4px 10px; }
 .unitTitleCard label { min-width:0; }
 /* 제목 · 페이지 설정 요약 · 편집 방식 · 페이지 도구 한 줄, 펼친 페이지 설정은 다음 줄 전체 폭 */
 .unitTitleCard > label { grid-area:1 / 1; }
@@ -18,8 +18,7 @@
 .unitTitleCard > .tools { grid-area:1 / 4; }
 .unitTitleCard > [role=group] { grid-column:1 / -1; grid-row:2; }
 .unitTitleCard input { width:100%; min-height:44px; padding:6px 10px; border:1px solid var(--line); border-radius:var(--radius-control); color:var(--ink); font:600 16px var(--font-lesson); }
-.editModeTabs { --page-tab-gap:var(--space-3); }
-.tools >button { anchor-name:--page-tools; min-width:40px; min-height:40px; }
+.tools >button { anchor-name:--page-tools; min-width:40px; min-height:var(--control-min-height); }
 .toolMenu { position:fixed; position-anchor:--page-tools; position-area:bottom span-left; inset:auto; margin:4px 0; min-width:160px; max-width:calc(100vw - 16px); padding:4px; border:1px solid var(--line-strong); border-radius:var(--radius-panel); background:var(--surface); color:var(--ink); box-shadow:0 4px 16px rgb(33 31 29 / 12%); }
 .toolMenu button { display:flex; align-items:center; gap:8px; width:100%; min-height:40px; padding-inline:10px; border:0; border-radius:4px; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
 .toolMenu button:hover { background:var(--soft); }

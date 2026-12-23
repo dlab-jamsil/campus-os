@@ -58,19 +58,36 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]] as const) {
       await expect(dialog.getByRole("tabpanel", { name: "학생 메모" })).toBeVisible();
     });
 
-    test("교안 편집 방식 탭은 공용 밑줄 탭을 쓰고 접근성 이름을 유지한다", async ({ page }, info) => {
+    test("교안 편집 방식은 영역 안 모드 전환이라 세그먼트 모양을 쓰고 방향키로 바꾼다", async ({ page }, info) => {
       await page.unroute("**/api/v1/**"); await installAuthMock(page);
       await page.goto("/lessons?collection=601&chapter=201&page=401"); await loginAs(page, "관리자");
       await page.getByRole("button", { name: "챕터 편집", exact: true }).click();
       await openPaper(page);
       const modes = page.getByRole("tablist", { name: "교안 편집 방식" });
-      await expect(modes.getByRole("tab")).toHaveText(["문서", "일반", "MD"]);
+      const tabs = modes.getByRole("tab");
+      await expect(tabs).toHaveText(["문서", "일반", "MD"]);
       for (const name of ["문서 편집", "일반 편집", "Markdown 편집"]) await expect(modes.getByRole("tab", { name, exact: true })).toBeVisible();
-      await expectPageTabs(page, modes, 3, width, info, "lesson-editor");
-      await expect(page.getByRole("region", { name: "교안 본문 편집", exact: true })).toBeVisible();
-      const title = (await page.getByLabel("페이지 제목", { exact: true }).boundingBox())!;
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: info.outputPath(`195-lesson-editor-${width}.png`), animations: "disabled" });
+      // 세그먼트: 테두리가 있는 한 덩어리이고, 높이는 같은 줄 조작과 같은 터치 기준을 따른다.
+      expect(await modes.evaluate(node => getComputedStyle(node).borderTopWidth)).toBe("1px");
       const row = (await modes.boundingBox())!;
+      expect(row.height).toBe(width <= 900 ? 44 : 40);
+      const title = (await page.getByLabel("페이지 제목", { exact: true }).boundingBox())!;
       expect(Math.abs(row.y + row.height / 2 - (title.y + title.height / 2))).toBeLessThanOrEqual(2);
+      const nextGap = await modes.evaluate(node => node.nextElementSibling!.getBoundingClientRect().left - node.getBoundingClientRect().right);
+      expect(nextGap).toBeGreaterThanOrEqual(8);
+      const pane = page.getByRole("group", { name: "편집 영역" });
+      if (await pane.isVisible()) expect(row.y).toBeGreaterThanOrEqual((await pane.boundingBox())!.y + (await pane.boundingBox())!.height);
+      await modes.getByRole("tab", { selected: true }).focus();
+      for (const [key, index] of [["End", 2], ["ArrowRight", 0], ["ArrowLeft", 2], ["Home", 0], ["ArrowRight", 1]] as const) {
+        await page.keyboard.press(key);
+        await expect(tabs.nth(index)).toBeFocused();
+        await expect(tabs.nth(index)).toHaveAttribute("aria-selected", "true");
+        await expect(modes.locator('[tabindex="0"]')).toHaveCount(1);
+        await expect(page.getByRole("tabpanel", { name: await tabs.nth(index).getAttribute("aria-label") ?? "" })).toBeVisible();
+      }
+      await expect(page.getByRole("region", { name: "교안 본문 편집", exact: true })).toBeVisible();
     });
   });
 }
@@ -95,6 +112,37 @@ test("시간표 보기는 뒤로 가기와 새로고침에서 복원된다", asy
   await expect(selected()).toHaveText(initial!);
 });
 
+test("학생 배정 중 뒤로 가기로 다른 보기에 오면 배정을 끝내고 선택 탭을 조작할 수 있다", async ({ page }) => {
+  await page.goto("/schedule?view=month");
+  await loginAs(page, "관리자");
+  const views = page.getByRole("tablist", { name: "시간표 화면 방식" });
+  const assign = page.getByRole("button", { name: "학생 배정", exact: true });
+  // 월간 달력에서 배정을 켜면 요일 시간표로 바꾸되 기록을 쌓지 않는다.
+  const before = await page.evaluate(() => history.length);
+  await assign.click();
+  await expect(page).not.toHaveURL(/view=/);
+  await expect(page.getByRole("button", { name: "학생 배정 종료" }).first()).toBeVisible();
+  expect(await page.evaluate(() => history.length)).toBe(before);
+  await page.getByRole("button", { name: "학생 배정 종료" }).first().click();
+
+  await views.getByRole("tab", { name: "오늘 수업" }).click();
+  await expect(page).toHaveURL(/view=today/);
+  await views.getByRole("tab", { name: "요일 시간표" }).click();
+  await expect(page).not.toHaveURL(/view=/);
+  await assign.click();
+  await expect(views.getByRole("tab", { name: "오늘 수업" })).toBeDisabled();
+  await page.goBack();
+  await expect(page).toHaveURL(/view=today/);
+  const selected = views.getByRole("tab", { selected: true });
+  await expect(selected).toHaveText("오늘 수업");
+  await expect(selected).toBeEnabled();
+  await expect(views.locator('[tabindex="0"]')).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "학생 배정 종료" })).toHaveCount(0);
+  await selected.focus();
+  await page.keyboard.press("End");
+  await expect(views.getByRole("tab", { name: /^월간/ })).toBeFocused();
+});
+
 test("문자 탭은 주소에 남아 뒤로 가기와 새로고침에서 복원되고 작성 중 내용은 그대로 둔다", async ({ page }) => {
   await page.goto("/messages");
   await loginAs(page, "관리자");
@@ -112,6 +160,15 @@ test("문자 탭은 주소에 남아 뒤로 가기와 새로고침에서 복원�
   await expect(page).not.toHaveURL(/tab=/);
   await expect(tabs.getByRole("tab", { selected: true })).toHaveText("새 발송");
   await expect(title).toHaveValue("탭을 오가도 남는 제목");
+
+  // 탭 이동은 묻지 않지만 다른 화면으로 나가면 작성 중 확인창을 띄운다.
+  await tabs.getByRole("tab", { name: "템플릿", exact: true }).click();
+  await page.getByRole("link", { name: "학생 관리" }).first().click();
+  const prompt = page.getByRole("dialog", { name: "작성 중인 내용이 있어요" });
+  await expect(prompt).toBeVisible();
+  await prompt.getByRole("button", { name: "계속 작성" }).click();
+  await expect(page).toHaveURL(/\/messages\?tab=templates/);
+  await tabs.getByRole("tab", { name: "새 발송", exact: true }).click();
 
   await title.fill("");
   await page.goto("/messages?tab=history");

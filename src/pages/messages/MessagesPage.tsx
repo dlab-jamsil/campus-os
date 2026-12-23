@@ -14,7 +14,7 @@ type MessageTab = "compose" | "history" | "templates" | "automatic";
 export function MessagesPage(props: MessagesPageProps) {
   const [params, setParams] = useSearchParams();
   const requested = params.get("tab");
-  const tab: MessageTab = requested === "history" || requested === "templates" || requested === "automatic" && props.canManageBindings ? requested : "compose";
+  const tab: MessageTab = requested === "history" || requested === "templates" || (requested === "automatic" && props.canManageBindings) ? requested : "compose";
   // 탭은 주소에 남겨 뒤로 가기·새로고침에서 같은 탭으로 돌아오게 한다.
   const setTab = (next: MessageTab) => {
     if (next === tab) return;
