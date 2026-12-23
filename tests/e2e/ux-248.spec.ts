@@ -77,10 +77,11 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
       }
     }
     await page.screenshot({ path: testInfo.outputPath("exam.png") });
-    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 60000)));
-    mock.setAssessmentRemainingSeconds(86401);
+    const serverNow = Date.parse(width === 768 ? "2026-08-24T05:05:00Z" : "2026-08-25T05:05:00Z");
+    await page.clock.pauseAt(new Date(serverNow));
+    mock.setAssessmentRemainingSeconds(86401, serverNow);
     await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-    const deadline = page.getByText("제출 기한 8월 25일 14:00");
+    const deadline = page.getByText(width === 768 ? "제출 기한 8월 25일 14:05" : "제출 기한 8월 26일 14:05");
     await expect(deadline).toBeVisible();
     const deadlineBox = (await deadline.boundingBox())!;
     const finishBox = (await finish.boundingBox())!;
@@ -89,10 +90,10 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
     await page.screenshot({ path: testInfo.outputPath("deadline-" + width + ".png") });
     await page.clock.fastForward(1000);
     await expect(page.getByText("남은 시간 24:00:00")).toBeVisible();
-    mock.setAssessmentRemainingSeconds(3);
+    mock.setAssessmentRemainingSeconds(3, serverNow + 1000);
     await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
     await expect(timer).toHaveText(/00:00:03/);
-    mock.setAssessmentRemainingSeconds(120);
+    mock.setAssessmentRemainingSeconds(120, serverNow + 5000);
     await page.clock.fastForward(4000);
     await expect(timer).toHaveText(/00:02:00/);
     await page.clock.fastForward(1100);
@@ -107,6 +108,7 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
     const summary = page.getByText("자동 채점 0/5점");
     const review = page.getByText("코드 1문항(10점) 선생님 검토 중");
     await expect(review).toBeVisible();
+    await expect(page.getByText("검토가 끝나면 최종 점수를 보여 드려요.")).toBeVisible();
     const scoreBox = (await summary.boundingBox())!;
     const reviewBox = (await review.boundingBox())!;
     expect(scoreBox.y + scoreBox.height).toBeLessThan(reviewBox.y);
@@ -180,7 +182,7 @@ test("탭 복귀 조회가 실패해도 기존 제출 오류가 남는다", asyn
   await expect(page.getByLabel("Python 코드 답안")).toBeEnabled();
 });
 
-test("검토가 끝나면 선생님이 부여한 점수를 포함한 최종 비율을 표시한다", async ({ page }) => {
+test("정오 판정 없이 채점한 답안도 부여 점수와 최종 비율을 표시한다", async ({ page }) => {
   const started = page.waitForResponse("**/assessments/1001/attempts");
   await start(page);
   const attempt = await (await started).json();
@@ -188,7 +190,7 @@ test("검토가 끝나면 선생님이 부여한 점수를 포함한 최종 비�
     ...attempt, status: "GRADED", score: 13, maximumScore: 15, remainingSeconds: 0,
     answers: [
       { questionId: 3001, selectedOptionId: 3101, textAnswer: null, codeAnswer: null, gradingStatus: "AUTO_GRADED", correct: true, awardedPoints: 5 },
-      { questionId: 3002, selectedOptionId: null, textAnswer: null, codeAnswer: "print(1)", gradingStatus: "MANUALLY_GRADED", correct: true, awardedPoints: 8 },
+      { questionId: 3002, selectedOptionId: null, textAnswer: null, codeAnswer: "print(1)", gradingStatus: "MANUALLY_GRADED", correct: null, awardedPoints: 8 },
     ],
   } }));
   await page.getByRole("button", { name: /student_name/ }).click();
@@ -196,6 +198,26 @@ test("검토가 끝나면 선생님이 부여한 점수를 포함한 최종 비�
   await page.getByRole("button", { name: "시험 종료" }).first().click();
   await page.getByRole("button", { name: "답안 제출", exact: true }).click();
   await expect(page.getByText("13/15점")).toBeVisible();
+  const code = page.getByRole("article").filter({ hasText: "print(1)" });
+  await expect(code.getByText("채점 완료")).toBeVisible();
+  await expect(code.getByText("8/10점")).toBeVisible();
   await expect(page.getByText("87%")).toBeVisible();
   await expect(page.getByText(/검토 중/)).toHaveCount(0);
+});
+
+test("기한이 이미 지났거나 서버 잔여 시간과 다르면 일·시간으로 표시하고 다음 해 기한에는 연도를 붙인다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.unroute("**/api/v1/**");
+  const mock = await installAuthMock(page);
+  const now = Date.parse("2026-12-31T05:00:00Z");
+  await page.clock.install({ time: new Date(now - 60_000) });
+  await start(page);
+  await page.clock.pauseAt(new Date(now));
+  for (const [hours, skew] of [[26, -48], [27, 2], [28, 0]]) {
+    mock.setAssessmentRemainingSeconds(hours * 3600, now + skew * 3600000);
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    const label = skew ? `남은 시간 1일 ${hours - 24}시간` : "제출 기한 2027년 1월 1일 18:00";
+    await expect(page.getByText(label)).toBeVisible();
+    await expect(page.getByLabel("Python 코드 답안")).toBeEnabled();
+  }
 });

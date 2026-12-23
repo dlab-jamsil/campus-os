@@ -3,20 +3,27 @@ import { useAssessmentClock } from "./useAssessmentClock";
 import { useRef, useState } from "react";
 import { ChevronLeft, Clock3, LoaderCircle, ShieldCheck } from "lucide-react";
 import type { AssessmentAnswerInput, AssessmentAttempt, AssessmentDetail } from "../../entities/testing/assessment-models";
+import { formatKoreaShortDate } from "../../shared/lib/korea-date";
 import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { StudentCodeAnswer } from "./StudentCodeAnswer";
 import { submissionAnswer, useAssessmentDrafts } from "./useAssessmentDrafts";
 import styles from "./StudentAssessmentAttempt.module.css";
 
-const deadline = new Intl.DateTimeFormat("ko-KR", {
-  timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+const maxClockSkewMs = 60_000;
+const deadlineTime = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
 });
 
 function timerText(seconds: number, expiresAt: string | null) {
   if (seconds > 86400) {
-    const date = expiresAt ? Date.parse(expiresAt) : NaN;
-    return Number.isFinite(date) ? `제출 기한 ${deadline.format(date)}` : `남은 시간 ${Math.floor(seconds / 86400)}일 ${Math.floor(seconds % 86400 / 3600)}시간`;
+    const now = new Date();
+    const expiry = expiresAt ? Date.parse(expiresAt) : NaN;
+    const delta = expiry - now.getTime();
+    if (delta > 0 && Math.abs(delta - seconds * 1000) <= maxClockSkewMs) {
+      return `제출 기한 ${formatKoreaShortDate(expiresAt, now)} ${deadlineTime.format(expiry)}`;
+    }
+    return `남은 시간 ${Math.floor(seconds / 86400)}일 ${Math.floor(seconds % 86400 / 3600)}시간`;
   }
   const clock = [Math.floor(seconds / 3600), Math.floor(seconds % 3600 / 60), seconds % 60];
   return `남은 시간 ${clock.map((part) => String(part).padStart(2, "0")).join(":")}`;

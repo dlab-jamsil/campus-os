@@ -8,11 +8,12 @@ const answerText = (question: AssessmentQuestion, answer: AssessmentAnswer | und
   return answer.textAnswer ?? answer.codeAnswer ?? "미응답";
 };
 
-const needsReview = (answer: AssessmentAnswer) => answer.gradingStatus === "REVIEW_REQUIRED" || answer.correct === null;
+const needsReview = (answer: AssessmentAnswer) => answer.gradingStatus === "REVIEW_REQUIRED" || answer.gradingStatus === "PENDING";
 
 const resultMeta = (answer: AssessmentAnswer | undefined) => {
   if (!answer) return { icon: HelpCircle, label: "미응답", style: styles.wrong };
   if (needsReview(answer)) return { icon: HelpCircle, label: "검토 중", style: styles.review };
+  if (answer.correct === null) return { icon: CheckCircle2, label: "채점 완료", style: styles.graded };
   return answer.correct ? { icon: CheckCircle2, label: "정답", style: styles.correct } : { icon: XCircle, label: "오답", style: styles.wrong };
 };
 
@@ -22,29 +23,38 @@ export function AssessmentResultPage({ attempt, detail, onExit }: { attempt: Ass
   const percentage = maximum > 0 ? Math.round(score * 100 / maximum) : 0;
   const correctCount = attempt.answers.filter((answer) => answer.correct === true).length;
   const answers = new Map<string | null, AssessmentAnswer>(attempt.answers.map((answer) => [answer.questionId, answer]));
-  const pending = detail.questions.filter((question) => {
+  const pending: AssessmentQuestion[] = [];
+  const automatic = { score: 0, maximum: 0 };
+  const manual = { score: 0, maximum: 0 };
+  for (const question of detail.questions) {
     const answer = answers.get(question.id);
-    return answer && needsReview(answer);
-  });
+    if (answer && needsReview(answer)) {
+      pending.push(question);
+      continue;
+    }
+    const isManual = answer ? answer.gradingStatus === "MANUALLY_GRADED" : question.gradingMethod === "MANUAL";
+    const group = isManual ? manual : automatic;
+    group.score += answer?.awardedPoints ?? 0;
+    group.maximum += question.points;
+  }
   const reviewing = attempt.status === "REVIEW_REQUIRED" || pending.length > 0;
   const pendingPoints = pending.reduce((sum, question) => sum + question.points, 0);
-  const automatic = detail.questions.filter((question) => question.gradingMethod === "AUTOMATIC");
-  const autoMaximum = automatic.reduce((sum, question) => sum + question.points, 0);
-  const autoScore = automatic.reduce((sum, question) => sum + (answers.get(question.id)?.awardedPoints ?? 0), 0);
   return <main className={styles.shell}>
     <section className={styles.result}>
       <button className="back-button" onClick={onExit} type="button"><ChevronLeft size={16} /> 테스트 목록</button>
       <header className={styles.hero}>
         <h1>진단 테스트 결과</h1><h2>{detail.title}</h2>
         {reviewing ? <>
-          {autoMaximum > 0 && <strong className={styles.automatic}>자동 채점 {autoScore}/{autoMaximum}점</strong>}
+          {automatic.maximum > 0 && <strong className={styles.subtotal}>자동 채점 {automatic.score}/{automatic.maximum}점</strong>}
+          {manual.maximum > 0 && <strong className={styles.subtotal}>선생님 채점 {manual.score}/{manual.maximum}점</strong>}
           <strong className={styles.pending}>
             <Clock3 size={18} />
             {pending.length > 0 && `${pending.every((question) => question.type === "CODE") ? "코드 " : ""}${pending.length}문항(${pendingPoints}점) `}선생님 검토 중
           </strong>
+          <p>검토가 끝나면 최종 점수를 보여 드려요.</p>
         </> : <div className={styles.score}><strong>{score}<small>/{maximum}점</small></strong><em>{percentage}%</em></div>}
         {attempt.status === "EXPIRED" && <p>제한 시간이 끝나 마지막으로 저장한 답안을 기준으로 채점해요.</p>}
-        <div className={styles.summary}><span><CheckCircle2 size={17} /> 정답 {correctCount}문항</span><span>총 {detail.questions.length}문항</span></div>
+        <div className={styles.summary}>{!reviewing && <span><CheckCircle2 size={17} /> 정답 {correctCount}문항</span>}<span>총 {detail.questions.length}문항</span></div>
       </header>
       <div className={styles.answers}>
         {detail.questions.map((question, index) => {
