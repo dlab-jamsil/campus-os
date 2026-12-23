@@ -2,6 +2,8 @@
 
 ## 미출시
 
+- 학생 진단 결과에서 자동 채점 점수와 검토 중인 배점을 구분하고, 응시 시간이 24시간 넘게 남으면 제출 기한을 표시한다. ([#156](https://github.com/dlab-jamsil/campus-os/issues/156))
+
 - 학생 기기의 시계가 달라도 진단 평가에서 서버 기준 남은 시간 동안 답안을 작성하고 제출할 수 있다. 시간 확인 실패 시 재시도할 수 있고 시험 종료 버튼의 터치 영역을 넓혔다. ([#142](https://github.com/dlab-jamsil/campus-os/issues/142))
 - 문자 발송 화면에서 탭을 바꿔도 초안과 대상을 유지하고, 예약 시각이 지나면 새 시각을 선택하도록 안내한다. ([#140](https://github.com/dlab-jamsil/campus-os/issues/140))
 - 공지와 메시지 템플릿 등 작성 창을 닫을 때 저장하지 않은 내용이 있으면 확인하고, 계속 작성을 선택하면 입력하던 칸으로 돌아간다. ([#141](https://github.com/dlab-jamsil/campus-os/issues/141))
