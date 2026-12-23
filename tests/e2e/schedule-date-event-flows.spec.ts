@@ -28,6 +28,7 @@ for (const width of [1280, 390]) test(`${width}px에서 빈 날짜에 대회·�
   await page.reload();
   await page.getByRole("tab", { name: "오늘 수업", exact: true }).click();
   await expect(page.getByRole("list", {name: "날짜별 일정"})).toContainText("COS 2급");
+  if (width === 390) await page.getByRole("button", { name: "시간표 더보기" }).click();
   await page.getByRole("button", { name: "일정 등록", exact: true }).click();
   await form.getByRole("radio", { name: "휴강", exact: true }).check();
   await expect(form).toContainText("같은 요일의 다음 수업일");

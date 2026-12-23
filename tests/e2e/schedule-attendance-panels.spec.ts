@@ -6,7 +6,9 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     await page.goto("/schedule");
     await loginAs(page, "관리자");
     await page.getByRole("button", { name: "토요일", exact: true }).click();
+    if (viewport.width === 390) await page.getByRole("button", { name: "학기·보기 설정" }).click();
     await page.getByRole("button", { name: "강의실별", exact: true }).click();
+    if (viewport.width === 390) await page.keyboard.press("Escape");
     const board = page.getByRole("region", { name: "토요일 강의실별 시간표" });
     const card = board.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button").filter({ hasText: "토요 파이썬" });
     await card.focus();

@@ -17,6 +17,7 @@ async function dropStudent(page: Page, student: Locator, target: Locator) {
 
 async function openAssignment(page: Parameters<typeof loginAs>[0]) {
   await page.goto("/schedule"); await loginAs(page, "관리자");
+  if (page.viewportSize()?.width === 390) await page.getByRole("button", { name: "시간표 더보기" }).click();
   await page.getByRole("button", { name: "학생 배정", exact: true }).click();
   await page.getByRole("button", { name: "토요일", exact: true }).click();
   await expect(page.locator('[data-class-id="46007"]').getByRole("button", { name: "샘플학생01 이동 선택" })).toBeVisible();

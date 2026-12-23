@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import mobile from "./ScheduleList.module.css";
 import { ClassMoveDialog, type ClassMove } from "./ClassMoveDialog";
 import { regularClasses } from "../../entities/StudyLinks";
@@ -42,7 +43,10 @@ const weekdayClass: Record<string, string> = {
 
 export type ScheduleBoardView = "weekday" | "saturday" | "exceptions";
 
-export function ScheduleBoard({ highlightNow = false, assignmentMode = false, assignmentCommands, rosterRevision = 0, editor, courseAccents = {}, currentInstructor, grouping = "instructor", initialView, instructors = [], mode, onAssignClass, onGroupingChange, onViewChange, scope, sessions }: {
+export function ScheduleBoard({ settingsTarget, onViewToggle, highlightNow = false, assignmentMode = false, assignmentCommands, rosterRevision = 0, editor, courseAccents = {}, currentInstructor, grouping = "instructor", initialView, instructors = [], mode, onAssignClass, onGroupingChange, onViewChange, scope, sessions }: {
+  // 넓은 화면은 인라인(undefined), 모바일은 시트를 열 때만 대상 요소가 생긴다.
+  onViewToggle?: () => void;
+  settingsTarget?: HTMLElement | null;
   assignmentMode?: boolean;
   rosterRevision?: number;
   assignmentCommands?: StudentAssignmentCommands;
@@ -199,7 +203,9 @@ export function ScheduleBoard({ highlightNow = false, assignmentMode = false, as
         )}
         onDragOver={(event) => { if (target && !studentMove.pending) { event.preventDefault(); event.dataTransfer.dropEffect = "move"; } }}
         onDrop={(event) => { event.preventDefault(); if (target) { setActive(null); void studentMove.move(session.classId); } }}
-      ><button className={styles.sessionButton}
+      >
+        <strong className={mobile.label}>{row.day}요일 {row.time} · {column.name}{row.id === nowRowId && " · 지금"}</strong>
+        <button className={styles.sessionButton}
         data-course-tone={accent?.tone} data-slot-key={session.id} aria-expanded={editing?.key === session.id}
         disabled={studentMove.pending || assignmentCommands?.updateEnrollments.isPending}
         onClick={selectSession}
@@ -235,31 +241,42 @@ export function ScheduleBoard({ highlightNow = false, assignmentMode = false, as
     })}</div>;
   };
 
-  return <article className={`section-panel ${styles.panel}`}>
-    <div className={styles.toolbar}>
-      <div className={styles.viewTabs} aria-label="시간표 보기">
-        <button aria-pressed={view === "weekday"} className={view === "weekday" ? styles.active : ""} onClick={() => selectView("weekday")} type="button">평일</button>
-        <button aria-pressed={view === "saturday"} className={view === "saturday" ? styles.active : ""} onClick={() => selectView("saturday")} type="button">토요일</button>
-        <button aria-pressed={view === "exceptions"} className={view === "exceptions" ? styles.active : ""} disabled={assignmentMode} onClick={() => selectView("exceptions")} type="button">보강·휴강</button>
-      </div>
-      {onGroupingChange && view !== "exceptions" && <div className={styles.viewTabs} aria-label="시간표 열 기준">
-        <button aria-pressed={!byRoom} className={!byRoom ? styles.active : ""} disabled={assignmentMode} onClick={() => selectGrouping("instructor")} type="button">강사별</button>
-        <button aria-pressed={byRoom} className={byRoom ? styles.active : ""} disabled={assignmentMode} onClick={() => selectGrouping("room")} type="button">강의실별</button>
-      </div>}
-      {!assignmentMode && view === "weekday" && <select aria-label="요일 선택" value={selectedDay ?? ""} disabled={editor?.pending}
+  const dayFilter = (
+    !assignmentMode && view === "weekday" && <select aria-label="요일 선택" value={selectedDay ?? ""} disabled={editor?.pending}
         onChange={event => { const value = event.target.value; confirmDiscard(() => { setRosterCell(null); setActive(null); setDay(value); }); }}>
         <option value="">평일 전체</option>
         {days.map(value => <option key={value} value={value}>{value}요일</option>)}
-      </select>}
+      </select>
+  );
+  const groupingControls = (
+    onGroupingChange && view !== "exceptions" && <div className={styles.viewTabs} aria-label="시간표 열 기준">
+        <button aria-pressed={!byRoom} className={!byRoom ? styles.active : ""} disabled={assignmentMode} onClick={() => selectGrouping("instructor")} type="button">강사별</button>
+        <button aria-pressed={byRoom} className={byRoom ? styles.active : ""} disabled={assignmentMode} onClick={() => selectGrouping("room")} type="button">강의실별</button>
+      </div>
+  );
+  const gridToggle = (
+    canList && <button type="button" className={classNames("ghost-button", mobile.switchView)} disabled={editor?.pending}
+        onClick={() => { setShowGrid(value => !value); onViewToggle?.(); }}>{showGrid ? "수업 목록 보기" : "전체 표 보기"}</button>
+  );
+  const teacherNotice = mode === "teacher" && !assignmentMode && <span className={styles.readOnlyNotice}>조회 전용 · 수업 변경은 관리자에게 요청하세요.</span>;
+  return <article className={`section-panel ${styles.panel}`}>
+    <div className={classNames(styles.toolbar, mobile.toolbar)}>
+      <div className={classNames(styles.viewTabs, mobile.days)} aria-label="시간표 보기">
+        <button aria-pressed={view === "weekday"} className={view === "weekday" ? styles.active : ""} onClick={() => selectView("weekday")} type="button">{settingsTarget !== undefined && selectedDay ? selectedDay + "요일" : "평일"}</button>
+        <button aria-pressed={view === "saturday"} className={view === "saturday" ? styles.active : ""} onClick={() => selectView("saturday")} type="button">토요일</button>
+        <button aria-pressed={view === "exceptions"} className={view === "exceptions" ? styles.active : ""} disabled={assignmentMode} onClick={() => selectView("exceptions")} type="button">보강·휴강</button>
+      </div>
+      {settingsTarget === undefined ? groupingControls : settingsTarget && createPortal(<>{dayFilter}{groupingControls}{gridToggle}{teacherNotice}</>, settingsTarget)}
+      {settingsTarget === undefined && dayFilter}
       {!assignmentMode && view !== "exceptions" && model.columns.length > 1 && <select aria-label={byRoom ? "강의실 선택" : "강사 선택"}
         value={selectedColumn?.id ?? ""} disabled={editor?.pending}
         onChange={event => { const value = event.target.value; confirmDiscard(() => { setRosterCell(null); setActive(null); setColumnId(value); }); }}>
         <option value="">{byRoom ? "전체 강의실" : "전체 강사"}</option>
         {model.columns.map(column => <option key={column.id} value={column.id}>{column.name}</option>)}
       </select>}
-      {canList && <button type="button" className={classNames("ghost-button", mobile.switchView)} disabled={editor?.pending}
-        onClick={() => setShowGrid(value => !value)}>{showGrid ? "수업 목록 보기" : "전체 표 보기"}</button>}
-      {(assignmentMode || mode === "teacher") && <span className={styles.readOnlyNotice}>{assignmentMode ? "학생 이름을 다른 반으로 끌어 놓으세요." : "조회 전용 · 수업 변경은 관리자에게 요청하세요."}</span>}
+      {settingsTarget === undefined && gridToggle}
+      {assignmentMode && <span className={styles.readOnlyNotice}>학생 이름을 다른 반으로 끌어 놓으세요.</span>}
+      {settingsTarget === undefined && teacherNotice}
     </div>
     {assignmentMode && <div className={moveStyles.feedback}>
       <span role="status">{studentMove.pending ? "학생을 이동하는 중…" : studentMove.selected ? `${studentMove.selected.name} → 이동할 반을 선택하세요. 오늘부터 적용됩니다.` : "이름 선택 → 대상 반 선택으로도 이동할 수 있습니다."}</span>
@@ -287,7 +304,6 @@ export function ScheduleBoard({ highlightNow = false, assignmentMode = false, as
             {row.time}{isNow && <small className={nowStyles.nowLabel}>지금</small>}
           </div>
           {columns.map((column) => <div className={classNames(styles.cell, weekdayClass[row.day], isNow && nowStyles.nowCell)} data-now={isNow || undefined} key={`${row.id}-${column.id}`} data-filled={Boolean(row.sessionsByColumn[column.id]?.length)}>
-            {row.sessionsByColumn[column.id]?.length ? <strong className={mobile.label}>{row.day}요일 {row.time} · {column.name}{isNow && " · 지금"}</strong> : null}
             {renderSessions(row.sessionsByColumn[column.id], row, column)}
           </div>)}
         </React.Fragment>;

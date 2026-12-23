@@ -34,3 +34,25 @@
 }
 .courseTools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .courseTools > :is(a, button) { border-color: var(--line-strong); background: var(--panel); text-decoration: none; white-space: nowrap; }
+
+@media (max-width: 640px) {
+  .page { gap: 6px; }
+  .toolbar { gap: 6px; }
+  .managementActions { width: auto; grid-column: 2; }
+  .toolbar .settingsTrigger { min-width: 0; justify-self: start; max-width: 100%; padding-block: 0; }
+  .semesterLabel { display: grid; min-width: 0; text-align: left; line-height: 17px; }
+  .semesterLabel > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .semesterLabel small { font-size: 12px; }
+  .toolbar button { padding-inline: 8px; }
+  .sheet {
+    --schedule-tab-height: var(--control-touch-height);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .boardTools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .boardTools > :is(select, span) { flex-basis: 100%; min-height: var(--control-min-height); white-space: normal; }
+  .boardTools:empty { display: none; }
+  .boardTools > *, .boardTools button { flex: 1; white-space: nowrap; }
+  .context { justify-content: start; }
+}
