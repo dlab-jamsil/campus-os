@@ -5,6 +5,7 @@ import { useMessageNotifications } from "./useMessageNotifications";
 import { useStudentAssessmentSummary } from "./useStudentAssessmentSummary";
 import { usePortalReportState } from "./usePortalReportState";
 import { useCourseLessonLinks } from "./useCourseLessonLinks";
+import { useObjectives, type ObjectiveAccess } from "./useObjectives";
 import { useStudentOperationState, useReturnAlerts } from "./useStudentOperationState";
 import { useParentLinksState } from "./useParentLinksState";
 import { useStudentParentLink } from "./useStudentParentLink";
@@ -74,6 +75,7 @@ export function useLmsData(
     externalAccounts: { requester: AuthenticatedRequester; canManage: boolean } | null;
     feedbackRequester: AuthenticatedRequester | null;
     lessonRuntime: { requester: AuthenticatedRequester; scopeKey: string; active: boolean } | null;
+    objective: ObjectiveAccess | null;
     lesson: { requester: AuthenticatedRequester; scopeKey: string; canEdit: boolean } | null;
     messageSummary: { requester: AuthenticatedRequester; scopeKey: string } | null;
     message: { requester: AuthenticatedRequester; scopeKey: string; canManageBindings: boolean } | null;
@@ -151,6 +153,7 @@ export function useLmsData(
     contests: useContestState(onNotify, contest?.requester ?? null, contest?.scopeKey ?? null, contest?.canReview ?? false, contest?.canReadRegistrations ?? false, contest?.canManageRegistrations ?? false),
     campusSettings: useCampusSettingsState(onNotify, campusSettings?.requester ?? null, campusSettings?.scopeKey ?? null),
     curriculum,
+    objectives: useObjectives(access.objective),
     courseLessonLinks: useCourseLessonLinks(!curriculumSession?.isStudent ? curriculumSession?.requester ?? null : null, curriculumSession?.scopeKey ?? null, curriculumSession?.canEditLinks ?? false,
       [...new Map(scheduleState.query.data.defaultSessions.map(item => [item.classId, { id: item.classId, courseId: item.courseId, name: item.className, studentCount: item.roster.length, canOpen: Boolean(curriculumSession?.canEditLinks || schedule?.role === "teacher") }])).values()]),
     courseMap,
