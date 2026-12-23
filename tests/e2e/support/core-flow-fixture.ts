@@ -68,7 +68,7 @@ export type AuthMockOptions = {
   assignmentConflictOnce?: boolean;
   emptyScheduleSemesters?: boolean;
   includeSecondScheduleSemester?: boolean;
-  counselingConflictOnce?: boolean;
+  counselingConflictOnce?: boolean | "note";
   messageTemplateFailure?: boolean;
   messageDeliveryStatus?: "FAILED" | "UNKNOWN";
   emptyExternalAccounts?: boolean;
@@ -371,13 +371,24 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
       return route.fulfill({ status: 201, json: saved });
     }
     if (path.endsWith("/consultation-leads/assignees")) return route.fulfill({ json: [{ accountId: 2, displayName: "Young", role: "INSTRUCTOR" }, { accountId: 7, displayName: "Julie", role: "INSTRUCTOR" }] });
-    if (path.endsWith("/consultation-leads") && request.method() === "GET") return route.fulfill({ json: { items: counselingLeads, page: 0, size: 100, totalElements: counselingLeads.length, totalPages: 1, statusCounts: { FOLLOW_UP: 2, NEW: counselingLeads.length - 2 } } });
+    if (path.endsWith("/consultation-leads") && request.method() === "GET") {
+      const items = counselingLeads.map(item => item.leadId === counselingLead.leadId ? counselingLead : item);
+      const statusCounts: Record<string, number> = {};
+      for (const item of items) statusCounts[item.status] = (statusCounts[item.status] ?? 0) + 1;
+      return route.fulfill({ json: { items, page: 0, size: 100, totalElements: items.length, totalPages: 1, statusCounts } });
+    }
     if (path.endsWith("/consultation-leads") && request.method() === "POST") { const body = request.postDataJSON() as Record<string, unknown>; counselingMutations.push(body); const saved = { ...counselingLead, ...body, leadId: 33, maskedPhone: "010-****-9999", interestedCourseName: Number(body.interestedCourseId) === 71 ? "Python C1" : null, recommendedCourseName: Number(body.recommendedCourseId) === 71 ? "Python C1" : null, status: "NEW", version: 0 }; counselingLeads = [saved as typeof counselingLead, ...counselingLeads]; return route.fulfill({ status: 201, json: { lead: saved, notes: [], contacts: [] } }); }
     if (path.endsWith("/consultation-leads/31") && request.method() === "GET") return route.fulfill({ json: { lead: counselingLead, notes: counselingNotes, contacts: counselingContacts } });
     if (path.endsWith("/consultation-leads/33") && request.method() === "GET") return route.fulfill({ json: { lead: counselingLeads[0], notes: [], contacts: [] } });
-    if (path.endsWith("/consultation-leads/31/notes") && request.method() === "POST") { const body = request.postDataJSON() as { content: string }; counselingNotes = [...counselingNotes, { noteId: 42, authorAccountId: 1, authorName: "캠퍼스 관리자", content: body.content, recordedAt: "2026-08-25T02:00:00Z" }]; return route.fulfill({ json: { lead: counselingLead, notes: counselingNotes, contacts: counselingContacts } }); }
+    if (path.endsWith("/consultation-leads/31/notes") && request.method() === "POST") {
+      if (counselingConflict === "note") {
+        counselingConflict = false;
+        counselingLead = { ...counselingLead, status: "ON_HOLD", version: counselingLead.version + 1 };
+        return route.fulfill({ status: 409, json: { code: "LEAD_VERSION_CONFLICT", message: "다른 사용자가 상담 정보를 변경했습니다." } });
+      }
+      const body = request.postDataJSON() as { content: string }; counselingNotes = [...counselingNotes, { noteId: 42, authorAccountId: 1, authorName: "캠퍼스 관리자", content: body.content, recordedAt: "2026-08-25T02:00:00Z" }]; return route.fulfill({ json: { lead: counselingLead, notes: counselingNotes, contacts: counselingContacts } }); }
     if (path.endsWith("/consultation-leads/31/contacts") && request.method() === "POST") { counselingLead = { ...counselingLead, version: counselingLead.version + 1, nextContactAt: null }; counselingContacts = [...counselingContacts, { contactId: 51, authorAccountId: 1, authorName: "캠퍼스 관리자", type: "PHONE", direction: "OUTBOUND", outcome: "CONNECTED", content: null, occurredAt: "2026-08-25T03:00:00Z" }]; return route.fulfill({ json: { lead: counselingLead, notes: counselingNotes, contacts: counselingContacts } }); }
-    if (path.endsWith("/consultation-leads/31/status") && request.method() === "PATCH") { if (counselingConflict) { counselingConflict = false; return route.fulfill({ status: 409, json: { code: "LEAD_VERSION_CONFLICT", message: "다른 사용자가 상담 정보를 변경했습니다." } }); } const body = request.postDataJSON() as { status: string; nextContactAt: string | null }; counselingLead = { ...counselingLead, status: body.status, nextContactAt: body.nextContactAt, version: counselingLead.version + 1 }; return route.fulfill({ json: { lead: counselingLead, notes: counselingNotes, contacts: counselingContacts } }); }
+    if (path.endsWith("/consultation-leads/31/status") && request.method() === "PATCH") { if (counselingConflict === true) { counselingConflict = false; return route.fulfill({ status: 409, json: { code: "LEAD_VERSION_CONFLICT", message: "다른 사용자가 상담 정보를 변경했습니다." } }); } const body = request.postDataJSON() as { status: string; nextContactAt: string | null }; counselingLead = { ...counselingLead, status: body.status, nextContactAt: body.nextContactAt, version: counselingLead.version + 1 }; return route.fulfill({ json: { lead: counselingLead, notes: counselingNotes, contacts: counselingContacts } }); }
     if (path.endsWith("/consultation-leads/31/assignment") && request.method() === "PATCH") { const body = request.postDataJSON() as { assigneeAccountId: number | null }; counselingLead = { ...counselingLead, assigneeAccountId: body.assigneeAccountId, assigneeName: body.assigneeAccountId === 7 ? "Julie" : null, version: counselingLead.version + 1 }; return route.fulfill({ json: { lead: counselingLead, notes: counselingNotes, contacts: counselingContacts } }); }
     if (path.endsWith("/consultation-leads/31/conversion") && request.method() === "POST") { counselingLead = { ...counselingLead, status: "CONVERTED", convertedStudentId: 91, version: counselingLead.version + 1 }; return route.fulfill({ json: { leadId: 31, studentId: 91, alreadyConverted: false, version: counselingLead.version, enrollmentId: 92 } }); }
     if (path.endsWith("/assessments/manage") && request.method() === "GET") return route.fulfill({ json: [managedAssessment] });

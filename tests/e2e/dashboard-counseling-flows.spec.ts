@@ -119,7 +119,7 @@ test("관리자 대시보드와 사용자 알림은 API 집계를 표시하고 �
   await page.getByRole("button", { name: /진행 중 보강/ }).click();
   await expect(page).toHaveURL(/\/attendance\?view=makeup/);
   await expect(page.getByRole("tab", { name: /보강 관리/ })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByText("2건 표시", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "진행 중 2", exact: true })).toBeVisible();
   await page.goBack();
   await page.getByRole("button", { name: "알림", exact: true }).click();
   const drawer = page.getByLabel("알림 기록");
@@ -165,7 +165,7 @@ test("상담 화면은 동명이인을 leadId로 구분하고 메모·연락·�
   await page.goto("/"); await loginAs(page, "관리자");
   await page.getByRole("link", { name: "상담 관리", exact: true }).click();
   await expect(page.getByRole("button", { name: /상담학생/ }).filter({ hasText: "상담학생" })).toHaveCount(2);
-  await page.getByRole("button", { name: "상담 편집", exact: true }).click();
+  await page.getByRole("button", { name: "상담 수정", exact: true }).click();
   await page.getByLabel("상담 메모 입력").fill("체험 시간을 확정했습니다.");
   await page.getByRole("button", { name: "메모 저장" }).click();
   await expect(page.locator("span").filter({ hasText: "체험 시간을 확정했습니다." })).toBeVisible();
@@ -202,10 +202,72 @@ test("관리자는 목록에서 새 상담 등록 모달을 열고 최초 문의
 test("상담 version 충돌은 성공으로 표시하지 않고 서버 상세를 다시 조회한다", async ({ page }) => {
   await page.unroute("**/api/v1/**"); await installAuthMock(page, { counselingConflictOnce: true });
   await page.goto("/"); await loginAs(page, "관리자"); await page.getByRole("link", { name: "상담 관리", exact: true }).click();
-  await page.getByRole("button", { name: "상담 편집", exact: true }).click();
+  await page.getByRole("button", { name: "상담 수정", exact: true }).click();
   await page.getByLabel("상세 상담 상태").selectOption("ON_HOLD");
   await expect(page.getByLabel("상세 상담 상태")).toHaveValue("FOLLOW_UP");
   await expect(page.getByTestId("counseling-detail").getByRole("alert").filter({ hasText: "내용이 바뀌었거나 이미 처리된 작업이에요." })).toBeVisible();
+});
+
+test("상담 메모 저장 충돌로 상태 필터를 벗어나도 초안을 다시 저장할 수 있다", async ({ page }) => {
+  await page.unroute("**/api/v1/**");
+  await installAuthMock(page, { counselingConflictOnce: "note" });
+  await page.goto("/counseling"); await loginAs(page, "관리자");
+  await page.getByLabel("상담 검색").fill("Python");
+  await page.getByRole("button", { name: /^신규 문의 / }).click();
+  await page.getByRole("button", { name: "상담 수정" }).click();
+  const memo = page.getByLabel("상담 메모 입력");
+  await memo.fill("다시 저장할 메모");
+  const save = page.getByRole("button", { name: "메모 저장" });
+  await save.click();
+  await expect(page.getByLabel("상세 상담 상태")).toHaveValue("ON_HOLD");
+  await expect(page.getByLabel("상담 검색")).toHaveValue("Python");
+  await expect(page.locator(".selected-row[aria-current=true]")).toContainText("보류");
+  await expect(memo).toHaveValue("다시 저장할 메모");
+  await save.click();
+  await expect(page.locator("span").filter({ hasText: "다시 저장할 메모" })).toBeVisible();
+});
+
+test("상담 상태 변경에서 닫기를 선택하면 변경을 저장하고 필터 밖 상세를 닫는다", async ({ page }) => {
+  await page.goto("/counseling"); await loginAs(page, "관리자");
+  await page.getByRole("button", { name: /^신규 문의 / }).click();
+  await page.getByRole("button", { name: "상담 수정" }).click();
+  await page.getByLabel("상담 메모 입력").fill("버릴 메모");
+  await page.getByLabel("상세 상담 상태").selectOption("ON_HOLD");
+  await page.getByRole("dialog").getByRole("button", { name: "닫기", exact: true }).click();
+  await expect(page.getByTestId("counseling-detail")).toHaveCount(0);
+  await page.getByRole("button", { name: "보류 1" }).click();
+  await page.locator(".selected-row").click();
+  await page.getByRole("button", { name: "상담 수정" }).click();
+  await expect(page.getByLabel("상세 상담 상태")).toHaveValue("ON_HOLD");
+  await expect(page.getByLabel("상담 메모 입력")).toHaveValue("");
+});
+
+test("상담 검색과 상태 변경으로 선택을 벗어나기 전에 초안을 확인한다", async ({ page }) => {
+  await page.goto("/counseling"); await loginAs(page, "관리자");
+  const detail = page.getByTestId("counseling-detail");
+  await detail.getByRole("button", { name: "상담 수정" }).click();
+  await page.getByLabel("상담 메모 입력").fill("초안");
+  const search = page.getByLabel("상담 검색");
+  await search.fill("없는 학생");
+  const dialog = page.getByRole("dialog", { name: "작성 중인 내용이 있어요" });
+  await expect(dialog).toContainText("닫으면 입력한 내용이 사라져요.");
+  await dialog.getByRole("button", { name: "계속 작성" }).click();
+  await expect(search).toHaveValue("");
+  await expect(page.getByLabel("상담 메모 입력")).toHaveValue("초안");
+  await page.getByRole("button", { name: /^신규 문의 / }).click();
+  await page.getByLabel("상세 상담 상태").selectOption("ON_HOLD");
+  await dialog.getByRole("button", { name: "계속 작성" }).click();
+  await expect(page.getByLabel("상세 상담 상태")).toHaveValue("FOLLOW_UP");
+  await expect(page.getByLabel("상담 메모 입력")).toHaveValue("초안");
+  await page.getByRole("button", { name: "체험 예정 0" }).click();
+  await dialog.getByRole("button", { name: "닫기", exact: true }).click();
+  await expect(detail).toHaveCount(0);
+  await page.getByRole("button", { name: "필터 초기화" }).click();
+  await expect(detail).toHaveCount(0);
+  await page.locator(".selected-row").first().click();
+  await expect(detail).toBeVisible();
+  await search.fill("없는 학생");
+  await expect(detail).toHaveCount(0);
 });
 
 test("상담 검색과 상태 필터는 결과가 없을 때 복구 가능한 빈 상태를 표시한다", async ({ page }) => {
@@ -219,30 +281,47 @@ test("상담 검색과 상태 필터는 결과가 없을 때 복구 가능한 �
   await expect(page.getByText("조건에 맞는 상담이 없습니다.")).toBeVisible();
 });
 
-test("상담 보드는 6개 상태를 4개 업무 열로 묶고 종료 건은 보드 아래 접힌 영역으로 분리한다", async ({ page }) => {
-  const base = { grade: "초5", guardianName: null, guardianRelationship: "FATHER", maskedPhone: "010-****-1234", interestedCourseId: 71, interestedCourseName: "Python C1", preferredSchedule: "토요일 오전", source: "검색", fit: "HIGH", recommendedCourseId: 71, recommendedCourseName: "Python C1", recommendationNote: null, assigneeAccountId: 2, assigneeName: "Young", nextContactAt: null, convertedStudentId: null, version: 1, updatedAt: "2026-08-25T01:00:00Z" };
-  const statuses = ["NEW", "FOLLOW_UP", "TRIAL_SCHEDULED", "ON_HOLD", "CLOSED"];
-  const items = statuses.map((status, index) => ({ ...base, leadId: 60 + index, studentName: `단계학생${status}`, status }));
+async function mockCounselingList(page: import("@playwright/test").Page, statuses: string[]) {
+  const base = { grade: "초5", guardianName: null, guardianRelationship: "FATHER", maskedPhone: "010-****-1234", interestedCourseId: 71, interestedCourseName: "Python C1", preferredSchedule: "토요일 오전", source: "검색", fit: "HIGH", recommendedCourseId: 71, recommendedCourseName: "Python C1", recommendationNote: null, assigneeAccountId: 2, assigneeName: "Young", nextContactAt: "2026-08-26T01:00:00Z", convertedStudentId: null, version: 1, updatedAt: "2026-08-25T01:00:00Z" };
+
+  const items = statuses.map((status, index) => ({ ...base, leadId: 60 + index, studentName: statuses.length > 10 ? `상담학생 ${index + 1}` : `단계학생${status}`, status }));
   await page.route("**/api/v1/consultation-leads?*", route => route.fulfill({ json: { items, page: 0, size: 100, totalElements: items.length, totalPages: 1, statusCounts: {} } }));
-  await page.route(/\/api\/v1\/consultation-leads\/6\d$/, route => route.fulfill({ json: { lead: items.find(item => route.request().url().endsWith(`/${item.leadId}`)), notes: [], contacts: [] } }));
+  await page.route(/\/api\/v1\/consultation-leads\/\d+$/, route => route.fulfill({ json: { lead: items.find(item => route.request().url().endsWith(`/${item.leadId}`)), notes: [], contacts: [] } }));
+}
+
+test("상담 보드는 6개 상태를 4개 업무 열로 묶고 종료 건은 보드 아래 접힌 영역으로 분리한다", async ({ page }) => {
+  await mockCounselingList(page, ["NEW", "FOLLOW_UP", "TRIAL_SCHEDULED", "ON_HOLD", "CLOSED"]);
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/counseling"); await loginAs(page, "관리자");
 
+  await page.getByRole("button", { name: "칸반 보기" }).click();
   const lanes = page.getByTestId("counseling-page").locator("[data-lane]");
   await expect(lanes).toHaveCount(4);
-  await expect(lanes.locator("h3")).toHaveText(["신규 문의 2", "체험 예정 1", "등록 전환 0", "보류 1"]);
+  await expect(lanes.locator("h3")).toHaveText(["신규 문의", "체험 예정", "등록 전환", "보류"]);
   const inquiry = page.getByRole("region", { name: /신규 문의/ });
   await expect(inquiry).toContainText("신규 문의·후속 연락");
   await expect(inquiry.getByRole("button", { name: /단계학생FOLLOW_UP/ })).toContainText("후속 연락");
   await expect(inquiry.getByRole("button", { name: /단계학생NEW/ })).toContainText("아버지");
   await expect(page.getByRole("region", { name: /보류/ }).getByRole("button", { name: /단계학생ON_HOLD/ })).toBeVisible();
-  await expect(page.getByRole("region", { name: /보류/ }).locator("[data-status]")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: /보류/ }).locator("[data-status]")).toHaveCount(1);
   // 종료 건은 업무 열 밖, 보드 아래에 접혀 있다.
   const closedToggle = page.getByRole("button", { name: "종료 1건" });
   await expect(closedToggle).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByRole("button", { name: /단계학생CLOSED/ })).toHaveCount(0);
-  await expect(page.getByRole("region", { name: /체험 예정/ }).locator("[data-status]")).toHaveCount(0);
-  await expect(page.getByRole("region", { name: /등록 전환/ })).toContainText("등록 전환한 상담이 없습니다.");
+  await expect(page.getByRole("region", { name: /체험 예정/ }).locator("[data-status]")).toHaveCount(1);
+  const emptyLane = lanes.getByText("등록 전환한 상담이 없습니다.");
+  await expect(emptyLane).toBeVisible();
+  await expect(page.getByTestId("counseling-detail")).toBeVisible();
+  expect(await emptyLane.evaluate(element => {
+    const range = document.createRange();
+    const text = element.firstChild!;
+    return Array.from(text.textContent!.matchAll(/\S+/g)).every(match => {
+      range.setStart(text, match.index);
+      range.setEnd(text, match.index + match[0].length);
+      return range.getClientRects().length === 1;
+    });
+  })).toBe(true);
+  if (process.env.CAPTURE_COUNSELING) await page.screenshot({ path: `${process.env.CAPTURE_COUNSELING}-1280-board.png` });
 
   // 4열은 같은 줄에서 상단을 맞추고 목록 패널을 넘지 않는다.
   const boxes = await lanes.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().toJSON() as DOMRect));
@@ -256,7 +335,7 @@ test("상담 보드는 6개 상태를 4개 업무 열로 묶고 종료 건은 �
   await closedToggle.click();
   await expect(closedToggle).toHaveAttribute("aria-expanded", "true");
   await page.getByRole("region", { name: "종료한 상담" }).getByRole("button", { name: /단계학생CLOSED/ }).click();
-  await page.getByRole("button", { name: "상담 편집", exact: true }).click();
+  await page.getByRole("button", { name: "상담 수정", exact: true }).click();
   await expect(page.getByLabel("상세 상담 상태")).toHaveValue("CLOSED");
   await expect(page.getByLabel("상세 상담 상태").locator("option")).toHaveCount(6);
 
@@ -272,29 +351,48 @@ for (const viewport of [
 ]) {
   test(`${viewport.width}px 상담 목록과 상세는 화면 밖으로 넘치지 않는다`, async ({ page }) => {
     await page.setViewportSize(viewport);
+    await mockCounselingList(page, Array(24).fill("FOLLOW_UP"));
     await page.goto("/counseling"); await loginAs(page, "관리자");
 
     const counselingPage = page.getByTestId("counseling-page");
     const listPanel = counselingPage.locator(":scope > article").first();
     const detail = page.getByTestId("counseling-detail");
-    await expect(counselingPage).toBeVisible();
-    await expect(detail).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-    expect(await counselingPage.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
-    expect(await detail.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
-    expect(await detail.evaluate((panel) => {
-      const panelRect = panel.getBoundingClientRect();
-      return [...panel.querySelectorAll("input, select, textarea")].every((control) => {
-        const rect = control.getBoundingClientRect();
-        return rect.left >= panelRect.left && rect.right <= panelRect.right;
-      });
-    })).toBe(true);
+    const row = listPanel.locator(".selected-row").last();
+    await expect(row).toBeVisible();
     const listBox = await listPanel.boundingBox();
-    const detailBox = await detail.boundingBox();
-    expect(listBox).not.toBeNull();
-    expect(detailBox).not.toBeNull();
-    if (viewport.width === 1280) expect(detailBox!.x).toBeGreaterThan(listBox!.x + listBox!.width);
-    else expect(detailBox!.y).toBeGreaterThan(listBox!.y + listBox!.height);
+    expect(await listPanel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    if (process.env.CAPTURE_COUNSELING) await page.screenshot({ path: `${process.env.CAPTURE_COUNSELING}-${viewport.width}-list.png` });
+    if (viewport.width <= 900) await row.scrollIntoViewIfNeeded();
+    const top = (await row.boundingBox())!.y;
+    if (viewport.width <= 900) {
+      await expect(detail).toBeHidden();
+      await row.click();
+      await expect(listPanel).toBeHidden();
+      await expect(page.getByRole("button", { name: "상담 목록" })).toBeFocused();
+    }
+    await expect(detail).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect(await detail.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    const edit = detail.getByRole("button", { name: "상담 수정" });
+    const more = detail.getByRole("button", { name: "상담 더보기" });
+    const a = (await edit.boundingBox())!;
+    const b = (await more.boundingBox())!;
+    expect(a.y).toBe(b.y);
+    expect(a.height).toBe(b.height);
+    expect(a.height).toBeGreaterThanOrEqual(viewport.width <= 900 ? 44 : 40);
+    if (process.env.CAPTURE_COUNSELING) await page.screenshot({ path: `${process.env.CAPTURE_COUNSELING}-${viewport.width}-detail.png` });
+    await more.click();
+    await expect(detail.getByRole("button", { name: /삭제/ })).toBeVisible();
+    if (viewport.width === 1280) expect(a.x).toBeGreaterThan(listBox!.x + listBox!.width);
+    else {
+      await edit.click();
+      await page.getByLabel("상담 메모 입력").fill("초안");
+      await page.getByRole("button", { name: "상담 목록" }).click();
+      await expect(page.getByRole("button", { name: "계속 작성" })).toBeFocused();
+      await page.getByRole("button", { name: "닫기", exact: true }).click();
+      await expect(row).toBeFocused();
+      expect(Math.abs((await row.boundingBox())!.y - top)).toBeLessThanOrEqual(1);
+    }
   });
 }
 

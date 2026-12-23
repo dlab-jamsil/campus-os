@@ -22,6 +22,8 @@ export function PermanentDeleteButton({ input, name, impact, onDeleted }: Props)
   return <>
     {input.target === "student"
       ? <button className="danger-button" aria-label={`${name} 학생 삭제`} disabled={context.isPending} onClick={openDialog} type="button"><Trash2 aria-hidden="true" size={16} />학생 삭제</button>
+      : input.target === "consultationLead"
+      ? <button className="danger-button" aria-label={`${name} 삭제`} disabled={context.isPending} onClick={openDialog} type="button"><Trash2 aria-hidden="true" size={16} />삭제</button>
       : <IconButton tone="danger" disabled={context.isPending} onClick={openDialog} type="button" label={`${name} 삭제`}><Trash2 aria-hidden="true" size={17} /></IconButton>}
     {open && <Modal title={`${name} 삭제`} onClose={() => setOpen(false)} dismissible={!context.isPending} describedBy={descriptionId} initialFocusRef={cancel}>
       <div className={styles.content} id={descriptionId}>
