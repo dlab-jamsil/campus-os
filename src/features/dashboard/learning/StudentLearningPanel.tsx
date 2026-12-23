@@ -25,7 +25,7 @@ export function StudentLearningPanel({ contexts, lessons, collections, isLoading
     }
   }, [collections, visibleLessons, progress, isLoading, error]);
   return <section className={styles.panel} aria-labelledby="continue-learning-title">
-    <h2 id="continue-learning-title">이어서 학습</h2>
+    <h2 id="continue-learning-title">오늘 이어서 볼 교안</h2>
     {isLoading ? <LoadingSkeleton label="저장된 학습 진도를 불러오는 중" rows={2} /> : error || lookupError ? <div role="alert" className={styles.state}><span>{error || lookupError}</span><button className="ghost-button" onClick={onRetry} type="button">다시 불러오기</button></div> : <>
       {items.length === 0 && external.length === 0 && <p className={styles.empty}>아직 공개된 교안이 없습니다. 선생님에게 수업 자료를 확인해 주세요.</p>}
       <div className={styles.list}>{items.map((item) => <article key={item.id} className={styles.row}>

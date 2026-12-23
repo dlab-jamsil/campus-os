@@ -31,9 +31,6 @@ const isMissingRecipient = (cause: unknown) => {
 };
 
 const errorMessage = (cause: unknown, action: "저장" | "전송") => {
-  if (action === "전송" && isMissingRecipient(cause)) {
-    return "대표 보호자 연락처가 없습니다. 학생 상세에서 대표 보호자와 연락처를 등록한 뒤 다시 시도해 주세요.";
-  }
   if (isApiError(cause)) {
     if (cause.status === 403) return `이 피드백을 ${action}할 권한이 없습니다. 권한을 확인한 뒤 다시 시도해 주세요.`;
     if (cause.status === 400 || cause.status === 422 || cause.kind === "validation") return `입력한 내용을 ${action}하지 못했습니다. 내용을 확인한 뒤 다시 시도해 주세요.`;
@@ -58,6 +55,8 @@ export function TeacherFeedbackModal({ delivery, entry, isSaving, isSending, onC
   const { confirmDiscard } = useUnsavedChanges(body !== (entry?.body ?? ""));
   const [conflict, setConflict] = useState<TermFeedback | null>(null);
   const [commandError, setCommandError] = useState("");
+  const [missingRecipient, setMissingRecipient] = useState(false);
+  const saved = entry?.status === "draft" && entry.body === body.trim();
   const mountedRef = useRef(true);
   useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
   const synchronizedBody = useRef(entry?.body ?? "");
@@ -70,18 +69,28 @@ export function TeacherFeedbackModal({ delivery, entry, isSaving, isSending, onC
 
   const save = async () => {
     setCommandError("");
+    setMissingRecipient(false);
     try { const saved = await onSaveDraft({ target, phase, body: body.trim(), version: entry?.version ?? null }); setConflict(null); return saved; }
     catch (cause) { if (cause instanceof FeedbackVersionConflictError) { if (cause.latest) setConflict(cause.latest); else setCommandError("최신 피드백을 불러오지 못했습니다. 다시 시도해 주세요."); } else setCommandError(errorMessage(cause, "저장")); return null; }
   };
   const send = async () => {
     setCommandError("");
+    setMissingRecipient(false);
     let draft = entry;
     if (!draft || draft.body !== body.trim()) draft = await save() ?? undefined;
     if (!draft) return;
     try {
       const result = await onSend(draft);
       if (result.delivery.status === "sent" && mountedRef.current) onClose();
-    } catch (cause) { if (cause instanceof FeedbackVersionConflictError) { if (cause.latest) setConflict(cause.latest); else setCommandError("최신 피드백을 불러오지 못했습니다. 다시 시도해 주세요."); } else setCommandError(errorMessage(cause, "전송")); }
+    } catch (cause) {
+      if (cause instanceof FeedbackVersionConflictError) {
+        if (cause.latest) setConflict(cause.latest);
+        else setCommandError("최신 피드백을 불러오지 못했습니다. 다시 시도해 주세요.");
+        return;
+      }
+      if (isMissingRecipient(cause)) setMissingRecipient(true);
+      else setCommandError(errorMessage(cause, "전송"));
+    }
   };
   const deliveryNotice = deliveryMessage(delivery);
   const deliveryBlocksSend = delivery?.status === "pending" || delivery?.status === "unknown" || delivery?.status === "sent" || (delivery?.status === "failed" && !delivery.retryable);
@@ -93,6 +102,7 @@ export function TeacherFeedbackModal({ delivery, entry, isSaving, isSending, onC
       {entry?.status === "sent" && <p className={styles.notice}>이 피드백은 {entry.author.name} 강사가 전송한 이력입니다.</p>}
       {conflict && <div className={styles.conflict} role="alert"><strong>서버에 더 최신 내용이 있습니다.</strong><p>{conflict.body}</p><button onClick={() => { setBody(conflict.body); setConflict(null); }} type="button">최신 내용 불러오기</button></div>}
       {deliveryNotice && <p className={styles.warning} role="status">{deliveryNotice}</p>}
+      {missingRecipient && <p className={styles.error} role="alert">대표 보호자 연락처가 없어 보내지 못했어요. 데스크에 등록을 요청한 뒤 다시 전송해 주세요.{saved && " 작성한 내용은 저장돼 있어요."}</p>}
       {commandError && <p className={styles.error} role="alert">{commandError}</p>}
       {target.phases.find((slot) => slot.phase === phase)?.status === "skipped" && <p>제외된 단계입니다. 학기 피드백 화면에서 제외 사유를 확인하거나 복원해 주세요.</p>}
       <textarea aria-label="피드백 내용" autoFocus className={styles.body} disabled={locksBody || isSaving || isSending} onChange={(event) => setBody(event.target.value)} placeholder="적응 상태, 강점과 다음 수업 계획을 작성하세요." rows={8} value={body} />

@@ -76,7 +76,7 @@ test("모바일 메뉴는 접혀 시작하고 시간표 도구 모음은 겹치�
   expect(sidebar!.height).toBeLessThanOrEqual(72);
   const views = await page.getByLabel("시간표 화면 방식", { exact: true }).boundingBox();
   const add = await page.getByRole("button", { name: "수업 추가", exact: true }).boundingBox();
-  expect(views!.y + views!.height).toBeLessThanOrEqual(add!.y);
+  expect(add!.y + add!.height).toBeLessThanOrEqual(views!.y);
   await expect(page.getByRole("link", { name: "출결", exact: true })).toBeHidden();
   await page.getByRole("button", { name: "메뉴 열기", exact: true }).click();
   await page.getByRole("link", { name: "출결", exact: true }).click();

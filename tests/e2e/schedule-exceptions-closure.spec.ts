@@ -14,11 +14,13 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     await loginAs(page, "관리자");
     await page.getByRole("button", { name: "토요일", exact: true }).click();
 
+    if (viewport.width === 390) await page.getByRole("button", { name: "학기·보기 설정" }).click();
     await page.getByRole("button", { name: "강의실별", exact: true }).click();
     const board = page.getByRole("region", { name: /토요일 강의실별 시간표/ });
     if (viewport.width === 390) {
-      await expect(board.locator('[data-filled="true"] > strong:visible').filter({ hasText: "지금" }).first()).toBeVisible();
+      await expect(board.locator('[data-filled="true"] [role="group"] > strong:visible').filter({ hasText: "지금" }).first()).toBeVisible();
       await page.getByRole("button", { name: "전체 표 보기" }).click();
+      await expect(page.getByRole("dialog")).toBeHidden();
     }
     const nowTime = board.locator('[aria-current="time"]');
     await expect(nowTime).toHaveCount(1);

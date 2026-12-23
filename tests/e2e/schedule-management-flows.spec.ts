@@ -83,6 +83,7 @@ for (const width of [390, 1280]) {
     await page.goto("/schedule");
     await loginAs(page, "관리자");
     await page.getByRole("button", { name: "토요일", exact: true }).click();
+    if (width === 390) await page.getByRole("button", { name: "시간표 더보기" }).click();
     await page.getByRole("button", { name: "학생 배정", exact: true }).click();
     await page.getByRole("button").filter({ hasText: "토요 파이썬" }).click();
     const drawer = page.getByRole("region", { name: "시간표 학생 배정" });
@@ -123,6 +124,7 @@ test("관리자는 수업 생성·전체 수정·학기 복제를 서버 확정 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/schedule"); await loginAs(page, "관리자");
 
+  await page.getByRole("button", { name: "학기·보기 설정" }).click();
   await expect(page.getByLabel("조회할 시간표 선택", { exact: true })).toHaveValue("101");
   await page.getByRole("button", { name: "학기 관리", exact: true }).click();
   await page.getByLabel("시간표 제목").fill("2026 가을학기 운영본");
@@ -144,6 +146,7 @@ test("관리자는 수업 생성·전체 수정·학기 복제를 서버 확정 
   dialog = page.getByRole("form", { name: "학기 수업 편집" }); await dialog.getByLabel("반 이름").fill("토요 파이썬 심화"); await dialog.getByRole("button", { name: "학기 반 저장" }).click();
   await expect(page.getByText("토요 파이썬 심화 수업을 수정했습니다.")).toBeVisible();
 
+  await page.getByRole("button", { name: "학기·보기 설정" }).click();
   await page.getByRole("button", { name: "학기 관리", exact: true }).click();
   await page.getByRole("button", { name: "학기 시간표 복제" }).click(); dialog = page.getByRole("dialog", { name: "학기 시간표 복제" });
   await dialog.getByLabel("새 학기 이름").fill("2027 봄학기"); await dialog.getByLabel("새 학기 시작일").fill("2027-03-02"); await dialog.getByRole("button", { name: "새 학기로 복제" }).click();
