@@ -1,3 +1,5 @@
+import { absenceConfirmation } from "../../../entities/attendance/absence-confirmation";
+import { useConfirmation } from "../../../shared/ui/useConfirmation";
 import { IconButton } from "../../../shared/ui/IconButton";
 import { useEffect, useRef, useState } from "react";
 import { Pencil } from "lucide-react";
@@ -31,6 +33,15 @@ type TeacherClassJournalModalProps = {
 };
 
 export function TeacherClassJournalModal({ attendanceError, attendanceLoading, attendancePendingKeys, attendanceRows, canManageAttendance, classItem, classStudentMemos, date, onAddClassStudentMemo, onClose, onLoadClassStudentMemos, onNotify, onRetryAttendance, onSetClassAttendance, teacher, weekLabel }: TeacherClassJournalModalProps) {
+  const confirm = useConfirmation();
+  const setAttendance = async (row: AttendanceRow, status: AttendanceRow["status"]) => {
+    if (row.status === status) return;
+    if (status === "결석") {
+      const roster = attendanceRows.filter(item => item.sessionId === classItem.id);
+      if (!await confirm(absenceConfirmation([row], date, roster))) return;
+    }
+    await runAsyncAction(() => onSetClassAttendance(row, status), onNotify);
+  };
   const [tab, setTab] = useState<"attendance" | "memo">("attendance");
   const [selectedStudent, setSelectedStudent] = useState<{ id: string; name: string; grade: string } | null>(null);
   const [draft, setDraft] = useState("");
@@ -76,7 +87,7 @@ export function TeacherClassJournalModal({ attendanceError, attendanceLoading, a
             return (
               <article key={student.id}>
                 <div><strong>{student.name}</strong><span>{student.grade}학년</span><StatusBadge status={currentStatus} /></div>
-                <div>{(["출석", "지각", "미도착", "결석"] as AttendanceRow["status"][]).map((status) => <button aria-busy={mutationPending} aria-pressed={currentStatus === status} className={currentStatus === status ? styles.active : ""} disabled={!canManageAttendance || !attendanceRow || attendanceLoading || mutationPending} key={status} onClick={() => void runAsyncAction(() => onSetClassAttendance(attendanceRow!, status), onNotify)} type="button">{status}</button>)}</div>
+                <div>{(["출석", "지각", "미도착", "결석"] as AttendanceRow["status"][]).map((status) => <button aria-busy={mutationPending} aria-pressed={currentStatus === status} className={currentStatus === status ? styles.active : ""} disabled={!canManageAttendance || !attendanceRow || attendanceLoading || mutationPending} key={status} onClick={() => void setAttendance(attendanceRow!, status)} type="button">{status}</button>)}</div>
                 {!attendanceLoading && !attendanceError && !attendanceRow && <small>이 회차의 출결 대상을 확인할 수 없습니다.</small>}
               </article>
             );

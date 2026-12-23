@@ -187,14 +187,14 @@ export function useAttendanceState(onNotify: (message: string) => void, requeste
         } catch (cause) {
           const nextError = cause instanceof Error ? cause : new Error("저장된 출결을 다시 불러오지 못했습니다.");
           if (dateRef.current === mutationDate && requestGenerationRef.current === generation) setAttendanceError(nextError);
-          onNotify(`${input.student} 출결은 저장했습니다. 최신 출결과 문자 상태를 다시 확인해 주세요.`);
+          onNotify(`${input.student} 출결은 저장했어요. 최신 출결과 문자 상태를 다시 확인해 주세요.`);
           return;
         }
         const saved = refreshed?.rows.find((item) => item.enrollmentId === input.enrollmentId && item.sessionId === input.sessionId);
         if (saved?.smsStatus === "발송 실패") {
-          onNotify(`${input.student} 출결은 저장했습니다. 출석 문자 발송은 확인이 필요합니다.`);
+          onNotify(`${input.student} 출결은 저장했어요. 출석 문자 발송 여부를 확인해 주세요.`);
         } else if (saved?.smsStatus === "대기") {
-          onNotify(`${input.student} 출결은 저장했습니다. 출석 문자는 발송 대기 중입니다.`);
+          onNotify(`${input.student} 출결은 저장했어요. 출석 문자는 발송 대기 중이에요.`);
         } else {
           onNotify(`${input.student} 학생을 ${input.status}으로 기록했어요.`);
         }
