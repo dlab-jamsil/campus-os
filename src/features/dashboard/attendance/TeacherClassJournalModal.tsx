@@ -5,7 +5,7 @@ import { IconButton } from "../../../shared/ui/IconButton";
 import { useEffect, useRef, useState } from "react";
 import { Pencil } from "lucide-react";
 import type { AttendanceRow, ClassStudentMemo, ClassStudentMemoInput } from "../../../entities/models";
-import { useUnsavedChanges } from "../../../shared/ui/useUnsavedChanges";
+import { useDiscardConfirmation } from "../../../shared/ui/useUnsavedChanges";
 import { DraftModal } from "../../../shared/ui/DraftModal";
 import { StatusBadge } from "../../../shared/ui/StatusBadge";
 import { LoadingSkeleton } from "../../../shared/ui/LoadingSkeleton";
@@ -48,7 +48,7 @@ export function TeacherClassJournalModal({ attendanceError, attendanceLoading, a
   const [selectedStudent, setSelectedStudent] = useState<{ id: string; name: string; grade: string; original: string } | null>(null);
   const [draft, setDraft] = useState("");
   const dirty = !!selectedStudent && draft !== selectedStudent.original;
-  const { confirmDiscard } = useUnsavedChanges(false);
+  const { confirmDiscard } = useDiscardConfirmation();
   const selectStudent = (next: typeof selectedStudent) => {
     if (selectedStudent?.id === next?.id) return;
     const apply = () => {

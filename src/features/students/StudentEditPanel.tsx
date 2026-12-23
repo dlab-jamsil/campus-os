@@ -35,7 +35,7 @@ export function StudentEditPanel({ student, control, onClose, onSaveProfile, onS
   const profileChanged = JSON.stringify(profile) !== JSON.stringify(baseline.profile);
   const guardiansChanged = JSON.stringify(guardians) !== JSON.stringify(baseline.guardians);
   const changes = [profileChanged && "기본정보", guardiansChanged && "보호자 관계", classId && "반 추가"].filter(Boolean) as string[];
-  const { confirmDiscard, guard } = useUnsavedChanges(changes.length > 0 || pending);
+  const { confirmDiscard } = useUnsavedChanges(changes.length > 0 || pending);
   const validGuardians = !guardiansChanged || (guardians.length > 0 && guardians.filter(g => g.primary).length === 1 && guardians.every(g => /^01[016789]-?\d{3,4}-?\d{4}$/.test(g.phone ?? "")));
   const updateGuardian = (index: number, next: Partial<GuardianRelationInput>) => setGuardians(items => items.map((item, i) => i === index ? { ...item, ...next } : item));
   const save = async () => {
@@ -94,6 +94,6 @@ export function StudentEditPanel({ student, control, onClose, onSaveProfile, onS
         {classId && <label>수강 시작일<input type="date" value={effectiveDate} onChange={e => setEffectiveDate(e.target.value)} /></label>}
       </div></fieldset>
       <footer><span>{changes.length}개 항목 변경</span><button className="primary-button" disabled={!changes.length || !profile.name.trim() || !validGuardians || Boolean(classId && !effectiveDate)} onClick={() => setConfirming(true)} type="button">변경 내용 확인</button></footer>
-    </>}{guard}
+    </>}
   </section>;
 }

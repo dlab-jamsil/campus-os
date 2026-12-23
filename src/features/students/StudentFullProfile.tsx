@@ -11,7 +11,7 @@ import { StudentEditPanel } from "./StudentEditPanel";
 import type { StudentEditControl } from "./student-edit-model";
 import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
 import { IconButton } from "../../shared/ui/IconButton";
-import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
+import { useDiscardConfirmation } from "../../shared/ui/useUnsavedChanges";
 import styles from "./StudentFullProfile.module.css";
 import { StudentRegistrationStatusAction } from "./StudentRegistrationStatusAction";
 
@@ -35,7 +35,7 @@ export function StudentFullProfile({ summaryPanel, editControl, lifecycleActions
   const tab = tabs.some(([id]) => id === params.get("tab")) ? params.get("tab") : "overview";
   const setTab = (id: string) => { const next = new URLSearchParams(params); next.set("tab", id); setParams(next); };
   const [editing, setEditing] = useState<"profile" | "guardians" | null>(null);
-  const { confirmDiscard, guard } = useUnsavedChanges(false);
+  const { confirmDiscard } = useDiscardConfirmation();
   const scrollPosition = useRef(0);
   const root = useRef<HTMLElement>(null);
   const entryLabel = useRef("편집");
@@ -80,6 +80,5 @@ export function StudentFullProfile({ summaryPanel, editControl, lifecycleActions
       </>}
       </div>{!editing && <StudentProfileSummary student={student} history={historyPanel} parentLink={parentLinkPanel} />}</div>
     </>}
-    {guard}
   </section>;
 }

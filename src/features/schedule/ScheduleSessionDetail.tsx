@@ -1,7 +1,7 @@
 import { CourseLink, InstructorLink, StudentLink } from "../../entities/StudyLinks";
 import { Pencil } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
-import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
+import { useDiscardConfirmation } from "../../shared/ui/useUnsavedChanges";
 import type { ReactNode } from "react";
 import type { ScheduleSession } from "../../entities/schedule/api/schedule-mapper";
 import { Modal } from "../../shared/ui/Modal";
@@ -26,7 +26,7 @@ export function ScheduleSessionDetail({ children, onRename, pending = false, can
   rosterVisible: boolean;
   session: ScheduleSession;
 }) {
-  const { confirmDiscard } = useUnsavedChanges(false);
+  const { confirmDiscard } = useDiscardConfirmation();
   const close = () => { if (!pending) confirmDiscard(onClose); };
   return <Modal ariaLabel="수업 회차 상세" eyebrow={session.typeLabel} onClose={close} title={<>{session.className}
     {onRename && session.type === "regular" && <IconButton label="수업 이름·단계 변경" type="button" disabled={pending}

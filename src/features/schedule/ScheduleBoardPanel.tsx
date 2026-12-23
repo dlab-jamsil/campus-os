@@ -5,7 +5,7 @@ import { ArrowLeft, Pencil, X } from "lucide-react";
 import { ScheduleSessionEditor } from "./ScheduleSessionEditor";
 import { useEffect, useRef, useState } from "react";
 import type { ScheduleSession } from "../../entities/schedule/api/schedule-mapper";
-import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
+import { useDiscardConfirmation } from "../../shared/ui/useUnsavedChanges";
 import { RosterNames } from "./InlineRoster";
 import { ScheduleClassClosure } from "./ScheduleClassClosure";
 import { ScheduleInlineClass, type BoardEditorCommands, type SlotPreset } from "./ScheduleInlineClass";
@@ -33,7 +33,7 @@ export function ScheduleBoardPanel({ commands, preset, session: initialSession, 
   const showRoster = managing && assignment && session;
   const roster = session?.roster ?? [];
   const heading = useRef<HTMLHeadingElement>(null);
-  const { confirmDiscard } = useUnsavedChanges(false);
+  const { confirmDiscard } = useDiscardConfirmation();
   useEffect(() => { if (!editing) heading.current?.focus(); }, [editing, managing]);
   const close = () => { if (!pending) confirmDiscard(onClose); };
   return <aside className={styles.panel} aria-label="학기 수업 패널"

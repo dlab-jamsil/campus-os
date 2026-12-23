@@ -1,7 +1,7 @@
 import { discardPrompts } from "../../shared/ui/discardPrompts";
 import { ArrowLeft, Columns3, List, MessageSquarePlus, RotateCcw } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
-import { useHasUnsavedChanges, useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
+import { useDiscardConfirmation, useHasUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
 import { useEffect, useRef, useState } from "react";
 import type { CounselingAssignee, CounselingDetail, CounselingLead, CreateCounselingLeadInput, LeadStatus } from "../../entities/counseling/api/counseling-repository";
 import { FormField, TextInput } from "../../shared/ui/FormControls";
@@ -50,7 +50,7 @@ type CounselingPageProps = {
 
 export function CounselingPage({ assignees, classOptions, courseOptions, conflictId, createError, detail, error, isLoading, isPending, leads, onAssign, onChangeStatus, onCompleteContact, onConvert, onCreate, onRetry, onSaveMemo, onSelect, selectedId }: CounselingPageProps) {
   const hasDirty = useHasUnsavedChanges();
-  const { confirmDiscard } = useUnsavedChanges(false);
+  const { confirmDiscard } = useDiscardConfirmation();
   const [createOpen, setCreateOpen] = useState(false);
   const [requestedStatus, setStatusFilter] = useState<StatusFilter>("ALL");
   const [requestedSearch, setSearch] = useState("");

@@ -6,7 +6,7 @@ import type { ScheduleSession } from "../../entities/schedule/api/schedule-mappe
 import type { UpdateTodaySessionInput } from "../../entities/schedule/api/schedule-repository";
 import { formatKoreaShortDate, getKoreaDateTimeParts } from "../../shared/lib/korea-date";
 import { useActionFeedback } from "../../shared/ui/useActionFeedback";
-import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
+import { useDiscardConfirmation, useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
 import { InlineRoster, RosterNames } from "./InlineRoster";
 import { DateEventList } from "./ScheduleDateEvent";
 import type { CalendarEntry } from "../../entities/schedule/semester-calendar";
@@ -65,7 +65,7 @@ export function ScheduleToday({ onRename, sessions, onSave, pending, onReload, a
   const today = getKoreaDateTimeParts().date;
   const items = sessions.filter((item) => item.date === today);
   const [active, setActive] = useState<{ session: ScheduleSession; field: Field } | null>(null);
-  const { confirmDiscard } = useUnsavedChanges(false);
+  const { confirmDiscard } = useDiscardConfirmation();
   const [rosterId, setRosterId] = useState<string | null>(null);
   const panel = useRef<HTMLElement>(null);
   const close = () => {
