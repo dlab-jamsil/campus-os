@@ -88,6 +88,11 @@ export function App() {
     externalAccounts: authenticated && requirements.externalAccounts ? { requester: service, canManage: authenticated.role === "admin" || authenticated.role === "staff" } : null,
     feedbackRequester,
     lesson: lessonSession,
+    objective: authenticated && authenticated.role !== "student" && role !== "student" ? {
+      requester: service, scopeKey: `${authenticated.id}:${authenticated.campusId}`,
+      editCollection: authenticated.role === "admin" || accountPermissions.materialsEdit,
+      editCourse: authenticated.role === "admin" || (authenticated.role === "staff" && accountPermissions.scheduleEdit),
+    } : null,
     lessonRuntime: authenticated && (authenticated.role === "admin" || authenticated.role === "teacher" || authenticated.role === "student" || accountPermissions.materialsEdit)
       ? { requester: service, scopeKey: `${authenticated.id}:${authenticated.campusId}`, active: activePage === "lessons" } : null,
     messageSummary: sessionPhase === "authenticated" && session && (session.role === "admin" || session.role === "staff") ? { requester: service, scopeKey: `${session.id}:${session.campusId}` } : null,
