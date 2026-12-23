@@ -11,8 +11,7 @@ for (const width of [390, 768, 1280]) test(`${width}px 강의 홈에서 목차�
   await expect(page).toHaveURL(/chapter=201&page=402/);
   const rail = page.getByRole("navigation", { name: "강의실 탐색" });
   const header = page.getByTestId("lesson-book-header");
-  await expect(header.getByRole("button", { name: "교안 목록" })).toBeInViewport();
-  await expect(header.getByRole("button", { name: "교안 목록" })).toHaveText("교안 목록");
+  await expect(rail.getByRole("button", { name: "강의실 나가기" })).toBeInViewport({ ratio: 1 });
   const pane = page.getByRole("group", { name: "학습 영역" });
   if (width <= 900) {
     await expect(pane.getByRole("button", { name: "교안" })).toHaveAttribute("aria-pressed", "true");

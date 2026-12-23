@@ -20,7 +20,7 @@ export function ClassroomHome({ collection, chapters, progress, student, onOpen,
   const scores = chapters.flatMap(chapter => progress[chapter.id]?.units ?? []).filter(unit => unit.graded && unit.score != null).map(unit => unit.score!);
   return <div className={styles.home}>
     <header className={styles.cover}>
-      <button className={styles.back} type="button" onClick={onLibrary}><ChevronLeft size={16} aria-hidden="true"/>교안 목록</button>
+      {!student && <button className={styles.back} type="button" onClick={onLibrary}><ChevronLeft size={16} aria-hidden="true"/>교안 목록</button>}
       <div className={styles.coverText}><h1>{collection.title}</h1>{collection.summary && <p>{collection.summary}</p>}
         <div className={styles.facts}><span>{chapters.length}개 챕터</span><span>{pageCount}페이지</span>{student && completed > 0 && <span>{completed}페이지 완료</span>}{student && scores.length > 0 && <span>평균 {Math.round(scores.reduce((sum,score)=>sum+score,0)/scores.length)}점 · 성적 반영 {scores.length}페이지</span>}</div>
         <div className={styles.coverActions}>{chapters.length > 0 && <button className={styles.primary} type="button" onClick={onResume}>{student && completed > 0 ? "이어서 학습" : "강의 시작"}<ArrowRight size={17} aria-hidden="true" /></button>}

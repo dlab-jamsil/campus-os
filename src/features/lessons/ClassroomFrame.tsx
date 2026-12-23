@@ -1,4 +1,4 @@
-import { BookOpenText, FolderOpen, Images, LibraryBig, Maximize2, Medal, MoreHorizontal, PanelsTopLeft, PencilRuler } from "lucide-react";
+import { BookOpenText, DoorOpen, FolderOpen, Images, LibraryBig, Maximize2, Medal, MoreHorizontal, PanelsTopLeft, PencilRuler } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
 import type {StudioApi} from "../../entities/lesson/classroom-studio";
 import { ClassroomStudioContext, ClassroomFontSettingsContext } from "./classroom-studio-context";
@@ -37,7 +37,11 @@ export function ClassroomFrame({ student, area, studio, canEdit, onArea, onLibra
   return <div className={styles.frame} data-classroom-frame>
     <SkipToContent target="classroom-content" />
     <nav data-student={student} className={styles.rail} aria-label="강의실 탐색">
-      {(!student || area !== "reader") && <button className={styles.brand} type="button" onClick={onLibrary} aria-label="강의실 나가기" title={`${brand.shortName} 교안 목록`}><BrandMark className={styles.logo} decorative /><span>{brand.shortName}</span></button>}
+      {student ? (
+        <IconButton className={styles.exit} label="강의실 나가기" onClick={onLibrary}>
+          <DoorOpen aria-hidden="true" size={20} /><span>나가기</span>
+        </IconButton>
+      ) : <button className={styles.brand} type="button" onClick={onLibrary} aria-label="강의실 나가기" title={`${brand.shortName} 교안 목록`}><BrandMark className={styles.logo} decorative /><span>{brand.shortName}</span></button>}
       <button type="button" aria-current={area === "classroom" ? "page" : undefined} onClick={() => onArea("classroom")}><LibraryBig size={21} /><span>강의 홈</span></button>
       <button type="button" aria-current={area === "reader" ? "page" : undefined} onClick={() => onArea("reader")}><BookOpenText size={21} /><span>교안</span></button>
       <button type="button" aria-current={area === "activities" ? "page" : undefined} onClick={() => onArea("activities")}><PencilRuler size={21} /><span>실습 찾기</span></button>

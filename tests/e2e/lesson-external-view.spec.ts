@@ -22,8 +22,8 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
   await expect(open).toHaveAttribute("href", "https://python.example.com/start");
   await expect(open).toHaveAttribute("rel", /noopener/);
   const header = page.getByTestId("lesson-book-header");
-  await expect(header.getByRole("button", { name: "교안 목록" })).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole("button", { name: "강의실 나가기" })).toHaveCount(0);
+  await expect(header.getByRole("button", { name: "교안 목록" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "강의실 나가기" })).toBeInViewport({ ratio: 1 });
   expect((await header.boundingBox())!.height).toBeLessThanOrEqual(56);
   await page.screenshot({ path: testInfo.outputPath(`external-${viewport.width}.png`) });
   const box = (await card.boundingBox())!;

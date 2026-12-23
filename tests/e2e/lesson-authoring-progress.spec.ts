@@ -90,7 +90,7 @@ test("실행은 채점하지 않고 직접 제출한 결과와 진도를 새로�
   await page.mouse.move(600, 400);
   await page.screenshot({ path: "test-results/outline-1280.png" });
   await page.getByRole("button", { name: "활동 완료", exact: true }).click();
-  await page.getByRole("button", { name: "교안 목록", exact: true }).click();
+  await page.getByRole("button", { name: "강의실 나가기", exact: true }).click();
   await expect(page.getByRole("region", { name: "이어서 학습" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "완료" })).toContainText("1챕터 모두 완료");
   await expect(card).toContainText("100%");
