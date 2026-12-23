@@ -1,17 +1,18 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type FocusEvent, type MutableRefObject, type ReactNode } from "react";
 import { useBeforeUnload, useBlocker, type Location } from "react-router-dom";
+import { discardPrompts, type DiscardPrompt } from "./discardPrompts";
 import { Modal } from "./Modal";
 import styles from "./Confirmation.module.css";
 
 type DraftGuard = { dirty: boolean; shouldBlock?: (current: Location, next: Location) => boolean };
-type GuardContext = { rememberField: (event: FocusEvent<HTMLElement>) => void; register: (draft: MutableRefObject<DraftGuard>) => () => void; confirmDiscard: (action: () => void) => void; hasDirty: () => boolean };
+type GuardContext = { rememberField: (event: FocusEvent<HTMLElement>) => void; register: (draft: MutableRefObject<DraftGuard>) => () => void; confirmDiscard: (action: () => void, prompt?: DiscardPrompt) => void; hasDirty: () => boolean };
 const Context = createContext<GuardContext | null>(null);
 
 /** React Router supports one blocker. All mounted editors share that boundary. */
 export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
   const drafts = useRef(new Set<MutableRefObject<DraftGuard>>());
   const discarding = useRef(false);
-  const [pendingAction, setPendingAction] = useState<{ action: () => void } | null>(null);
+  const [pendingAction, setPendingAction] = useState<{ action: () => void; prompt: DiscardPrompt } | null>(null);
   const field = useRef<HTMLElement | null>(null);
   const restore = useRef(false);
   const rememberField = useCallback((event: FocusEvent<HTMLElement>) => {
@@ -28,11 +29,12 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
     return () => { drafts.current.delete(draft); };
   }, []);
   const hasDirty = useCallback(() => [...drafts.current].some(({ current }) => current.dirty), []);
-  const confirmDiscard = useCallback((action: () => void) => {
-    if ([...drafts.current].some(({ current }) => current.dirty)) setPendingAction({ action });
+  const confirmDiscard = useCallback((action: () => void, prompt: DiscardPrompt = discardPrompts.close) => {
+    if (hasDirty()) setPendingAction({ action, prompt });
     else action();
-  }, []);
-  const prompting = !!pendingAction || blocker.state === "blocked";
+  }, [hasDirty]);
+  const prompt = blocker.state === "blocked" ? discardPrompts.move : pendingAction?.prompt;
+  const prompting = !!prompt;
   // Restore the editor after Modal has returned focus to the navigation trigger.
   useEffect(() => {
     if (prompting || !restore.current) return;
@@ -46,10 +48,10 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
     else { discarding.current = true; action?.(); queueMicrotask(() => { discarding.current = false; }); }
   };
   return <Context.Provider value={{ register, confirmDiscard, hasDirty, rememberField }}>{children}{prompting && <Modal onClose={stay} initialFocusRef={keepRef} className={styles.dialog} describedBy={descriptionId} closeLabel={null} title="작성 중인 내용이 있어요">
-    <p id={descriptionId} className={styles.description}>닫으면 입력한 내용이 사라져요.</p>
+    <p id={descriptionId} className={styles.description}>{prompt.description}</p>
     <div className={styles.actions}>
       <button ref={keepRef} className="ghost-button" onClick={stay} type="button">계속 작성</button>
-      <button className="danger-button" onClick={leave} type="button">닫기</button>
+      <button className="danger-button" onClick={leave} type="button">{prompt.confirmLabel}</button>
     </div>
   </Modal>}</Context.Provider>;
 }

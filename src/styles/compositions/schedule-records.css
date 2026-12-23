@@ -1,5 +1,22 @@
 /* Shared schedule detail and per-class record composition. */
 @media (max-width: 760px) {
+  .class-student-memo-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .class-student-memo-list > button {
+    grid-template-columns: 34px minmax(80px, auto) minmax(0, 1fr);
+  }
+
+  .class-student-memo-list > button > em {
+    display: none;
+  }
+
+  .student-memo-placeholder,
+.student-memo-detail {
+    min-height: 360px;
+  }
+
   .student-class-memo-history article {
     grid-template-columns: 1fr;
     gap: 7px;
@@ -289,24 +306,5 @@
 
   .schedule-editor-grid {
     grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 840px) {
-  .class-student-memo-workspace {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .class-student-memo-list > button {
-    grid-template-columns: 34px minmax(80px, auto) minmax(0, 1fr);
-  }
-
-  .class-student-memo-list > button > em {
-    display: none;
-  }
-
-  .student-memo-placeholder,
-  .student-memo-detail {
-    min-height: 360px;
   }
 }

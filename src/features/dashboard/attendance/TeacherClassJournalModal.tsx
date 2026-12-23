@@ -1,3 +1,4 @@
+import { discardPrompts } from "../../../shared/ui/discardPrompts";
 import { absenceConfirmation } from "../../../entities/attendance/absence-confirmation";
 import { useConfirmation } from "../../../shared/ui/useConfirmation";
 import { IconButton } from "../../../shared/ui/IconButton";
@@ -54,7 +55,7 @@ export function TeacherClassJournalModal({ attendanceError, attendanceLoading, a
       setSelectedStudent(next);
       setDraft(next?.original ?? "");
     };
-    if (dirty) confirmDiscard(apply);
+    if (dirty) confirmDiscard(apply, next ? discardPrompts.changeStudent : discardPrompts.close);
     else apply();
   };
   const requestedMemoEnrollments = useRef(new Set<string>());

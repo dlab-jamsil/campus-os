@@ -1,3 +1,4 @@
+import { discardPrompts } from "../../shared/ui/discardPrompts";
 import { ArrowLeft, Columns3, List, MessageSquarePlus, RotateCcw } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
 import { useHasUnsavedChanges, useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
@@ -97,7 +98,7 @@ export function CounselingPage({ assignees, classOptions, courseOptions, conflic
       if (id !== selectedId || error) void onSelect(id);
     };
     if (id === selectedId) open();
-    else confirmDiscard(open);
+    else confirmDiscard(open, discardPrompts.move);
   };
   useEffect(() => {
     if (detailOpen && back.current?.offsetWidth) {
@@ -133,7 +134,7 @@ export function CounselingPage({ assignees, classOptions, courseOptions, conflic
           <IconButton className={styles.viewToggle} label={board ? "목록 보기" : "칸반 보기"} onClick={() => setBoard(!board)}>
             {board ? <List size={17} /> : <Columns3 size={17} />}
           </IconButton>
-          <button className="primary-button" onClick={() => confirmDiscard(() => { if (hasDirty()) void onSelect(null); setCreateOpen(true); })} type="button">
+          <button className="primary-button" onClick={() => confirmDiscard(() => { if (hasDirty()) void onSelect(null); setCreateOpen(true); }, discardPrompts.move)} type="button">
             <MessageSquarePlus aria-hidden="true" size={17} />새 상담 등록
           </button>
         </div>
@@ -186,7 +187,7 @@ export function CounselingPage({ assignees, classOptions, courseOptions, conflic
         <button ref={back} className={`ghost-button ${styles.back}`} type="button" onClick={() => confirmDiscard(() => {
           setOpenedId(null);
           void onSelect(null);
-        })}><ArrowLeft aria-hidden="true" size={17} />상담 목록</button>
+        }, discardPrompts.move)}><ArrowLeft aria-hidden="true" size={17} />상담 목록</button>
         {error && <div role="alert"><p>상담 상세를 불러오지 못했습니다.</p><button className="ghost-button" onClick={() => selectedId ? void onSelect(selectedId) : onRetry()} type="button">상세 다시 불러오기</button></div>}
         {isLoading && !detail && <LoadingSkeleton label="상담 상세를 불러오는 중" />}
         {detail && detail.lead.leadId === selectedId && <CounselingDetailPanel key={detail.lead.leadId} matchesFilter={lead => matches(lead, search) && inStatus(lead, statusFilter)} onEdit={() => setOpenedId(selectedId)} assignees={assignees} classOptions={classOptions} detail={detail} onAssign={onAssign} onChangeStatus={onChangeStatus} onCompleteContact={onCompleteContact} onConvert={onConvert} onSaveMemo={onSaveMemo} />}

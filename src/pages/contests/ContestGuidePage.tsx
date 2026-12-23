@@ -1,3 +1,4 @@
+import { discardPrompts } from "../../shared/ui/discardPrompts";
 import { ContestQuickEntry } from "./ContestQuickEntry";
 import { CalendarDays, CheckCircle2, ExternalLink, Flag, Pencil, Plus, RefreshCw, SearchCheck, Trash2, X } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
@@ -65,7 +66,7 @@ export function ContestGuidePage({ commands, mode, query }: { commands: ContestS
       if (target !== "close") editorTrigger.current = trigger ?? null;
       setEditing(closing ? null : { initial, dirty: false });
       if (target === "review") setAdminView("review");
-    });
+    }, target === "close" ? discardPrompts.close : discardPrompts.move);
   };
   const [deleteTarget, setDeleteTarget] = useState<ContestGuide | null>(null);
   const [adminView, setAdminView] = useState<"guides" | "review">("guides");

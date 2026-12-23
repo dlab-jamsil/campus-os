@@ -178,7 +178,7 @@ test("상담 편집 초안을 버릴 때만 다른 대상이 열린다", async (
   await page.getByRole("button", { name: "계속 작성" }).click();
   await expect(page.getByLabel("상담 메모 입력")).toHaveValue("아직 저장하지 않은 상담");
   await page.getByRole("button", { name: /상담학생/ }).nth(1).click();
-  await page.getByRole("button", { name: "닫기", exact: true }).click();
+  await page.getByRole("button", { name: "이동하기", exact: true }).click();
   await expect(page.getByLabel("상담 메모 입력")).toHaveCount(0);
 });
 

@@ -161,7 +161,7 @@ test("편집 중인 진단 테스트는 오류 화면으로 이동하기 전에 
   await guard.getByRole("button", { name: "계속 작성", exact: true }).click();
   await expect(page.getByLabel("테스트명", { exact: true })).toHaveValue("저장하지 않은 진단 테스트");
   await page.getByRole("link", { name: "교안/자료", exact: true }).click();
-  await guard.getByRole("button", { name: "닫기", exact: true }).click();
+  await guard.getByRole("button", { name: "이동하기", exact: true }).click();
   await expect(page.getByRole("heading", { name: "화면을 불러오지 못했어요", exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/lessons$/);
 });

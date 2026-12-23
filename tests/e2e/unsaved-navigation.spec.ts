@@ -1,3 +1,5 @@
+import { discardPrompts } from "../../src/shared/ui/discardPrompts";
+import { installTeacherHomeMock } from "./support/teacher-home-mock";
 import { expect, loginAs, test } from "./support/core-flow-fixture";
 import { installMessages } from "./support/messaging-follow-up-fixture";
 
@@ -24,6 +26,11 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
     await navigate();
     const keep = page.getByRole("button", { name: "계속 작성" });
     await expect(keep).toBeFocused();
+    const prompt = page.getByRole("dialog", { name: "작성 중인 내용이 있어요" });
+    await expect(prompt).toHaveAccessibleDescription("이동하면 입력한 내용이 사라져요.");
+    await expect(prompt.getByRole("button", { name: "이동하기" })).toBeVisible();
+    await expect(page.locator(".icon-tooltip:visible")).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath(`nav-${route}-${width}.png`), animations: "disabled" });
     await keep.click();
     await expect(field).toBeFocused();
     await expect(field).toHaveValue("작성 중");
@@ -32,30 +39,43 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
     await expect(page).toHaveURL(/dashboard/);
   });
 
-  for (const journal of [false, true]) test(`${journal ? "수업 관리" : "시간표 칸"} 학생 변경 전 메모 보호 ${width}`, async ({ page }, info) => {
+  test(`수업 관리 학생 변경 전 메모 보호 ${width}`, async ({ page }, info) => {
     await page.setViewportSize({ width, height });
-    await page.goto("/login");
-    await page.evaluate(async journal => {
-      const path = "/tests/e2e/support/memo-editors.tsx";
-      (await import(path)).mount(journal);
-    }, journal);
-    await page.getByRole("tab", { name: /학생 메모/ }).click();
-    const students = journal ? page.getByRole("button", { name: "메모", exact: true }) : page.locator(".class-student-memo-list button");
+    await installTeacherHomeMock(page);
+    await page.goto("/");
+    await loginAs(page, "Young 강사");
+    await page.getByRole("button", { name: "수업 관리", exact: true }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Python C1 수업 관리" });
+    await dialog.getByRole("tab", { name: "학생 메모" }).click();
+    const students = dialog.getByRole("button", { name: "메모", exact: true });
     await students.first().click();
-    const field = page.locator("textarea");
+    const field = dialog.locator("textarea");
     await field.fill("작성 중");
     await students.first().click();
     await expect(field).toHaveValue("작성 중");
     await students.nth(1).click();
     const prompt = page.getByRole("dialog", { name: "작성 중인 내용이 있어요" });
+    await expect(prompt).toHaveAccessibleDescription("다른 학생을 고르면 작성 중인 메모가 사라져요.");
+    await expect(page.locator(".icon-tooltip:visible")).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath(`change-student-${width}.png`), animations: "disabled" });
     await prompt.getByRole("button", { name: "계속 작성" }).click();
     await expect(field).toBeFocused();
     await expect(field).toHaveValue("작성 중");
+    const selected = dialog.locator('[role=row][aria-current=true]');
+    await expect(selected.locator("strong")).toHaveText("샘플학생01");
+    await expect(selected.locator("strong")).toBeInViewport({ ratio: 1 });
+    await expect(students.first()).toBeInViewport({ ratio: 1 });
     await expect(field).toBeInViewport({ ratio: 0.95 });
-    await page.screenshot({ path: info.outputPath(`${journal ? "journal" : "schedule"}-${width}.png`), animations: "disabled" });
+    await page.screenshot({ path: info.outputPath(`journal-${width}.png`), animations: "disabled" });
     await students.nth(1).click();
-    await prompt.getByRole("button", { name: "닫기" }).click();
+    await prompt.getByRole("button", { name: "메모 버리기" }).click();
+    await expect(selected).toContainText("이서윤");
     await expect(field).toHaveValue("");
+    await field.fill("취소할 메모");
+    await dialog.getByRole("button", { name: "취소", exact: true }).click();
+    await expect(prompt).toHaveAccessibleDescription("닫으면 입력한 내용이 사라져요.");
+    await prompt.getByRole("button", { name: "닫기" }).click();
+    await expect(field).toHaveCount(0);
   });
 }
 
@@ -74,6 +94,13 @@ for (const template of [false, true]) test(`${template ? "템플릿" : "공지"}
   await expect(field).toBeFocused();
   await expect(field).toHaveValue("작성 중");
   await page.evaluate(() => history.back());
-  await prompt.getByRole("button", { name: "닫기" }).click();
+  await prompt.getByRole("button", { name: "이동하기" }).click();
   await expect(page).toHaveURL(/students/);
+});
+
+test("메모를 제외한 저장 확인 문구는 저장 범위를 명시한다", () => {
+  expect(discardPrompts.saveWithoutMemo).toEqual({
+    description: "수업 정보만 저장하고 작성 중인 메모는 버려요.",
+    confirmLabel: "메모 버리고 저장",
+  });
 });
