@@ -4,7 +4,7 @@ import { useState } from "react";
 import { contestResultLabels, contestResults, type ContestResult, type StudentContestRecord, type StudentContestRecordInput } from "../../entities/student/api/student-contest-record-repository";
 import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
 import { IconButton } from "../../shared/ui/IconButton";
-import { Modal } from "../../shared/ui/Modal";
+import { DraftModal, DraftCancelButton } from "../../shared/ui/DraftModal";
 import { useActionFeedback } from "../../shared/ui/useActionFeedback";
 import { useConfirmation } from "../../shared/ui/useConfirmation";
 import styles from "./StudentContestRecordPanel.module.css";
@@ -74,7 +74,7 @@ export function StudentContestRecordPanel({ canManage, records, contests, error,
         {canManage && <IconButton label={`${record.contestName} 기록 수정`} onClick={() => edit(record)}><Pencil aria-hidden="true" size={16} /></IconButton>}
       </li>)}
     </ul>
-    {draft && <Modal className={styles.modal} dismissible={!isPending} eyebrow="학생 대회 기록" onClose={() => setDraft(null)} title={draft.recordId ? "대회 기록 수정" : "대회 기록 추가"}>
+    {draft && <DraftModal draft={draft} className={styles.modal} dismissible={!isPending} eyebrow="학생 대회 기록" onClose={() => { feedback.clear(); setDraft(null); }} title={draft.recordId ? "대회 기록 수정" : "대회 기록 추가"}>
       <div className={styles.formGrid}>
         <label className={styles.wide}><span>대회</span>
           <select aria-label="대회" value={draft.source} onChange={(event) => setDraft({ ...draft, source: event.target.value })}>
@@ -98,9 +98,9 @@ export function StudentContestRecordPanel({ canManage, records, contests, error,
       <div className={styles.actions}>
         {draft.recordId && <button className="ghost-button" disabled={isPending} onClick={async () => { if (await confirm({ title: "대회 기록을 삭제할까요?", description: "이 학생의 대회 기록만 삭제됩니다. 삭제 이력은 남습니다.", confirmLabel: "기록 삭제" })) void feedback.run(() => onDelete({ recordId: draft.recordId!, version: draft.version }).then(() => setDraft(null))); }} type="button">기록 삭제</button>}
         <span />
-        <button className="ghost-button" onClick={() => { feedback.clear(); setDraft(null); }} type="button">취소</button>
+        <DraftCancelButton />
         <button className="primary-button" disabled={!valid || isPending} onClick={() => void feedback.run(save)} type="button">저장</button>
       </div>
-    </Modal>}
+    </DraftModal>}
   </article>;
 }

@@ -1,5 +1,6 @@
 import { useConfirmation } from "../../shared/ui/useConfirmation";
-import { useEffect, useRef, useState } from "react";
+import { useAssessmentClock } from "./useAssessmentClock";
+import { useRef, useState } from "react";
 import { ChevronLeft, Clock3, LoaderCircle, ShieldCheck } from "lucide-react";
 import type { AssessmentAnswerInput, AssessmentAttempt, AssessmentDetail } from "../../entities/testing/assessment-models";
 import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
@@ -17,27 +18,15 @@ type Props = {
   onSaveAnswer: (answer: AssessmentAnswerInput) => Promise<unknown>;
   onSubmit: (answers: AssessmentAnswerInput[]) => Promise<unknown>;
   dedicated?: boolean;
-  onRefresh?: () => Promise<unknown>;
+  onRefresh?: () => Promise<AssessmentAttempt>;
 };
 
 export function StudentAssessmentAttempt({ detail, attempt, error, isSubmitting, onBack, onSaveAnswer, onSubmit, dedicated = false, onRefresh }: Props) {
   const confirm = useConfirmation();
   const { drafts, change, flush, saving, error: saveError, hasUnsaved } = useAssessmentDrafts(attempt, detail.questions, onSaveAnswer);
-  const [remainingSeconds, setRemainingSeconds] = useState(attempt.remainingSeconds);
   const [finishing, setFinishing] = useState(false);
-  const refreshedAtZero = useRef(false);
-  const refresh = useRef(onRefresh); refresh.current = onRefresh;
   const inProgress = attempt.status === "IN_PROGRESS";
-  useEffect(() => {
-    setRemainingSeconds(attempt.remainingSeconds); refreshedAtZero.current = false;
-    if (!inProgress || !attempt.expiresAt) return;
-    const update = () => {
-      const seconds = Math.max(0, Math.ceil((new Date(attempt.expiresAt!).getTime() - Date.now()) / 1000));
-      setRemainingSeconds(seconds);
-      if (seconds === 0 && !refreshedAtZero.current) { refreshedAtZero.current = true; void refresh.current?.().catch(() => undefined); }
-    };
-    update(); const timer = window.setInterval(update, 1000); return () => window.clearInterval(timer);
-  }, [attempt.expiresAt, inProgress]);
+  const { remainingSeconds, atZero, status, retry } = useAssessmentClock(attempt, onRefresh);
   const answeredCount = detail.questions.filter((question) => (drafts[question.id!] ?? "").trim()).length;
   const allAnswered = answeredCount === detail.questions.length;
   const submitting = finishing || isSubmitting;
@@ -51,11 +40,16 @@ export function StudentAssessmentAttempt({ detail, attempt, error, isSubmitting,
   };
   const timerLabel = `${String(Math.floor(remainingSeconds / 3600)).padStart(2, "0")}:${String(Math.floor((remainingSeconds % 3600) / 60)).padStart(2, "0")}:${String(remainingSeconds % 60).padStart(2, "0")}`;
   return <article className={["student-preview", "test-student-preview", dedicated ? styles.dedicated : ""].join(" ")}>
-    <div className={["preview-toolbar", dedicated ? styles.examToolbar : ""].join(" ")}>{dedicated ? <div className={styles.examIdentity}><ShieldCheck size={18} /><strong>진단 테스트 응시</strong><span>답안은 자동 저장됩니다. 저장 완료를 확인하세요.</span></div> : <button className="back-button" onClick={onBack} type="button"><ChevronLeft size={16} /> 목록으로</button>}<div className="preview-badges">{inProgress && <span className={styles.timer}><Clock3 size={16} /> 남은 시간 {timerLabel}</span>}<StatusBadge status={`${detail.questions.length}문항`} /><StatusBadge status="응시 중" />{dedicated && <button className={["primary-button", styles.finishButton].join(" ")} disabled={!inProgress || remainingSeconds === 0 || !allAnswered || submitting} onClick={() => void finish().catch(() => undefined)} type="button">{submitting ? "제출 중…" : "시험 종료"}</button>}</div></div>
+    <div className={["preview-toolbar", dedicated ? styles.examToolbar : ""].join(" ")}>{dedicated ? <div className={styles.examIdentity}><ShieldCheck size={18} /><strong>진단 테스트 응시</strong><span>답안은 자동 저장됩니다. 저장 완료를 확인하세요.</span></div> : <button className="back-button" onClick={onBack} type="button"><ChevronLeft size={16} /> 목록으로</button>}<div className="preview-badges">
+      {atZero ? <div className={styles.clockNotice} role="status">
+        {status === "failed" ? <><span>시간을 확인하지 못했어요</span><button className="ghost-button" onClick={retry} type="button">다시 확인</button></>
+          : status === "checking" ? "남은 시간을 다시 확인하고 있어요" : "제한 시간이 종료되었습니다."}
+      </div> : <>{inProgress && <span className={styles.timer}><Clock3 size={16} /> 남은 시간 {timerLabel}</span>}<StatusBadge status={`${detail.questions.length}문항`} /><StatusBadge status="응시 중" />{dedicated && <button className={["primary-button", styles.finishButton].join(" ")} disabled={!inProgress || remainingSeconds === 0 || !allAnswered || submitting} onClick={() => void finish().catch(() => undefined)} type="button">{submitting ? "제출 중…" : "시험 종료"}</button>}</>}
+    </div></div>
     <header><h2>{detail.title}</h2><p>{detail.description}</p></header>
     <div className={styles.saveStatus} role="status">{saving ? "답안을 저장하고 있습니다…" : saveError ? "답안 저장에 실패했습니다. 입력 내용은 이 화면에 유지됩니다." : hasUnsaved ? "저장하지 못한 답안이 있습니다." : "답안 저장 완료"}</div>
     {saveError && <div className={styles.saveStatus} role="alert"><span>{saveError.message}</span><button className="ghost-button" disabled={saving || !inProgress} onClick={() => void flush().catch(() => undefined)} type="button">답안 저장 다시 시도</button></div>}
-    <span className="sr-only" role="status">{remainingSeconds === 0 ? "제한 시간이 종료되었습니다." : remainingSeconds <= 60 ? "남은 시간이 1분 이하입니다." : remainingSeconds <= 300 ? "남은 시간이 5분 이하입니다." : ""}</span>
+    <span className="sr-only" role="status">{atZero ? "" : remainingSeconds <= 60 ? "남은 시간이 1분 이하입니다." : remainingSeconds <= 300 ? "남은 시간이 5분 이하입니다." : ""}</span>
     <AsyncStateNotice error={error} isLoading={false} isPending={false} />
     {detail.questions.map((question, index) => {
       const questionId = question.id!;
@@ -67,7 +61,7 @@ export function StudentAssessmentAttempt({ detail, attempt, error, isSubmitting,
             : <label className="student-short-answer"><span>답안</span><input disabled={!inProgress || remainingSeconds === 0 || submitting} onChange={(event) => change(questionId, event.target.value)} placeholder="답을 입력하세요" value={drafts[questionId] ?? ""} /></label>}
       </section>;
     })}
-    <div className="test-submit-bar"><span>{answeredCount}/{detail.questions.length} 문항 작성 · 답안은 제출 전까지 이 화면에서 수정할 수 있습니다.</span><button className="primary-button" disabled={!inProgress || remainingSeconds === 0 || !allAnswered || submitting} onClick={() => void finish().catch(() => undefined)} type="button">{submitting ? "제출 중…" : "시험 종료"}</button></div>
+    <div className="test-submit-bar"><span>{answeredCount}/{detail.questions.length} 문항 작성 · 답안은 제출 전까지 이 화면에서 수정할 수 있습니다.</span><button className={["primary-button", styles.finishButton].join(" ")} disabled={!inProgress || remainingSeconds === 0 || !allAnswered || submitting} onClick={() => void finish().catch(() => undefined)} type="button">{submitting ? "제출 중…" : "시험 종료"}</button></div>
     {submitting && <div aria-label="답안을 제출하고 있습니다" aria-live="assertive" className={styles.submissionOverlay} role="status"><div><LoaderCircle aria-hidden="true" size={28} /><strong>답안을 제출하고 있습니다</strong><span>채점 결과를 준비하는 동안 이 화면을 그대로 유지해 주세요.</span></div></div>}
   </article>;
 }

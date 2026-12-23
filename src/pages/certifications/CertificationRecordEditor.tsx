@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { statusLabels, type CertificationMaster, type StudentCertification } from "../../entities/student/api/student-certification-mapper";
 import type { StudentCertificationInput } from "../../entities/student/api/student-certification-repository";
 import { StudentRecordPicker, type SearchStudents } from "../../features/student-records/StudentRecordPicker";
-import { Modal } from "../../shared/ui/Modal";
+import { DraftModal, DraftCancelButton } from "../../shared/ui/DraftModal";
 import styles from "./CertificationRecordEditor.module.css";
 
 export type StudentEditor = {
@@ -49,7 +49,7 @@ export function CertificationRecordEditor({ initialId, masters, actions, onClose
       onClose();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "기록을 저장하지 못했습니다."); }
   };
-  return <Modal title="학생 신청·취득 등록" ariaLabel="학생 신청·취득 등록" dismissible={!pending} onClose={onClose}>
+  return <DraftModal draft={{ masterId, id, input }} title="학생 신청·취득 등록" ariaLabel="학생 신청·취득 등록" dismissible={!pending} onClose={onClose}>
     <div className={styles.editor}>
       <div role="group" aria-label="자격증" className={styles.editor}>
         <span>자격증</span>
@@ -79,9 +79,9 @@ export function CertificationRecordEditor({ initialId, masters, actions, onClose
       </>}
       {error && <p role="alert">{error}</p>}
       <footer>
-        <button type="button" className="ghost-button" disabled={pending} onClick={onClose}>취소</button>
+        <DraftCancelButton />
         <button type="button" className="primary-button" disabled={pending || !master || !input || (input.status === "ACQUIRED" && !input.acquiredAt)} onClick={() => void save()}>기록 저장</button>
       </footer>
     </div>
-  </Modal>;
+  </DraftModal>;
 }

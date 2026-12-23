@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { ClassStudentMemo, CourseDefinition, EditableScheduleCell } from "../../entities/models";
 import { teachers } from "../../entities/teacher/config";
 import { getKoreaDateTimeParts } from "../../shared/lib/korea-date";
-import { Modal } from "../../shared/ui/Modal";
+import { DraftModal, DraftCancelButton } from "../../shared/ui/DraftModal";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { formatScheduleStudents, resolveScheduleStudents } from "./lib/schedule-students";
 import { runAsyncAction } from "../../shared/lib/async-action";
@@ -48,7 +48,7 @@ export function ScheduleCellEditor({ canEdit, canWriteRecords, courseCatalog, ce
   };
 
   return (
-    <Modal ariaLabel="선택한 시간표 칸 편집" className="schedule-cell-editor" eyebrow={canEdit ? "시간표 편집" : "담당 수업"} onClose={onClose} title={`${cell.day} · ${cell.time} · ${cell.teacher}`}>
+    <DraftModal draft={{ title, teacher, students, status, note, memoDraft }} ariaLabel="선택한 시간표 칸 편집" className="schedule-cell-editor" eyebrow={canEdit ? "시간표 편집" : "담당 수업"} onClose={onClose} title={`${cell.day} · ${cell.time} · ${cell.teacher}`}>
       <div className="schedule-detail-tabs" role="tablist" aria-label="수업 상세 메뉴"><button aria-selected={tab === "class"} className={tab === "class" ? "active" : ""} onClick={() => setTab("class")} role="tab" type="button">수업 정보</button>{canWriteRecords && <button aria-selected={tab === "student-memos"} className={tab === "student-memos" ? "active" : ""} onClick={() => setTab("student-memos")} role="tab" type="button">학생 메모 <span>{cellMemos.length}</span></button>}</div>
       {tab === "class" ? <>
         <div className="editor-subheading"><strong>{cell.title}</strong><StatusBadge status={canEdit ? "편집 중" : cell.status ?? "정상"} /></div>
@@ -59,14 +59,14 @@ export function ScheduleCellEditor({ canEdit, canWriteRecords, courseCatalog, ce
           <label><span>상태</span><select disabled={!canEdit} onChange={(event) => setStatus(event.target.value as NonNullable<EditableScheduleCell["status"]>)} value={status}>{["정상", "보강", "휴강", "시간 변경", "미배정"].map((item) => <option key={item}>{item}</option>)}</select></label>
         </div>
         <label className="schedule-editor-memo"><span>수업 메모</span><textarea disabled={!canEdit} onChange={(event) => setNote(event.target.value)} rows={3} value={note} /></label>
-        <div className="feedback-actions"><button className="ghost-button" onClick={onClose} type="button">닫기</button>{canEdit && <button className="primary-button" onClick={saveClass} type="button">수정 저장</button>}</div>
+        <div className="feedback-actions"><DraftCancelButton>닫기</DraftCancelButton>{canEdit && <button className="primary-button" onClick={saveClass} type="button">수정 저장</button>}</div>
       </> : <div className="class-student-memo-workspace">
         {roster.length === 0 ? <div className="empty-state">등록된 학생이 없습니다.</div> : <>
           <div className="class-student-memo-list" aria-label="수업별 학생 메모">{roster.map((student) => { const memos = cellMemos.filter((memo) => memo.student === student.name).sort((a, b) => b.date.localeCompare(a.date)); const latest = memos[0]; return <button className="selected-row" aria-current={selectedStudent?.name === student.name ? "true" : undefined} key={`${student.name}-${student.grade}`} onClick={() => { setSelectedStudent(student); setMemoDraft(""); }} type="button"><span className="student-memo-avatar">{student.name.slice(0, 1)}</span><div><strong>{student.name}</strong><span>{student.grade}학년 · {memos.length}건</span></div><p>{latest?.body ?? "아직 메모가 없습니다."}</p><em>{latest ? `${latest.date} · ${latest.teacher}` : "메모 추가"}</em></button>; })}</div>
           {!selectedStudent && <div className="student-memo-placeholder"><MessageSquareText size={26} /><strong>학생 메모</strong><span>선택된 학생 없음</span></div>}
-          {selectedStudent && <section className="student-memo-detail"><div className="student-memo-detail-header"><div><strong>{selectedStudent.name}</strong><span>{selectedStudent.grade}학년 · 2026 가을학기</span></div><StatusBadge status={`${selectedMemos.length}건`} /></div><div className="student-memo-history">{selectedMemos.length === 0 ? <div className="empty-state">이 수업에서 남긴 메모가 없습니다.</div> : selectedMemos.map((memo) => <article key={memo.id}><div><time>{memo.date}</time><span>{memo.teacher}</span></div><p>{memo.body}</p></article>)}</div><div className="student-memo-compose"><textarea onChange={(event) => setMemoDraft(event.target.value)} placeholder="이번 수업에서 확인한 내용이나 다음 시간에 이어볼 내용을 남기세요." rows={4} value={memoDraft} /><div><button className="ghost-button" onClick={() => setSelectedStudent(null)} type="button">닫기</button><button className="primary-button" disabled={!memoDraft.trim()} onClick={async () => { const memo: ClassStudentMemo = { id: `class-memo-${Date.now()}`, classKey, term: "2026 가을학기", student: selectedStudent.name, grade: selectedStudent.grade, course: cell.title, teacher: cell.teacher, date: getKoreaDateTimeParts().date, body: memoDraft.trim() }; if (await runAsyncAction(() => onAddClassStudentMemo(memo), onNotify)) setMemoDraft(""); }} type="button">메모 저장</button></div></div></section>}
+          {selectedStudent && <section className="student-memo-detail"><div className="student-memo-detail-header"><div><strong>{selectedStudent.name}</strong><span>{selectedStudent.grade}학년 · 2026 가을학기</span></div><StatusBadge status={`${selectedMemos.length}건`} /></div><div className="student-memo-history">{selectedMemos.length === 0 ? <div className="empty-state">이 수업에서 남긴 메모가 없습니다.</div> : selectedMemos.map((memo) => <article key={memo.id}><div><time>{memo.date}</time><span>{memo.teacher}</span></div><p>{memo.body}</p></article>)}</div><div className="student-memo-compose"><textarea onChange={(event) => setMemoDraft(event.target.value)} placeholder="이번 수업에서 확인한 내용이나 다음 시간에 이어볼 내용을 남기세요." rows={4} value={memoDraft} /><div><button className="ghost-button" onClick={() => { setSelectedStudent(null); setMemoDraft(""); }} type="button">닫기</button><button className="primary-button" disabled={!memoDraft.trim()} onClick={async () => { const memo: ClassStudentMemo = { id: `class-memo-${Date.now()}`, classKey, term: "2026 가을학기", student: selectedStudent.name, grade: selectedStudent.grade, course: cell.title, teacher: cell.teacher, date: getKoreaDateTimeParts().date, body: memoDraft.trim() }; if (await runAsyncAction(() => onAddClassStudentMemo(memo), onNotify)) setMemoDraft(""); }} type="button">메모 저장</button></div></div></section>}
         </>}
       </div>}
-    </Modal>
+    </DraftModal>
   );
 }

@@ -27,7 +27,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     await expect(button).toHaveAccessibleDescription("확인하려면 채워 주세요: 받을 학생 · 발송 내용");
     await page.getByRole("list", { name: "발송 대상 학생" }).getByRole("checkbox").first().check();
     await page.getByLabel("예약 시각").fill("2020-01-01T09:00");
-    await expect(button).toHaveAccessibleDescription("확인하려면 채워 주세요: 발송 내용 · 예약 시각(현재 이후)");
+    await expect(button).toHaveAccessibleDescription("확인하려면 채워 주세요: 발송 내용 현재보다 늦은 예약 시각을 선택해 주세요.");
     await page.getByLabel("예약 시각").fill("");
     await page.getByLabel("발송 내용", { exact: true }).fill("다음 주 수업 안내입니다.");
     await expect(hint).toHaveCount(0);

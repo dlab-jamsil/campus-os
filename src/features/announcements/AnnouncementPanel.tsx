@@ -5,6 +5,7 @@ import { PermanentDeleteButton } from "../../entities/deletion/ui/PermanentDelet
 import { useState } from "react";
 import type { Announcement, AnnouncementAudience, KioskDisplay, CreateAnnouncementInput } from "../../entities/dashboard/api/dashboard-repository";
 import { Modal } from "../../shared/ui/Modal";
+import { DraftModal, DraftCancelButton } from "../../shared/ui/DraftModal";
 import { FormField, SelectControl, TextareaControl, TextInput } from "../../shared/ui/FormControls";
 import styles from "./AnnouncementPanel.module.css";
 
@@ -87,7 +88,7 @@ export function AnnouncementPanel({ initialLimit = 5, announcements, canCreate, 
       <div className={styles.itemMeta}>{detail.authorName} · {audienceLabels[detail.audience]} · {dateLabel(detail.publishedAt)}</div>
       <p className={styles.content}>{detail.content}</p>
     </Modal>}
-    {canCreate && editing !== undefined && <Modal dismissible={!isPending && !busy} onClose={() => setEditing(undefined)} title={editing ? "공지 편집" : "공지 등록"}>
+    {canCreate && editing !== undefined && <DraftModal draft={{ title, content, audience, pinned, expiresAt, kiosk }} dismissible={!isPending && !busy} onClose={() => setEditing(undefined)} title={editing ? "공지 편집" : "공지 등록"}>
       <div className={styles.form}>
         <FormField label="제목"><TextInput autoFocus maxLength={150} onChange={(event) => setTitle(event.target.value)} placeholder="무엇을 알려야 하나요?" value={title} /></FormField>
         <FormField label="내용"><TextareaControl maxLength={3000} onChange={(event) => setContent(event.target.value)} placeholder="필요한 안내를 구체적으로 적어 주세요." rows={7} value={content} /></FormField>
@@ -106,10 +107,10 @@ export function AnnouncementPanel({ initialLimit = 5, announcements, canCreate, 
         {formError && <p className={styles.error} role="alert">{formError}</p>}
         <div className={styles.actions}>
           {editing && !busy && !isPending && <div className={styles.remove}><PermanentDeleteButton input={{ target: "announcement", id: editing.id }} name={editing.title} impact="공지 제목과 내용이 모든 대상의 공지 목록에서 사라집니다." onDeleted={() => setEditing(undefined)} /></div>}
-          <button className="ghost-button" disabled={busy || isPending} onClick={() => setEditing(undefined)} type="button">취소</button>
+          <DraftCancelButton />
           <button className="primary-button" disabled={busy || !!warning || !title.trim() || !content.trim() || isPending} onClick={submit} type="button">{isPending ? "저장 중…" : editing ? "저장" : "공지 등록"}</button>
         </div>
       </div>
-    </Modal>}
+    </DraftModal>}
   </>;
 }

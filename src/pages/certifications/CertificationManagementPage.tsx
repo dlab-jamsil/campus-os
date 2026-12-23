@@ -13,7 +13,7 @@ import type { CertificationLearningData } from "../../entities/student/api/certi
 import type { KeyedResources } from "../../shared/lib/keyed-resources";
 import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
 import { IconButton } from "../../shared/ui/IconButton";
-import { Modal } from "../../shared/ui/Modal";
+import { DraftModal, DraftCancelButton } from "../../shared/ui/DraftModal";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { useConfirmation } from "../../shared/ui/useConfirmation";
 import styles from "./CertificationPages.module.css";
@@ -85,12 +85,12 @@ export function CertificationManagementPage({ studentEditor, masters, learning, 
     </div>}
     {selected !== null && <CertificationRecordEditor initialId={selected} masters={activeMasters} actions={studentEditor} onClose={() => setSelected(null)} />}
     {courseMaster && courseSnapshot && <CertificationCoursesEditor key={courseMaster.id} {...courseProps} name={courseMaster.name} initial={learning?.data[courseMaster.id] ?? courseSnapshot} onClose={() => setCourseMaster(null)} />}
-    {draft && <Modal ariaLabel={draft.id ? "자격증 수정" : "자격증 추가"} className={styles.modal} dismissible={!isPending} onClose={() => setDraft(null)} title={draft.id ? "자격증 수정" : "자격증 추가"}><p className={styles.modalDescription}>저장한 내용은 학생 자격증 안내에 표시됩니다.</p><div className={styles.form}>
+    {draft && <DraftModal draft={draft} ariaLabel={draft.id ? "자격증 수정" : "자격증 추가"} className={styles.modal} dismissible={!isPending} onClose={() => setDraft(null)} title={draft.id ? "자격증 수정" : "자격증 추가"}><p className={styles.modalDescription}>저장한 내용은 학생 자격증 안내에 표시됩니다.</p><div className={styles.form}>
       <label><span>자격증 이름</span><input autoComplete="off" name="certificationName" value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></label>
       <label><span>발급 기관</span><input autoComplete="organization" name="issuer" value={draft.issuer ?? ""} onChange={(event) => setDraft({ ...draft, issuer: event.target.value || null })} /></label>
       <label className={styles.wide}><span>소개</span><textarea name="description" rows={5} value={draft.description ?? ""} onChange={(event) => setDraft({ ...draft, description: event.target.value || null })} /></label>
       <label className={styles.wide}><span>공식 안내 주소</span><input autoComplete="url" name="informationUrl" placeholder="https://example.com/…" type="url" value={draft.informationUrl ?? ""} onChange={(event) => setDraft({ ...draft, informationUrl: event.target.value || null })} /></label>
-    </div><div aria-live="polite" className={styles.modalStatus}>{saveError && <span role="alert">요청을 처리하지 못했습니다. {saveError.message}</span>}{!saveError && isPending && <span>변경 사항을 저장하는 중</span>}</div><div className={styles.modalActions}><button className="ghost-button" disabled={isPending} onClick={() => setDraft(null)} type="button">취소</button><button className="primary-button" disabled={!draft.name.trim() || isPending} onClick={() => void save().catch(() => undefined)} type="button">{isPending ? "저장 중…" : "저장"}</button></div></Modal>}
+    </div><div aria-live="polite" className={styles.modalStatus}>{saveError && <span role="alert">요청을 처리하지 못했습니다. {saveError.message}</span>}{!saveError && isPending && <span>변경 사항을 저장하는 중</span>}</div><div className={styles.modalActions}><DraftCancelButton /><button className="primary-button" disabled={!draft.name.trim() || isPending} onClick={() => void save().catch(() => undefined)} type="button">{isPending ? "저장 중…" : "저장"}</button></div></DraftModal>}
   </section>;
 }
 
