@@ -43,6 +43,11 @@ for (const width of [390, 768, 1280]) {
         expect((await rail.boundingBox())!.height).toBeLessThanOrEqual(48);
         await expect(rail.getByRole("button", { name: /더보기/ })).toBeInViewport({ ratio: 1 });
       }
+      if (area === "projects") {
+        const active = rail.getByRole("button", { name: width <= 900 ? "더보기 · 프로젝트" : "프로젝트", exact: true });
+        await expect(active).toBeInViewport({ ratio: 1 });
+        expect(await active.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+      }
       await page.mouse.move(width / 2, 300);
       await page.screenshot({ path: testInfo.outputPath(`exit-${area}-${width}.png`) });
       await exit.click();
