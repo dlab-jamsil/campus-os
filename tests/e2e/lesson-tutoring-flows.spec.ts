@@ -144,7 +144,7 @@ test("학생 코드가 재접속·초기화·새로고침 뒤에도 동기화된
 
 test("학생 부재 중 교사가 저장한 코드를 재입장 때 복원한다", async ({ tutoring }) => {
   const { student, server } = tutoring;
-  const { teacherRunner, teacherEditor, studentEditor } = await openStudentDraft(tutoring);
+  const { teacherRunner, teacherEditor, studentRunner, studentEditor } = await openStudentDraft(tutoring);
   await showMobileRunners(tutoring);
   await replaceCode(teacherEditor, 'print("선생님 수정")');
   await expect.poll(() => editorCode(studentEditor)).toBe('print("선생님 수정")');
@@ -158,5 +158,7 @@ test("학생 부재 중 교사가 저장한 코드를 재입장 때 복원한다
   await expect(teacherRunner.getByText("코드 저장됨", { exact: true })).toBeVisible();
   await expect.poll(() => savedStudentCode(server)).toBe('print("다음 수업 안내")');
   await student.goto("/lessons?lesson=201");
+  await showReaderPane(student);
+  await expect(studentRunner.getByRole("status").filter({ hasText: /^코드 저장됨/ })).toBeVisible();
   await expect.poll(() => editorCode(studentEditor)).toBe('print("다음 수업 안내")');
 });

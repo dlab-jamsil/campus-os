@@ -38,7 +38,7 @@ for (const [width, height] of [[1280,720], [768,1024], [390,844]]) {
     const divide = screen.getByRole("button", {name:"/"});
     // The worker starts only when the lab intersects the viewport.
     await screen.scrollIntoViewIfNeeded();
-    await screen.getByRole("status").filter({ hasText: "실행 준비 중" }).waitFor({ state: "hidden" });
+    await a.waitFor({ state: "visible" });
     await expect(a).toHaveValue("9");
     const tools = ["원래 코드로 초기화", "다시 시작", "중지"].map(name => page.getByRole("button", {name, exact:true}));
     const boxes = await Promise.all(tools.map(tool => tool.boundingBox()));
