@@ -149,7 +149,7 @@ for (const width of [1280, 768, 390]) {
     await page.getByRole("button", { name: "보강 안내 보기" }).click();
     await sheet.getByRole("button", { name: "나중에", exact: true }).click();
     await page.reload();
-    await page.getByLabel("보호자 휴대폰 번호 끝 4자리", { exact: true }).fill("5678");
+    await page.getByLabel("알림톡 인증번호", { exact: true }).fill("5678");
     await page.getByRole("button", { name: "확인하고 들어가기" }).click();
     await expect(page.getByRole("region", { name: "보강 필요 안내" })).toBeVisible();
     await expect(sheet).toHaveCount(0);
@@ -165,7 +165,7 @@ for (const width of [1280, 768, 390]) {
     await page.screenshot({ path: `docs/reviews/561-parent-guidance/p-error-${width}.png`, fullPage: true });
     state.verifyStatus = 429;
     await page.getByRole("button", { name: "확인하고 들어가기" }).click();
-    await expect(page.getByRole("alert")).toHaveText("확인 요청이 많아요. 잠시 후 다시 시도해 주세요.");
+    await expect(page.getByRole("alert")).toHaveText("확인 요청이 많아요. 1분 뒤 다시 시도해 주세요.");
     state.verifyStatus = 200;
     await page.getByRole("button", { name: "확인하고 들어가기" }).click();
     await expect(page.getByRole("heading", { name: "출결", exact: true })).toBeVisible();
@@ -215,7 +215,7 @@ test("새 요청은 다시 안내하고 다른 링크의 선호와 분리하며 
   await expect(page.getByRole("heading", { name: "현재 필요한 보강" })).toBeVisible();
   await expect(sheet).toHaveCount(0);
   await page.goto(`/parent#key=${"s".repeat(43)}`);
-  await page.getByLabel("보호자 휴대폰 번호 끝 4자리", { exact: true }).fill("5678");
+  await page.getByLabel("알림톡 인증번호", { exact: true }).fill("5678");
   await page.getByRole("button", { name: "확인하고 들어가기" }).click();
   await expect(sheet).toBeVisible();
   await sheet.getByRole("button", { name: "나중에", exact: true }).click();

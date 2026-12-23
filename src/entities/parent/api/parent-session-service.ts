@@ -3,7 +3,7 @@ import { ApiError, isApiError } from "../../../shared/api/api-error";
 import { WireContractError } from "../../../shared/api/wire-contract";
 import type { ParentCredentials } from "../models";
 import { parseParentChallenge, parseParentSession } from "./parent-parser";
-import { forgetChildren, rememberChild, storeParentLink } from "../link-storage";
+import { individualChildren, linkScope, updateIndividual, forgetChildren, rememberChild, storeParentLink } from "../link-storage";
 
 export type ParentSessionState = { phase: "entry" | "active" | "expired" | "ended"; generation: number; expiresAt: string | null; hasLink: boolean };
 const invalidSession = () => new ApiError({ kind: "unauthorized", status: 401, message: "확인 시간이 지났어요. 다시 확인해 주세요." });
@@ -38,15 +38,58 @@ export function createParentSessionService(transport: ApiClient, entryToken: str
     if (device) headers.set("X-Parent-Device", device);
     return transport.request<T>(path, { ...options, headers, credentials: device ? "same-origin" : "omit", cache: "no-store", referrerPolicy: "no-referrer", redirect: "error" });
   };
+  function activate(response: ApiResponse<unknown>, signal: AbortSignal) {
+    if (signal.aborted) throw aborted();
+    if (response.status !== 200) throw invalidSession();
+    const session = parseParentSession(response.data);
+    if (!session.sessionToken || Date.parse(session.expiresAt) <= Date.now()) throw invalidSession();
+    clearRetry();
+    sessionToken = session.sessionToken;
+    publish("active", session.expiresAt);
+    timer = setTimeout(() => reset("expired"), Math.min(Date.parse(session.expiresAt) - Date.now(), 2_147_483_647));
+  }
+  function accepted(response: ApiResponse<unknown>, expected: string) {
+    const data = response.data as { status?: string; retryAfterSeconds?: number };
+    if (response.status !== 202 || data?.status !== expected || !Number.isSafeInteger(data.retryAfterSeconds) || !(data.retryAfterSeconds! > 0)) throw invalidSession();
+    return data.retryAfterSeconds!;
+  }
+  let triedDevice = false;
   const service = {
+    useCommonEntry: () => reset("entry", true),
+    async autoEnter() {
+      if (triedDevice || !linkToken || !individualChildren().length) return;
+      triedDevice = true;
+      const signal = controller.signal;
+      const scope = await linkScope(linkToken);
+      const child = individualChildren().find(item => item.scope === scope);
+      if (!signal.aborted && child) await service.enterDevice(child.id);
+    },
+    async enterDevice(id: string) {
+      if (verifying || sessionToken) throw aborted();
+      verifying = true;
+      const signal = controller.signal;
+      try {
+        const response = await secureRequest("/v1/parent/link-devices/session", { method: "POST", body: { linkToken: linkToken ?? undefined }, signal }, null, id);
+        activate(response, signal);
+        if (!linkToken) activeDeviceId = id;
+      } finally { if (!signal.aborted) verifying = false; }
+    },
+    async forgetIndividual(id: string) {
+      const response = await secureRequest("/v1/parent/link-devices/forget", { method: "POST", body: {}, signal: controller.signal }, null, id);
+      if (response.status !== 204) throw invalidSession();
+      updateIndividual(id);
+    },
+    async resend() {
+      if (!linkToken || verifying) throw aborted();
+      return accepted(await secureRequest("/v1/parent/link-codes/resend", { method: "POST", body: { linkToken }, signal: controller.signal }), "REQUEST_ACCEPTED");
+    },
     getSnapshot: () => state,
     async guidanceScope(): Promise<string | null> {
       if (state.phase !== "active") return null;
       if (activeDeviceId) return activeDeviceId;
       if (!linkToken) return null;
       try {
-        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(linkToken));
-        return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+        return await linkScope(linkToken);
       } catch { return null; }
     },
     subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
@@ -54,7 +97,10 @@ export function createParentSessionService(transport: ApiClient, entryToken: str
     clear: () => reset("ended", true),
     saveName(name: string) {
       if (rememberedId && state.phase === "active") {
-        rememberChild(rememberedId, name);
+        if (linkToken) {
+          const id = rememberedId, signal = controller.signal;
+          void linkScope(linkToken).then(scope => { if (!signal.aborted) updateIndividual(id, scope, name); }).catch(() => {});
+        } else rememberChild(rememberedId, name);
         rememberedId = null;
       }
     },
@@ -71,8 +117,8 @@ export function createParentSessionService(transport: ApiClient, entryToken: str
       let token = deviceId ? null : linkToken;
       try {
         // A successful exchange consumes the code. Retry only the remaining steps in this tab.
-        if (code && retry) token = retry.token;
-        else if (code) {
+        if (!linkToken && code && retry) token = retry.token;
+        else if (!linkToken && code) {
           const result = await secureRequest<{ linkToken: string }>("/v1/parent/code", { method: "POST", body: { phoneLast4, code }, signal });
           if (signal.aborted || generation !== state.generation) throw aborted();
           if (!/^[A-Za-z0-9_-]{43}$/.test(result.data.linkToken)) throw invalidSession();
@@ -83,19 +129,24 @@ export function createParentSessionService(transport: ApiClient, entryToken: str
         const challenge = parseParentChallenge((await secureRequest("/v1/parent/challenges", { method: "POST", body: { linkToken: token }, signal }, null, deviceId)).data);
         if (signal.aborted || generation !== state.generation) throw aborted();
         if (!challenge.challengeToken || Date.parse(challenge.expiresAt) <= Date.now()) throw new WireContractError("challenge", "unexpired challenge");
-        const response = await secureRequest("/v1/parent/verify", {
-          method: "POST", body: { linkToken: token, challengeToken: challenge.challengeToken, phoneLast4 }, signal,
-        }, null, deviceId ?? (remember ? "remember" : undefined));
-        const session = parseParentSession(response.data);
-        if (signal.aborted || generation !== state.generation) throw aborted();
-        if (!session.sessionToken || Date.parse(session.expiresAt) <= Date.now()) throw invalidSession();
-        clearRetry();
-        activeDeviceId = deviceId ?? null;
-        rememberedId = response.headers.get("X-Parent-Device");
-        if (code) linkToken = null;
-        storeParentLink(code ? null : token);
-        sessionToken = session.sessionToken; publish("active", session.expiresAt);
-        timer = setTimeout(() => reset("expired"), Math.min(Date.parse(session.expiresAt) - Date.now(), 2_147_483_647));
+        if (linkToken) {
+          const response = await secureRequest("/v1/parent/link-codes/verify", {
+            method: "POST", body: { linkToken, challengeToken: challenge.challengeToken, code, remember: !!remember }, signal,
+          }, null, remember ? "remember" : undefined);
+          if (signal.aborted) throw aborted();
+          if (response.status === 202) return accepted(response, "RESEND_QUEUED");
+          activate(response, signal);
+          rememberedId = remember ? response.headers.get("X-Parent-Child") : null;
+          storeParentLink(linkToken);
+        } else {
+          const response = await secureRequest("/v1/parent/verify", {
+            method: "POST", body: { linkToken: token, challengeToken: challenge.challengeToken, phoneLast4 }, signal,
+          }, null, deviceId ?? (remember ? "remember" : undefined));
+          activate(response, signal);
+          activeDeviceId = deviceId ?? null;
+          rememberedId = response.headers.get("X-Parent-Device");
+          storeParentLink(null);
+        }
       } catch (cause) {
         // Entry 401 also covers invalid links. Keep inputs/retry in memory, but do
         // not restore a potentially expired, revoked or locked link on reload.

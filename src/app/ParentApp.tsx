@@ -21,12 +21,13 @@ const icons = [Home, FileText, Route, Shapes, CalendarDays];
 export function ParentApp({ service }: { service: ParentSessionService }) {
   const state = useSyncExternalStore(service.subscribe, service.getSnapshot);
   const [endingNotice, setEndingNotice] = useState("");
+  useEffect(() => { void service.autoEnter().catch(() => { /* Fall back to code entry. */ }); }, [service]);
   const close = async () => {
     setEndingNotice("이 기기에서 학습 기록을 닫았습니다. 접속을 종료하고 있어요.");
     try { await service.logout(); setEndingNotice("학습 기록 확인을 마쳤습니다."); }
     catch { setEndingNotice("이 기기의 학습 기록은 닫았습니다. 연결이 끊겨 로그아웃 여부를 확인하지 못했어요. 일정 시간이 지나면 자동으로 로그아웃됩니다."); }
   };
-  return state.phase === "active" ? <VerifiedParent key={state.generation} service={service} onClose={() => void close()} /> : <ParentEntryPage hasLink={state.hasLink} expired={state.phase === "expired"} ended={state.phase === "ended"} endingNotice={endingNotice} onVerify={service.verify} onForget={service.forget} />;
+  return state.phase === "active" ? <VerifiedParent key={state.generation} service={service} onClose={() => void close()} /> : <ParentEntryPage onCommon={service.useCommonEntry} hasLink={state.hasLink} expired={state.phase === "expired"} ended={state.phase === "ended"} endingNotice={endingNotice} onResend={service.resend} onDevice={service.enterDevice} onRemove={service.forgetIndividual} onVerify={service.verify} onForget={service.forget} />;
 }
 function VerifiedParent({ service, onClose }: { service: ParentSessionService; onClose: () => void }) {
   const [guidanceScope, setGuidanceScope] = useState<string | null>(null);

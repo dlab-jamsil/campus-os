@@ -27,7 +27,7 @@
 운영 Bearer 주입·자동 JWT refresh와 분리하며 기기 연결을 사용하지 않는 요청은 `credentials: omit`, `cache: no-store`,
 `referrerPolicy: no-referrer`를 사용한다. 세션 토큰은 메모리에만 두며 로그·분석에 비밀을 보관하지 않는다.
 
-학생별 링크로 입장한 경우 같은 탭의 새로고침이나 휴대폰 백그라운드 탭 재로딩 뒤에는 번호 끝 4자리를 다시 확인한다.
+학생별 링크로 입장한 경우 같은 탭의 새로고침이나 휴대폰 백그라운드 탭 재로딩 뒤에는 같은 알림톡의 인증번호를 확인한다. 기기 기억에 동의했다면 같은 링크에 연결된 기기 키로 입장하고 실패 시 번호 입력으로 돌아간다.
 기본 설정에서 세션 저장소는 다른 탭·창과 공유되지 않으며 새 탭에서는 받은 링크를 열어야 한다(브라우저가 탭 복제나 opener로 초기 값을 복사할 수는 있다).
 저장소 접근이 차단되면 기존 메모리 동작을 유지하므로 새로고침 뒤 받은 링크가 필요하다.
 확인 마치기·clear는 탭에 저장된 키를 지우고, 입장 API의 401도 만료·폐기·잠금과 일반 확인 실패를 구별할 수 없어 저장된 키를 지운다.
@@ -51,9 +51,10 @@
 
 ### 기기 연결
 
-- 확인번호 또는 학생별 링크로 입장할 때 ‘이 기기에서 기억하기’를 직접 선택한 경우에만 확인 성공 후 같은 브라우저의 공통 주소에서 다시 입장할 수 있다. 자녀마다 한 번씩 연결한다. 여러 명이면 가린 이름으로 먼저 선택한다. 번호로 전체 학생을 검색하지 않는다.
-- Pages 프록시는 같은 출처의 기기 연결 요청에서만 `X-Parent-Device`와 `credentials: same-origin`을 사용한다. 최대 6개의 링크 키를 마지막 등록 후 30일 동안 HttpOnly·Secure·SameSite=Strict 쿠키에 보관한다. 브라우저의 로컬 저장소에는 자녀별로 가린 이름, 키의 SHA-256 식별자와 등록 후 30일의 표시 기한만 둔다.
-- 프록시는 선택한 링크 키를 challenges와 verify 요청 본문에만 넣는다. 쿠키는 백엔드로 전달하지 않는다. 만료·폐기·잠금과 번호 확인은 기존과 같이 서버에서 처리한다. 확인 마치기 후에도 기기 연결은 남는다. 입장 화면의 ‘이 기기에서 모든 자녀 연결 해제’는 쿠키와 자녀 목록을 함께 지운다.
+- 개별 링크는 자녀별 별도 기기 키를 30일 동안 전용 쿠키에 보관한다. 확인 마치기 후 가린 이름 옆에서 기기 기억을 개별 삭제할 수 있다. 세부 계약은 [API 문서](API_CONTRACTS.md)를 따른다.
+- 공용 주소의 확인번호로 입장할 때 ‘이 기기에서 기억하기’를 직접 선택한 경우에만 확인 성공 후 같은 브라우저의 공통 주소에서 다시 입장할 수 있다. 자녀마다 한 번씩 연결한다. 여러 명이면 가린 이름으로 먼저 선택한다. 번호로 전체 학생을 검색하지 않는다.
+- Pages 프록시는 같은 출처의 기기 연결 요청에서만 `X-Parent-Device`와 `credentials: same-origin`을 사용한다. 최대 6개의 공용 기기 키를 마지막 등록 후 30일 동안 HttpOnly·Secure·SameSite=Strict 쿠키에 보관한다. 브라우저의 로컬 저장소에는 자녀별로 가린 이름, 키의 SHA-256 식별자와 등록 후 30일의 표시 기한만 둔다.
+- 프록시는 선택한 링크 키를 challenges와 verify 요청 본문에만 넣는다. 쿠키는 백엔드로 전달하지 않는다. 만료·폐기·잠금과 번호 확인은 기존과 같이 서버에서 처리한다. 확인 마치기 후에도 기기 연결은 남는다. 입장 화면의 ‘공용 주소에서 기억한 모든 자녀 연결 해제’는 쿠키와 자녀 목록을 함께 지운다.
 
 ## 확인한 API 출발 계약
 
@@ -65,11 +66,14 @@ controller와 DTO를 읽었다. 수정 head의 문서·모델과 출발 head 대
 | 인증 | method / path | 결과·요청 |
 | --- | --- | --- |
 | ADMIN Bearer | GET `/v1/parent-links?page=&size=` | 학생별 최신 링크, 미발급 `link: null` |
-| ADMIN Bearer | POST `/v1/parent-links/students/{studentId}` | `{guardianRelationId, expiresAt}` → 201 `{link, linkToken}`; 재발급은 이전 링크·세션 폐기 |
+| ADMIN Bearer | POST `/v1/parent-links/students/{studentId}/send` | `{guardianRelationId, expiresAt, idempotencyKey}` → 202 `{linkId, deliveryId, status}` |
 | ADMIN Bearer | POST `/v1/parent-links/{id}/revoke`, `/unlock` | `{version}` → 최신 링크; 409 때 재조회 |
 | ADMIN Bearer | GET `/v1/parent-links/{id}/history` | 최근 감사 이력 |
 | 없음 | POST `/v1/parent/challenges` | `{linkToken}` → 일회 challenge, 5분 |
-| 없음 | POST `/v1/parent/verify` | `{linkToken, challengeToken, phoneLast4}` → 30분 이내 전용 세션 |
+| 개별 링크 | POST `/v1/parent/link-codes/verify` | 인증번호 확인 200 또는 만료 번호 재발송 접수 202 |
+| 개별 링크 | POST `/v1/parent/link-codes/resend` | 직접 재요청 202 |
+| 기기 쿠키 | POST `/v1/parent/link-devices/session`, `/forget` | 기기 입장 200 또는 해제 204 |
+| 공용 주소 | POST `/v1/parent/verify` | `{linkToken, challengeToken, phoneLast4}` → 30분 이내 전용 세션 |
 | 전용 세션 | POST `/v1/parent/logout` | 204 |
 | 전용 세션 | GET `/v1/parent/summary`, `/curriculum` | 공유 요약; 검증된 campusId와 개인 위치 |
 | 전용 세션 | GET `/v1/parent/reports`, `/report-plans`, `/attendance`, `/makeups`, `/works` | `{items,total,page,size}`; size 1–100 |

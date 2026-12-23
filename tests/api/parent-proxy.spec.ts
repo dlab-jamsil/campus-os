@@ -58,3 +58,38 @@ test("기기 기억은 확인 성공 후에만 허용하며 저장된 키는 선
   expect(renewed.headers.get("set-cookie")).not.toContain("q".repeat(43));
   expect((await send("challenges", id, renewed.headers.get("set-cookie")!)).status).toBe(200);
 });
+
+test("개별 입장 기기 키는 동의한 경우에만 별도 쿠키에 넣고 서버에서 해제한다", async () => {
+  const linkToken = "l".repeat(43), deviceToken = "d".repeat(43), alias = "a".repeat(64);
+  const origin = "https://campus.test";
+  let forwarded: unknown;
+  async function send(path: string, body: object, cookie = "", source = origin) {
+    const headers = { Origin: source, Cookie: cookie, "X-Parent-Device": alias };
+    const request = new Request(origin + "/api/v1/parent/" + path, { method: "POST", headers, body: JSON.stringify(body) });
+    return proxyCloudRunRequest(request, "https://backend.test", async (upstream: Request) => {
+      expect(upstream.headers.has("Cookie")).toBe(false);
+      expect(upstream.headers.has("X-Parent-Device")).toBe(false);
+      forwarded = await upstream.json();
+      return path.endsWith("forget") ? new Response(null, { status: 204 })
+        : Response.json({}, { headers: { "X-Parent-Child": alias, "X-Parent-Device": deviceToken } });
+    });
+  }
+  const input = { linkToken, challengeToken: "test", code: "0012", remember: true };
+  const ordinary = await send("link-codes/verify", { ...input, remember: false });
+  expect(ordinary.headers.has("Set-Cookie")).toBe(false);
+  expect(ordinary.headers.has("X-Parent-Device")).toBe(false);
+  const response = await send("link-codes/verify", input);
+  expect(forwarded).toEqual(input);
+  expect(response.headers.get("X-Parent-Child")).toBe(alias);
+  expect(response.headers.has("X-Parent-Device")).toBe(false);
+  const cookie = response.headers.get("Set-Cookie")!;
+  expect(cookie).toContain("HttpOnly; Secure; SameSite=Strict; Max-Age=2592000");
+  expect(cookie).not.toContain(linkToken);
+  const session = "link-devices/session";
+  expect((await send(session, {}, "__Secure-campus-parent=" + linkToken)).status).toBe(401);
+  expect((await send(session, {}, cookie, "https://other.test")).status).toBe(403);
+  expect((await send(session, { linkToken, deviceToken: linkToken }, cookie)).headers.has("Set-Cookie")).toBe(false);
+  expect(forwarded).toEqual({ linkToken, deviceToken });
+  expect((await send("link-devices/forget", {}, cookie)).headers.get("Set-Cookie")).toContain("Max-Age=0");
+  expect(forwarded).toEqual({ deviceToken });
+});

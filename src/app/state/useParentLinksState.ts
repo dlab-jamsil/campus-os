@@ -40,7 +40,7 @@ export function useParentLinksState(client: ApiClient | null, accountScope: stri
     finally { running.current = false; setPending(false); }
   };
   return { query, selected, select, guardians, history, pending,
-    issue: (input: ParentLinkIssue) => run(async () => { const result = await issueParentLink(client!, input); assertScope(scope); update(result.link); return result; }),
+    issue: (input: ParentLinkIssue) => run(async () => { const result = await issueParentLink(client!, input); assertScope(scope); latest.current.retry(); history.retry(); return result; }),
     change: (action, link) => run(async () => { const result = await changeParentLink(client!, action, link); assertScope(scope); update(result); }),
   };
 }

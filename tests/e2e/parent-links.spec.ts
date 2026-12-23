@@ -2,18 +2,18 @@ import { test, expect, loginWithCredentials } from "./support/core-flow-fixture"
 import type { Page } from "@playwright/test";
 
 async function installLinks(page: Page) {
-  const state = { conflict: false, link: null as null | { id: number; studentId: number; guardianRelationId: number; status: string; expiresAt: string; failedAttempts: number; lastVerifiedAt: string | null; version: number } };
+  const state = { action: "SEND_PENDING", conflict: false, link: null as null | { id: number; studentId: number; guardianRelationId: number; status: string; expiresAt: string; failedAttempts: number; lastVerifiedAt: string | null; version: number } };
   const writes: { path: string; body: Record<string, unknown> }[] = [];
   await page.route("**/api/v1/parent-links**", async route => {
     const req = route.request(), path = new URL(req.url()).pathname;
-    if (req.method() === "GET") return route.fulfill({ json: path.endsWith("/history") ? [{ id: 1, actorAccountId: 1, action: "ISSUED", occurredAt: "2026-12-01T00:00:00Z" }] : { items: [{ studentId: 4, studentName: "샘플학생01", link: state.link }], page: 0, size: 20, total: 1 } });
+    if (req.method() === "GET") return route.fulfill({ json: path.endsWith("/history") ? [{ id: 1, actorAccountId: 1, action: state.action, occurredAt: "2026-12-01T00:00:00Z" }] : { items: [{ studentId: 4, studentName: "샘플학생01", link: state.link }], page: 0, size: 20, total: 1 } });
     expect(req.headers().authorization).toMatch(/^Bearer /);
     expect(req.headers()["x-parent-session"]).toBeUndefined();
     const body = req.postDataJSON(); writes.push({ path, body });
     if (state.conflict) { state.conflict = false; return route.fulfill({ status: 409, json: {} }); }
-    if (path.endsWith("/students/4")) {
+    if (path.endsWith("/students/4/send")) {
       state.link = { id: 10, studentId: 4, guardianRelationId: body.guardianRelationId, status: "ACTIVE", expiresAt: body.expiresAt, failedAttempts: 0, lastVerifiedAt: null, version: 0 };
-      return route.fulfill({ status: 201, json: { link: state.link, linkToken: "q".repeat(43) } });
+      return route.fulfill({ status: 202, json: { linkId: 10, deliveryId: 20, status: "PENDING" } });
     }
     expect(body).toEqual({ version: state.link!.version });
     state.link = { ...state.link!, status: path.endsWith("/revoke") ? "REVOKED" : "ACTIVE", version: state.link!.version + 1 };
@@ -27,27 +27,40 @@ async function openLinks(page: Page) {
   await page.getByRole("button", { name: "보호자 링크 관리" }).click();
 }
 for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
-  test(`${viewport.width}px 관리자는 영향 확인 후 발급하고 원문을 한 번만 본다`, async ({ page }) => {
-    await page.setViewportSize(viewport); const { writes } = await installLinks(page); await openLinks(page);
+  test(`${viewport.width}px 관리자는 영향 확인 후 알림톡을 보내고 원문을 노출하지 않는다`, async ({ page }) => {
+    await page.setViewportSize(viewport); const { writes, state } = await installLinks(page); await openLinks(page);
     const dialog = page.getByRole("dialog", { name: "샘플학생01 보호자 링크" });
     await expect(dialog).toBeVisible();
     const detail = await dialog.boundingBox();
     expect(detail!.x + detail!.width).toBeLessThanOrEqual(viewport.width);
     if (viewport.width === 390) await expect(dialog.getByText("샘플학생01 보호자 링크", { exact: true })).toBeInViewport();
     await dialog.getByRole("combobox", { name: "보호자", exact: true }).selectOption("31");
-    await dialog.getByLabel("만료 시각 (이 기기의 시간대)").fill("2030-12-31T18:00");
-    await dialog.getByRole("button", { name: "발급 정보 확인" }).click();
+    await dialog.getByLabel("만료 시각 (이 기기의 시간대)").fill(new Date(Date.now() + 864000000).toISOString().slice(0, 16));
+    await dialog.getByRole("button", { name: "발송 정보 확인" }).click();
     expect(writes).toHaveLength(0);
     await expect(dialog).toContainText("번호 끝 5678");
     await expect(dialog).not.toContainText("010-0000-5678");
-    await dialog.getByRole("button", { name: "발급", exact: true }).click();
-    await expect(dialog.getByLabel("발급한 링크")).toHaveValue(new RegExp(`/parent#key=${"q".repeat(43)}$`));
+    await dialog.getByRole("button", { name: "알림톡 보내기", exact: true }).click();
+    await expect(dialog).toContainText("알림톡 요청을 접수했습니다");
+    expect(writes[0].body.idempotencyKey).toBeTruthy();
     expect(writes[0].body).toMatchObject({ guardianRelationId: 31 });
     expect(Number.isFinite(Date.parse(String(writes[0].body.expiresAt)))).toBe(true);
-    await dialog.getByRole("button", { name: "확인하고 닫기" }).click();
+    await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "보호자 링크 관리" }).click();
     await expect(dialog.getByLabel("발급한 링크")).toHaveCount(0);
-    await page.screenshot({ path: `docs/reviews/561-parent-guidance/a-links-${viewport.width}.png`, fullPage: true });
+    await expect(dialog.getByRole("status").filter({ hasText: "발송 대기" })).toBeVisible();
+    if (process.env.PARENT_SHOTS) await page.screenshot({ path: process.env.PARENT_SHOTS + "/153-admin-" + viewport.width + ".png" });
+    await dialog.getByRole("combobox").selectOption("31");
+    const refresh = dialog.getByRole("button", { name: "발송 상태 새로고침" });
+    const reissue = dialog.getByRole("button", { name: "재발급 전 확인" });
+    await expect(reissue).toBeDisabled();
+    state.action = "SEND_UNKNOWN";
+    await refresh.click();
+    await expect(dialog).toContainText("결과가 확인될 때까지");
+    await expect(reissue).toBeDisabled();
+    state.action = "SEND_FAILED";
+    await refresh.click();
+    await expect(reissue).toBeEnabled();
     await dialog.getByRole("button", { name: "링크 폐기", exact: true }).click();
     await expect(dialog).toContainText("학생의 기록은 삭제되지 않습니다"); expect(writes).toHaveLength(1);
     await dialog.getByRole("button", { name: "폐기", exact: true }).click();
