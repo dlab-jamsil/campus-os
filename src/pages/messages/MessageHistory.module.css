@@ -10,10 +10,8 @@
 .older { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid var(--line); }
 .older span { color: var(--muted); font-size: var(--text-body-sm); }
 .filters select, .sheet input:not([type="radio"]), .sheet textarea { width: 100%; min-width: 0; min-height: 40px; font: inherit; }
-.counts { display: flex; gap: 32px; margin: 0; padding: 20px 0; border-block: 1px solid var(--line); }
-.counts div { display: grid; gap: 6px; }
-.counts dt, .help, .row span, .row small { color: var(--muted); font-size: .875rem; line-height: 1.6; }
-.counts dd { margin: 0; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.counts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 20px 0; border-block: 1px solid var(--line); }
+.help, .row span, .row small { color: var(--muted); font-size: .875rem; line-height: 1.6; }
 .row { display: grid; gap: 12px; padding: 20px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .rowHeading > div { display: grid; gap: 5px; }
 .row p, .help { margin: 0; white-space: pre-wrap; line-height: 1.6; }

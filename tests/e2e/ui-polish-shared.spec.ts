@@ -20,8 +20,7 @@ test("0건 배지는 숨기고 메뉴에는 가장 급한 건수 하나만 두�
   const sibling = page.getByRole("link", { name: "운영기록", exact: true });
   expect(Math.round((await menu.boundingBox())!.height)).toBe(Math.round((await sibling.boundingBox())!.height));
   const tab = page.getByRole("tab", { name: /문자 기록/ });
-  await expect(tab.getByLabel("확인 필요 3건")).toBeVisible();
-  await expect(tab.getByLabel("실패 2건")).toBeVisible();
+  await expect(tab.getByLabel("확인 필요 3건, 실패 2건")).toHaveText("5");
 
   counts = summary(4, 0);
   await page.reload();

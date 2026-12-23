@@ -31,7 +31,7 @@ for (const width of [1280, 768, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
     const mutations = await installMessages(page); const mock = await attendanceMock(page);
     await page.goto("/messages"); await loginAs(page, "관리자");
-    await expect(page.getByRole("tab", { name: /문자 기록/ }).getByLabel("확인 필요 3건")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /문자 기록/ }).getByLabel("확인 필요 3건, 실패 2건")).toHaveText("5");
     await expect(page.getByText("연습 모드: 실제로 보내지지 않습니다", { exact: true })).toHaveCount(0);
     await page.getByRole("tab", { name: "자동 알림" }).click();
     await page.getByLabel("출석 알림 사용").check();

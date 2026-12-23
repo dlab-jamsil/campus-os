@@ -49,14 +49,15 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
       for (const name of ["강사 시간표 범위", "시간표 화면 방식", "시간표 보기", "시간표 열 기준"]) {
         const group = page.getByLabel(name, { exact: true });
         const box = (await group.boundingBox())!;
-        expect(box.height).toBe(width <= 900 ? 52 : 40);
+        const isTabList = name === "시간표 화면 방식";
+        expect(box.height).toBe(isTabList ? minimum : width <= 900 ? 52 : 40);
         if (width === 1280 && (name === "강사 시간표 범위" || name === "시간표 화면 방식")) {
           expect(box.y).toBe(semester.y);
           expect(box.height).toBe(semester.height);
         }
-        const buttons = group.getByRole("button");
+        const buttons = group.getByRole(isTabList ? "tab" : "button");
         expect(await buttons.count()).toBeGreaterThanOrEqual(2);
-        for (const button of await buttons.all()) expect((await button.boundingBox())!.height).toBe(width <= 900 ? 44 : 32);
+        for (const button of await buttons.all()) expect((await button.boundingBox())!.height).toBe(isTabList ? minimum : width <= 900 ? 44 : 32);
       }
       if (width === 390) await page.getByRole("button", { name: "전체 표 보기" }).click();
       const time = page.getByText("10:00 ~ 12:00", { exact: true });
@@ -91,7 +92,7 @@ test.describe("넓은 터치 화면", () => {
     await page.goto("/schedule");
     await loginAs(page, "Young 강사");
     for (const name of ["내 시간표", "요일 시간표", "토요일", "강사별"]) {
-      const button = page.getByRole("button", { name, exact: true });
+      const button = page.getByRole(name === "요일 시간표" ? "tab" : "button", { name, exact: true });
       await expect(button).toBeVisible();
       expect((await button.boundingBox())!.height).toBe(44);
     }

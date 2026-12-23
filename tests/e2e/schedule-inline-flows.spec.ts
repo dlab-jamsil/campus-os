@@ -25,7 +25,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     const mock = await installAuthMock(page);
     await page.goto("/schedule");
     await loginAs(page, "관리자");
-    await page.getByRole("button", { name: "오늘 수업", exact: true }).click();
+    await page.getByRole("tab", { name: "오늘 수업", exact: true }).click();
     await page.getByRole("button", { name: "토요 파이썬 강의실 수정" }).click();
     const form = page.getByRole("form", { name: "토요 파이썬 오늘 회차 편집" });
     await expect(form.getByLabel("강의실")).toBeFocused();
@@ -44,7 +44,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     expect(mock.getScheduleMutations()).toEqual([{ path: "/api/v1/academic/classes/46007/sessions/46009", body: {
       date: "2026-08-22", startsAt: "11:00", endsAt: "12:30", roomOverride: "LAB 2", version: 0, classVersion: 3,
     } }]);
-    await page.getByRole("button", { name: "요일 시간표", exact: true }).click();
+    await page.getByRole("tab", { name: "요일 시간표", exact: true }).click();
     await page.getByRole("button", { name: "토요일", exact: true }).click();
     // 강사별 열에서는 카드에 학기 반 강의실을 표시한다(강의실별 열은 열 머리글이 강의실이다).
     await page.getByRole("button", { name: "강사별", exact: true }).click();
@@ -65,7 +65,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     await page.getByRole("button", { name: "변경 내용 버리기" }).click();
     await page.getByRole("complementary", { name: "학기 수업 패널" }).getByRole("button", { name: "닫기" }).click();
     await expect(page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: /토요 파이썬/ })).toBeFocused();
-    await page.getByRole("button", { name: "월간 달력" }).click();
+    await page.getByRole("tab", { name: "월간 달력" }).click();
     await expect(page.getByRole("button", { name: "11:00 토요 파이썬 정규 수업 예정" })).toBeVisible();
     await expect(page.getByRole("button", { name: "10:00 토요 파이썬 정규 수업 휴강" })).toBeVisible();
   });
@@ -74,7 +74,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
 test("오늘 회차 저장 충돌과 화면 전환 취소는 입력을 보존한다", async ({ page }) => {
   await page.goto("/schedule");
   await loginAs(page, "관리자");
-  await page.getByRole("button", { name: "오늘 수업" }).click();
+  await page.getByRole("tab", { name: "오늘 수업" }).click();
   await page.getByRole("button", { name: "토요 파이썬 강의실 수정" }).click();
   const form = page.getByRole("form", { name: /오늘 회차 편집/ });
   await form.getByLabel("강의실").fill("별관");
@@ -82,11 +82,11 @@ test("오늘 회차 저장 충돌과 화면 전환 취소는 입력을 보존한
   await form.getByRole("button", { name: "오늘만 저장" }).click();
   await expect(form.getByRole("alert")).toBeVisible();
   await expect(form.getByLabel("강의실")).toHaveValue("별관");
-  await page.getByRole("button", { name: "요일 시간표" }).click();
+  await page.getByRole("tab", { name: "요일 시간표" }).click();
   await page.getByRole("button", { name: "계속 편집" }).click();
   // A value assertion can pass behind the closing modal, which still owns Escape.
   await expect(page.getByRole("dialog", { name: "변경 내용을 버릴까요?" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "요일 시간표" })).toBeFocused();
+  await expect(page.getByRole("tab", { name: "요일 시간표" })).toBeFocused();
   await expect(form.getByLabel("강의실")).toHaveValue("별관");
   await form.getByLabel("강의실").press("Escape");
   await expect(page.getByRole("button", { name: "토요 파이썬 강의실 수정" })).toHaveText("LAB 1");
@@ -95,7 +95,7 @@ test("오늘 회차 저장 충돌과 화면 전환 취소는 입력을 보존한
 test("강사의 오늘 시간표는 현재 담당 범위로 조회한다", async ({ page }) => {
   await page.goto("/schedule");
   await loginAs(page, "Young 강사");
-  await page.getByRole("button", { name: "오늘 수업" }).click();
+  await page.getByRole("tab", { name: "오늘 수업" }).click();
   const today = page.getByRole("article", { name: "오늘 회차 시간표" });
   await expect(today.getByText("토요 파이썬")).toBeVisible();
   await expect(today.getByText("스크래치 프로젝트")).toHaveCount(0);
@@ -109,7 +109,7 @@ test("같은 요일과 시간의 두 수업은 각자 학생 이름표를 담고
   await page.goto("/schedule");
   await loginAs(page, "관리자");
   for (const view of ["요일 시간표", "오늘 수업"]) {
-    await page.getByRole("button", { name: view, exact: true }).click();
+    await page.getByRole("tab", { name: view, exact: true }).click();
     if (view === "요일 시간표") await page.getByRole("button", { name: "토요일", exact: true }).click();
     const python = page.getByRole("group", { name: "토요 파이썬 수업", exact: true });
     const scratch = page.getByRole("group", { name: "스크래치 프로젝트 수업", exact: true });
@@ -146,7 +146,7 @@ test("학생 칸에서 한글 조합, 동명이인 선택, 미등록 이름의 E
   });
   await page.goto("/schedule");
   await loginAs(page, "관리자");
-  await page.getByRole("button", { name: "오늘 수업" }).click();
+  await page.getByRole("tab", { name: "오늘 수업" }).click();
   await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: "학생 명단 편집" }).click();
   const editor = page.getByRole("group", { name: "토요 파이썬 학생 편집" });
   await editor.getByRole("button", { name: "학생 추가", exact: true }).click();
