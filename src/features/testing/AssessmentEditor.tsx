@@ -39,11 +39,11 @@ export function AssessmentEditor({ draft, statusLabel, courses, stages, dirty, i
   const activeIndex = section.kind === "question" ? Math.min(section.index, questions.length - 1) : -1;
   const totalPoints = questions.reduce((sum, question) => sum + (Number.isFinite(question.points) ? question.points : 0), 0);
   const incomplete = questions.map((question, index) => ({ index, issues: questionIssues(question) })).filter((item) => item.issues.length > 0);
-  const basicsMissing = [!draft.title.trim() && "테스트명", !draft.courseId && "과정", !(draft.durationMinutes > 0) && "권장 시간"].filter(Boolean) as string[];
+  const basicsMissing = [!draft.title.trim() && "테스트명을 입력해 주세요.", !draft.courseId && "과정을 선택해 주세요.", !(draft.durationMinutes > 0) && "권장 시간을 입력해 주세요."].filter(Boolean) as string[];
   const bandsMissing = draft.bands.some((band) => !band.recommendedStageId);
   const blockers = [
-    ...basicsMissing.map((field) => `${field}을(를) 입력해 주세요.`),
-    ...(incomplete.length ? [`${incomplete.map((item) => `문항 ${item.index + 1}`).join(", ")}을(를) 확인해 주세요.`] : []),
+    ...basicsMissing,
+    ...(incomplete.length ? [`${incomplete.map((item) => `문항 ${item.index + 1}`).join(", ")}의 내용을 확인해 주세요.`] : []),
     ...(bandsMissing ? ["추천 수업이 비어 있는 점수대가 있습니다."] : []),
   ];
   const courseStages = stages.filter((stage) => stage.courseId === draft.courseId);

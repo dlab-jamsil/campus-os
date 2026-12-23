@@ -27,7 +27,7 @@ export function ParentHomePage({ guidanceScope, summary, curriculum, attendance,
     {summary.scheduledMakeups > 0 && <section className={styles.card} aria-label="보강 예정">
       <h2>보강 예정 · {summary.scheduledMakeups}건</h2>
       {scheduled.map(item => <p className={styles.scheduled} key={item.id}>
-        {item.scheduledAt && <><time dateTime={item.scheduledAt}>{parentInstant(item.scheduledAt, summary.timezone)}</time> · </>}
+        {item.scheduledAt && <><time dateTime={item.scheduledAt}>{parentInstant(item.scheduledAt, summary.timezone, "h23")}</time> · </>}
         {item.replacementCourseName || item.courseName}
       </p>)}
       {scheduled.length < summary.scheduledMakeups && <Link className={styles.textLink} to="/parent/schedule">보강 일정 보기</Link>}

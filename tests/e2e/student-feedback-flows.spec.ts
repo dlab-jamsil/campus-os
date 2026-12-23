@@ -175,7 +175,9 @@ test("보호자명 없이 학생을 등록하고 이름이 없는 보호자는 �
   await page.goto("/students");
   await loginAs(page, "관리자");
   const row = page.getByRole("row", { name: /샘플학생01/ });
-  await expect(row).toContainText("보호자 · 010-0000-5678");
+  const guardian = row.getByText(/^보호자\s*010-0000-5678$/);
+  await expect(guardian).toBeVisible();
+  await expect(guardian.getByText("010-0000-5678", { exact: true })).toBeVisible();
   await expect(row).not.toContainText("이름 미확인");
 
   await row.click();

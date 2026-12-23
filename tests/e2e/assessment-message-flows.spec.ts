@@ -188,6 +188,10 @@ test("관리자는 전화번호 없이 선택 학생 문자 캠페인을 접수�
 
   await expect(page.getByText("문자 캠페인을 접수했습니다.")).toBeVisible();
   await expect(page.getByText("모두 접수됨", { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "템플릿", exact: true }).click();
+  await page.getByRole("button", { name: "템플릿 추가" }).click();
+  await expect(page.getByRole("dialog", { name: "새 템플릿" })).toBeVisible();
+  await expect(page.getByText("문자 캠페인을 접수했습니다.")).toHaveCount(0, { timeout: 1000 });
   const requestBody = mock.getMessageMutations()[0].body!;
   expect(requestBody).toMatchObject({ title: "수업 시간 변경 안내", targetType: "STUDENT", content: "오늘 수업은 30분 늦게 시작합니다.", recipients: [{ studentId: 4, guardianRelationId: null }] });
   expect(requestBody).not.toHaveProperty("campusId"); expect(JSON.stringify(requestBody)).not.toContain("phone");
