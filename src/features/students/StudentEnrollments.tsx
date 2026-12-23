@@ -69,7 +69,7 @@ export function StudentEnrollments({ student }: { student: Pick<StudentDetail, "
           <button type="button" className="ghost-button" aria-label={item.className + " 수업 변경"} onClick={() => start(item)}>변경</button>}
       </div>;
     })}
-    {source !== undefined && <Modal title={student.name + (source ? " 수업 변경" : " 수업 추가")} ariaLabel="수강 신청" dismissible={!busy} onClose={() => setSource(undefined)}>
+    {source !== undefined && <Modal title={student.name + (source ? " 수업 변경" : " 수업 추가")} dismissible={!busy} onClose={() => setSource(undefined)}>
       <div className={styles.form}>
         {source && <strong>현재 수업 · {source.className}</strong>}
         {options.length ? <label>새 수업<select disabled={busy} value={target} onChange={event => { setTarget(event.target.value); setError(""); }}>

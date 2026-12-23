@@ -33,7 +33,7 @@ type AttendancePageProps = Pick<PageProps, "onNotify" | "query"> & {
   isLoading: boolean;
   initialDate?: string;
   initialStatusFilter?: string;
-  initialView?: "attendance" | "makeup";
+  view?: "attendance" | "makeup";
   makeupRows: MakeupRow[];
   onDateChange: (date: string) => void;
   onOpenKiosk: () => void;
@@ -49,18 +49,18 @@ type AttendancePageProps = Pick<PageProps, "onNotify" | "query"> & {
   summary: AttendanceSummary;
 };
 
-export function AttendancePage({ onCheckout, onRetryNotice, canReadStudents, batchSaving, makeupSelection, date, error, initialDate, initialStatusFilter = "전체", initialView = "attendance", isLoading, makeupRows, onDateChange, onOpenKiosk, onRetry, onSaveMakeup, onNotify, onUpdateAttendance, onUpdateAttendanceBatch, pendingKeys, query = "", rows, summary }: AttendancePageProps) {
+export function AttendancePage({ onCheckout, onRetryNotice, canReadStudents, batchSaving, makeupSelection, date, error, initialDate, initialStatusFilter = "전체", view = "attendance", isLoading, makeupRows, onDateChange, onOpenKiosk, onRetry, onSaveMakeup, onNotify, onUpdateAttendance, onUpdateAttendanceBatch, pendingKeys, query = "", rows, summary }: AttendancePageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const changeDate = (next: string) => { if (!next) return; onDateChange(next); setSearchParams((current) => { const params = new URLSearchParams(current); params.set("date", next); return params; }); };
-  const [view, setView] = useState<"attendance" | "makeup">(initialView);
   const [statusFilter, setStatusFilter] = useState(initialStatusFilter);
   const [timeFilter, setTimeFilter] = useState("전체");
   const requestedFilter = searchParams.get("makeupStatus");
   const makeupFilter = requestedFilter && ["연락 요청", "일정 필요", "예정", "완료", "전체"].includes(requestedFilter) ? requestedFilter : "진행 중";
-  const setMakeupFilter = (status: string) => {
+  const setView = (next: "attendance" | "makeup", status = makeupFilter) => {
     const params = new URLSearchParams(searchParams);
-    params.set("view", "makeup");
-    if (status === "진행 중") params.delete("makeupStatus");
+    if (next === "attendance") params.delete("view");
+    else params.set("view", "makeup");
+    if (next === "attendance" || status === "진행 중") params.delete("makeupStatus");
     else params.set("makeupStatus", status);
     setSearchParams(params, { replace: true });
   };
@@ -80,7 +80,6 @@ export function AttendancePage({ onCheckout, onRetryNotice, canReadStudents, bat
   useEffect(() => { setSelectedIds(new Set()); setBatchError(""); }, [date]);
   useEffect(() => { if (initialDate) onDateChange(initialDate); }, [initialDate, onDateChange]);
   useEffect(() => setStatusFilter(initialStatusFilter), [initialStatusFilter]);
-  useEffect(() => setView(initialView), [initialView]);
   const normalizedQuery = query.trim().toLowerCase();
   const visibleRows = rows.filter((row) => {
     const keyword = `${row.student} ${row.grade} ${row.course} ${row.teacher} ${row.status} ${row.guardian}`.toLowerCase();
@@ -171,7 +170,7 @@ export function AttendancePage({ onCheckout, onRetryNotice, canReadStudents, bat
           <AttendanceBulkBar count={selectedRows.length} onApply={(status) => void applyToSelected(status)} onClear={() => setSelectedIds(new Set())} saving={batchSaving} disabled={isLoading || Boolean(error)} />
         </>
       ) : (
-        <MakeupList groups={groups} filter={makeupFilter} onFilter={setMakeupFilter}
+        <MakeupList groups={groups} filter={makeupFilter} onFilter={(status) => setView("makeup", status)}
           onEdit={setEditingMakeup} onSave={onSaveMakeup} onNotify={onNotify} />
       )}
       {(editingMakeup || advanceOpen) && <MakeupScheduleModal actions={makeupSelection} makeup={editingMakeup ?? undefined} sourceDate={editingMakeup?.absentDate ?? date} onClose={() => { setEditingMakeup(null); setAdvanceOpen(false); }} onSaved={onNotify} />}
