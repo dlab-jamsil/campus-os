@@ -7,7 +7,6 @@
 .page label { display: grid; gap: 8px; font-size: var(--text-body-sm); font-weight: 600; }
 .page input { min-height: 48px; width: 100%; font-size: var(--text-body); }
 .page button { min-height: 48px; width: 100%; }
-.page .forget { background: transparent; border: 0; color: var(--error); text-decoration: underline; text-underline-offset: 4px; }
 .error { color: var(--error); margin: 0; line-height: 1.6; }
 .help { word-break: keep-all; margin: 0; font-size: var(--text-body-sm); line-height: 1.6; color: var(--muted); }
 .notice { padding: 20px 0; margin-bottom: 20px; line-height: 1.6; }

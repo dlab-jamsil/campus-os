@@ -103,7 +103,7 @@ export function ParentEntryPage({ onCommon, hasLink, expired, ended, endingNotic
       {hasLink && <button type="button" className="ghost-button" disabled={pending} onClick={() => {
         setCode(""); setRemember(false); setError(""); setNotice(""); setWait(0); setOtherMethod(true); setAdding(true); onCommon();
       }}>학원에서 받은 다른 번호로 들어가기</button>}
-      {!!children.length && <button type="button" className={styles.forget} disabled={pending} onClick={() =>
+      {!!children.length && <button type="button" className={styles.remove} disabled={pending} onClick={() =>
         setRemoval({ label: children.map(child => child.label).join(", ") })}>휴대폰 번호로 입장하는 자녀 모두 연결 해제</button>}
       {!!saved.length && <button type="button" className="ghost-button" disabled={pending} onClick={() => {
         setAdding(!adding); setError(""); setCode(""); setRemember(false); setSelected("");
