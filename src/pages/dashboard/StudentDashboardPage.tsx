@@ -1,6 +1,5 @@
 import { useLessonProgressOverview } from "../../features/lessons/useLessonProgressOverview";
 import type { LoadProgressSummary } from "../../entities/lesson/progress-summary";
-import { CalendarClock } from "lucide-react";
 import type { ReactNode } from "react";
 import type { StudentDashboard } from "../../entities/dashboard/api/dashboard-repository";
 import type { Lesson, LessonCollection, PageId } from "../../entities/models";
@@ -27,9 +26,9 @@ export function StudentDashboardPage({ curriculumBoard, curriculumPlacement, por
       </div>
       <aside className={styles.side}>
         <article className={`section-panel ${styles.attendance}`} aria-labelledby="attendance-notices-heading">
-          <div className={styles.sideHeading}><CalendarClock aria-hidden="true" size={19} /><h2 id="attendance-notices-heading">출결·보강 일정</h2></div>
+          <h2 id="attendance-notices-heading">출결·보강 일정</h2>
           {dashboard.attendanceNotices.length === 0 ? <p className={styles.empty}>확인할 결석이나 보강 일정이 없습니다.</p> : <ul>{dashboard.attendanceNotices.map((item) => <li key={item.sessionId}>
-            <div><strong>{item.className}</strong><time dateTime={item.sessionDate}>{item.sessionDate}</time></div><span>{attendanceLabel[item.attendanceStatus] ?? item.attendanceStatus}</span><p>{item.makeupStatus ? makeupLabel[item.makeupStatus] ?? item.makeupStatus : item.attendanceStatus === "ABSENT" ? "보강 일정이 등록되지 않았습니다." : "지각으로 기록되었습니다."}{item.makeupDate ? ` · ${item.makeupDate}` : ""}</p>
+            <div><strong>{item.className}</strong><time dateTime={item.sessionDate}>{item.sessionDate}</time></div><span data-makeup={item.makeupStatus}>{attendanceLabel[item.attendanceStatus] ?? item.attendanceStatus}</span><p>{item.makeupStatus ? makeupLabel[item.makeupStatus] ?? item.makeupStatus : item.attendanceStatus === "ABSENT" ? "보강 일정이 등록되지 않았습니다." : "지각으로 기록되었습니다."}{item.makeupDate ? ` · ${item.makeupDate}` : ""}</p>
           </li>)}</ul>}
         </article>
         <article className={`section-panel ${styles.summary}`}><strong>{dashboard.pendingAssessmentCount > 0 ? `미응시 평가 ${dashboard.pendingAssessmentCount}개` : "현재 응시할 평가가 없어요"}</strong>{dashboard.pendingAssessmentCount > 0 && <button className="ghost-button" onClick={() => onNavigate("testing")} type="button">진단 테스트 열기</button>}</article>

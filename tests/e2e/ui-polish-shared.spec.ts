@@ -72,8 +72,8 @@ test("선택 상자는 공용 화살표를, 라디오·체크박스는 선택 �
   const toRgb = (hex: string) => `rgb(${[1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16)).join(", ")})`;
   await expect(page.getByRole("radio", { name: /^문자만/ })).toHaveCSS("accent-color", toRgb(brand));
   await expect(page.getByRole("checkbox").first()).toHaveCSS("accent-color", toRgb(brand));
-  await expect(page.locator("label").filter({ has: page.getByRole("radio", { name: /^문자만/ }) })).toHaveCSS("border-top-color", toRgb(brand));
-  const [left, right] = await Promise.all([target.boundingBox(), page.getByLabel("제목", { exact: true }).boundingBox()]);
+  await expect(page.locator("label").filter({ has: page.getByRole("radio", { name: /^문자만/ }) }).locator("span")).toHaveCSS("border-top-color", toRgb(brand));
+  const [left, right] = await Promise.all([target.boundingBox(), page.getByRole("combobox", { name: "템플릿", exact: true }).boundingBox()]);
   expect(Math.abs(left!.y - right!.y)).toBeLessThanOrEqual(1);
 
   await page.goto("/counseling");
