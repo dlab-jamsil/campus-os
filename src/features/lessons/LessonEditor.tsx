@@ -17,7 +17,7 @@ import { LessonExerciseEditor } from "./LessonExerciseEditor";
 import { isLessonExercise, lessonBodyMarkdown, parseLessonBodyMarkdown, replaceLessonBody } from "../../entities/lesson/exercises";
 import type { LessonResource } from "../../entities/models";
 import { useCommandFeedback } from "../../shared/lib/command-feedback";
-import { useLessonDraft } from "./useLessonDraft";
+import { useLessonAutosave, useLessonDraft } from "./useLessonDraft";
 import { isQuestionImageResource, lessonBlockUploadIds, removeLessonUpload, retainQuestionResources, setQuestionImage } from "../../entities/lesson/question-images";
 import type { QuestionImageTarget } from "./QuestionImageField";
 import { isLessonPracticeCode } from "../../entities/lesson/code-purpose";
@@ -87,6 +87,7 @@ export function LessonEditor({ previousChapter, nextChapter, moving, chapterActi
   const [markdownCursor, setMarkdownCursor] = useState<{ position: number } | null>(null);
   const selectedUnit = units[selectedUnitIndex] ?? units[0];
   const guide = usePageGuideEditor(selectedUnit?.id);
+  useLessonAutosave(draft, guide.busy);
   useEffect(() => {
     saveBeforeLeaving.current = async () => await guide.save() ? draft.prepareNavigation() : undefined;
     return () => { saveBeforeLeaving.current = null; };
@@ -179,7 +180,7 @@ export function LessonEditor({ previousChapter, nextChapter, moving, chapterActi
             if (studentView || await guide.save()) onChangeEditing(studentView);
           }} type="button">{studentView ? "챕터 편집" : "보기 화면"}</button>}
           <IconButton label="PDF 저장" onClick={() => setPrintOpen(true)} type="button"><Download aria-hidden="true" size={17} /></IconButton>
-          {editing && <button ref={saveButtonRef} className="primary-button" disabled={draft.saving} onClick={async () => { if (await guide.save() && await draft.save(selectedUnit?.id)) saveFeedback.notify("챕터를 저장했습니다."); }} type="button">{draft.saving ? "저장 중…" : saveError ? "다시 저장" : "저장"}</button>}
+          {editing && <button ref={saveButtonRef} className="primary-button" disabled={draft.saving || guide.busy} onClick={async () => { if (await guide.save() && await draft.save(selectedUnit?.id)) saveFeedback.notify("챕터를 저장했습니다."); }} type="button">{draft.saving ? "저장 중…" : saveError ? "다시 저장" : "저장"}</button>}
         </div>
       </div>
   );

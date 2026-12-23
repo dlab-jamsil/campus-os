@@ -42,7 +42,7 @@ export function useLessonDraft({ lesson, store, onSaveDraft, onLoadSavedLesson }
   const [recoveryError, setRecoveryError] = useState(initial.error);
   const [saveError, setSaveError] = useState<Error | null>(null);
   const [saving, setSaving] = useState(false);
-  const inFlight = useRef(false);
+  const inFlight = useRef<Promise<boolean | undefined> | "restore" | null>(null);
   const failed = useRef(new Map<string, string>());
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
@@ -71,19 +71,17 @@ export function useLessonDraft({ lesson, store, onSaveDraft, onLoadSavedLesson }
   };
   useEffect(() => { if (!recoveryBlocked) writeRecovery(draft); }, [snapshot, markdownDrafts, base, recoveryBlocked]);
   useEffect(() => { setSaveError(null); }, [snapshot]);
-  const save = async (preferredUnitId?: string, automatic = false, allPages = false) => {
-    if (inFlight.current) return;
-    inFlight.current = true;
+  const saveOnce = async (preferredUnitId: string | undefined, automatic: boolean, allPages: boolean) => {
     const submitted = current.current;
     const previousUnits = getLessonUnits(submitted.base);
     const structureChanged = !same(submitted.units.map(unit => [unit.id, unit.sequence]), previousUnits.map(unit => [unit.id, unit.sequence]));
     const needsChapter = allPages || structureChanged || !same(submitted.lessonDraft, metadata(submitted.base)) || submitted.base.version === undefined;
     const wholeChapter = needsChapter && (!automatic || failed.current.get("chapter") !== JSON.stringify(submitted));
-    if (needsChapter && !wholeChapter) { inFlight.current = false; return false; }
+    if (needsChapter && !wholeChapter) return false;
     const eligible = (unit: LessonUnit) => /^\d+$/.test(unit.id ?? "") && (!automatic || failed.current.get(unit.id!) !== JSON.stringify(unit));
     const target = submitted.units.find(unit => eligible(unit) && unit.id === preferredUnitId && !same(unit, previousUnits.find(item => item.id === unit.id)))
       ?? submitted.units.find(unit => eligible(unit) && !same(unit, previousUnits.find(item => item.id === unit.id)));
-    if (!wholeChapter && !target) { inFlight.current = false; return !automatic; }
+    if (!wholeChapter && !target) return !automatic;
     setSaving(true); if (!automatic) setSaveError(null);
     try {
       const pendingLesson = { ...submitted.base, ...submitted.lessonDraft, units: submitted.units };
@@ -121,12 +119,27 @@ export function useLessonDraft({ lesson, store, onSaveDraft, onLoadSavedLesson }
     } catch (cause) {
       failed.current.set(wholeChapter ? "chapter" : target!.id!, JSON.stringify(wholeChapter ? submitted : target));
       if (alive.current) setSaveError(cause instanceof Error ? cause : new Error("연결을 확인한 뒤 다시 저장해 주세요."));
-    } finally { inFlight.current = false; if (alive.current) setSaving(false); }
+    } finally { if (alive.current) setSaving(false); }
+  };
+  const save = async (preferredUnitId?: string, automatic = false, allPages = false) => {
+    while (inFlight.current) {
+      if (automatic || inFlight.current === "restore") return;
+      await inFlight.current;
+      if (!alive.current) return;
+    }
+    // Re-read the merged draft after autosave so unchanged pages need no second PUT.
+    const pending = saveOnce(preferredUnitId, automatic, allPages);
+    inFlight.current = pending;
+    try {
+      return await pending;
+    } finally {
+      inFlight.current = null;
+    }
   };
   const restorePage = async (unitId: string, confirmDiscard: () => Promise<boolean>) => {
     const saved = getLessonUnits(current.current.base).find(unit => unit.id === unitId);
     if (!saved || inFlight.current) return false;
-    inFlight.current = true; setRestoring(true);
+    inFlight.current = "restore"; setRestoring(true);
     try {
       if (!await confirmDiscard() || !alive.current) return false;
       const before = current.current;
@@ -137,12 +150,12 @@ export function useLessonDraft({ lesson, store, onSaveDraft, onLoadSavedLesson }
       writeRecovery(next);
       setResetCount(value => value + 1);
       return true;
-    } finally { inFlight.current=false;if(alive.current)setRestoring(false); }
+    } finally { inFlight.current=null;if(alive.current)setRestoring(false); }
   };
   const restoreSaved = async (confirmDiscard: () => Promise<boolean>) => {
     if (inFlight.current) return;
     // Reserve the operation before confirmation so an auto-save cannot win the race.
-    inFlight.current = true; setRestoring(true);
+    inFlight.current = "restore"; setRestoring(true);
     try {
       if (!await confirmDiscard() || !alive.current) return;
       setLoadingSaved(true);
@@ -160,20 +173,23 @@ export function useLessonDraft({ lesson, store, onSaveDraft, onLoadSavedLesson }
       return saved;
     } catch (cause) {
       if (alive.current) setSaveError(cause instanceof Error ? cause : new Error("저장된 내용을 불러오지 못했습니다. 다시 시도해 주세요."));
-    } finally { inFlight.current = false; if (alive.current) { setRestoring(false); setLoadingSaved(false); } }
+    } finally { inFlight.current = null; if (alive.current) { setRestoring(false); setLoadingSaved(false); } }
   };
-  // A failed page is held for editing/retry while other existing pages can still save.
-  useEffect(() => {
-    if (!dirty || saving || restoring || recoveryBlocked) return;
-    const timer = window.setTimeout(() => { void save(undefined, true); }, 1600);
-    return () => window.clearTimeout(timer);
-  }, [snapshot, base, saving, saveError, restoring, recoveryBlocked]);
   const prepareNavigation = async () => {
     if (inFlight.current) return;
     if (dirty && !await save(undefined, false, true)) return;
     return current.current.base;
   };
   return { restorePage, prepareNavigation, units, setUnits, markdownDrafts, setMarkdownDrafts, lessonDraft, setLessonDraft, base, dirty, snapshot,
-    saving, save, saveError, recoveryError, restoring, loadingSaved, restoreSaved, resetCount, recovered: Boolean(initial.draft),
+    recoveryBlocked, saving, save, saveError, recoveryError, restoring, loadingSaved, restoreSaved, resetCount, recovered: Boolean(initial.draft),
     pageDirty: (unit: LessonUnit) => !same(unit, baseUnits.find(item => item.id === unit.id)) };
+}
+
+export function useLessonAutosave(draft: ReturnType<typeof useLessonDraft>, guideBusy: boolean) {
+  const { dirty, snapshot, base, saving, saveError, restoring, recoveryBlocked } = draft;
+  useEffect(() => {
+    if (!dirty || saving || guideBusy || restoring || recoveryBlocked) return;
+    const timer = window.setTimeout(() => { void draft.save(undefined, true); }, 1600);
+    return () => window.clearTimeout(timer);
+  }, [dirty, snapshot, base, saving, guideBusy, saveError, restoring, recoveryBlocked]);
 }
