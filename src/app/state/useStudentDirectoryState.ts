@@ -101,10 +101,10 @@ export function useStudentDirectoryState(onNotify: (message: string) => void, re
         // Compare against the authorized directory, even when a filter or page hides the other student.
         const complete = !keyword && !grade && !status && result.totalPages <= 1;
         const labelStudent = complete ? studentLabels(result.items)
-          : labels.current ?? studentLabels(await getAllStudentDirectoryItems(requester, controller.signal));
+          : labels.current ?? await getAllStudentDirectoryItems(requester, controller.signal).then(studentLabels, () => null);
         if (!controller.signal.aborted) {
           labels.current = labelStudent;
-          setPageResult({ ...result, labelStudent });
+          setPageResult({ ...result, labelStudent: labelStudent ?? emptyPage.labelStudent });
         }
       } catch (cause) {
         if (isApiError(cause) && cause.kind === "aborted") return;

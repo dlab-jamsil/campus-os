@@ -5,6 +5,8 @@ function identity(row: RosterRow): Identity {
   return "student" in row ? { id: row.studentId, name: row.student, grade: row.grade } : row;
 }
 
+export const studentNumber = (id: string) => `학생\u00a0#${id}`;
+
 const key = ({ name, grade }: Identity) => JSON.stringify([name.trim(), grade.trim()]);
 
 // Keep only duplicate keys, never contact details or a student's position in the list.
@@ -22,8 +24,8 @@ export function studentLabels(roster: RosterRow[]) {
   return (row: RosterRow) => {
     const student = identity(row);
     const { id, name, grade } = student;
-    const distinct = Boolean(id && duplicates.has(key(student)));
-    const detail = distinct ? `${grade} · 학생\u00a0#${id}` : grade;
+    const distinct = !!id && duplicates.has(key(student));
+    const detail = distinct ? `${grade} · ${studentNumber(id)}` : grade;
     return { distinct, detail, text: distinct ? `${name} · ${detail}` : name };
   };
 }

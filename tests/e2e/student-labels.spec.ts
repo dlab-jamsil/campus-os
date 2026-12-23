@@ -73,3 +73,43 @@ for (const width of [390, 768, 1280]) {
     await capture("makeup");
   });
 }
+
+test("구별용 전체 명단만 실패하면 학생 목록은 유지하고 다음 검색에서 번호를 복구한다", async ({ page }) => {
+  const { roster } = await installMessageTargetRoster(page, 21);
+  Object.assign(roster[20], { name: roster[0].name, grade: roster[0].grade });
+  let fail = true;
+  await page.route("**/api/v1/students?*", route => {
+    if (fail && new URL(route.request().url()).searchParams.get("size") === "100") {
+      return route.fulfill({ status: 500, json: {} });
+    }
+    return route.fallback();
+  });
+  await page.goto("/students");
+  await loginAs(page, "관리자");
+  const row = page.getByRole("row").filter({ hasText: roster[0].name });
+  await expect(row).toBeVisible();
+  await expect(row).not.toContainText(/학생\s+#/);
+  fail = false;
+  await page.getByLabel("학생 검색").fill(roster[0].name);
+  await expect(row).toContainText(/학생\s+#5000/);
+});
+
+for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
+  for (const role of ["관리자", "Young 강사"] as const) {
+    test(`${width}px ${role}가 학생 상세와 프로필에서 같은 번호를 대조한다`, async ({ page }, info) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/students?student=4");
+      await loginAs(page, role);
+      const header = page.locator("header").filter({ has: page.getByRole("heading", { name: "샘플학생01", exact: true }) });
+      for (const view of ["detail", "profile"]) {
+        if (view === "profile") {
+          await page.getByRole("link", { name: "프로필", exact: true }).click();
+          await expect(page.getByRole("navigation", { name: "학생 프로필 탭" })).toBeVisible();
+        }
+        await expect(header).toContainText(/학생\s+#4\b/);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        await page.screenshot({ path: info.outputPath(`196-${role === "관리자" ? "admin" : "teacher"}-${view}-${width}.png`) });
+      }
+    });
+  }
+}

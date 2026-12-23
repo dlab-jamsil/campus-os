@@ -1,3 +1,4 @@
+import { studentNumber } from "../../entities/student/student-label";
 import { StudentEnrollments } from "./StudentEnrollments";
 import { ChevronLeft, Pencil } from "lucide-react";
 import { GuardianContactList, type GuardianConsentControl } from "./GuardianContactList";
@@ -57,7 +58,7 @@ export function StudentFullProfile({ summaryPanel, editControl, lifecycleActions
     <IconButton plain label="학생 목록" onClick={() => confirmDiscard(onBack)} type="button"><ChevronLeft aria-hidden="true" size={18} /></IconButton>
     <AsyncStateNotice error={error} isLoading={isLoading} isPending={profilePending || guardiansPending} onRetry={onRetry} />
     {student && <>
-      <header className={styles.header}><div><div className={styles.title}><h2 ref={heading} tabIndex={-1}>{student.name}</h2><StatusBadge status={student.statusLabel} /></div><span>{student.grade ?? "학년 미등록"} · {student.schoolName ?? "학교 미등록"} · 담당 {Array.from(new Set(student.enrollments.map(item => item.instructor?.name).filter(Boolean))).join(", ") || "미배정"}</span></div><div className={styles.headerActions}>{canManage && !editing && <IconButton tone="primary" label="편집" type="button" onClick={() => startEditing("profile")}><Pencil aria-hidden="true" size={18} /></IconButton>}{!editing && lifecycleActions}</div>{!canManage && <p>담당 학생의 연락처는 마스킹되며 기본정보는 읽기만 가능합니다.</p>}</header>
+      <header className={styles.header}><div><div className={styles.title}><h2 ref={heading} tabIndex={-1}>{student.name}</h2><StatusBadge status={student.statusLabel} /></div><span>{student.grade ?? "학년 미등록"} · {studentNumber(student.id)} · {student.schoolName ?? "학교 미등록"} · 담당 {Array.from(new Set(student.enrollments.map(item => item.instructor?.name).filter(Boolean))).join(", ") || "미배정"}</span></div><div className={styles.headerActions}>{canManage && !editing && <IconButton tone="primary" label="편집" type="button" onClick={() => startEditing("profile")}><Pencil aria-hidden="true" size={18} /></IconButton>}{!editing && lifecycleActions}</div>{!canManage && <p>담당 학생의 연락처는 마스킹되며 기본정보는 읽기만 가능합니다.</p>}</header>
       {!editing && prominentAccount && accountPanel}
       {!editing && canManage && (student.status === "temporary" || (canManageStatus && student.status === "waiting")) && <StudentRegistrationStatusAction student={student} pending={profilePending} onSave={onSaveProfile} />}
       {!editing && <nav className={styles.tabs} aria-label="학생 프로필 탭">{tabs.map(([id, label]) => <button aria-pressed={tab === id} key={id} onClick={() => confirmDiscard(() => setTab(id))} type="button">{label}</button>)}</nav>}

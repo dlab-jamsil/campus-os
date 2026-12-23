@@ -57,7 +57,7 @@ test("키보드만으로 학생을 검색·선택하고 계정을 만든다", as
   await page.keyboard.type("검색");
   const list = dialog.getByRole("listbox", { name: "학생 검색" });
   await expect(list.getByRole("option")).toHaveCount(2);
-  // 동명이인은 학년을 표시하고 내부 번호는 숨긴다.
+  // 학년이 다른 동명이인에게는 학생 번호를 표시하지 않는다.
   await expect(list.getByRole("option").nth(0)).toHaveText(/검색학생\s*초4$/);
   await expect(list.getByRole("option").nth(1)).toHaveText(/검색학생\s*중1$/);
   expect(search.keywords.filter(Boolean).at(-1)).toBe("검색");
@@ -224,3 +224,17 @@ for (const width of [390, 768, 1280]) {
     await expect(dialog.getByRole("button", { name: /학생\s+#702.*변경/ })).toBeFocused();
   });
 }
+
+test("구별용 전체 명단 조회가 실패해도 계정 검색 결과에서 학생을 선택할 수 있다", async ({ page }) => {
+  const pair = STUDENTS.slice(0, 2).map(student => ({ ...student, grade: "초4" }));
+  await mockStudentSearch(page, (keyword, route) => keyword
+    ? route.fulfill({ json: pageOf(pair) })
+    : route.fulfill({ status: 500, json: {} }));
+  const dialog = await openStudentAccountForm(page);
+  await dialog.getByRole("combobox", { name: "학생 검색" }).fill("검색학생");
+  const results = dialog.getByRole("option", { name: /검색학생/ });
+  await expect(results).toHaveCount(2);
+  await expect(results.nth(1)).toHaveText(/검색학생\s*초4$/);
+  await results.nth(1).click();
+  await expect(dialog.getByRole("button", { name: "선택한 학생 검색학생 변경" })).toBeVisible();
+});

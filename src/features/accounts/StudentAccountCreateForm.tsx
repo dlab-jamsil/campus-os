@@ -37,10 +37,10 @@ export function StudentAccountCreateForm({ creation, student, onClose }: {
       creation.search(keyword, controller.signal).then(async (result) => {
         if (controller.signal.aborted) return;
         const labels = !keyword ? studentLabels(result)
-          : directory.current ?? studentLabels(await creation.search("", controller.signal));
+          : directory.current ?? await creation.search("", controller.signal).then(studentLabels, () => null);
         if (controller.signal.aborted) return;
         directory.current = labels;
-        setLabelStudent(() => labels);
+        setLabelStudent(() => labels ?? studentLabels([]));
         setItems(result);
       }).catch(() => { if (!controller.signal.aborted) { setItems([]); setSearchError(true); } })
         .finally(() => { if (!controller.signal.aborted) setLoading(false); });

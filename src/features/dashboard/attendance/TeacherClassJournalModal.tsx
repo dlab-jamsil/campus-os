@@ -102,7 +102,7 @@ export function TeacherClassJournalModal({ attendanceError, attendanceLoading, a
             const mutationPending = Boolean(attendanceRow?.enrollmentId && attendanceRow.sessionId && attendancePendingKeys.includes(`${attendanceRow.enrollmentId}:${attendanceRow.sessionId}`));
             return (
               <article key={student.id}>
-                <div><strong>{student.name}</strong><span>{label.distinct ? label.detail : student.grade + "학년"}</span><StatusBadge status={currentStatus} /></div>
+                <div><strong>{student.name}</strong><span>{label.detail}</span><StatusBadge status={currentStatus} /></div>
                 <div>{(["출석", "지각", "미도착", "결석"] as AttendanceRow["status"][]).map((status) => <button aria-busy={mutationPending} aria-pressed={currentStatus === status} className={currentStatus === status ? styles.active : ""} disabled={!canManageAttendance || !attendanceRow || attendanceLoading || mutationPending} key={status} onClick={() => void setAttendance(attendanceRow!, status)} type="button">{status}</button>)}</div>
                 {!attendanceLoading && !attendanceError && !attendanceRow && <small>이 회차의 출결 대상을 확인할 수 없습니다.</small>}
               </article>
