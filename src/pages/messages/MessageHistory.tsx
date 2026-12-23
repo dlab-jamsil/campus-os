@@ -1,3 +1,4 @@
+import { FilterChip } from "../../shared/ui/FilterChip";
 import { RefreshCw, Trash2, Undo2 } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
 import { useEffect, useRef, useState } from "react";
@@ -13,6 +14,9 @@ import type { MessagesPageProps } from "./message-page-types";
 import { campaignStatusLabels, deliveryLabels, labelOf, targetSummary } from "./message-labels";
 import { ScheduledCampaigns } from "./ScheduledCampaigns";
 import styles from "./MessageHistory.module.css";
+
+const statusFilters = [["ALL", "전체"], ["UNKNOWN", "확인 필요"], ["FAILED", "실패"], ["SENT", "접수됨"]] as const;
+type HistoryStatus = (typeof statusFilters)[number][0];
 
 type DeliveryGroup = { campaign: MessageCampaign; original: MessageDelivery; final: MessageDelivery };
 function recipientLabel(delivery: MessageDelivery) {
@@ -95,8 +99,10 @@ export function MessageHistory(props: MessagesPageProps) {
   const isRemoved = (group: DeliveryGroup) => group.final.status === "FAILED" && group.final.dismissed === true;
   const deleted = matches.filter(isRemoved);
   const groups = matches.filter(group => !isRemoved(group));
-  const problems = groups.filter(item => ["UNKNOWN", "FAILED"].includes(item.final.status));
-  const normal = groups.filter(item => !["UNKNOWN", "FAILED"].includes(item.final.status));
+  const [status, setStatus] = useState<HistoryStatus>("ALL");
+  const filtered = groups.filter(item => status === "ALL" || item.final.status === status);
+  const problems = filtered.filter(item => ["UNKNOWN", "FAILED"].includes(item.final.status));
+  const normal = filtered.filter(item => !["UNKNOWN", "FAILED"].includes(item.final.status));
   const renderRow = (group: DeliveryGroup) => {
     const hidden = isRemoved(group);
     const { campaign, original, final } = group;
@@ -126,12 +132,17 @@ export function MessageHistory(props: MessagesPageProps) {
     {visible.filter(item => item.unusualRecipientCount).map(item => <p key={item.id} role="status">{item.title}: 수신자 {item.recipientCount}명으로 평소보다 많거나 100명 이상인 발송입니다.{Boolean(item.recipientCountSampleSize) && item.recipientCountAverage != null && <> 이전 30일 단체 발송 {item.recipientCountSampleSize}건 평균 {item.recipientCountAverage.toLocaleString("ko-KR", { maximumFractionDigits: 1 })}명 기준입니다.</>}</p>)}
     {props.unreadableCampaigns > 0 && <p role="status">발송 기록 {props.unreadableCampaigns}건은 내용을 확인하지 못해 표시하지 않았어요. 계속 보이면 관리자에게 알려 주세요.</p>}
     {detailLoading && <LoadingSkeleton label="문자 기록을 불러오는 중" rows={3} variant="table" />}
-    <dl className={styles.counts} aria-label="현재 표시된 발송 결과"><div><dt>확인 필요</dt><dd>{groups.filter(item => item.final.status === "UNKNOWN").length}</dd></div><div><dt>실패</dt><dd>{groups.filter(item => item.final.status === "FAILED").length}</dd></div><div><dt>접수됨</dt><dd>{groups.filter(item => item.final.status === "SENT").length}</dd></div></dl>
+    <div className={styles.counts} role="group" aria-label="현재 표시된 발송 결과">
+      {statusFilters.map(([value, label]) =>
+        <FilterChip key={value} pressed={status === value} onClick={() => setStatus(value)}
+          count={value === "ALL" ? groups.length : groups.filter(item => item.final.status === value).length}>{label}</FilterChip>)}
+    </div>
     <p className={styles.help}>현재 조회된 수신자 결과입니다. 접수됨은 발송 업체의 접수 상태이며 실제 도착을 보장하지 않습니다.</p>
     {matches.length === 0 && !detailLoading && <div className="empty-state">{selectedId && detail?.status === "SCHEDULED" ? "예약된 발송입니다. 발송이 시작되면 수신자 결과가 표시됩니다." : selectedId && visible[0]?.status === "CANCELED" ? "예약을 취소한 발송입니다. 문자를 보내지 않았습니다." : studentId ? `불러온 기록 중 이 학생의 발송 결과가 없습니다.${!selectedId && hasOlderCampaigns ? " 이전 기록 더 보기로 더 찾아볼 수 있어요." : ""}` : "발송 기록이 없습니다."}</div>}
-    {problems.length > 0 ? <section aria-label="문제 건"><h4>먼저 확인해 주세요</h4>{problems.map(renderRow)}</section> : groups.length > 0 && <div className={styles.clear}>{deleted.length ? "표시 중인 기록에 문제가 없습니다." : groups.every(item => item.final.status === "SENT") ? "모두 접수됨" : "확인할 문제는 없습니다. 접수 중인 건은 새로고침해 주세요."}</div>}
-    {normal.length > 0 && <details className={styles.normal}><summary data-disclosure>접수·대기 내역 {normal.length}건</summary>{normal.map(renderRow)}</details>}
-    {deleted.length > 0 && <details className={styles.normal}><summary data-disclosure>목록에서 삭제한 실패 기록 {deleted.length}건</summary>{deleted.map(renderRow)}</details>}
+    {status !== "ALL" && matches.length > 0 && !filtered.length && !detailLoading && <p>선택한 상태의 발송 기록이 없습니다.</p>}
+    {problems.length > 0 ? <section aria-label="문제 건"><h4>먼저 확인해 주세요</h4>{problems.map(renderRow)}</section> : status === "ALL" && groups.length > 0 && <div className={styles.clear}>{deleted.length ? "표시 중인 기록에 문제가 없습니다." : groups.every(item => item.final.status === "SENT") ? "모두 접수됨" : "확인할 문제는 없습니다. 접수 중인 건은 새로고침해 주세요."}</div>}
+    {status === "SENT" ? normal.map(renderRow) : normal.length > 0 && <details className={styles.normal}><summary data-disclosure>접수·대기 내역 {normal.length}건</summary>{normal.map(renderRow)}</details>}
+    {(status === "ALL" || status === "FAILED") && deleted.length > 0 && <details className={styles.normal}><summary data-disclosure>목록에서 삭제한 실패 기록 {deleted.length}건</summary>{deleted.map(renderRow)}</details>}
     {!selectedId && hasOlderCampaigns && <div className={styles.older}><span>최근 {campaigns.length.toLocaleString("ko-KR")}건을 불러왔어요{props.totalCampaigns > campaigns.length ? ` · 전체 ${props.totalCampaigns.toLocaleString("ko-KR")}건` : ""}</span><button className="ghost-button" disabled={olderCampaignsLoading} onClick={() => void feedback.run(props.onLoadOlderCampaigns)} type="button">{olderCampaignsLoading ? "불러오는 중…" : "이전 기록 더 보기"}</button></div>}
     {reconciling && <ReconciliationSheet group={reconciling} isPending={isPending} onClose={() => setReconciling(null)} onReconcile={onReconcile} />}
   </section>;
