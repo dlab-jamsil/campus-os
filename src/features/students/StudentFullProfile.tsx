@@ -80,6 +80,5 @@ export function StudentFullProfile({ summaryPanel, editControl, lifecycleActions
       </>}
       </div>{!editing && <StudentProfileSummary student={student} history={historyPanel} parentLink={parentLinkPanel} />}</div>
     </>}
-
   </section>;
 }

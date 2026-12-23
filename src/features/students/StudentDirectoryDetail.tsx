@@ -95,6 +95,5 @@ export function StudentDirectoryDetail({ editControl, lifecycleActions, prominen
     {!editing && student && <footer className={styles.deleteRow}>
       <PermanentDeleteButton input={{ target: "student", id: student.id }} name={student.name} impact="학생과 보호자 연결을 삭제합니다. 다른 학생의 보호자 정보는 유지됩니다. 출결·수강·상담·발송·작품 등 이력이 하나라도 있으면 삭제할 수 없습니다." onDeleted={onBack} />
     </footer>}
-
   </section>;
 }
