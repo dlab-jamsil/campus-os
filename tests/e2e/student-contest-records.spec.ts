@@ -67,13 +67,13 @@ test("관리자는 자격증 연결 과정·준비 학생 수와 선택 대회�
 
   await page.goto("/contests");
   const list = page.getByRole("navigation", { name: "대회 선택" });
-  const nypc = list.getByRole("button", { name: /NYPC/ });
+  const nypc = list.getByRole("button").filter({ hasText: "NYPC" });
   await expect(nypc).toContainText("참가 확인 불가");
   const panel = page.getByRole("region", { name: /NYPC 참가 학생/ });
   await expect(panel.getByRole("alert")).toContainText("참가 명단을 불러오지 못했습니다.");
   await panel.getByRole("button", { name: "다시 불러오기" }).click();
   await expect(nypc).toContainText("참가 2명");
-  await expect(list.getByRole("button", { name: /KOI 준비반/ })).toContainText("참가 학생 없음");
+  await expect(list.getByRole("button").filter({ hasText: "KOI 준비반" })).toContainText("참가 학생 없음");
   const rows = panel.getByRole("list", { name: "NYPC 참가 학생" }).getByRole("listitem");
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toContainText("샘플학생01");
@@ -84,6 +84,6 @@ test("관리자는 자격증 연결 과정·준비 학생 수와 선택 대회�
   await expect(rows.nth(2).locator(".status-badge")).toHaveText("취소");
   await expect(panel.getByRole("button", { name: "참가 학생 추가" })).toBeVisible();
 
-  await list.getByRole("button", { name: /KOI 준비반/ }).click();
+  await list.getByRole("button").filter({ hasText: "KOI 준비반" }).click();
   await expect(page.getByRole("region", { name: /KOI 준비반 참가 학생/ })).toContainText("아직 접수 명단에 등록한 학생이 없습니다.");
 });

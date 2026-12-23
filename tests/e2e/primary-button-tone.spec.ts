@@ -114,11 +114,13 @@ for (const width of [1280, 390]) test.describe(`${width}px 기본 주 버튼`, (
   test.use({ viewport: { width, height: width === 390 ? 844 : 720 }, hasTouch: width === 390 });
   const minHeight = width === 390 ? 44 : 40;
 
-  test("대회는 새 대회와 초안 저장 중 현재 핵심 작업 하나만 강조한다", async ({ page, hasTouch }, testInfo) => {
+  test("대회는 학생 신청과 초안 저장 중 현재 핵심 작업 하나만 강조한다", async ({ page }, testInfo) => {
     await page.goto("/contests"); await loginAs(page, "관리자");
     const create = page.getByRole("button", { name: "새 대회", exact: true });
-    await expectButton(create, brand, minHeight);
-    await expect(page.locator(".button-brand:visible")).toHaveCount(1);
+    const register = page.getByRole("button", { name: "학생 신청·수상 등록", exact: true });
+    await expectButton(register, ink, minHeight);
+    await expect(create).toHaveText("새 대회");
+    await expect(create).toHaveClass(/ghost-button/);
     const official = page.getByRole("link", { name: "공식 일정 확인" });
     await expect(official).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     await expect(official).toHaveCSS("color", ink);
@@ -128,14 +130,9 @@ for (const width of [1280, 390]) test.describe(`${width}px 기본 주 버튼`, (
     else { await create.focus(); await page.keyboard.press("Enter"); }
     const save = page.getByRole("button", { name: "초안 저장", exact: true });
     await save.scrollIntoViewIfNeeded(); await page.mouse.move(0, 0);
-    await expectButton(save, brand, minHeight);
-    // Hover-capable pointers get feedback; touch keeps the resting color.
-    await create.hover();
-    await expect(create).toHaveCSS("background-color", hasTouch ? ink : inkHover);
-    await page.mouse.move(0, 0);
-    await expect.poll(() => create.evaluate(element => element.matches(":hover"))).toBe(false);
-    await expectButton(create, ink, minHeight);
-    await expect(page.locator(".button-brand:visible")).toHaveCount(1);
+    await expectButton(save, ink, minHeight);
+    await expect(register).toHaveCount(0);
+    await expect(create).toHaveClass(/ghost-button/);
     await expectAligned(page.getByRole("button", { name: "취소", exact: true }), save, width === 390);
     await page.screenshot({ path: testInfo.outputPath("contest-save.png") });
     await save.focus(); await page.keyboard.press("Enter");
@@ -143,15 +140,17 @@ for (const width of [1280, 390]) test.describe(`${width}px 기본 주 버튼`, (
     await expect(page.getByRole("heading", { name: "새 대회 작성 중" })).toBeVisible();
     await page.getByRole("button", { name: "취소", exact: true }).click();
     await page.mouse.move(0, 0);
-    await expectButton(create, brand, minHeight);
-    await expect(page.locator(".button-brand:visible")).toHaveCount(1);
+    await expectButton(register, ink, minHeight);
   });
 
   test("과정의 저장 모달은 먹색이고 위험 확인과 키보드 동작은 보존한다", async ({ page }, testInfo) => {
     await page.goto("/curriculum?view=catalog"); await loginAs(page, "관리자");
     await page.getByRole("tab", { name: "로드맵 편집" }).click();
     await expectButton(page.getByRole("button", { name: "과정 추가", exact: true }), ink, minHeight);
-    await expectButton(page.getByRole("button", { name: "트랙 추가", exact: true }), ink, minHeight);
+    const addTrack = page.getByRole("button", { name: "트랙 추가", exact: true });
+    await expect(addTrack).toBeVisible();
+    await expect(addTrack).not.toHaveCSS("background-color", ink);
+    expect((await addTrack.boundingBox())!.height).toBeGreaterThanOrEqual(minHeight);
     await page.screenshot({ path: testInfo.outputPath("curriculum.png") });
     await page.getByRole("tab", { name: "과정 목록" }).click();
     const edit = page.getByRole("button", { name: "Python C1 수정", exact: true });

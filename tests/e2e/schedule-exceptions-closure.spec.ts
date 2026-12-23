@@ -60,7 +60,7 @@ test("관리자는 편집 패널에서 영향 숫자를 확인하고 반을 폐�
   await page.goto("/schedule");
   await loginAs(page, "관리자");
   await page.getByRole("button", { name: "토요일", exact: true }).click();
-  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: /토요 파이썬/ }).click();
+  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button").filter({ hasText: "토요 파이썬" }).click();
   const panel = page.getByRole("complementary", { name: "학기 수업 패널" });
 
   let deletes = 0;
@@ -85,12 +85,12 @@ test("관리자는 편집 패널에서 영향 숫자를 확인하고 반을 폐�
   await expect(confirm.getByRole("status")).toContainText("최신 정보로 다시 계산했으니");
   await confirm.getByRole("button", { name: "반 폐강", exact: true }).click();
   await expect(confirm.getByRole("alert")).toBeVisible();
-  await expect(page.getByRole("button", { name: /토요 파이썬/ }).first()).toBeVisible();
+  await expect(page.getByRole("button").filter({ hasText: "토요 파이썬" }).first()).toBeVisible();
   await confirm.getByRole("button", { name: "다시 시도" }).click();
 
   await expect(page.getByText("토요 파이썬 반을 폐강했습니다. 지난 출결·수업 기록은 그대로 남습니다.")).toBeVisible();
   await expect(panel).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /토요 파이썬/ })).toHaveCount(0);
+  await expect(page.getByRole("button").filter({ hasText: "토요 파이썬" })).toHaveCount(0);
   expect(deletes).toBe(3);
   expect(mock.getScheduleMutations()).toContainEqual({ path: "/api/v1/academic/classes/46007", body: { version: 3 } });
 });

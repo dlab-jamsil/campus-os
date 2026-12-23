@@ -215,7 +215,7 @@ export function ScheduleBoard({ highlightNow = false, assignmentMode = false, as
         {target && <span className={moveStyles.targetLabel}>이 반으로 이동</span>}
       </button>
         <div className={styles.sessionFooter}>
-        {!assignmentMode && canManageRoster(session) && assignmentCommands ? <InlineRoster classId={session.classId}
+        {!assignmentMode && canManageRoster(session) && assignmentCommands ? <InlineRoster slot={`${row.day}요일 ${session.startsAt.slice(0, 5)}`} classId={session.classId}
           className={session.className} open={rosterCell === session.id}
           onOpen={() => confirmDiscard(() => { setActive(null); setRosterCell(session.id); })}
           onClose={() => setRosterCell(null)} roster={roster} commands={assignmentCommands} />

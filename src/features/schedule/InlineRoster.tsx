@@ -1,5 +1,5 @@
 import { StudentLink } from "../../entities/StudyLinks";
-import { ChevronLeft, ChevronRight, UsersRound, Plus, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Users, Plus, X } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ClassRoster, EnrollmentCandidatePage } from "../../entities/schedule/api/student-assignment-repository";
@@ -34,19 +34,21 @@ export function RosterNames({ roster, removal }: {
   </span>)}</>;
 }
 
-export function InlineRoster({ open, onOpen, onClose, ...props }: Props & {
-  open: boolean; onOpen: () => void; onClose: () => void;
+export function InlineRoster({ open, onOpen, onClose, slot, ...props }: Props & {
+  slot: string; open: boolean; onOpen: () => void; onClose: () => void;
 }) {
-  const trigger = useRef<HTMLButtonElement>(null);
+  const trigger = useRef<HTMLDivElement>(null);
   const close = () => {
     onClose();
-    requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => trigger.current?.querySelector("button")?.focus({ preventScroll: true }));
   };
   if (open) return <RosterEditor {...props} onClose={close} />;
-  return <div className={styles.trigger} data-board={!props.sessionId}><RosterNames roster={props.roster} /><button ref={trigger} type="button" className={styles.add} aria-label="학생 명단 편집"
-    title={props.className + " 학생 명단 편집"} onClick={onOpen}>
-    <UsersRound size={16} aria-hidden="true" />
-  </button></div>;
+  return <div ref={trigger} className={styles.trigger} data-board={!props.sessionId}>
+    <RosterNames roster={props.roster} />
+    <IconButton plain label={`${props.className} ${slot} 학생 명단 편집`} onClick={onOpen}>
+      <Users size={17} aria-hidden="true" />
+    </IconButton>
+  </div>;
 }
 
 function RosterEditor({ classId, className, sessionId, roster, commands, onClose }: Props & { onClose: () => void }) {

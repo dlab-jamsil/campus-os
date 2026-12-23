@@ -1,5 +1,5 @@
 import { KioskNoticeEditor, koreanDate, midnight } from "./KioskNoticeEditor";
-import { Megaphone, Pencil, Pin } from "lucide-react";
+import { Plus, Pencil, Pin } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
 import { PermanentDeleteButton } from "../../entities/deletion/ui/PermanentDeleteButton";
 import { useState } from "react";
@@ -20,6 +20,7 @@ const dateLabel = (value: string) => new Intl.DateTimeFormat("ko-KR", { timeZone
 
 type Props = {
   initialLimit?: number;
+  secondaryCreate?: boolean;
   announcements: Announcement[];
   canCreate: boolean;
   error: Error | null;
@@ -29,7 +30,7 @@ type Props = {
   onRetry: () => void;
 };
 
-export function AnnouncementPanel({ initialLimit = 5, announcements, canCreate, error, isLoading, isPending, onSave, onRetry }: Props) {
+export function AnnouncementPanel({ secondaryCreate, initialLimit = 5, announcements, canCreate, error, isLoading, isPending, onSave, onRetry }: Props) {
   const [limit, setLimit] = useState(initialLimit);
   const [detailId, setDetailId] = useState<number | null>(null);
   const detail = announcements.find(item => item.id === detailId);
@@ -69,7 +70,7 @@ export function AnnouncementPanel({ initialLimit = 5, announcements, canCreate, 
     <article className={`section-panel ${styles.panel}`}>
       <header className={styles.heading}>
         <h2>공지사항</h2>
-        {canCreate && <IconButton label="공지 등록" disabled={isLoading} onClick={() => startEditing(null)} type="button"><Megaphone aria-hidden="true" size={18} /></IconButton>}
+        {canCreate && <button className={secondaryCreate ? "ghost-button" : "primary-button"} disabled={isLoading} onClick={() => startEditing(null)} type="button"><Plus aria-hidden="true" size={18} /> 공지 등록</button>}
       </header>
       <div className={styles.list}>
         {error ? <div className={styles.empty} role="alert"><p>공지를 불러오지 못했습니다.</p><button className="ghost-button" onClick={onRetry} type="button">다시 불러오기</button></div> : isLoading ? <p className={styles.empty} role="status">공지를 불러오는 중입니다.</p> : announcements.length === 0 ? <p className={styles.empty} role="status">현재 확인할 공지가 없습니다.</p> : announcements.slice(0, limit).map((item) => <article className={styles.item} key={item.id}>
@@ -79,7 +80,7 @@ export function AnnouncementPanel({ initialLimit = 5, announcements, canCreate, 
             </span>
             <strong>{item.title}</strong>
           </button>
-          {canCreate && <IconButton label={`${item.title} 편집`} tooltip="공지 편집" onClick={() => startEditing(item)} type="button"><Pencil aria-hidden="true" size={16} /></IconButton>}
+          {canCreate && <IconButton label={`${item.title} 편집`} onClick={() => startEditing(item)} type="button"><Pencil aria-hidden="true" size={16} /></IconButton>}
         </article>)}
         {!error && !isLoading && announcements.length > limit && <button className="ghost-button" onClick={() => setLimit(value => value + 5)} type="button">공지 더보기</button>}
       </div>

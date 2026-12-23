@@ -1,6 +1,6 @@
 import { PageTabs, PageTabPanels } from "../../shared/ui/PageTabs";
 import { UserRoundPlus } from "lucide-react";
-import { BookOpen, BookPlus } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import { CalendarPlus, Plus, Settings2 } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
 import type { SessionExceptionInput } from "../../entities/schedule/api/session-exception-repository";
@@ -153,7 +153,7 @@ export function SchedulePage({ account, boardLanes, canManage, canSetDefault, co
       <div className={styles.managementActions} aria-label="시간표 관리">
         {canEditEvents && !assignmentMode && <IconButton label="일정 등록" type="button" disabled={!selectedSemester || saving}
           onClick={() => editEvent(scheduleView === "month" ? calendarDate : today>= window.from && today <= window.to ? today : calendarDate)}><CalendarPlus aria-hidden="true" size={17} /></IconButton>}
-        {canAssign && <><IconButton label={assignmentMode ? "학생 배정 종료" : "학생 배정"} aria-pressed={assignmentMode} disabled={assignmentClasses.length === 0 || saving} onClick={() => confirmDiscard(() => { setScheduleView("board"); setAssignmentMode(!assignmentMode); })} type="button"><UserRoundPlus size={17} /></IconButton>{canEditClasses && scheduleView !== "today" && <IconButton label="수업 추가" tone="primary" disabled={!selectedSemester || saving} onClick={() => setCreateOpen(true)} type="button"><BookPlus aria-hidden="true" size={17} /></IconButton>}</>}
+        {canAssign && <><IconButton label={assignmentMode ? "학생 배정 종료" : "학생 배정"} aria-pressed={assignmentMode} disabled={assignmentClasses.length === 0 || saving} onClick={() => confirmDiscard(() => { setScheduleView("board"); setAssignmentMode(!assignmentMode); })} type="button"><UserRoundPlus size={17} /></IconButton>{canEditClasses && scheduleView !== "today" && <button className="primary-button" disabled={!selectedSemester || saving} onClick={() => setCreateOpen(true)} type="button"><Plus aria-hidden="true" size={17} /> 수업 추가</button>}</>}
       </div>
     </div>
     {feedback.notice}

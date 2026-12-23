@@ -18,7 +18,7 @@ const additionalPermissions = [
   ["materialsEdit", "교안 수정", "공용 교안과 자료를 변경합니다."],
 ] as [keyof TeacherPermissions, string, string][];
 
-export function InstructorsPage({ courseOptions, details, error, instructors, isLoading, isPending, onChangeStatus, onCreate, onDelete, onLoadDetail, onNavigate, onNotify, onRetry, onRetryDetailPart, onSaveClasses, onSaveProfile, onSetPermission, permissions, query = "" }: {
+export function InstructorsPage({ courseOptions, details, error, instructors, isLoading, isPending, onChangeStatus, onCreate, onDelete, onLoadDetail, onNavigate, onNotify, onRetry, onRetryDetailPart, onSaveClasses, onSaveProfile, onSetPermission, permissions }: {
   courseOptions: { id: string; name: string }[];
   details: Record<string, { profile: InstructorProfile | null; classes: InstructorClassCandidate[] | null; profileError: Error | null; classesError: Error | null; profileLoading: boolean; classesLoading: boolean }>;
   error: Error | null;
@@ -37,7 +37,6 @@ export function InstructorsPage({ courseOptions, details, error, instructors, is
   onSaveProfile: (input: { instructorId: string; profile: InstructorProfile }) => Promise<void>;
   onSetPermission: (input: { instructorId: string; permission: keyof TeacherPermissions; enabled: boolean }) => Promise<void>;
   permissions: Record<string, TeacherPermissions>;
-  query?: string;
 }) {
   const [params, setParams] = useSearchParams();
   const selectedInstructorId = params.get("instructor");
@@ -59,16 +58,14 @@ export function InstructorsPage({ courseOptions, details, error, instructors, is
     if (selectedInstructor && selectedInstructorId && !details[selectedInstructorId]) void onLoadDetail(selectedInstructorId);
   }, [details, onLoadDetail, selectedInstructorId, selectedInstructor]);
 
-  const keyword = query.trim().toLowerCase();
-  const filtered = instructors.filter((item) => `${item.displayName} ${item.loginId} ${item.statusLabel}`.toLowerCase().includes(keyword));
   return <section className={styles.directory}>
     <AsyncStateNotice error={error} isLoading={isLoading} isPending={isPending} onRetry={error ? onRetry : undefined} />
-    <div className={`section-heading ${styles.toolbar}`}><div><h3>강사 목록</h3></div><IconButton label="강사 추가" tone="primary" className="button-brand" disabled={isPending} onClick={() => setCreateOpen(true)} type="button"><UserPlus aria-hidden="true" size={17} /></IconButton></div>
+    <div className={styles.toolbar}><button className="primary-button" disabled={isPending} onClick={() => setCreateOpen(true)} type="button"><UserPlus aria-hidden="true" size={17} /> 강사 추가</button></div>
     <div className={styles.workspace}>
       <article aria-label="강사 목록" className={`section-panel ${styles.listPanel}`}>
-        <div className="section-heading"><h4>전체 강사 <span>{instructors.length}명</span></h4><span>검색 결과 {filtered.length}명</span></div>
-        <div className={styles.instructorList}>{filtered.map((item) => <button className="selected-row" aria-current={selectedInstructorId === item.id ? "true" : undefined} key={item.id} onClick={() => setSelectedInstructorId(item.id)} type="button"><strong>{item.displayName}<small>{item.loginId}</small></strong><span>추가 권한 {additionalPermissions.filter(([key]) => permissions[item.id]?.[key]).length}개<small>{item.statusLabel}</small></span></button>)}</div>
-        {!isLoading && !error && filtered.length === 0 && <div className="empty-state">{keyword ? "검색한 강사가 없습니다. 이름이나 아이디를 확인해 주세요." : "등록된 강사가 없습니다. 강사를 추가해 계정을 발급하세요."}</div>}
+        {!isLoading && !error && <strong>전체 강사 {instructors.length}명</strong>}
+        <div className={styles.instructorList}>{instructors.map((item) => <button className="selected-row" aria-current={selectedInstructorId === item.id ? "true" : undefined} key={item.id} onClick={() => setSelectedInstructorId(item.id)} type="button"><strong>{item.displayName}<small>{item.loginId}</small></strong><span>추가 권한 {additionalPermissions.filter(([key]) => permissions[item.id]?.[key]).length}개<small>{item.statusLabel}</small></span></button>)}</div>
+        {!isLoading && !error && instructors.length === 0 && <div className="empty-state">등록된 강사가 없습니다. 강사를 추가해 계정을 발급하세요.</div>}
       </article>
       <div className={styles.selectedDetail}>
       {selectedInstructor ? <>
