@@ -42,7 +42,14 @@
   .leadRow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 1280px) {
-  .page[data-board="true"] .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+  .page[data-board="true"] .board {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 8px;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .page[data-board="true"] .board time, .laneEmpty { text-wrap: balance; }
   .page[data-board="true"] .laneHeader, .page[data-board="true"] .laneEmpty { display: block; color: var(--muted); font-size: 12px; }
   .laneHeader h3 { margin: 0 0 4px; color: var(--ink); font-size: 14px; }
   .page[data-board="true"] .board .leadRow { grid-template-columns: minmax(0, 1fr); }

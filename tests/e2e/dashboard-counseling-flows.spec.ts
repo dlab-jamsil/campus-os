@@ -248,7 +248,7 @@ test("상담 검색과 상태 필터는 결과가 없을 때 복구 가능한 �
 });
 
 async function mockCounselingList(page: import("@playwright/test").Page, statuses: string[]) {
-  const base = { grade: "초5", guardianName: null, guardianRelationship: "FATHER", maskedPhone: "010-****-1234", interestedCourseId: 71, interestedCourseName: "Python C1", preferredSchedule: "토요일 오전", source: "검색", fit: "HIGH", recommendedCourseId: 71, recommendedCourseName: "Python C1", recommendationNote: null, assigneeAccountId: 2, assigneeName: "Young", nextContactAt: null, convertedStudentId: null, version: 1, updatedAt: "2026-08-25T01:00:00Z" };
+  const base = { grade: "초5", guardianName: null, guardianRelationship: "FATHER", maskedPhone: "010-****-1234", interestedCourseId: 71, interestedCourseName: "Python C1", preferredSchedule: "토요일 오전", source: "검색", fit: "HIGH", recommendedCourseId: 71, recommendedCourseName: "Python C1", recommendationNote: null, assigneeAccountId: 2, assigneeName: "Young", nextContactAt: "2026-08-26T01:00:00Z", convertedStudentId: null, version: 1, updatedAt: "2026-08-25T01:00:00Z" };
 
   const items = statuses.map((status, index) => ({ ...base, leadId: 60 + index, studentName: statuses.length > 10 ? `상담학생 ${index + 1}` : `단계학생${status}`, status }));
   await page.route("**/api/v1/consultation-leads?*", route => route.fulfill({ json: { items, page: 0, size: 100, totalElements: items.length, totalPages: 1, statusCounts: {} } }));
@@ -275,7 +275,19 @@ test("상담 보드는 6개 상태를 4개 업무 열로 묶고 종료 건은 �
   await expect(closedToggle).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByRole("button", { name: /단계학생CLOSED/ })).toHaveCount(0);
   await expect(page.getByRole("region", { name: /체험 예정/ }).locator("[data-status]")).toHaveCount(1);
-  await expect(page.getByRole("region", { name: /등록 전환/ })).toContainText("등록 전환한 상담이 없습니다.");
+  const emptyLane = lanes.getByText("등록 전환한 상담이 없습니다.");
+  await expect(emptyLane).toBeVisible();
+  await expect(page.getByTestId("counseling-detail")).toBeVisible();
+  expect(await emptyLane.evaluate(element => {
+    const range = document.createRange();
+    const text = element.firstChild!;
+    return Array.from(text.textContent!.matchAll(/\S+/g)).every(match => {
+      range.setStart(text, match.index);
+      range.setEnd(text, match.index + match[0].length);
+      return range.getClientRects().length === 1;
+    });
+  })).toBe(true);
+  if (process.env.CAPTURE_COUNSELING) await page.screenshot({ path: `${process.env.CAPTURE_COUNSELING}-1280-board.png` });
 
   // 4열은 같은 줄에서 상단을 맞추고 목록 패널을 넘지 않는다.
   const boxes = await lanes.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().toJSON() as DOMRect));
