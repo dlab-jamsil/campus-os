@@ -1,5 +1,5 @@
 import { StudentLink } from "../../entities/StudyLinks";
-import { KeyRound, Settings } from "lucide-react";
+import { Settings } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
 import { SearchField } from "../../shared/ui/SearchField";
 import type { AccountDeletionTarget } from "../../entities/account/api/account-deletion-repository";
@@ -104,9 +104,9 @@ export function StudentAccountsPanel({ query, commands }: StudentAccountsPanelPr
             <option value="locked">잠김</option>
           </select>
           <span role="status">{query.isLoading ? "검색 중" : `${totalElements}개 계정`}</span>
-          <IconButton label="미발급 계정 발급" tooltip="캠퍼스 전체 미발급 계정 발급" disabled={isPending} onClick={() => setConfirming(true)}>
-            <KeyRound aria-hidden="true" size={17} />
-          </IconButton>
+          <button type="button" className="ghost-button" disabled={isPending} onClick={() => setConfirming(true)}>
+            미발급 일괄 발급
+          </button>
           {confirming && <IssueConfirmation countPending={query.countPending} onClose={() => setConfirming(false)} onConfirm={() => {
             setConfirming(false);
             void issuePending();
@@ -187,7 +187,7 @@ function IssueConfirmation({ countPending, onClose, onConfirm }: {
     <p>검색어나 필터와 관계없이 실행 시점에 발급을 기다리는 모든 학생 계정에 임시 비밀번호를 발급합니다.</p>
     <div className={styles.actions}>
       <button type="button" className="ghost-button" onClick={onClose}>취소</button>
-      <button type="button" className="primary-button button-brand" disabled={!count || failed} onClick={onConfirm}>전체 발급</button>
+      <button type="button" className="primary-button" disabled={!count || failed} onClick={onConfirm}>전체 발급</button>
     </div>
   </Modal>;
 }

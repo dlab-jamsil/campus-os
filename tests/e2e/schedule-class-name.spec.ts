@@ -10,7 +10,7 @@ for (const width of [1280, 768, 390]) {
     await loginAs(page, "관리자");
     const button = (name: string) => page.getByRole("button", { name, exact: true });
     await button("토요일").click();
-    await page.getByRole("group", { name: "토요 파이썬 수업" }).getByRole("button", { name: /토요 파이썬/ }).click();
+    await page.getByRole("group", { name: "토요 파이썬 수업" }).getByRole("button").filter({ hasText: "토요 파이썬" }).click();
     await button("수업 이름·단계 변경").click();
     const dialog = page.getByRole("dialog", { name: "수업 이름·단계 변경" });
     const field = dialog.getByRole("textbox");
@@ -41,7 +41,7 @@ test("수업 카드를 눌러 연 회차 상세에서도 반 이름을 변경한
   await page.goto("/schedule");
   await loginAs(page, "관리자");
   await page.getByRole("button", { name: "토요일", exact: true }).click();
-  await page.getByRole("group", { name: "토요 파이썬 수업" }).getByRole("button", { name: /토요 파이썬/ }).click();
+  await page.getByRole("group", { name: "토요 파이썬 수업" }).getByRole("button").filter({ hasText: "토요 파이썬" }).click();
   const detail = page.getByRole("complementary", { name: "학기 수업 패널" });
   await detail.getByRole("button", { name: "수업 이름·단계 변경" }).click();
   const rename = page.getByRole("dialog", { name: "수업 이름·단계 변경" });
@@ -79,7 +79,7 @@ for (const width of [1280, 390]) {
     await page.goto("/schedule");
     await loginAs(page, "관리자");
     await page.getByRole("button", { name: "토요일", exact: true }).click();
-    await page.getByRole("group", { name: "토요 파이썬 수업" }).getByRole("button", { name: /토요 파이썬/ }).click();
+    await page.getByRole("group", { name: "토요 파이썬 수업" }).getByRole("button").filter({ hasText: "토요 파이썬" }).click();
     for (const next of ["pas2", ""]) {
       await page.getByRole("button", { name: "수업 이름·단계 변경" }).click();
       const dialog = page.getByRole("dialog", { name: "수업 이름·단계 변경" });

@@ -5,7 +5,7 @@ test("관리자의 전체 시간표 상세에는 서버가 허용한 roster를 �
   await loginAs(page, "관리자");
   await page.getByRole("link", { name: "시간표", exact: true }).click();
   await page.getByRole("button", { name: "토요일", exact: true }).click();
-  await page.locator('[data-class-id="46007"]').getByRole("button", { name: /토요 파이썬/ }).click();
+  await page.locator('[data-class-id="46007"]').getByRole("button").filter({ hasText: "토요 파이썬" }).click();
   await expect(page.getByRole("complementary", { name: "학기 수업 패널" }).getByRole("link", { name: "샘플학생01" })).toHaveAttribute("href", /students.*view=profile/);
   await expect(page.getByText("담당 밖 학생 정보를 표시하지 않습니다.")).toHaveCount(0);
 });
@@ -27,8 +27,8 @@ test("관리자는 실제 회차를 월간 달력에서 날짜별로 확인하�
   await expect(page.getByRole("dialog", { name: "수업 회차 상세" })).toContainText("샘플학생01");
   await page.getByRole("dialog", { name: "수업 회차 상세" }).getByRole("button", { name: "닫기", exact: true }).last().click();
   const agenda = calendar.getByRole("region", { name: "2026-08-22 일정" });
-  await expect(agenda.getByRole("button", { name: /토요 파이썬/ })).toBeVisible();
-  await agenda.getByRole("button", { name: /토요 파이썬/ }).click();
+  await expect(agenda.getByRole("button").filter({ hasText: "토요 파이썬" })).toBeVisible();
+  await agenda.getByRole("button").filter({ hasText: "토요 파이썬" }).click();
   await expect(page.getByRole("dialog", { name: "수업 회차 상세" })).toContainText("샘플학생01");
 });
 
@@ -43,7 +43,7 @@ test("관리자는 시간표에서 학생별 명시적인 작업으로 추가와
   const assignmentToggle = page.getByRole("button", { name: "학생 배정", exact: true });
   await assignmentToggle.focus();
   await assignmentToggle.press("Enter");
-  await page.getByRole("button", { name: /토요 파이썬/ }).click();
+  await page.getByRole("button").filter({ hasText: "토요 파이썬" }).click();
 
   const drawer = page.getByRole("region", { name: "시간표 학생 배정" });
   await expect(drawer).toBeVisible();
@@ -84,7 +84,7 @@ for (const width of [390, 1280]) {
     await loginAs(page, "관리자");
     await page.getByRole("button", { name: "토요일", exact: true }).click();
     await page.getByRole("button", { name: "학생 배정", exact: true }).click();
-    await page.getByRole("button", { name: /토요 파이썬/ }).click();
+    await page.getByRole("button").filter({ hasText: "토요 파이썬" }).click();
     const drawer = page.getByRole("region", { name: "시간표 학생 배정" });
     const path = "**/academic/classes/46007/enrollment-candidates**";
     await page.route(path, route => route.abort());
@@ -108,7 +108,7 @@ test("학생 추가 충돌은 최신 명단을 재조회한다", async ({ page }
   await loginAs(page, "관리자");
   await page.getByRole("button", { name: "토요일", exact: true }).click();
   await page.getByRole("button", { name: "학생 배정", exact: true }).click();
-  await page.getByRole("button", { name: /토요 파이썬/ }).click();
+  await page.getByRole("button").filter({ hasText: "토요 파이썬" }).click();
 
   const drawer = page.getByRole("region", { name: "시간표 학생 배정" });
   await drawer.getByRole("button", { name: "학생 추가" }).click();
@@ -139,7 +139,7 @@ test("관리자는 수업 생성·전체 수정·학기 복제를 서버 확정 
   await expect(page.getByText("토요 Python C1 신규반 수업을 추가했습니다.")).toBeVisible();
 
   await page.getByRole("button", { name: "토요일", exact: true }).click();
-  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: /토요 파이썬/ }).click();
+  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button").filter({ hasText: "토요 파이썬" }).click();
   await page.getByRole("button", { name: "학기 수업 편집", exact: true }).click();
   dialog = page.getByRole("form", { name: "학기 수업 편집" }); await dialog.getByLabel("반 이름").fill("토요 파이썬 심화"); await dialog.getByRole("button", { name: "학기 반 저장" }).click();
   await expect(page.getByText("토요 파이썬 심화 수업을 수정했습니다.")).toBeVisible();
@@ -209,7 +209,7 @@ test("관리자는 수업 수정에서 기록 보존 안내를 확인한 뒤 시
   await page.goto("/schedule");
   await loginAs(page, "관리자");
   await page.getByRole("button", { name: "토요일", exact: true }).click();
-  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: /토요 파이썬/ }).click();
+  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button").filter({ hasText: "토요 파이썬" }).click();
   await page.getByRole("button", { name: "학기 수업 편집", exact: true }).click();
 
   await page.getByRole("button", { name: "전체 설정" }).click();
@@ -220,7 +220,7 @@ test("관리자는 수업 수정에서 기록 보존 안내를 확인한 뒤 시
   await confirmDialog.getByRole("button", { name: "반 폐강" }).click();
 
   await expect(page.getByText("토요 파이썬 반을 폐강했습니다.")).toBeVisible();
-  await expect(page.getByRole("button", { name: /토요 파이썬/ })).toHaveCount(0);
+  await expect(page.getByRole("button").filter({ hasText: "토요 파이썬" })).toHaveCount(0);
   expect(mock.getScheduleMutations()).toContainEqual({
     path: "/api/v1/academic/classes/46007",
     body: { version: 3 },
@@ -259,7 +259,7 @@ test("시간표 version 충돌은 셀 입력을 유지하고 성공으로 표시
   await page.unroute("**/api/v1/**"); await installAuthMock(page, { scheduleUpdateConflictOnce: true });
   await page.goto("/schedule"); await loginAs(page, "관리자");
   await page.getByRole("button", { name: "토요일", exact: true }).click();
-  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: /토요 파이썬/ }).click();
+  await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button").filter({ hasText: "토요 파이썬" }).click();
   await page.getByRole("button", { name: "학기 수업 편집", exact: true }).click();
   const dialog = page.getByRole("form", { name: "학기 수업 편집" }); await dialog.getByLabel("반 이름").fill("충돌한 반 이름"); await dialog.getByRole("button", { name: "학기 반 저장" }).click();
   await expect(dialog).toBeVisible(); await expect(dialog.getByLabel("반 이름")).toHaveValue("충돌한 반 이름");
@@ -277,7 +277,7 @@ test("시간표 오류 후 다시 시도하면 같은 범위를 재조회한다"
   const failedCalls = mock.getScheduleCalls();
   mock.allowSchedule();
   await page.getByRole("button", { name: "다시 시도", exact: true }).click();
-  await expect(page.getByRole("button", { name: /토요 파이썬/ }).first()).toBeVisible();
+  await expect(page.getByRole("button").filter({ hasText: "토요 파이썬" }).first()).toBeVisible();
   expect(mock.getScheduleCalls()).toBeGreaterThan(failedCalls);
 });
 

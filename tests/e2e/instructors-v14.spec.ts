@@ -22,7 +22,8 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     await expect(page.getByRole("checkbox")).toHaveCount(3);
     await expect(page.getByText(/담당 수업 출결, 담당 학생 기록, 보호자 피드백/)).toBeVisible();
     await expect(page.getByRole("checkbox", { name: /담당 수업 출결|담당 학생 기록|보호자 피드백/ })).toHaveCount(0);
-    await expect(page.locator(".button-brand")).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "강사 추가" })).toHaveText("강사 추가");
+    await expect(page.getByText(/전체 강사|검색 결과/)).toHaveCount(0);
     const list = page.getByRole("article", { name: "강사 목록", exact: true });
     const permission = page.locator("article").filter({ has: page.getByRole("checkbox", { name: "학생 계정 생성" }) });
     const [left, right] = await Promise.all([list.boundingBox(), permission.boundingBox()]);

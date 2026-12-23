@@ -96,7 +96,7 @@ export function ScheduleToday({ onRename, sessions, onSave, pending, onReload, a
           <span className={styles.status}>{session.typeLabel} · {session.statusLabel}</span>
           {rosterVisible && <div className={styles.roster}>
             {assignment && session.type === "regular" && session.status === "scheduled" && (!instructorId || session.instructor?.id === instructorId)
-              ? <InlineRoster classId={session.classId} className={session.className} sessionId={session.id}
+              ? <InlineRoster slot={`${session.date} ${session.startsAt.slice(0, 5)}`} classId={session.classId} className={session.className} sessionId={session.id}
                   open={rosterId === session.id} onOpen={() => confirmDiscard(() => { setActive(null); setRosterId(session.id); })}
                   onClose={() => setRosterId(null)} roster={session.roster} commands={assignment} />
               : session.roster.length ? <RosterNames roster={session.roster} /> : <span>배정된 학생 없음</span>}

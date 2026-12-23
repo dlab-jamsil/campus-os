@@ -1,7 +1,7 @@
 import { IconButton } from "../../shared/ui/IconButton";
 import { useCommandFeedback } from "../../shared/lib/command-feedback";
 import { useEffect, useRef, useState } from "react";
-import { RotateCcw, Send } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import type { OperationFilters, OperationStudentCandidate, WriteOperationInput } from "../../entities/operation/api/operation-log-repository";
 import type { MentionableAccount, OperationCategory, OperationLog, OperationType } from "../../entities/operation/api/operation-log-mapper";
 import { getKoreaDateTimeParts } from "../../shared/lib/korea-date";
@@ -123,7 +123,7 @@ export function OperationLogPanel({ currentAccountId, error, filters, isLoading,
         </>}
         <div className={styles.composerInput}>
           <textarea onFocus={() => setComposing(true)} aria-describedby={expanded ? "operation-save-help" : undefined} disabled={isPending} maxLength={2000} aria-label="공유할 내용" onChange={(event) => { setComposing(true); setMessage(event.target.value); }} onKeyDown={(event) => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) { event.preventDefault(); void submitMessage(); } }} placeholder="공유할 내용을 입력하세요." rows={expanded ? 3 : 1} value={message} />
-          <button aria-label="공유 내용 저장" disabled={!message.trim() || isPending || (requiresStudent && !relatedStudentId)} onClick={submitMessage} title="저장" type="button"><Send aria-hidden="true" size={18} />{isPending ? "저장 중…" : "저장"}</button>
+          <button aria-label="공유 내용 저장" disabled={!message.trim() || isPending || (requiresStudent && !relatedStudentId)} onClick={submitMessage} className="primary-button" type="button">{isPending ? "저장 중…" : "저장"}</button>
         </div>
       </fieldset>
       {!todayOnly && <>

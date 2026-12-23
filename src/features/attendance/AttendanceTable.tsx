@@ -1,3 +1,5 @@
+import { ChevronDown } from "lucide-react";
+import { IconButton } from "../../shared/ui/IconButton";
 import { SessionLink } from "../../entities/StudyLinks";
 import { Link } from "react-router-dom";
 import { Fragment, useState } from "react";
@@ -84,7 +86,7 @@ export function AttendanceTable({ onCheckout, onRetryNotice, canReadStudents, ro
           const selected = selectedIds.has(attendanceSelectionKey(row));
           return <Fragment key={row.id}><tr className={styles.row} data-selected={selected || undefined}>
             <td className={styles.select}><SelectionCheckbox checked={selected} label={`${row.student} 선택`} onChange={(next) => onSelect([attendanceSelectionKey(row)], next)} /></td>
-            <th scope="row" className={styles.student}><div><strong>{canReadStudents && row.studentId ? <Link className={styles.profileLink} to={`/students?student=${encodeURIComponent(row.studentId)}&view=profile`}>{row.student}</Link> : row.student}</strong><span>{row.grade}</span></div><button type="button" className={styles.expand} aria-expanded={expanded} aria-controls={`attendance-detail-${row.id}`} aria-label={`${row.student} 출결 상세`} onClick={() => setExpandedId(expanded ? null : row.id)}>{expanded ? "접기" : "자세히 보기"}</button></th>
+            <th scope="row" className={styles.student}><div><strong>{canReadStudents && row.studentId ? <Link className={styles.profileLink} to={`/students?student=${encodeURIComponent(row.studentId)}&view=profile`}>{row.student}</Link> : row.student}</strong><span>{row.grade}</span></div><IconButton plain className={styles.expand} aria-expanded={expanded} aria-controls={`attendance-detail-${row.id}`} label={`${row.student} ${expanded ? "접기" : "자세히 보기"}`} onClick={() => setExpandedId(expanded ? null : row.id)}><ChevronDown size={18} aria-hidden="true" /></IconButton></th>
 
             <td className={styles.status}><AttendanceStatusButtons checkedOut={!!row.checkedOutAt} disabled={pending} label={`${row.student} 출결 상태`} onChange={(status) => void onChange(row.id, status)} value={row.status} />
               {row.checkedOutAt ? <div className={styles.checkout}>하원 {row.checkedOutAt}</div> :

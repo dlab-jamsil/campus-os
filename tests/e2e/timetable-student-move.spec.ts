@@ -62,7 +62,7 @@ test("같은 반에 드롭하면 이동하지 않고 반 제목의 기존 명단
   await dropStudent(page, source.getByRole("button", { name: "샘플학생01 이동 선택" }), source);
 
   expect(mock.getScheduleMutations()).toEqual([]);
-  await source.getByRole("button", { name: /토요 파이썬/ }).click();
+  await source.getByRole("button").filter({ hasText: "토요 파이썬" }).click();
   const dialog = page.getByRole("region", { name: "시간표 학생 배정" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText("샘플학생01", { exact: true })).toBeVisible();

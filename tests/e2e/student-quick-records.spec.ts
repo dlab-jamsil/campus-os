@@ -81,7 +81,7 @@ test("본선 진출 저장 뒤 접수 연결만 재시도하고 같은 기록에
   });
   await page.goto("/contests"); await loginWithCredentials(page, "staff");
   const panel = page.getByRole("region", { name: /NYPC 참가 학생/ });
-  const start = page.getByRole("button", { name: "학생 신청·수상 등록" });
+  const start = page.getByRole("button", { name: "학생 신청·수상 등록", exact: true });
   const shortcut = page.getByRole("navigation", { name: "대회 선택" }).getByRole("group", { name: /NYPC/ }).getByRole("button", { name: "신청·수상 등록" });
   for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
     await page.setViewportSize({ width, height });

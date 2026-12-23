@@ -8,7 +8,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     await page.getByRole("button", { name: "토요일", exact: true }).click();
     await page.getByRole("button", { name: "강의실별", exact: true }).click();
     const board = page.getByRole("region", { name: "토요일 강의실별 시간표" });
-    const card = board.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: /토요 파이썬/ });
+    const card = board.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button").filter({ hasText: "토요 파이썬" });
     await card.focus();
     await card.press("Enter");
     const panel = page.getByRole("complementary", { name: "학기 수업 패널" });
@@ -77,7 +77,7 @@ for (const width of [1280, 390]) {
     await page.getByRole("button", { name: "토요일", exact: true }).click();
     const card = page.locator('[data-class-id="46007"]');
     await expect(card.getByRole("button", { name: "수업 수정" })).toHaveCount(0);
-    await card.getByRole("button", { name: /토요 파이썬/ }).click();
+    await card.getByRole("button").filter({ hasText: "토요 파이썬" }).click();
     const panel = page.getByRole("complementary", { name: "학기 수업 패널" });
     await panel.getByRole("button", { name: "학생 관리" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
