@@ -1,10 +1,14 @@
 .switchView, .empty, .label { display: none; }
 
 @media (max-width: 640px) {
+  .toolbar.toolbar { gap: 6px; align-items: center; margin-bottom: 6px; }
+  .toolbar select { flex: 1; min-width: 116px; padding-inline-start: 8px; }
+  .toolbar .days { flex: 1 0 auto; }
+  .toolbar .days button { flex: 1 0 auto; padding-inline: 6px; min-width: 44px; }
   .switchView { display: inline-flex; }
   .listBoard.listBoard { width: 100%; }
   .listBoard > div { display: block; width: 100%; background: var(--surface); }
   .listBoard > div > :not([data-filled="true"]) { display: none; }
-  .listBoard .label { display: block; margin-bottom: 6px; overflow-wrap: anywhere; }
+  .listBoard .label { display: block; padding: 7px 8px 0; font-size: var(--text-body-sm); overflow-wrap: anywhere; }
   .empty { display: block; padding: 0 10px; }
 }

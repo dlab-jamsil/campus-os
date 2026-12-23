@@ -34,3 +34,22 @@
 }
 .courseTools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .courseTools > :is(a, button) { border-color: var(--line-strong); background: var(--panel); text-decoration: none; white-space: nowrap; }
+
+@media (max-width: 640px) {
+  .page { gap: 6px; }
+  .toolbar { display: flex; gap: 6px; }
+  .managementActions { width: auto; }
+  .toolbar button { padding-inline: 8px; }
+  .viewSwitch { flex: 1 0 100%; }
+  .sheet {
+    --schedule-tab-height: var(--control-touch-height);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .boardTools { display: flex; flex-wrap: wrap; gap: 8px; }
+  .boardTools > :is(select, span) { flex-basis: 100%; min-height: var(--control-min-height); white-space: normal; }
+  .boardTools:empty { display: none; }
+  .boardTools > *, .boardTools button { flex: 1; white-space: nowrap; }
+  .context { justify-content: start; }
+}
