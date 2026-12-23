@@ -5,6 +5,7 @@
 .tabs button[aria-pressed="true"] { background: #fff; color: var(--ink); }
 .metrics { display: grid; gap: 8px; padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--panel); }
 .metrics > small { margin: 0; color: var(--muted); font-size: 13px; }
+.metrics > small:empty { position: absolute; }
 .metricList { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin: 0; gap: 16px; }
 .metricList > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; min-width: 0; border-left: 1px solid var(--line); padding-left: 16px; }
 .metricList > div:first-child { border-left: 0; padding-left: 0; }
@@ -47,7 +48,8 @@
   .keyboard, .keyboardRow { gap: .55cqw; }
   .key { min-height: clamp(36px, 8cqw, 44px); border-radius: 4px; }
   .key b { font-size: clamp(10px, 3.6cqw, 13px); }
-  .key[data-wide="true"] b { font-size: min(2.9cqw, 13px); }
+  .key[data-wide="true"] { flex-grow: 1.9; }
+  .key[data-wide="true"] b { font-size: clamp(11px, 2.9cqw, 13px); }
   .key small { top: 0; left: 1px; }
   .key em { bottom: 0; right: 1px; }
 }

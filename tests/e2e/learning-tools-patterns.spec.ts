@@ -85,11 +85,11 @@ for (const width of [1280, 768, 390]) {
     await page.getByRole("button", { name: "일반 타자" }).click();
     await general.focus();
     const session = await page.context().newCDPSession(page);
-    for (const text of ["ㅊ", "천천"]) {
+    for (const text of ["ㅊ", "천천히"]) {
       await session.send("Input.imeSetComposition", { text, selectionStart: text.length, selectionEnd: text.length });
     }
-    await session.send("Input.insertText", { text: "천천" });
-    await general.pressSequentially(sentence.slice(2));
+    await session.send("Input.insertText", { text: "천천히" });
+    await general.pressSequentially(sentence.slice(3));
     await expect(metrics.locator("dd")).toHaveCount(4);
     await general.press("Enter");
     const saved = await metrics.locator("dd").allTextContents();
@@ -132,3 +132,35 @@ for (const width of [1280, 768, 390]) {
     await expect(metrics.locator("dd")).toHaveText(["—", "—"]);
   });
 }
+
+test("태블릿 타자에서 조합 이벤트 없는 두 글자는 기록하고 두 글자 붙여넣기는 제외한다", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("/typing");
+  await loginAs(page, "샘플학생01");
+  const input = page.getByLabel("문장을 입력하세요");
+  const metrics = page.getByLabel("현재 타자 기록");
+  const status = metrics.getByRole("status");
+  const sentence = await page.getByLabel("연습 문장").innerText();
+
+  await input.focus();
+  await page.keyboard.insertText("천");
+  await input.selectText();
+  await page.keyboard.insertText("처너");
+  await expect(input).toHaveValue("처너");
+  await expect(status).toBeEmpty();
+  await input.selectText();
+  await page.keyboard.insertText(sentence.slice(0, 2));
+  await input.pressSequentially(sentence.slice(2));
+  await input.press("Enter");
+  await expect(metrics.locator("dd")).toHaveCount(4);
+  const saved = await metrics.locator("dd").allTextContents();
+
+  await page.keyboard.insertText("오늘");
+  await input.selectText();
+  await input.press("ControlOrMeta+c");
+  await input.press("Backspace");
+  await input.press("ControlOrMeta+v");
+  await expect(input).toHaveValue("오늘");
+  await expect(status).toHaveText("한 번에 입력한 문장은 기록에 넣지 않았어요.");
+  await expect(metrics.locator("dd")).toHaveText(["—", "100%", ...saved.slice(2)]);
+});

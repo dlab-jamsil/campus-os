@@ -96,7 +96,9 @@ export function TypingPracticePage() {
     const keyboard = keyboardRef.current;
     if (!input || !keyboard || document.activeElement !== input || !nextStroke) return;
     const bottom = keyboard.getBoundingClientRect().bottom;
-    if (bottom > window.innerHeight && bottom - input.getBoundingClientRect().top < window.innerHeight) {
+    const viewport = window.visualViewport;
+    const height = viewport?.height ?? window.innerHeight;
+    if (bottom > height + (viewport?.offsetTop ?? 0) && bottom - input.getBoundingClientRect().top < height) {
       keyboard.scrollIntoView({ block: "nearest" });
     }
   }, [nextStroke, typed]);
@@ -107,9 +109,11 @@ export function TypingPracticePage() {
     setMode(nextMode); setIndex(nextIndex); setTyped(""); setStartedAt(null); setKeyProgress(0); startedRef.current = null;
   };
   const update = (value: string, input: InputEvent) => {
-    const transfer = input.inputType === "insertFromPaste" || input.inputType === "insertFromDrop";
+    const transfer = input.inputType?.startsWith("insertFromPaste") || input.inputType === "insertFromDrop";
     const ime = composing.current || input.isComposing || input.inputType === "insertCompositionText" || input.inputType === "insertFromComposition";
-    if (transfer || (!ime && ((input.data?.length ?? 0) > 1 || value.length - typed.length > 1))) {
+    // 조합 이벤트 없이 받침을 다음 음절로 옮기는 한글 입력기는 두 글자를 한 번에 바꾼다.
+    const insertedLength = Math.max(input.data?.length ?? 0, value.length - typed.length);
+    if (transfer || (!ime && insertedLength >= 3)) {
       setBulkInput(true);
     }
     if (startedRef.current === null && value.length > 0) { startedRef.current = Date.now(); setStartedAt(startedRef.current); setNow(startedRef.current); }
@@ -140,7 +144,7 @@ export function TypingPracticePage() {
         {((complete && !bulkInput) || completedSpeeds.length > 0) && <><div><dt>최고 속도</dt><dd>{best}<small>타/분</small></dd></div>
         <div><dt>평균 속도</dt><dd>{average}<small>타/분</small></dd></div></>}
       </dl>
-      {bulkInput && <small role="status">붙여넣은 문장은 기록에 넣지 않았어요.</small>}
+      <small role="status">{bulkInput ? "한 번에 입력한 문장은 기록에 넣지 않았어요." : ""}</small>
     </section>
     <section className={styles.practice} data-mode={mode}>
       <div className={styles.practiceMeta}><span>{mode === "coding" ? "Python 코딩 타자" : "한글 짧은글"}</span><strong>{typed.length}/{target.length}자 · 오타 {Math.max(0, typed.length - correct)}타 · {elapsedSeconds.toFixed(1)}초</strong></div>
