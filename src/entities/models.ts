@@ -97,6 +97,8 @@ export type AttendanceRow = {
   smsStatus: "발송 완료" | "발송 실패" | "대기" | "발송 안 함";
   // BE #430 이전 응답이나 출석·결석 행은 null이다.
   contactTask?: ContactTask | null;
+  // BE #504 이 회차의 ACTIVE 결석 예정. 없으면 null이다.
+  plannedAbsence?: import("./attendance/planned-absence").AttendancePlannedAbsence | null;
 };
 
 export type MakeupRow = {

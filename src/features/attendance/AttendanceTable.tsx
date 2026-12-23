@@ -7,6 +7,8 @@ import { Fragment, useState } from "react";
 import type { AttendanceRow } from "../../entities/models";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { AttendanceStatusButtons } from "./AttendanceStatusButtons";
+import { PlannedAbsencePanel, plannedAbsenceReasonId, type PlannedAbsenceActions } from "./PlannedAbsencePanel";
+import { canPlanAbsence } from "../../entities/attendance/planned-absence";
 import { SelectionCheckbox } from "./SelectionCheckbox";
 import styles from "./AttendanceTable.module.css";
 
@@ -35,7 +37,11 @@ export const isAttendancePending = (row: AttendanceRow, pendingKeys: string[]) =
 const noticeKinds = { ARRIVAL: "등원", LATE: "지각", ABSENCE: "결석", DEPARTURE: "하원" };
 const noticeStates = { PENDING: "대기", SENDING: "발송 중", SENT: "발송 완료", FAILED: "발송 실패", UNKNOWN: "결과 미확정", SKIPPED: "발송 안 함", CANCELED: "취소" };
 
-export function AttendanceTable({ labelStudent, onCheckout, onRetryNotice, canReadStudents, rows, pendingKeys, selectedIds, onChange, onSelect, onOpenMakeup }: {
+export function AttendanceTable({ date, today, plannedAbsence, labelStudent, onCheckout, onRetryNotice, canReadStudents, rows, pendingKeys, selectedIds, onChange, onSelect, onOpenMakeup }: {
+  date: string;
+  today: string;
+  /** 출결 변경 권한이 있을 때만 전달한다. */
+  plannedAbsence?: PlannedAbsenceActions;
   onCheckout?: (row: AttendanceRow) => void;
   onRetryNotice?: (row: AttendanceRow, id: string, label: string) => void;
   onOpenMakeup?: (row: AttendanceRow) => void;
@@ -51,6 +57,16 @@ export function AttendanceTable({ labelStudent, onCheckout, onRetryNotice, canRe
   const groups = groupAttendanceRows(rows);
   const allIds = rows.map(attendanceSelectionKey);
   const selectedCount = allIds.filter((id) => selectedIds.has(id)).length;
+  const futureDate = date > today;
+  // 다가올 수업의 결석은 결석 예정으로 받는다. 결석으로 바로 저장하면 보강과 결석 알림이 미리 생긴다.
+  const changeStatus = (row: AttendanceRow, status: AttendanceRow["status"]) => {
+    if (status === "결석" && futureDate && plannedAbsence && !row.plannedAbsence && canPlanAbsence(date, today, row.status)) {
+      setExpandedId(attendanceSelectionKey(row));
+      requestAnimationFrame(() => document.getElementById(plannedAbsenceReasonId(row))?.focus());
+      return;
+    }
+    void onChange(row.id, status);
+  };
   return <div className={styles.shell}><table className={styles.table} aria-label="오늘 수업 출결">
     <thead><tr>
       <th className={styles.select} scope="col"><SelectionCheckbox checked={selectedCount > 0 && selectedCount === allIds.length} indeterminate={selectedCount > 0} label="표시된 학생 모두 선택" onChange={(checked) => onSelect(allIds, checked)} /></th>
@@ -84,19 +100,24 @@ export function AttendanceTable({ labelStudent, onCheckout, onRetryNotice, canRe
             </div>;
           });
           const hasNotices = row.attendanceNotice || row.departureNotice;
-          const expanded = expandedId === row.id;
+          // 출결이 처음 저장되면 row.id가 바뀌므로 수강·회차 키로 펼침 상태와 입력을 유지한다.
+          const rowKey = attendanceSelectionKey(row);
+          const expanded = expandedId === rowKey;
+          const canRegister = canPlanAbsence(date, today, row.status);
+          // 데스크톱 표는 열에 이미 보이는 정보를 상세에서 반복하지 않는다. 상세에만 있는 작업이 있을 때만 펼침 버튼을 둔다.
+          const detailOnly = Boolean((plannedAbsence && (row.plannedAbsence || canRegister)) || (row.status === "결석" && onOpenMakeup));
           const selected = selectedIds.has(attendanceSelectionKey(row));
-          return <Fragment key={row.id}><tr className={styles.row} data-selected={selected || undefined}>
+          return <Fragment key={rowKey}><tr className={styles.row} data-selected={selected || undefined}>
             <td className={styles.select}><SelectionCheckbox checked={selected} label={`${labelStudent(row).text} 선택`} onChange={(next) => onSelect([attendanceSelectionKey(row)], next)} /></td>
-            <th scope="row" className={styles.student}><div><strong>{canReadStudents && row.studentId ? <Link className={styles.profileLink} to={`/students?student=${encodeURIComponent(row.studentId)}&view=profile`} aria-label={labelStudent(row).text}>{row.student}</Link> : row.student}</strong><span>{labelStudent(row).detail}</span></div><IconButton plain className={styles.expand} aria-expanded={expanded} aria-controls={`attendance-detail-${row.id}`} label={`${labelStudent(row).text} 출결 상세`} onClick={() => setExpandedId(expanded ? null : row.id)}><ChevronDown size={18} aria-hidden="true" /></IconButton></th>
+            <th scope="row" className={styles.student}><div className={styles.studentCell}><div className={styles.studentName}><strong>{canReadStudents && row.studentId ? <Link className={styles.profileLink} to={`/students?student=${encodeURIComponent(row.studentId)}&view=profile`} aria-label={labelStudent(row).text}>{row.student}</Link> : row.student}</strong><span className={styles.studentDetail}>{labelStudent(row).detail}</span>{row.plannedAbsence && <span className={styles.planned}><StatusBadge status="결석 예정" /><span className={styles.plannedReason}>{row.plannedAbsence.reason}</span></span>}</div><IconButton plain className={styles.expand} data-detail-actions={detailOnly || undefined} aria-expanded={expanded} aria-controls={`attendance-detail-${rowKey}`} label={`${labelStudent(row).text} 출결 상세`} onClick={() => setExpandedId(expanded ? null : rowKey)}><ChevronDown size={18} aria-hidden="true" /></IconButton></div></th>
 
-            <td className={styles.status}><AttendanceStatusButtons checkedOut={!!row.checkedOutAt} disabled={pending} label={`${labelStudent(row).text} 출결 상태`} onChange={(status) => void onChange(row.id, status)} value={row.status} />
+            <td className={styles.status}><AttendanceStatusButtons checkedOut={!!row.checkedOutAt} disabled={pending} label={`${labelStudent(row).text} 출결 상태`} onChange={(status) => changeStatus(row, status)} value={row.status} />
               {row.checkedOutAt ? <div className={styles.checkout}>하원 {row.checkedOutAt}</div> :
                 row.canCheckout && onCheckout && <button className={styles.checkout} type="button" disabled={pending}
                   aria-label={labelStudent(row).text + " 하원 처리"} onClick={() => onCheckout(row)}>하원 처리</button>}
             </td>
             <td><time>{row.checkedAt}</time><br /><span>{inputSourceLabel(row)}</span></td><td>{row.guardian}</td><td>{hasNotices ? notices : <StatusBadge status={row.smsStatus} />}</td>
-          </tr><tr className={styles.detailRow} hidden={!expanded} id={`attendance-detail-${row.id}`}><td colSpan={6}><dl><div><dt>수업</dt><dd>{row.scheduledAt} · {row.course}</dd></div><div><dt>확인 시각</dt><dd>{row.checkedAt}</dd></div><div><dt>입력 경로</dt><dd>{inputSourceLabel(row)}</dd></div><div><dt>보호자</dt><dd>{row.guardian}</dd></div><div><dt>알림</dt><dd>{hasNotices ? notices : row.smsStatus}</dd></div></dl><p>알림 발송 결과와 관계없이 출결은 저장됩니다.</p>{row.status === "결석" && onOpenMakeup && <button className="ghost-button" onClick={() => onOpenMakeup(row)} type="button">보강 후보 보기</button>}</td></tr></Fragment>;
+          </tr><tr className={styles.detailRow} hidden={!expanded} id={`attendance-detail-${rowKey}`}><td colSpan={6}><dl className={styles.detailFacts}><div><dt>수업</dt><dd>{row.scheduledAt} · {row.course}</dd></div><div><dt>확인 시각</dt><dd>{row.checkedAt}</dd></div><div><dt>입력 경로</dt><dd>{inputSourceLabel(row)}</dd></div><div><dt>보호자</dt><dd>{row.guardian}</dd></div><div><dt>알림</dt><dd>{hasNotices ? notices : row.smsStatus}</dd></div></dl><p className={styles.detailFacts}>알림 발송 결과와 관계없이 출결은 저장됩니다.</p>{row.status === "결석" && onOpenMakeup && <button className="ghost-button" onClick={() => onOpenMakeup(row)} type="button">보강 후보 보기</button>}{plannedAbsence && <PlannedAbsencePanel actions={plannedAbsence} canRegister={canRegister} futureDate={futureDate} pending={pending} row={row} studentLabel={labelStudent(row).text} />}</td></tr></Fragment>;
         })}
       </tbody>;
     })}

@@ -101,6 +101,7 @@ const toAttendanceRow = (item: ReturnType<typeof mapTodayAttendancePage>["items"
   guardianPhone: item.guardian.maskedPhone ?? undefined,
   smsStatus: item.smsStatusLabel as AttendanceRow["smsStatus"],
   contactTask: item.contactTask,
+  plannedAbsence: item.plannedAbsence,
 });
 
 const buildTodayPath = (date: string, page: number) => {

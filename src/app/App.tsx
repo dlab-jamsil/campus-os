@@ -83,6 +83,7 @@ export function App() {
     },
     directoryRequester,
     studentSummaryRequester: activePage === "students" ? directoryRequester : null,
+    plannedAbsenceRequester: activePage === "students" && directoryRequester && accountPermissions.attendanceManage ? directoryRequester : null,
     returnAlertRequester: authenticated && activePage === "dashboard" && canRequestStudentDirectory(authenticated) ? service : null,
     canManageStudentLifecycle: authenticated?.role === "admin" || (authenticated?.role === "staff" && accountPermissions.studentRecords && accountPermissions.scheduleEdit),
     externalAccounts: authenticated && requirements.externalAccounts ? { requester: service, canManage: authenticated.role === "admin" || authenticated.role === "staff" } : null,

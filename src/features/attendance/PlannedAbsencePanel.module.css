@@ -1,0 +1,16 @@
+.panel { display: grid; gap: var(--space-2); max-width: 720px; }
+.facts { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px 16px; margin: 0; }
+.facts dt { color: var(--muted); font-size: var(--text-caption); }
+.facts dd { margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-line; }
+.hint { margin: 0; color: var(--muted); font-size: var(--text-caption); line-height: var(--leading-body); }
+.field { color: var(--muted); font-size: var(--text-body-sm); font-weight: 600; }
+.field small { margin-left: 4px; font-weight: 400; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.actions button { min-height: var(--control-min-height); white-space: nowrap; }
+.input { flex: 1 1 220px; max-width: 420px; }
+.error { margin: 0; color: var(--error); font-size: var(--text-body-sm); overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .panel { max-width: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .input { max-width: none; }
+  .actions button { flex: 1 1 auto; }
+}

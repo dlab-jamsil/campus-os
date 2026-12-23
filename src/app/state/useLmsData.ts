@@ -70,6 +70,8 @@ export function useLmsData(
     dashboard: { includeAnnouncements: boolean; pageRequester: AuthenticatedRequester | null; notificationRequester: AuthenticatedRequester | null; scopeKey: string | null };
     directoryRequester: AuthenticatedRequester | null;
     studentSummaryRequester: AuthenticatedRequester | null;
+    /** 학생 화면에서 결석 예정을 읽는다. 출결 변경 권한이 있을 때만 전달한다. */
+    plannedAbsenceRequester?: AuthenticatedRequester | null;
     returnAlertRequester: AuthenticatedRequester | null;
     canManageStudentLifecycle: boolean;
     externalAccounts: { requester: AuthenticatedRequester; canManage: boolean } | null;
@@ -98,7 +100,7 @@ export function useLmsData(
     attendanceState.query.retry();
     dashboardState.query.retry();
   });
-  const studentOperation = useStudentOperationState(access.studentSummaryRequester, scheduleState.query.data.defaultSemesterId, studentDirectory.query.data.items.map(item => item.id), studentDirectory.query.data.selectedId, !studentDirectory.query.isLoading && !studentDirectory.query.error);
+  const studentOperation = useStudentOperationState(access.studentSummaryRequester, scheduleState.query.data.defaultSemesterId, studentDirectory.query.data.items.map(item => item.id), studentDirectory.query.data.selectedId, !studentDirectory.query.isLoading && !studentDirectory.query.error, access.plannedAbsenceRequester ?? null);
   const returnAlerts = useReturnAlerts(access.returnAlertRequester);
   const studentLifecycle = useStudentLifecycleState(directoryRequester, studentDirectory.query.data.selectedId, access.canManageStudentLifecycle, () => {
     studentDirectory.query.retry();
