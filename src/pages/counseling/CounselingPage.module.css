@@ -10,86 +10,58 @@
   min-width: 0;
 }
 
-.commandBar {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 14px;
-}
-
-.filters {
+.commandBar { display: flex; justify-content: end; gap: 8px; margin-bottom: 12px; }
+.filters, .statusField { display: grid; gap: 8px; }
+.filters { margin-bottom: 16px; gap: 12px; }
+.statusField > span { color: var(--muted); font-size: 12px; font-weight: 600; }
+.statusField [role="group"] { flex-wrap: wrap; overflow: visible; }
+.statusField button { min-height: var(--control-height); }
+.list { container-type: inline-size; }
+.laneHeader, .laneEmpty, .page .back { display: none; }
+.detail { position: sticky; top: 24px; min-width: 0; }
+.closed { margin-top: 12px; }
+.leadRow {
   display: grid;
-  grid-template-columns: minmax(220px, 1fr) auto;
-  align-items: end;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.searchField {
-  grid-column: 1 / -1;
-}
-
-.statusField {
-  display: grid;
-  min-width: 0;
-  gap: 5px;
-}
-
-.statusField > span,
-.resultCount {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.resultCount {
-  min-height: 40px;
-  display: flex;
+  grid-template-columns: 1fr 72px 1.2fr 1fr;
   align-items: center;
-  justify-content: flex-end;
-  white-space: nowrap;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.leadRow:hover { background: var(--soft); }
+.leadStatus { justify-self: start; font-size: 12px; color: var(--muted); font-weight: 600; }
+.followUp { text-align: right; }
+@container (max-width: 510px) {
+  .leadStatus { justify-self: end; }
+  .leadRow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1280px) {
+  .page[data-board="true"] .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+  .page[data-board="true"] .laneHeader, .page[data-board="true"] .laneEmpty { display: block; color: var(--muted); font-size: 12px; }
+  .laneHeader h3 { margin: 0 0 4px; color: var(--ink); font-size: 14px; }
+  .page[data-board="true"] .board .leadRow { grid-template-columns: minmax(0, 1fr); }
+  .page[data-board="true"] .followUp { text-align: left; }
+}
+@media (max-width: 1279px) {
+  .commandBar .viewToggle { display: none; }
+}
+@media (max-width: 900px) {
+  .page { grid-template-columns: minmax(0, 1fr); }
+  .page[data-open="true"] .main, .page[data-open="false"] .detail { display: none; }
+  .page .back { display: inline-flex; margin-bottom: 12px; }
+  .detail { position: static; }
+}
+@media (pointer: coarse), (max-width: 900px) {
+  .page button, .page .filters input, .page input, .page select { min-height: var(--control-touch-height); }
 }
 
-.list { min-width: 0; container-type: inline-size; }
-/* 4개 업무 열. 목록 패널 폭에 맞춰 4 → 2 → 1열로 접는다. */
-.board { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 12px; }
-@container (min-width: 380px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@container (min-width: 540px) {
-  .board { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-  .board .column { padding: 8px; }
-  .board .leadRow { padding: 10px; }
-  /* 좁은 4열에서는 말줄임 대신 줄바꿈해 이름·과정이 잘리지 않게 한다. */
-  .board .identity strong, .board .course strong, .board .identity small, .board .course small, .board .followUp time { white-space: normal; overflow-wrap: anywhere; }
-  .board .course strong { font-size: 13px; }
-}
-.column { display: grid; align-content: start; min-width: 0; padding: 10px; background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius-panel); }
-.laneHeader { display: grid; gap: 2px; min-width: 0; }
-.column h3 { display: flex; gap: 8px; margin: 0; font-size: 13px; }
-.column h3 span { font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
-.laneHeader small { color: var(--muted); font-size: 12px; }
-.laneEmpty { margin: 8px 0 0; padding: 12px 4px; color: var(--muted); font-size: 12px; line-height: 1.5; }
-.leadStatus { justify-self: start; padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--soft); color: var(--muted); font-size: 12px; font-weight: 600; }
-.leadRow { display: grid; gap: 8px; width: 100%; min-width: 0; margin-top: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); text-align: left; }
-.leadRow:hover { border-color: var(--control-border); }
-
-.identity,
-.course,
-.followUp {
-  display: grid;
-  min-width: 0;
-  gap: 4px;
-}
-
-.identity strong,
-.course strong,
-.identity small,
-.course small,
-.followUp time,
-.followUp em {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
+.identity, .course, .followUp { display: grid; gap: 4px; min-width: 0; }
 .identity small,
 .course small,
 .followUp time,
@@ -97,13 +69,6 @@
   color: var(--muted);
   font-size: 12px;
   font-style: normal;
-}
-
-.followUp > span {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 8px;
 }
 
 .empty {
@@ -124,64 +89,3 @@
 .empty button {
   margin-top: 6px;
 }
-
-@media (max-width: 1120px) {
-  .page {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 700px) {
-  .commandBar {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .filters,
-  .leadRow {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .filters {
-    align-items: stretch;
-  }
-
-  .statusField,
-  .resultCount {
-    grid-column: 1 / -1;
-  }
-
-  .resultCount {
-    min-height: auto;
-    justify-content: flex-start;
-  }
-
-
-  .leadRow {
-    gap: 9px;
-    padding: 12px;
-  }
-
-  .course,
-  .followUp {
-    padding-top: 8px;
-    border-top: 1px solid var(--line);
-  }
-}
-
-.statusField button { min-height: 40px; }
-@media (pointer: coarse) {
-  .statusField button, .resultCount { min-height: 44px; }
-}
-
-/* 종료 상담: 업무 열 아래에 접어 둔다. 열과 같은 카드 행을 쓰되 좁은 폭에서는 한 열로 쌓는다. */
-.closed { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
-.closedList { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 8px; }
-@container (min-width: 380px) { .closedList { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@container (min-width: 540px) {
-  .closedList { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .closedList .leadRow { padding: 10px; }
-  .closedList .identity strong, .closedList .course strong, .closedList .identity small, .closedList .course small, .closedList .followUp time { white-space: normal; overflow-wrap: anywhere; }
-}
-.closedList .leadRow { color: var(--muted); }
-.closedList .leadRow strong { color: var(--ink); }

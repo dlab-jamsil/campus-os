@@ -1,13 +1,13 @@
-import { X, Pencil } from "lucide-react";
+import { X, Pencil, MoreHorizontal } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
 import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
 import { PermanentDeleteButton } from "../../entities/deletion/ui/PermanentDeleteButton";
 import { useActionFeedback } from "../../shared/ui/useActionFeedback";
-import { useEffect, useState } from "react";
-import type { CounselingAssignee, CounselingDetail, LeadStatus } from "../../entities/counseling/api/counseling-repository";
+import { useContext, useEffect, useState } from "react";
+import type { CounselingAssignee, CounselingDetail, CounselingLead, LeadStatus } from "../../entities/counseling/api/counseling-repository";
 import { SearchableSelect } from "../../shared/ui/SearchableSelect";
 import { FormField, SelectControl, TextareaControl, TextInput } from "../../shared/ui/FormControls";
-import { PanelHeading } from "../../shared/ui/Panel";
+import { DeletionContext } from "../../entities/deletion/model/deletion-context";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { counselingFitLabels, counselingStatuses, counselingStatusLabels, formatCounselingDate } from "./counseling-view";
 import { guardianRole } from "../../entities/guardian/guardian-display";
@@ -16,7 +16,9 @@ import styles from "./CounselingDetailPanel.module.css";
 const toLocalInput = (value: string | null) => { if (!value) return ""; const date = new Date(value); return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 const toInstant = (value: string) => value ? new Date(value).toISOString() : null;
 
-export function CounselingDetailPanel({ assignees, classOptions, detail, onAssign, onChangeStatus, onCompleteContact, onConvert, onSaveMemo }: {
+export function CounselingDetailPanel({ matchesFilter, onEdit, assignees, classOptions, detail, onAssign, onChangeStatus, onCompleteContact, onConvert, onSaveMemo }: {
+  matchesFilter: (lead: CounselingLead) => boolean;
+  onEdit: () => void;
   assignees: CounselingAssignee[];
   classOptions: Array<{ id: number; label: string; description?: string }>;
   detail: CounselingDetail;
@@ -26,6 +28,8 @@ export function CounselingDetailPanel({ assignees, classOptions, detail, onAssig
   onConvert: (classId: number) => Promise<unknown>;
   onSaveMemo: (memo: string) => Promise<unknown>;
 }) {
+  const [more, setMore] = useState(false);
+  const deletion = useContext(DeletionContext);
   const feedback = useActionFeedback();
   const [editing, setEditing] = useState(false);
   const [pending, setPending] = useState(false);
@@ -40,6 +44,10 @@ export function CounselingDetailPanel({ assignees, classOptions, detail, onAssig
 
   const { confirmDiscard } = useUnsavedChanges(editing && (!!memoDraft.trim() || nextContact !== toLocalInput(detail.lead.nextContactAt)));
   const run = async (action: () => Promise<unknown>) => { if (pending) return; setPending(true); try { await feedback.run(action); } finally { setPending(false); } };
+  const runChange = (patch: Partial<CounselingLead>, action: () => Promise<unknown>) => {
+    if (matchesFilter({ ...detail.lead, ...patch })) void run(action);
+    else confirmDiscard(() => void run(action), "close");
+  };
   const logs = [
     ...detail.notes.map((note) => ({ id: `n-${note.noteId}`, at: note.recordedAt, text: `${note.authorName} · ${note.content}` })),
     ...detail.contacts.map((contact) => ({ id: `c-${contact.contactId}`, at: contact.occurredAt, text: `${contact.authorName} · ${contact.outcome}${contact.content ? ` · ${contact.content}` : ""}` })),
@@ -47,8 +55,22 @@ export function CounselingDetailPanel({ assignees, classOptions, detail, onAssig
 
   return (
     <article onChange={feedback.clear} className={`section-panel ${styles.panel}`} data-testid="counseling-detail">
-      <div className={styles.editHeading}><PanelHeading title={detail.lead.studentName} /><IconButton label={editing ? "편집 닫기" : "상담 편집"} disabled={pending} onClick={() => editing ? confirmDiscard(() => { setMemoDraft(""); setNextContact(toLocalInput(detail.lead.nextContactAt)); setEditing(false); }) : setEditing(true)} type="button">{editing ? <X aria-hidden="true" size={17} /> : <Pencil aria-hidden="true" size={17} />}</IconButton></div>
-      {!editing && <PermanentDeleteButton input={{ target: "consultationLead", id: detail.lead.leadId }} name={detail.lead.studentName} impact="잘못 등록한 상담 대상을 삭제합니다. 상담·연락·열람·학생 전환 이력이 있으면 삭제할 수 없습니다." />}
+      <div className={styles.editHeading}>
+        <h3>{detail.lead.studentName}{editing && " 상담 수정"}</h3>
+        <IconButton label={editing ? "편집 닫기" : "상담 수정"} disabled={pending} onClick={() => {
+          if (editing) confirmDiscard(() => {
+            setMemoDraft("");
+            setNextContact(toLocalInput(detail.lead.nextContactAt));
+            setConversionClassId("");
+            setEditing(false);
+          }, "close");
+          else { setMore(false); onEdit(); setEditing(true); }
+        }}>{editing ? <X aria-hidden="true" size={17} /> : <Pencil aria-hidden="true" size={17} />}</IconButton>
+        {!editing && deletion?.canDelete && <IconButton label="상담 더보기" aria-expanded={more} onClick={() => setMore(!more)}>
+          <MoreHorizontal aria-hidden="true" size={17} />
+        </IconButton>}
+      </div>
+      {more && <PermanentDeleteButton input={{ target: "consultationLead", id: detail.lead.leadId }} name={detail.lead.studentName} impact="잘못 등록한 상담 대상을 삭제합니다. 상담·연락·열람·학생 전환 이력이 있으면 삭제할 수 없습니다." />}
       {feedback.notice}
       <dl className={styles.profile}>
         <div><dt>관심 과정</dt><dd>{detail.lead.interestedCourseName ?? "미정"}</dd></div>
@@ -77,14 +99,14 @@ export function CounselingDetailPanel({ assignees, classOptions, detail, onAssig
         <FormField label="전환할 수업">
           <SearchableSelect ariaLabel="학생 전환 수업" disabled={detail.lead.convertedStudentId !== null} emptyText="일치하는 수업이 없습니다. 반 이름, 과정, 요일, 강사로 찾아보세요." onChange={setConversionClassId} options={classOptions.map((item) => ({ value: String(item.id), label: item.label, description: item.description }))} placeholder="반 이름, 과정, 요일, 강사로 검색" value={conversionClassId} />
         </FormField>
-        <button className="primary-button" disabled={detail.lead.convertedStudentId !== null || !conversionClassId} onClick={() => void run(() => onConvert(Number(conversionClassId)))} type="button">{detail.lead.convertedStudentId ? "전환 완료" : "정식 학생으로 전환"}</button>
+        <button className="primary-button" disabled={detail.lead.convertedStudentId !== null || !conversionClassId} onClick={() => runChange({ status: "CONVERTED" }, () => onConvert(Number(conversionClassId)))} type="button">{detail.lead.convertedStudentId ? "전환 완료" : "정식 학생으로 전환"}</button>
       </section>
 
       <section className={styles.actionSection} aria-labelledby="counseling-management-heading">
         <h4 id="counseling-management-heading">상담 관리</h4>
         <div className={styles.managementGrid}>
-          <FormField label="담당자"><SelectControl aria-label="상담 담당자" onChange={(event) => { const id = event.target.value ? Number(event.target.value) : null; void run(() => onAssign(id)); }} value={detail.lead.assigneeAccountId ?? ""}><option value="">미배정</option>{assignees.map((item) => <option key={item.accountId} value={item.accountId}>{item.displayName}</option>)}</SelectControl></FormField>
-          <FormField label="상태"><SelectControl aria-label="상세 상담 상태" onChange={(event) => { const status = event.target.value as LeadStatus; void run(() => onChangeStatus({ status, nextContactAt: toInstant(nextContact) })); }} value={detail.lead.status}>{counselingStatuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</SelectControl></FormField>
+          <FormField label="담당자"><SelectControl aria-label="상담 담당자" onChange={(event) => { const id = event.target.value ? Number(event.target.value) : null; runChange({ assigneeName: assignees.find(item => item.accountId === id)?.displayName ?? null }, () => onAssign(id)); }} value={detail.lead.assigneeAccountId ?? ""}><option value="">미배정</option>{assignees.map((item) => <option key={item.accountId} value={item.accountId}>{item.displayName}</option>)}</SelectControl></FormField>
+          <FormField label="상태"><SelectControl aria-label="상세 상담 상태" onChange={(event) => { const status = event.target.value as LeadStatus; runChange({ status }, () => onChangeStatus({ status, nextContactAt: toInstant(nextContact) })); }} value={detail.lead.status}>{counselingStatuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</SelectControl></FormField>
           <FormField className={styles.fullField} label="다음 연락"><TextInput aria-label="다음 연락 일시" onChange={(event) => setNextContact(event.target.value)} type="datetime-local" value={nextContact} /></FormField>
         </div>
         <button className="primary-button" disabled={nextContact === toLocalInput(detail.lead.nextContactAt)} onClick={() => void run(() => onChangeStatus({ status: detail.lead.status, nextContactAt: toInstant(nextContact) }))} type="button">다음 연락 저장</button>

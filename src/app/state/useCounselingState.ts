@@ -33,10 +33,11 @@ export function useCounselingState(onNotify: (message: string) => void, requeste
     }).catch((cause) => { if (!controller.signal.aborted && request === generation.current) setError(asError(cause)); }).finally(() => { if (!controller.signal.aborted && request === generation.current) setIsLoading(false); });
     return () => { controller.abort(); generation.current += 1; };
   }, [requester, retryKey]);
-  const select = useCallback(async (leadId: number) => {
+  const select = useCallback(async (leadId: number | null) => {
     if (!requester) return;
     const request = ++generation.current; selected.current = leadId;
-    setSelectedId(leadId); setDetail(null); setError(null); setIsLoading(true);
+    setSelectedId(leadId); setDetail(null); setError(null); setIsLoading(leadId !== null);
+    if (leadId === null) return;
     try { const next = await getCounselingDetail(requester, leadId); if (request === generation.current) setDetail(next); }
     catch (cause) { if (request === generation.current) setError(asError(cause)); }
     finally { if (request === generation.current) setIsLoading(false); }
