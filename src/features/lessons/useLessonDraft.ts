@@ -8,6 +8,8 @@ import { getLessonUnits, legacyMarkdownToBlocks } from "../../entities/lesson/le
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const metadata = (lesson: Lesson) => ({ title: lesson.title, summary: lesson.summary, tags: lesson.tags });
+const isDirty = (draft: LessonDraft, baseUnits = getLessonUnits(draft.base)) =>
+  !same(draft.units, baseUnits) || !same(draft.lessonDraft, metadata(draft.base));
 const mergeIdentity = (draft: LessonUnit, saved: LessonUnit): LessonUnit => ({
   ...draft, id: saved.id,
   resources: draft.resources.map(resource => {
@@ -61,11 +63,11 @@ export function useLessonDraft({ lesson, store, onSaveDraft, onLoadSavedLesson }
   const setMarkdownDrafts = (update: SetStateAction<string[]>) => updateField("markdownDrafts", update);
   const setLessonDraft = (update: SetStateAction<LessonDraft["lessonDraft"]>) => updateField("lessonDraft", update);
   const baseUnits = getLessonUnits(base);
-  const dirty = !same(units, baseUnits) || !same(lessonDraft, metadata(base));
+  const dirty = isDirty(draft, baseUnits);
   const snapshot = JSON.stringify({ units, lessonDraft });
   const writeRecovery = (next: LessonDraft) => {
     try {
-      store.write(lesson.id, same(next.units, getLessonUnits(next.base)) && same(next.lessonDraft, metadata(next.base)) ? null : next);
+      store.write(lesson.id, isDirty(next) ? next : null);
       if (alive.current) setRecoveryError(null);
     } catch { if (alive.current) setRecoveryError("브라우저 복구 사본을 저장하지 못했습니다. 서버 저장을 완료할 때까지 이 창을 열어 두세요."); }
   };
@@ -74,6 +76,7 @@ export function useLessonDraft({ lesson, store, onSaveDraft, onLoadSavedLesson }
   const saveOnce = async (preferredUnitId: string | undefined, automatic: boolean, allPages: boolean) => {
     const submitted = current.current;
     const previousUnits = getLessonUnits(submitted.base);
+    if (allPages && !isDirty(submitted, previousUnits)) return true;
     const structureChanged = !same(submitted.units.map(unit => [unit.id, unit.sequence]), previousUnits.map(unit => [unit.id, unit.sequence]));
     const needsChapter = allPages || structureChanged || !same(submitted.lessonDraft, metadata(submitted.base)) || submitted.base.version === undefined;
     const wholeChapter = needsChapter && (!automatic || failed.current.get("chapter") !== JSON.stringify(submitted));
@@ -115,7 +118,7 @@ export function useLessonDraft({ lesson, store, onSaveDraft, onLoadSavedLesson }
       };
       replaceDraft(next);
       writeRecovery(next);
-      return same(next.units, getLessonUnits(saved)) && same(next.lessonDraft, metadata(saved));
+      return !isDirty(next, savedUnits);
     } catch (cause) {
       failed.current.set(wholeChapter ? "chapter" : target!.id!, JSON.stringify(wholeChapter ? submitted : target));
       if (alive.current) setSaveError(cause instanceof Error ? cause : new Error("연결을 확인한 뒤 다시 저장해 주세요."));
@@ -176,8 +179,7 @@ export function useLessonDraft({ lesson, store, onSaveDraft, onLoadSavedLesson }
     } finally { inFlight.current = null; if (alive.current) { setRestoring(false); setLoadingSaved(false); } }
   };
   const prepareNavigation = async () => {
-    if (inFlight.current) return;
-    if (dirty && !await save(undefined, false, true)) return;
+    if (!await save(undefined, false, true)) return;
     return current.current.base;
   };
   return { restorePage, prepareNavigation, units, setUnits, markdownDrafts, setMarkdownDrafts, lessonDraft, setLessonDraft, base, dirty, snapshot,
