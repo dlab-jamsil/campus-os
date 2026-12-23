@@ -218,7 +218,7 @@ test("관리자는 대회 초안을 편집하고 학생에게 게시한다", asy
   await page.getByRole("navigation", { name: "대회 선택" }).getByRole("button", { name: /KOI 준비반/ }).click();
   await page.getByRole("button", { name: "선택 대회 수정" }).click();
   await page.getByLabel("요약").fill("공식 공고를 검토해 학생에게 안내하는 알고리즘 대회");
-  await page.getByRole("button", { name: "초안 저장" }).click();
+  await page.getByRole("button", { name: "수정 내용 저장" }).click();
 
   await expect(page.getByText("대회 정보를 저장했습니다.")).toBeVisible();
   await expect(page.getByRole("article").getByText("공식 공고를 검토해 학생에게 안내하는 알고리즘 대회", { exact: true })).toBeVisible();
