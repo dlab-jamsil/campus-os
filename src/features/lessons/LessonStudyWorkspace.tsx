@@ -1,7 +1,7 @@
 import { webExample, webTemplate } from "./web-lab";
 import { lazy, Suspense, useMemo, useContext, useEffect, useRef, useState } from "react";
 import type { LessonCodeRunInput, LessonCodeRunResult, LessonCodeRuntimeQuery, LessonCodeSubmissionInput, LessonCodeSubmissionResult, LessonContentBlock, LessonUnit, LessonTutoringAccess } from "../../entities/models";
-import { ClassroomPanes } from "./ClassroomPanes";
+import { ClassroomPanes, InitialExercise } from "./ClassroomPanes";
 import { CircleCheck } from "lucide-react";
 import { createPortal } from "react-dom";
 import { ExecutableCodeBlock } from "./ExecutableCodeBlock";
@@ -49,9 +49,11 @@ export function LessonStudyWorkspace({ children, allowResubmit, unit, blocks, co
   const first = body[0];
   const heading = first?.type === "heading" && (unit.settings || first.text.trim() === pageTitle.trim()) ? first : undefined;
   const readingBlocks = heading ? body.slice(1) : body;
-  const [selection, setSelectedId] = useState("");
+  const requested = useContext(InitialExercise);
+  const initial = exercises.find(block => block.id === requested);
+  const [selection, setSelectedId] = useState(initial?.id ?? "");
   const selectedId = exercises.some(b => b.id === selection) ? selection : exercises[0]?.id ?? "";
-  const [mobilePane, setMobilePane] = useState<"reading" | "activity">("reading");
+  const [mobilePane, setMobilePane] = useState<"reading" | "activity">(initial ? "activity" : "reading");
 
   const passedSubmission = useRef(false);
   const [celebrating, setCelebrating] = useState(false);
@@ -77,7 +79,6 @@ export function LessonStudyWorkspace({ children, allowResubmit, unit, blocks, co
     {exercises.length > 0 && <div className={styles.paneSwitch} role="group" aria-label="학습 영역">
       <button type="button" aria-pressed={mobilePane === "reading"} onClick={() => setMobilePane("reading")}>교안</button>
       <button type="button" aria-pressed={mobilePane === "activity"} onClick={() => setMobilePane("activity")}>실습</button>
-      {mobilePane === "activity" && <span className={styles.activePage} title={pageTitle}>{pageTitle}</span>}
     </div>}
     <ClassroomPanes split={exercises.length > 0} activityOnly={exercises.length > 0 && mobilePane === "activity"}>
     <section data-paper tabIndex={0} aria-label="교안 설명" className={styles.explanationPane}>
@@ -89,7 +90,7 @@ export function LessonStudyWorkspace({ children, allowResubmit, unit, blocks, co
         <div className={exerciseStyles.heading} data-single={exercises.length === 1}><h3>{exercises.find(b=>b.id===selectedId)?.type === "code" ? "코드 실습" : "문제 풀이"}</h3>{isStudent && assessed.length > 0 && <span className={exerciseStyles.progressBadge} data-passed={allCorrect} aria-live="polite">{allCorrect && <CircleCheck size={17} aria-hidden="true"/>}{allCorrect ? successLabel + " · " : ""}{solved.length} / {assessed.length}{gradedProblems ? " 정답" : " 완료"}</span>}</div>
         <LessonExerciseTabs blocks={exercises} selectedId={selectedId} onSelect={setSelectedId} solved={solved}>{block => block === web && source
           ? <Suspense fallback={<p>웹 실습 준비 중…</p>}><WebLab active={selectedId === web.id} example={source} key={unitId + web.id} /></Suspense>
-          : block.type === "question" ? <LessonQuestion onGraded={passed => { passedSubmission.current = passed; }} previewRule={isStudent ? undefined : unit.answerRules?.find(rule => rule.blockId === block.id)} allowResubmit={allowResubmit} block={block} lessonId={lessonId} unitId={unitId} ready={readyQuestionBlockIds?.includes(block.id)} /> : <ExecutableCodeBlock fillAvailableSpace blockId={block.id} courseId={courseId} initialCode={block.code} language={block.language} lessonId={lessonId} onRun={onRunCode} onSubmit={block.language === "python" && submissionBlockIds?.includes(block.id) ? onSubmitCode : undefined} onSubmitted={result => { passedSubmission.current = result.correct; onSubmitted?.(result, block.id); }} runtimeQuery={runtimeQuery} tutoring={tutoring} unitId={unitId} />}</LessonExerciseTabs>
+          : block.type === "question" ? <LessonQuestion onGraded={passed => { passedSubmission.current = passed; }} previewRule={isStudent ? undefined : unit.answerRules?.find(rule => rule.blockId === block.id)} allowResubmit={allowResubmit} block={block} lessonId={lessonId} unitId={unitId} ready={readyQuestionBlockIds?.includes(block.id)} /> : <ExecutableCodeBlock autoFocus={mobilePane === "activity" && block === initial && selectedId === block.id} fillAvailableSpace blockId={block.id} courseId={courseId} initialCode={block.code} language={block.language} lessonId={lessonId} onRun={onRunCode} onSubmit={block.language === "python" && submissionBlockIds?.includes(block.id) ? onSubmitCode : undefined} onSubmitted={result => { passedSubmission.current = result.correct; onSubmitted?.(result, block.id); }} runtimeQuery={runtimeQuery} tutoring={tutoring} unitId={unitId} />}</LessonExerciseTabs>
       </aside>}
     </ClassroomPanes>
     {celebrating && createPortal(

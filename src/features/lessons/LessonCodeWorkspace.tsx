@@ -9,6 +9,7 @@ import { LessonTutoringBar } from "./LessonTutoringBar";
 import styles from "./LessonContentBlocks.module.css";
 
 type Props = {
+  autoFocus?: boolean;
   blockId: string;
   fillAvailableSpace?: boolean;
   courseId?: string;
@@ -30,7 +31,7 @@ const runtimeFailureMessage = (failureCode?: string | null) => failureCode === "
   ? "이 언어 실행기는 아직 연결되지 않았습니다."
   : "코드 실행기에 연결할 수 없습니다. 다시 확인해 주세요.";
 
-export function ExecutableCodeBlock({ fillAvailableSpace = false, blockId, courseId, initialCode, language, lessonId, onRun, onSubmit, onSubmitted, runtimeQuery, tutoring, unitId }: Props) {
+export function ExecutableCodeBlock({ autoFocus, fillAvailableSpace = false, blockId, courseId, initialCode, language, lessonId, onRun, onSubmit, onSubmitted, runtimeQuery, tutoring, unitId }: Props) {
   const session = useCodeSession();
   const [guiOverride, setGuiOverride] = useState<boolean | null>(null);
   const [screenSize, setScreenSize] = useState("1024,768");
@@ -97,7 +98,7 @@ export function ExecutableCodeBlock({ fillAvailableSpace = false, blockId, cours
         : previewable ? "스크립트와 외부 통신이 차단된 미리보기입니다."
           : !runtime && language !== "text" ? "이 언어의 실행 환경 정보가 없습니다." : "실행 결과가 여기에 표시됩니다.";
   const editor = <LessonTutoringBar access={language === "python" ? tutoring : undefined} blockId={blockId} code={code} initialCode={initialCode} onCodeLoaded={(value) => { revision.current += 1; setCode(value); setResult(null); setSubmission(null); }} onReadyChange={setCodeReady} onResetBinding={(reset) => { sharedReset.current = reset; }} courseId={courseId} lessonId={lessonId} unitId={unitId}>
-      {(collaboration, readOnly) => <LessonCodeEditor fillAvailableSpace={fillAvailableSpace || interactive} readOnly={readOnly || isRunning} key={collaboration?.id ?? "individual"} extensions={collaboration ? [collaboration.extension] : []} language={language} onChange={(value) => { revision.current += 1; setCode(value); setResult(null); setSubmission(null); setSubmissionId(""); }} value={collaboration?.value ?? code} />}
+      {(collaboration, readOnly) => <LessonCodeEditor autoFocus={autoFocus} fillAvailableSpace={fillAvailableSpace || interactive} readOnly={readOnly || isRunning} key={collaboration?.id ?? "individual"} extensions={collaboration ? [collaboration.extension] : []} language={language} onChange={(value) => { revision.current += 1; setCode(value); setResult(null); setSubmission(null); setSubmissionId(""); }} value={collaboration?.value ?? code} />}
     </LessonTutoringBar>;
   const actions = <div className={styles.runnerActions}>
       {previewable && <label className={styles.autoPreview}>

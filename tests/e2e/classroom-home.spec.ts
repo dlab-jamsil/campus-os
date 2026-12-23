@@ -1,19 +1,73 @@
 import { expect, loginAs, test } from "./support/core-flow-fixture";
 import { installCurriculumBoardMock } from "./support/curriculum-board-fixture";
 
-for (const width of [390, 1280]) test(`${width}px 강의 홈에서 목차와 실습을 찾고 원래 페이지로 이동한다`, async ({ page }) => {
-  await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
+for (const width of [390, 768, 1280]) test(`${width}px 강의 홈에서 목차와 실습을 찾고 원래 페이지로 이동한다`, async ({ page }, testInfo) => {
+  await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
   await page.goto("/lessons?collection=601&view=classroom");
   await loginAs(page, "샘플학생01");
   await expect(page.getByRole("heading", { name: "파이썬 기초 학습 순서", exact: true })).toBeVisible();
   await page.getByRole("searchbox", { name: "강의실 목차 검색" }).fill("생성자");
   await page.getByRole("button", { name: /생성자와 self/ }).click();
   await expect(page).toHaveURL(/chapter=201&page=402/);
-  await page.getByRole("navigation", { name: "강의실 탐색" }).getByRole("button", { name: "실습 찾기" }).click();
+  const rail = page.getByRole("navigation", { name: "강의실 탐색" });
+  const header = page.getByTestId("lesson-book-header");
+  await expect(rail.getByRole("button", { name: "강의실 나가기" })).toBeInViewport({ ratio: 1 });
+  const pane = page.getByRole("group", { name: "학습 영역" });
+  if (width <= 900) {
+    await expect(pane.getByRole("button", { name: "교안" })).toHaveAttribute("aria-pressed", "true");
+    const more = rail.getByRole("button", { name: "더보기" });
+    await more.press("Enter");
+    await page.keyboard.press("Tab");
+    const projects = rail.getByRole("button", { name: "프로젝트" });
+    await expect(projects).toBeFocused();
+    await expect(rail.getByText("전체 화면", { exact: true })).toBeVisible();
+    await expect(projects).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: testInfo.outputPath(`more-${width}.png`) });
+    await page.keyboard.press("Escape");
+    await expect(more).toBeFocused();
+    await more.click();
+    await projects.click();
+    await expect(more).toHaveAttribute("aria-expanded", "false");
+    await expect(more).toHaveAccessibleName("더보기 · 프로젝트");
+    await expect(more).toBeInViewport({ ratio: 1 });
+    expect(await rail.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+  }
+  await rail.getByRole("button", { name: "실습 찾기" }).click();
   await expect(page.getByRole("heading", { name: "실습 찾기" })).toBeVisible();
   await page.getByRole("searchbox", { name: "실습 검색" }).fill("없는 실습 이름");
   await expect(page.getByRole("status").filter({ hasText: "검색 결과가 없습니다." })).toBeVisible();
+  await page.getByRole("searchbox", { name: "실습 검색" }).clear();
+  await page.getByRole("button", { name: /생성자와 self/ }).click();
+  await expect(page.getByLabel("실행할 Python 코드")).toBeFocused();
+  if (width <= 900) {
+    await expect(pane.getByRole("button", { name: "실습" })).toHaveAttribute("aria-pressed", "true");
+    expect((await header.boundingBox())!.y + (await header.boundingBox())!.height).toBeLessThanOrEqual(104);
+    for (const row of [rail, header]) {
+      const buttons = await row.locator("button:visible").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect()));
+      for (const box of buttons) {
+        expect(box.top).toBe(buttons[0].top);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        expect(box.right).toBeLessThanOrEqual(width);
+      }
+    }
+  }
+  await expect(rail.locator("[aria-current=page]")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "실습 완료" })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath(`practice-${width}.png`) });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test.describe("모바일 실습", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("터치 화면에서는 편집기에 초점을 주지 않고 실습을 보여 준다", async ({ page }) => {
+    await page.goto("/lessons?collection=601&view=activities");
+    await loginAs(page, "샘플학생01");
+    await page.getByRole("button", { name: /생성자와 self/ }).click();
+    const editor = page.getByLabel("실행할 Python 코드");
+    await expect(editor).toBeInViewport();
+    await expect(editor).not.toBeFocused();
+  });
 });
 
 for (const width of [1280, 390]) test(`${width}px 교안 목록과 옛 관리 주소는 검색·펼침을 유지하는 하나의 목차를 사용한다`, async ({ page }) => {

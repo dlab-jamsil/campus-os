@@ -1,7 +1,9 @@
 .shell { min-height: 100vh; padding: 24px clamp(16px, 4vw, 56px) 56px; background: #faf8f6; }
 .result { display: grid; width: min(900px, 100%); margin: 0 auto; gap: 20px; }
 .hero { display: grid; justify-items: center; gap: 12px; padding: 34px 24px; border: 1px solid var(--line); border-radius: 10px; background: #fffdfb; text-align: center; }
-.hero > span { color: var(--brand); font-size: 13px; font-weight: 900; }
+.subtotal { font-size: 20px; }
+.pending { display: flex; align-items: center; gap: 6px; color: var(--amber-ink); word-break: keep-all; }
+.pending svg { flex-shrink: 0; }
 .hero h1 { margin: 0; font-size: clamp(24px, 4vw, 34px); }
 .hero h2 { margin: -4px 0 0; color: var(--muted); font-size: 16px; }
 .hero p { max-width: 620px; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
@@ -15,6 +17,7 @@
 .answer { display: grid; gap: 13px; padding: 20px; border: 1px solid var(--line); border-left-width: 5px; border-radius: 8px; background: #fffdfb; }
 .answer.correct { border-left-color: var(--green-ink); }
 .answer.wrong { border-left-color: var(--rose-ink); }
+.answer.graded { border-left-color: var(--muted); }
 .answer.review { border-left-color: var(--amber-ink); }
 .answerHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .answerHeading span { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 900; }

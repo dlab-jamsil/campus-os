@@ -6,7 +6,7 @@ import { isCancelableCampaign, type MessageCampaign, type MessageDelivery } from
 import { formatKoreaDateTime } from "../../shared/lib/korea-date";
 import { useConfirmation } from "../../shared/ui/useConfirmation";
 import { studentGuardianLabel } from "../../entities/guardian/guardian-display";
-import { Modal } from "../../shared/ui/Modal";
+import { DraftModal } from "../../shared/ui/DraftModal";
 import { useActionFeedback } from "../../shared/ui/useActionFeedback";
 import { LoadingSkeleton } from "../../shared/ui/LoadingSkeleton";
 import type { MessagesPageProps } from "./message-page-types";
@@ -112,12 +112,12 @@ function ReconciliationSheet({ group, isPending, onClose, onReconcile }: { group
   const [result, setResult] = useState<"ACCEPTED" | "FAILED" | "">("");
   const [note, setNote] = useState(""); const [providerMessageKey, setProviderMessageKey] = useState("");
   const feedback = useActionFeedback();
-  return <Modal placement="drawer" title="발송 결과 확인" onClose={onClose} dismissible={!isPending}>
+  return <DraftModal draft={{ result, note, providerMessageKey }} placement="drawer" title="발송 결과 확인" onClose={onClose} dismissible={!isPending}>
     <div className={styles.sheet}>{feedback.notice}<p>뿌리오 사용내역에서 조회 키와 수신자를 대조한 결과를 기록합니다.</p><strong>{studentGuardianLabel(group.final.studentName, { name: group.final.guardianName, relationship: group.final.guardianRelationship })}</strong><code>{group.final.providerReferenceKey ?? "조회 키가 없습니다. 발송 시각과 수신자를 확인해 주세요."}</code>
       <fieldset disabled={isPending}><legend>뿌리오에서 확인한 결과</legend><label><input type="radio" name="reconciliation" checked={result === "ACCEPTED"} onChange={() => setResult("ACCEPTED")} />보내졌어요</label><label><input type="radio" name="reconciliation" checked={result === "FAILED"} onChange={() => setResult("FAILED")} />안 보내졌어요</label></fieldset>
       <label>발송 업체 메시지 키 (선택)<input maxLength={100} value={providerMessageKey} onChange={event => setProviderMessageKey(event.target.value)} /></label>
       <label>확인 메모<textarea required maxLength={500} value={note} onChange={event => setNote(event.target.value)} /></label><small>조회 시각과 확인 근거를 적어 주세요. 전화번호나 문자 원문은 적지 않습니다.</small><p>안 보내졌어요로 기록해도 자동으로 다시 보내지 않습니다.</p>
       <button className="primary-button" disabled={isPending || !result || !note.trim()} type="button" onClick={() => void feedback.run(async () => { if (!result) return; await onReconcile({ campaignId: group.campaign.id, deliveryId: group.final.id, result, note, providerMessageKey }); onClose(); })}>기록하기</button>
     </div>
-  </Modal>;
+  </DraftModal>;
 }

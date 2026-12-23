@@ -5,7 +5,7 @@ import { ParentWorkCard } from "./ParentWorkCard";
 import styles from "./ParentReportContent.module.css";
 
 export function ParentReportContent({ report, timezone, onRefresh }: { report: ParentReport; timezone: string; onRefresh: () => void }) {
-  if (report.kind === "LEGACY_FEEDBACK") return <section className={styles.content}><h4>지난 피드백(이전 형식)</h4><p>{report.body}</p></section>;
+  if (report.kind === "LEGACY_FEEDBACK") return <section className={styles.content}><h4>선생님 피드백</h4><p>{report.body}</p></section>;
   const a = report.attendanceSummary;
   const statuses = { PRESENT: "출석", LATE: "지각", ABSENT: "결석", NOT_ARRIVED: "미확인" };
   return <div className={styles.content}>

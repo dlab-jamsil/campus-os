@@ -1501,8 +1501,10 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
     getContestRecordMutations: () => contestRecordMutations,
     getCurriculumCourseQueries: () => curriculumCourseQueries,
     getScheduleMutations: () => scheduleMutations,
-    setAssessmentRemainingSeconds: (remainingSeconds: number) => {
-      assessmentAttempt = { ...assessmentAttempt, remainingSeconds };
+    setAssessmentRemainingSeconds: (remainingSeconds: number, serverNow = Date.now()) => {
+      const expiresAt = new Date(serverNow + remainingSeconds * 1000).toISOString();
+      assessmentAttempt = { ...assessmentAttempt, remainingSeconds, expiresAt };
+      Object.assign(assessmentAssignment, { remainingSeconds, expiresAt });
     },
     getAssessmentMutations: () => assessmentMutations,
     getMessageMutations: () => messageMutations,

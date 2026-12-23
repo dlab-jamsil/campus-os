@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import type { StudentExternalAccount } from "../../entities/student/api/student-external-account-mapper";
 import type { StudentExternalAccountInput } from "../../entities/student/api/student-external-account-repository";
 import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
-import { Modal } from "../../shared/ui/Modal";
+import { DraftModal, DraftCancelButton } from "../../shared/ui/DraftModal";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import styles from "./StudentExternalAccountPanel.module.css";
 import { IconButton } from "../../shared/ui/IconButton";
@@ -176,7 +176,7 @@ export function StudentExternalAccountPanel({
         </div>
       </section>)}
     </div>
-    {draft && <Modal className={styles.modal} dismissible={!isPending} onClose={() => setDraft(null)} title={draft.accountId ? "계정 정보 수정" : "새 계정 추가"}>
+    {draft && <DraftModal draft={draft} className={styles.modal} dismissible={!isPending} onClose={() => { feedback.clear(); setDraft(null); }} title={draft.accountId ? "계정 정보 수정" : "새 계정 추가"}>
       <p className={styles.modalDescription}>비밀번호는 이 화면에 입력하거나 저장하지 않습니다. 재설정 주소가 있다면 함께 등록해 주세요.</p>
       <div className={styles.formGrid}>
         <label><span>사이트명</span><input autoFocus maxLength={100} onChange={(event) => setDraft({ ...draft, siteName: event.target.value })} required value={draft.siteName} /></label>
@@ -194,9 +194,9 @@ export function StudentExternalAccountPanel({
       {feedback.notice}<div className={styles.editorActions}>
         {draft.accountId && draft.active && <IconButton label="보관" disabled={isPending} onClick={async () => { if (await confirm({ title: "계정을 보관할까요?", description: "학생에게 이 외부 학습 계정이 표시되지 않습니다. 계정 기록은 남습니다.", confirmLabel: "보관" })) void feedback.run(() => onDeactivate({ accountId: draft.accountId!, version: draft.version }).then(() => setDraft(null))); }} type="button"><Archive size={17} aria-hidden="true" /></IconButton>}
         <span />
-        <button className="ghost-button" disabled={isPending} onClick={() => { feedback.clear(); setDraft(null); }} type="button">취소</button>
+        <DraftCancelButton />
         <button className="primary-button" disabled={!valid || isPending} onClick={() => void feedback.run(save)} type="button">저장</button>
       </div>
-    </Modal>}
+    </DraftModal>}
   </article>;
 }

@@ -1,3 +1,4 @@
+import { absenceConfirmation } from "../../entities/attendance/absence-confirmation";
 import { Pencil } from "lucide-react";
 import { CalendarPlus } from "lucide-react";
 import { MonitorSmartphone } from "lucide-react";
@@ -104,7 +105,10 @@ export function AttendancePage({ onCheckout, onRetryNotice, canReadStudents, bat
       onNotify("하원한 학생을 선택에서 제외해 주세요.");
       return;
     }
-    if (status === "결석" && !await confirm({ title: `${targets.length}명을 결석으로 바꿀까요?`, description: "결석으로 바뀐 학생마다 보강 관리에 보강할 건이 만들어집니다.", confirmLabel: "결석으로 바꾸기" })) return;
+    if (status === "결석") {
+      const sameSession = targets.every(row => row.sessionId === targets[0].sessionId);
+      if (!await confirm(absenceConfirmation(targets, sameSession ? date : null, rows))) return;
+    }
     let result: AttendanceBatchResult;
     try { result = await onUpdateAttendanceBatch(targets, status); } catch (cause) {
       if (isAttendanceConflict(cause)) setSelectedIds(new Set());
@@ -131,6 +135,7 @@ export function AttendancePage({ onCheckout, onRetryNotice, canReadStudents, bat
   const updateAttendance = async (id: string, status: AttendanceRow["status"]) => {
     const target = rows.find((row) => row.id === id);
     if (!target || isLoading || error) return false;
+    if (status === "결석" && !await confirm(absenceConfirmation([target], date, rows))) return false;
     setBatchError("");
     return runAsyncAction(async () => {
       try { await onUpdateAttendance(target, status); } catch (cause) {

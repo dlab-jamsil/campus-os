@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { courseTool, portfolioTools, safePortfolioUrl, toolLabels, type PortfolioContent, type PortfolioCourse, type PortfolioWork } from "../../entities/portfolio/model";
 import type { PortfolioCommands } from "../../entities/portfolio/ports";
-import { Modal } from "../../shared/ui/Modal";
+import { DraftModal } from "../../shared/ui/DraftModal";
 import { portfolioRunGuides } from "../../entities/portfolio/run-guide";
 import styles from "./Portfolio.module.css";
 export function PortfolioEditor({ studentId, studentName, courses, work, commands, canPublish = false, onClose, onSaved }: {
@@ -37,7 +37,7 @@ export function PortfolioEditor({ studentId, studentName, courses, work, command
     } catch (cause) { setError(cause instanceof Error ? cause.message : "저장하지 못했어요."); }
     finally { setSaving(false); }
   };
-  return <Modal title={work ? "작품 수정" : canPublish ? "학생 대신 올리기" : "프로젝트 올리기"} placement="drawer" onClose={onClose} dismissible={!busy} dismissOnBackdrop={false}>
+  return <DraftModal draft={{ content, publish }} title={work ? "작품 수정" : canPublish ? "학생 대신 올리기" : "프로젝트 올리기"} placement="drawer" onClose={onClose} dismissible={!busy} dismissOnBackdrop={false}>
     <form className={styles.form} onSubmit={event => { event.preventDefault(); void save(true); }}>
       <p><strong>{studentName}</strong>의 작품{canPublish && " · 등록한 선생님의 이름도 기록돼요."}</p>
       <label htmlFor={`${id}-course`}>과정<select id={`${id}-course`} value={content.courseId} disabled={busy} onChange={event => { const course = courses.find(item => item.id === event.target.value); setContent(current => ({ ...current, courseId: event.target.value, tool: course?.defaultTool ?? courseTool(course?.name ?? "") })); }} required><option value="" disabled>과정 선택</option>{courses.map(course => <option key={course.id} value={course.id}>{course.name}</option>)}</select></label>
@@ -58,5 +58,5 @@ export function PortfolioEditor({ studentId, studentName, courses, work, command
       {error && <p role="alert" className={styles.error}>{error}</p>}
       <div className={styles.actions}><button className="ghost-button" type="button" disabled={busy} onClick={() => void save(false)}>작성 내용 저장</button><button className="primary-button button-brand" disabled={busy} type="submit">{saving ? "저장 중…" : publish ? "등록하고 공개" : work ? "수정하고 제출" : "선생님께 제출"}</button></div>
     </form>
-  </Modal>;
+  </DraftModal>;
 }
