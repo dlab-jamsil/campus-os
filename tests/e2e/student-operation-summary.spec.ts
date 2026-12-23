@@ -73,6 +73,21 @@ test("복귀 알림 실패는 홈을 보존하고 재시도 뒤 빈 결과를 �
   await expect(alerts).toContainText("7일 안에 복귀할 학생이 없습니다");
 });
 
+for (const width of [390, 768, 1280]) test(`${width}px 학생 목록은 빈 출결과 피드백을 기록 없음으로 구분한다`, async ({ page }, testInfo) => {
+  await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
+  await mockSummary(page, { empty: true });
+  await page.goto("/students");
+  await loginAs(page, "관리자");
+  const row = page.getByRole("row", { name: /샘플학생01/ });
+  await expect(row.getByRole("img", { name: "기록 없음" })).toHaveText(["—", "—"]);
+  if (width === 1280) {
+    const phone = row.getByText("010-0000-5678", { exact: true });
+    await expect(phone).toHaveCSS("font-variant-numeric", "tabular-nums");
+    expect(await phone.evaluate(node => node.getClientRects().length)).toBe(1);
+  }
+  await page.screenshot({ path: testInfo.outputPath(`directory-${width}.png`) });
+});
+
 test("빈 요약은 0건 대신 학기 수강 없음으로 안내한다", async ({ page }) => {
   await mockSummary(page, { empty: true });
   await page.goto("/students?student=4&view=profile"); await loginAs(page, "관리자");

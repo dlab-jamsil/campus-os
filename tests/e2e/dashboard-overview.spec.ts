@@ -50,6 +50,14 @@ test("390px 운영 홈은 공유 내용, 연락할 학생, 시간표 순으로 �
   await loginAs(page, "관리자");
   const top = async (name: string) => (await page.getByRole("heading", { name, exact: true }).boundingBox())!.y;
   await expect(page.getByRole("heading", { name: "연락할 학생" })).toBeVisible();
+  const header = page.getByRole("region", { name: "연락할 학생" }).locator("header");
+  await expect(header.getByRole("button", { name: /문자 발송/ })).toBeVisible();
+  const track = page.getByRole("region", { name: "개강일 기준 주차별 시작일" });
+  await expect.poll(() => track.evaluate(node => {
+    const week = node.querySelector('[aria-current="step"]')!.getBoundingClientRect();
+    const line = node.getBoundingClientRect();
+    return Math.abs(week.left + week.width / 2 - line.left - line.width / 2);
+  })).toBeLessThan(1);
   expect(await top("오늘 공유된 내용")).toBeLessThan(await top("연락할 학생"));
   expect(await top("연락할 학생")).toBeLessThan(await top("오늘 시간표"));
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

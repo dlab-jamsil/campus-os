@@ -30,7 +30,7 @@ export function SemesterLine({ semester, today }: { semester: AcademicSemester; 
   const caption = beforeStart ? "개강 전" : `개강 후 ${elapsedWeek + 1}주차`;
   const passedRatio = currentIndex >= 0 ? currentIndex / stations.length : beforeStart ? 0 : (stations.length - 1) / stations.length;
 
-  // 폭 또는 글자가 바뀌어 현재 역이 가려지면 노선 안에서만 이동한다.
+  // 폭 또는 글자가 바뀌면 노선 안에서 현재 주를 중앙에 맞춘다.
   useEffect(() => {
     const track = trackRef.current;
     const route = track?.querySelector("ol");
@@ -40,9 +40,7 @@ export function SemesterLine({ semester, today }: { semester: AcademicSemester; 
       if (!current) return;
       const bounds = track.getBoundingClientRect();
       const station = current.getBoundingClientRect();
-      if (station.left < bounds.left || station.right > bounds.right) {
-        track.scrollLeft += station.left - bounds.left - (track.clientWidth - station.width) / 2;
-      }
+      track.scrollLeft += station.left - bounds.left - (track.clientWidth - station.width) / 2;
     };
     revealCurrent();
     const observer = new ResizeObserver(revealCurrent);

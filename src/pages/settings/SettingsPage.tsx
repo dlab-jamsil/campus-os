@@ -17,12 +17,15 @@ const changedFieldLabels: Record<string, string> = {
   MAKEUP_NOTIFICATION_POLICY: "보강 안내 정책", FEEDBACK_NOTIFICATION_POLICY: "피드백 안내 정책",
 };
 
+const missingSettings = "캠퍼스 설정이 아직 만들어지지 않았어요.";
+const requestSettings = "시스템 담당자에게 생성을 요청한 뒤 다시 불러와 주세요.";
+
 const getErrorMessage = (error: Error | null, context: "load" | "save") => {
   if (!error) return null;
   if (isApiError(error)) {
     if (error.status === 400) return "입력한 설정을 확인해 주세요.";
     if (error.status === 403) return "캠퍼스 설정은 관리자만 확인하고 변경할 수 있습니다.";
-    if (error.status === 404) return "현재 캠퍼스에 사용할 운영 설정이 없습니다.";
+    if (error.status === 404) return missingSettings;
     if (error.status === 409) return "다른 관리자가 먼저 변경했습니다. 최신 설정을 확인한 뒤 다시 저장해 주세요.";
   }
   return context === "load" ? "캠퍼스 설정을 불러오지 못했습니다." : "캠퍼스 설정을 저장하지 못했습니다.";
@@ -55,10 +58,10 @@ export function SettingsPage({ commands, onNavigate, query }: {
   if (query.isLoading && !settings) return <LoadingSkeleton label="캠퍼스 운영 설정을 불러오는 중" rows={5} />;
   if (query.error && !settings) return <div className={styles.state} role="alert">
     <strong>{getErrorMessage(query.error, "load")}</strong>
-    <p>{isApiError(query.error) && query.error.status === 404 ? "관리자에게 캠퍼스 설정 생성을 요청해 주세요." : "잠시 후 다시 시도해 주세요."}</p>
+    <p>{isApiError(query.error) && query.error.status === 404 ? requestSettings : "잠시 후 다시 시도해 주세요."}</p>
     <button className="ghost-button" onClick={query.retry} type="button">다시 불러오기</button>
   </div>;
-  if (!settings) return <div className={styles.state}><strong>표시할 캠퍼스 설정이 없습니다.</strong><button className="ghost-button" onClick={query.retry} type="button">다시 불러오기</button></div>;
+  if (!settings) return <div className={styles.state}><strong>{missingSettings}</strong><p>{requestSettings}</p><button className="ghost-button" onClick={query.retry} type="button">다시 불러오기</button></div>;
 
   return <div className={styles.page}>
     {(query.reloadWarning || query.conflictUnresolved) && <div className={styles.warning} role="status">

@@ -20,6 +20,7 @@ const slotStatusLabels: Record<SlotStatus, string> = { ongoing: "진행 중", up
 const dayTimeSegment = /^[월화수목금토일]\s*\d{1,2}:\d{2}$/;
 
 type DashboardPageProps = {
+  messageAction: ReactNode;
   secondaryPanel: ReactNode;
   announcementPanel: ReactNode;
   attendance: { date: string; isLoading: boolean; isRefreshing: boolean; error: Error | null; makeupError: Error | null; makeups: MakeupRow[]; rows: AttendanceRow[]; retry: () => void };
@@ -38,7 +39,7 @@ type DashboardPageProps = {
   worksReview?: ReactNode;
 };
 
-export function DashboardPage({ announcementPanel, secondaryPanel, attendance, canManageAttendance, dashboard, dashboardError, now, onCompleteContact, onLoadContactHistory, onNavigate, onRevealGuardianPhone, operationPanel, semester, todaySchedulePath, worksReview }: DashboardPageProps) {
+export function DashboardPage({ announcementPanel, messageAction, secondaryPanel, attendance, canManageAttendance, dashboard, dashboardError, now, onCompleteContact, onLoadContactHistory, onNavigate, onRevealGuardianPhone, operationPanel, semester, todaySchedulePath, worksReview }: DashboardPageProps) {
   const sameDay = Boolean(dashboard && attendance.date === dashboard.date);
   const attendanceSearch = dashboard ? `?date=${encodeURIComponent(dashboard.date)}&status=${encodeURIComponent("미도착·지각")}` : "";
 
@@ -53,13 +54,14 @@ export function DashboardPage({ announcementPanel, secondaryPanel, attendance, c
       <div className={styles.mainColumn}>
         {dashboard && <ArrivalBand canManageAttendance={canManageAttendance} dashboard={dashboard} now={now} onNavigate={onNavigate} />}
         {operationPanel}
-        {dashboard && <ContactPanel canManageAttendance={canManageAttendance} error={attendance.error} isRefreshing={attendance.isRefreshing} onComplete={onCompleteContact} onLoadHistory={onLoadContactHistory} onRetry={attendance.retry} isLoading={attendance.isLoading || !sameDay} now={dashboard.date === now.date ? now.time : "23:59"} onOpenAttendance={() => onNavigate("attendance", { search: attendanceSearch })} onRevealPhone={onRevealGuardianPhone} rows={sameDay ? attendance.rows : []} />}
+        {dashboard && <ContactPanel messageAction={messageAction} canManageAttendance={canManageAttendance} error={attendance.error} isRefreshing={attendance.isRefreshing} onComplete={onCompleteContact} onLoadHistory={onLoadContactHistory} onRetry={attendance.retry} isLoading={attendance.isLoading || !sameDay} now={dashboard.date === now.date ? now.time : "23:59"} onOpenAttendance={() => onNavigate("attendance", { search: attendanceSearch })} onRevealPhone={onRevealGuardianPhone} rows={sameDay ? attendance.rows : []} />}
         {worksReview}
       </div>
       <div className={styles.railColumn}>
         {dashboard && (dashboard.classes || todaySchedulePath) && <TodaySchedule now={now} dashboard={dashboard} todaySchedulePath={todaySchedulePath} />}
         {announcementPanel}
         {dashboard && <ScheduleChangePanel canManageAttendance={canManageAttendance} error={attendance.makeupError} onRetry={attendance.retry} isLoading={attendance.isLoading} makeups={attendance.makeups} onOpenMakeups={() => onNavigate("attendance", { search: "?view=makeup" })} today={dashboard.date} />}
+        {!dashboard && messageAction}
         {secondaryPanel}
       </div>
     </section>

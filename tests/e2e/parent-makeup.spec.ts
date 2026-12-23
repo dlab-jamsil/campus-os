@@ -141,7 +141,7 @@ for (const width of [1280, 768, 390]) {
     await expect(page.getByRole("link", { name: "시간 고르기" })).toBeFocused();
     await expect(page.getByRole("region", { name: "보강 필요 안내" })).toBeVisible();
     const scheduled = page.getByRole("region", { name: "보강 예정" });
-    await expect(scheduled).toContainText(/2026. 12. 6.*오후 0?1:00 · 대체 Python 수업/);
+    await expect(scheduled).toContainText(/2026. 12. 6.*13:00 · 대체 Python 수업/);
     await expect(scheduled).toContainText("확정한 보강 일정 변경·취소는 학원으로 문의해 주세요.");
     await scheduled.scrollIntoViewIfNeeded();
     await page.screenshot({ path: test.info().outputPath("scheduled.png") });
