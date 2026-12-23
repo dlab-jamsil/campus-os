@@ -6,6 +6,7 @@
 - 문자 발송 화면에서 탭을 바꿔도 초안과 대상을 유지하고, 예약 시각이 지나면 새 시각을 선택하도록 안내한다. ([#140](https://github.com/dlab-jamsil/campus-os/issues/140))
 - 공지와 메시지 템플릿 등 작성 창을 닫을 때 저장하지 않은 내용이 있으면 확인하고, 계속 작성을 선택하면 입력하던 칸으로 돌아간다. ([#141](https://github.com/dlab-jamsil/campus-os/issues/141))
 - 출결 명단의 개별 결석과 강사 홈의 수업 관리와 출결 확인 창에서 학생 이름, 수업 일시와 보강 등록 여부를 확인한 뒤 결석을 기록한다. 일괄 결석은 대상 이름을, 강사 출결은 함께 저장할 출석·지각 건수를 표시한다. ([#145](https://github.com/dlab-jamsil/campus-os/issues/145))
+- 보호자는 홈에서 필요한 보강 건수를 한 번만 보고, 결석 회차와 실제 시작·종료 시각을 확인하며 보강을 선택할 수 있다. ([#146](https://github.com/dlab-jamsil/campus-os/issues/146))
 
 - 대회 수정 중 새 초안으로 전환하면 변경을 버릴지 먼저 묻고, 새 대회를 기존 대회와 별도로 저장한다. ([#139](https://github.com/dlab-jamsil/campus-os/issues/139))
 
