@@ -22,7 +22,13 @@ for (const width of [390, 768, 1280]) {
       await page.goto(`/lessons?collection=601&${location}`);
       await loginAs(page, "샘플학생01");
       await expect(page.getByRole("heading", { level: 1, name: heading, exact: true })).toBeVisible();
-      if (area === "reader" && width === 1280) await expect(page.getByLabel("실행할 Python 코드")).toBeVisible();
+      if (area === "classroom") await expect(page.getByRole("button", { name: "내 수업", exact: true })).toBeVisible();
+      if (area === "reader") {
+        const header = page.getByTestId("lesson-book-header");
+        await expect(header.getByRole("button", { name: /^(내 수업|강의 목차로 돌아가기)$/ })).toHaveCount(0);
+        await expect(header.getByRole("button", { name: "목차 열기", exact: true })).toBeVisible();
+        if (width === 1280) await expect(page.getByLabel("실행할 Python 코드")).toBeVisible();
+      }
 
       const rail = page.getByRole("navigation", { name: "강의실 탐색" });
       const exit = rail.getByRole("button", { name: "강의실 나가기", exact: true });
@@ -44,4 +50,13 @@ for (const width of [390, 768, 1280]) {
       await expect(page.getByTestId("lesson-library")).toBeVisible();
     });
   }
+}
+
+for (const role of ["Young 강사", "관리자"]) {
+  test(`${role} 교안 머리줄에서 강의 목차로 돌아간다`, async ({ page }) => {
+    await page.goto("/lessons?collection=601&chapter=201&page=401");
+    await loginAs(page, role);
+    await page.getByTestId("lesson-book-header").getByRole("button", { name: "강의 목차로 돌아가기" }).click();
+    await expect(page).toHaveURL(/\/lessons\?collection=601$/);
+  });
 }

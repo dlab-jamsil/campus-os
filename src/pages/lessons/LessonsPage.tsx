@@ -266,11 +266,8 @@ export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoa
         }} onAddChapter={() => void editor.perform(async () => setCreateChapterOpen(true))} />;
     return classroom("reader", <section className={book.reader} data-classroom-book data-student={isStudentMode} data-authoring={editing}>
       <header className={book.header} data-testid="lesson-book-header">
-        <ClassroomNavigation student={isStudentMode} tocOpen={tocOpen} onToggle={() => setTocOpen(open => !open)}
-          onBack={() => {
-            if (isStudentMode && onExitStudentLesson) onExitStudentLesson();
-            else setLocation(isStudentMode ? {} : { collection: selectedCollection.id });
-          }} />
+        <ClassroomNavigation tocOpen={tocOpen} onToggle={() => setTocOpen(open => !open)}
+          onBack={isStudentMode ? undefined : () => setLocation({ collection: selectedCollection.id })} />
         <nav className={book.path} aria-label="현재 학습 위치" title={selectedCollection.title}>
           {chapterKind && <small>{chapterKind}</small>}{currentUnit ? <span>{selectedChapter?.title ?? selectedCollection.title}</span> : <h1>{selectedChapter?.title ?? selectedCollection.title}</h1>}
           {currentUnit && <><span aria-hidden="true">›</span><h1 aria-current="page">{currentUnit.settings && <em>{lessonTypeLabels[currentUnit.settings.lessonType]}</em>}{currentUnit.title}</h1></>}
