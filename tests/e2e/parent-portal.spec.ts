@@ -25,7 +25,7 @@ for (const width of [1280, 768, 390]) {
   });
 }
 
-for (const width of [1280, 390]) {
+for (const width of [1280, 768, 390]) {
   test(`${width}px 새로고침은 재확인을 요구하고 나가기는 링크를 지운다`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
     const { calls } = await installParentMock(page);
