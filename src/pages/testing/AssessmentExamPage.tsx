@@ -9,7 +9,7 @@ type Props = {
   error: Error | null;
   isSubmitting: boolean;
   onExit: () => void;
-  onRefresh: () => Promise<unknown>;
+  onRefresh: () => Promise<AssessmentAttempt>;
   onSaveAnswer: (answer: AssessmentAnswerInput) => Promise<unknown>;
   onSubmit: (answers: AssessmentAnswerInput[]) => Promise<unknown>;
 };

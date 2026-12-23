@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { MakeupRow } from "../../entities/models";
 import type { MakeupCandidates, MakeupCandidateHistory, MakeupSelectionActions } from "../../entities/attendance/makeup-selection";
-import { Modal } from "../../shared/ui/Modal";
+import { DraftModal } from "../../shared/ui/DraftModal";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { MakeupSlotPicker } from "./MakeupSlotPicker";
 import { MakeupRegistrationForm } from "./MakeupRegistrationForm";
@@ -48,7 +48,7 @@ export function MakeupScheduleModal({ actions, makeup, sourceDate, onClose, onSa
   };
   const disabled = busy || stale || !!makeup && !data;
   const hourly = data?.items.some(item => item.slotKey);
-  return <Modal ariaLabel={makeup ? "보강 후보와 일정" : "미리 보강 등록"} className={styles.modal} dismissible={!busy} onClose={onClose} eyebrow={makeup ? `${makeup.student} · ${makeup.course} · ${sourceDate}` : `원래 수업 ${sourceDate}`} title={makeup ? "보강 후보와 일정" : "미리 보강 등록"}>
+  return <DraftModal draft={reason} ariaLabel={makeup ? "보강 후보와 일정" : "미리 보강 등록"} className={styles.modal} dismissible={!busy} onClose={onClose} eyebrow={makeup ? `${makeup.student} · ${makeup.course} · ${sourceDate}` : `원래 수업 ${sourceDate}`} title={makeup ? "보강 후보와 일정" : "미리 보강 등록"}>
     {makeup && <div className={styles.tabs} role="group" aria-label="보강 업무">
       <button type="button" disabled={busy} aria-pressed={mode === "candidates"} onClick={() => setMode("candidates")}>보호자 안내</button>
       {hourly && <button type="button" disabled={busy} aria-pressed={mode === "direct"} onClick={() => setMode("direct")}>직접 확정</button>}
@@ -84,5 +84,5 @@ export function MakeupScheduleModal({ actions, makeup, sourceDate, onClose, onSa
       onSaved("보강 일정을 확정했습니다. 출결은 수업 후 처리해 주세요."); onClose();
     })} />}
     {makeup?.status === "예정" && mode === "register" && <details><summary data-disclosure>확정 일정 취소</summary><label className={styles.field}><span>취소 사유</span><textarea maxLength={500} value={reason} onChange={event => setReason(event.target.value)} /></label><p>일정 필요 상태로 돌아가며 후보는 다시 안내해야 합니다. 이미 발송된 문자는 취소되지 않습니다.</p><button type="button" disabled={disabled || !reason.trim()} onClick={() => void mutate(async () => { await actions.cancel(makeup.id, reason, data!.version); onSaved("보강 확정을 취소했습니다."); onClose(); })}>확정 취소</button></details>}
-  </Modal>;
+  </DraftModal>;
 }

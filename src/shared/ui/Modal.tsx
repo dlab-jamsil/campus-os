@@ -1,6 +1,6 @@
 import { useCommandFeedback } from "../lib/command-feedback";
 import { X } from "lucide-react";
-import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useRef, useSyncExternalStore, type FocusEventHandler, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { IconButton } from "./IconButton";
 import styles from "./Modal.module.css";
@@ -101,13 +101,14 @@ type ModalProps = {
   describedBy?: string;
   initialFocusRef?: RefObject<HTMLElement | null>;
   placement?: "center" | "drawer" | "bottom";
-  closeLabel?: string;
+  closeLabel?: string | null;
   eyebrow?: ReactNode;
+  onFocusCapture?: FocusEventHandler<HTMLElement>;
   onClose: () => void;
   title: ReactNode;
 };
 
-export function Modal({ ariaLabel, children, className = "", dismissible = true, dismissOnBackdrop = true, dismissOnEscape = true, describedBy, initialFocusRef, placement = "center", closeLabel = "닫기", eyebrow, onClose, title }: ModalProps) {
+export function Modal({ ariaLabel, children, className = "", dismissible = true, dismissOnBackdrop = true, dismissOnEscape = true, describedBy, initialFocusRef, placement = "center", closeLabel = "닫기", eyebrow, onClose, onFocusCapture, title }: ModalProps) {
   const feedback = useCommandFeedback();
   useEffect(() => { feedback?.reset(); return () => feedback?.reset(); }, [feedback]);
   const titleId = useId();
@@ -134,7 +135,7 @@ export function Modal({ ariaLabel, children, className = "", dismissible = true,
       if (getTopModal()?.dialog !== dialog) return;
 
       if (event.key === "Escape") {
-        if (dismissibleRef.current) onCloseRef.current();
+        if (dismissibleRef.current && !event.isComposing) onCloseRef.current();
         return;
       }
       if (event.key !== "Tab") return;
@@ -167,6 +168,7 @@ export function Modal({ ariaLabel, children, className = "", dismissible = true,
   const modal = (
     <div className={`schedule-modal-backdrop ${placement === "drawer" ? styles.drawerBackdrop : placement === "bottom" ? styles.bottomBackdrop : ""}`} onMouseDown={dismissible && dismissOnBackdrop ? onClose : undefined} role="presentation">
       <section
+        onFocusCapture={onFocusCapture}
         onChange={() => feedback?.clear()}
         aria-label={ariaLabel}
         aria-labelledby={ariaLabel ? undefined : titleId}
@@ -180,7 +182,7 @@ export function Modal({ ariaLabel, children, className = "", dismissible = true,
       >
         <div className="schedule-modal-header">
           <div>{eyebrow && <span>{eyebrow}</span>}<strong id={titleId}>{title}</strong></div>
-          {dismissible && <IconButton plain label={closeLabel} onClick={onClose}><X aria-hidden="true" size={17} /></IconButton>}
+          {dismissible && closeLabel !== null && <IconButton plain label={closeLabel} onClick={onClose}><X aria-hidden="true" size={17} /></IconButton>}
         </div>
         <div className="schedule-modal-content">{children}</div>
       </section>
