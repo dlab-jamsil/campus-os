@@ -16,7 +16,7 @@
 .row[data-selected] { background: var(--brand-soft); }
 .student { min-width: 118px; font-weight: 400; }
 .student div { display: grid; gap: 4px; }
-.student span { font-size: 12px; color: var(--muted); }
+.student span { word-break: keep-all; font-size: 12px; color: var(--muted); }
 .table .expand { display: none; }
 .status { width: 1%; white-space: nowrap; }
 .detailRow dl { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 0; }

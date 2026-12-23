@@ -24,8 +24,9 @@ const exclusionReason = async (requester: AuthenticatedRequester, studentId: str
 
 export async function getSessionAttendance(requester: AuthenticatedRequester, context: SessionContext, includeExclusions: boolean): Promise<SessionAttendance> {
   const attendance = await getTodayAttendance(requester, { date: context.date });
+  const dayRoster = attendance.rows.map(({ studentId, student, grade }) => ({ studentId, student, grade }));
   const rows = attendance.rows.filter(row => row.sessionId === context.id);
-  if (!includeExclusions) return { rows, excluded: [], exclusionError: false };
+  if (!includeExclusions) return { dayRoster, rows, excluded: [], exclusionError: false };
   try {
     const roster = await getClassRoster(requester, context.classId);
     let exclusionError = false;
@@ -35,8 +36,8 @@ export async function getSessionAttendance(requester: AuthenticatedRequester, co
       catch { exclusionError = true; }
       return { studentId: item.studentId, name: item.studentName, grade: item.grade, reason };
     }));
-    return { rows, excluded, exclusionError };
-  } catch { return { rows, excluded: [], exclusionError: true }; }
+    return { dayRoster, rows, excluded, exclusionError };
+  } catch { return { dayRoster, rows, excluded: [], exclusionError: true }; }
 }
 
 export async function saveSessionAttendance(requester: AuthenticatedRequester, context: SessionContext, selections: AttendanceSelection[], includeExclusions: boolean): Promise<AttendanceSaveResult> {

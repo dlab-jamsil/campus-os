@@ -1,3 +1,4 @@
+import { studentLabels } from "../../entities/student/student-label";
 import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { MessageSquareText, Send } from "lucide-react";
@@ -43,7 +44,14 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
   const excludedCount = selection.matchAll && hasTargetConditions(conditions) ? matched.length - studentIds.length : 0;
   const conditionSummary = useMemo(() => summarizeTargetConditions(conditions, targetConditionOptions(students), excludedCount), [conditions, students, excludedCount]);
   const selectedStudents = useMemo(() => { const ids = new Set(studentIds); return students.filter(student => ids.has(student.id)); }, [students, studentIds]);
-  const selectedNames = selectedStudents.map(student => student.name);
+  const rosterLabel = useMemo(() => studentLabels(students), [students]);
+  const nameCounts = new Map<string, number>();
+  for (const student of selectedStudents) nameCounts.set(student.name, (nameCounts.get(student.name) ?? 0) + 1);
+  const studentLabel = (student: typeof selectedStudents[number]) => {
+    const label = rosterLabel(student).text;
+    return label === student.name && (nameCounts.get(student.name) ?? 0) > 1 ? `${label} · ${student.grade}` : label;
+  };
+  const selectedNames = selectedStudents.map(studentLabel);
   const isStudentTarget = targetType === "STUDENT" || targetType === "CUSTOM";
   const guardians = useGuardianRecipientPlan(previewOpen && isStudentTarget, guardianScope, selectedStudents, onLoadGuardians);
   const guardianPlan = isStudentTarget ? guardians.plan : null;
@@ -70,9 +78,6 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
   const commonNames = variableNames.filter(name => !studentVariableNames.includes(name));
   const personalized = individualNames.length > 0;
   const recipientStudentIds = new Set(guardianPlan?.recipients.map(recipient => recipient.studentId));
-  const duplicateNames = new Set(selectedNames.filter((name, index) => selectedNames.indexOf(name) !== index));
-  const studentLabel = (student: typeof selectedStudents[number]) =>
-    duplicateNames.has(student.name) ? `${student.name} (${student.grade} · ${student.primaryGuardian ?? "대표 보호자 미등록"} · 선택 목록 ${selectedStudents.indexOf(student) + 1}번째)` : student.name;
   const previewStudents = selectedStudents.filter(student => recipientStudentIds.has(student.id));
   const previewStudent = previewStudents.find(student => student.id === previewStudentId) ?? previewStudents[0];
   const missingStudentCount = personalized ? selectedStudents.filter(student =>
@@ -163,7 +168,7 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
         <label className={styles.wideField}><span>대상 조건</span><select disabled={isPending} onChange={(event) => { setTargetType(event.target.value as MessageTargetType); setPreviewOpen(false); }} value={targetType}>{composeTargets.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         {isStudentTarget ? <fieldset className={styles.recipientScope} disabled={isPending}><legend>받는 사람</legend>{(["primary", "all"] as const).map(scope => <label key={scope}><input checked={guardianScope === scope} name="guardianScope" onChange={() => { setGuardianScope(scope); setPreviewOpen(false); }} type="radio" />{recipientScopeLabels[scope]}</label>)}<small>{guardianScope === "primary" ? "학생마다 대표 보호자 한 명에게 보냅니다." : "학생마다 등록된 보호자 모두에게 보냅니다."}{guardianScope === "all" && !personalized && " 같은 번호는 한 번만 보냅니다."}</small>{personalized && <small>같은 번호가 여러 학생의 보호자로 등록돼 있으면 학생마다 따로 보냅니다.</small>}</fieldset>
           : <p className={styles.recipientNotice}>{PRIMARY_ONLY_NOTICE}. {targetTypeLabels[targetType]} 대상은 학생마다 대표 보호자 한 명에게만 보낼 수 있습니다.</p>}
-        {isStudentTarget && <MessageTargetPicker conditions={conditions} disabled={isPending} error={studentsError} isLoading={studentsLoading} onConditionsChange={next => { setConditions(next); setPreviewOpen(false); }} onRetry={onRetryStudents} onSelectionChange={next => { setSelection(next); setPreviewOpen(false); }} selection={selection} students={students} />}
+        {isStudentTarget && <MessageTargetPicker studentLabel={rosterLabel} conditions={conditions} disabled={isPending} error={studentsError} isLoading={studentsLoading} onConditionsChange={next => { setConditions(next); setPreviewOpen(false); }} onRetry={onRetryStudents} onSelectionChange={next => { setSelection(next); setPreviewOpen(false); }} selection={selection} students={students} />}
         {targetType === "ALL" && <p className={styles.help} role="status">{studentsLoading ? "재원생 수를 확인하는 중입니다." : studentsError ? "재원생 수를 확인하지 못했습니다. 발송은 접수할 때 서버가 대상을 정합니다." : `재원생 ${students.length}명의 대표 보호자에게 보냅니다. 목록에서 고르지 않습니다.`}</p>}
         {targetType === "CLASS" && <label className={styles.wideField}><span>수업</span><select disabled={isPending} onChange={(event) => { setClassId(event.target.value); setPreviewOpen(false); }} value={classId}><option value="">수업 선택</option>{classes.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>}
         {targetType === "ABSENT_STUDENTS" && <label className={styles.wideField}><span>결석자 기준 수업 회차</span><select disabled={isPending} onChange={(event) => { setSessionId(event.target.value); setPreviewOpen(false); }} value={sessionId}><option value="">수업 회차 선택</option>{sessions.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>}

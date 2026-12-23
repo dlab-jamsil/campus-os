@@ -8,8 +8,8 @@ import { MakeupRegistrationForm } from "./MakeupRegistrationForm";
 import { makeupError } from "./makeup-error";
 import styles from "./MakeupScheduleModal.module.css";
 
-export function MakeupScheduleModal({ actions, makeup, sourceDate, onClose, onSaved }: {
-  actions: MakeupSelectionActions; makeup?: MakeupRow; sourceDate: string; onClose: () => void; onSaved: (message: string) => void;
+export function MakeupScheduleModal({ actions, makeup, studentLabel, sourceDate, onClose, onSaved }: {
+  actions: MakeupSelectionActions; makeup?: MakeupRow; studentLabel?: string; sourceDate: string; onClose: () => void; onSaved: (message: string) => void;
 }) {
   const [data, setData] = useState<MakeupCandidates | null>(null);
   const [history, setHistory] = useState<MakeupCandidateHistory[]>([]);
@@ -48,7 +48,7 @@ export function MakeupScheduleModal({ actions, makeup, sourceDate, onClose, onSa
   };
   const disabled = busy || stale || !!makeup && !data;
   const hourly = data?.items.some(item => item.slotKey);
-  return <DraftModal draft={reason} ariaLabel={makeup ? "보강 후보와 일정" : "미리 보강 등록"} className={styles.modal} dismissible={!busy} onClose={onClose} eyebrow={makeup ? `${makeup.student} · ${makeup.course} · ${sourceDate}` : `원래 수업 ${sourceDate}`} title={makeup ? "보강 후보와 일정" : "미리 보강 등록"}>
+  return <DraftModal draft={reason} ariaLabel={makeup ? "보강 후보와 일정" : "미리 보강 등록"} className={styles.modal} dismissible={!busy} onClose={onClose} eyebrow={makeup ? `${studentLabel ?? makeup.student} · ${makeup.course} · ${sourceDate}` : `원래 수업 ${sourceDate}`} title={makeup ? "보강 후보와 일정" : "미리 보강 등록"}>
     {makeup && <div className={styles.tabs} role="group" aria-label="보강 업무">
       <button type="button" disabled={busy} aria-pressed={mode === "candidates"} onClick={() => setMode("candidates")}>보호자 안내</button>
       {hourly && <button type="button" disabled={busy} aria-pressed={mode === "direct"} onClick={() => setMode("direct")}>직접 확정</button>}

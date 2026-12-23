@@ -59,7 +59,7 @@ export type TeacherSession = {
 };
 export type SessionContext = Pick<TeacherSession, "id" | "classId" | "date">;
 export type ExcludedStudent = { studentId: string; name: string; grade: string; reason: string };
-export type SessionAttendance = { rows: AttendanceRow[]; excluded: ExcludedStudent[]; exclusionError: boolean };
+export type SessionAttendance = { dayRoster: Pick<AttendanceRow, "studentId" | "student" | "grade">[]; rows: AttendanceRow[]; excluded: ExcludedStudent[]; exclusionError: boolean };
 export type AttendanceSelection = { enrollmentId: string; status: Exclude<AttendanceRow["status"], "미도착"> };
 export type AttendanceSaveResult = { attendance: SessionAttendance; savedCount: number; changedElsewhere: boolean };
 

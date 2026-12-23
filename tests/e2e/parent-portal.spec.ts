@@ -31,6 +31,7 @@ for (const width of [1280, 768, 390]) {
     const { calls } = await installParentMock(page);
     await enterParent(page);
     await expect(page.getByRole("heading", { name: "홈", exact: true })).toBeVisible();
+    await expect(page.locator("body")).not.toContainText(/학생\s+#\d+/);
     await page.reload();
     await expect(page.getByLabel("알림톡 인증번호", { exact: true })).toBeVisible();
     await expect(page.getByLabel("학원에서 받은 입장 번호 6자리")).toHaveCount(0);

@@ -9,7 +9,7 @@ export const missingSession = { sessionId: 46009, classId: 46007, className: "�
 export const classLogResponse = { id: 81, sessionId: 46009, authorAccountId: 2, clientSubmissionId: "11111111-1111-4111-8111-111111111111", progress: "단계 2", body: "저장된 수업 기록", version: 0, operationLogId: null as number | null, studentNotes: [] as Array<{ enrollmentId: number; noteId: number }>, createdAt: "2026-08-22T03:01:00Z", updatedAt: "2026-08-22T03:01:00Z" };
 export const classStudentNoteResponse = { id: 100, enrollmentId: 46018, classSessionId: 46009, authorAccountId: 2, authorName: "Young" as string | null, body: "이전에 저장한 학생 메모", recordedAt: "2026-08-22T03:01:00Z", version: 2 };
 
-export async function installTeacherHomeMock(page: Page, options: { extraStudents?: number; bothUnconfirmed?: boolean; lessonPlan?: boolean; lessonPlanFails?: boolean; lostResponse?: boolean; conflict?: boolean; failAttendance?: boolean; overlapping?: boolean; longName?: boolean; noMissing?: boolean; auto?: boolean; inputSource?: string | null } = {}) {
+export async function installTeacherHomeMock(page: Page, options: { namesakeInOtherSession?: boolean; extraStudents?: number; bothUnconfirmed?: boolean; lessonPlan?: boolean; lessonPlanFails?: boolean; lostResponse?: boolean; conflict?: boolean; failAttendance?: boolean; overlapping?: boolean; longName?: boolean; noMissing?: boolean; auto?: boolean; inputSource?: string | null } = {}) {
   const extra = Array.from({ length: options.extraStudents ?? 0 }, (_, index) => ({
     studentId: 100 + index, studentName: `추가학생${index + 1}`, grade: "초5", enrollmentId: 47000 + index,
   }));
@@ -73,6 +73,7 @@ export async function installTeacherHomeMock(page: Page, options: { extraStudent
   const attendanceRow = (studentId: number, studentName: string, state: string, enrollmentId: number) => ({ version: state === "NOT_ARRIVED" ? 0 : 1, attendanceId: state === "NOT_ARRIVED" ? null : enrollmentId + 1, enrollmentId, sessionId: 46009, studentId, studentName, grade: "초5", courseId: 71, courseName: "Python C1", instructorId: 2, instructorName: "Young", scheduledAt: "10:00:00", checkedAt: state === "NOT_ARRIVED" ? null : "2026-08-22T00:57:00Z", status: state, guardianRelationship: "MOTHER", guardianName: "김보호", guardianPhone: "010-****-5678", smsStatus: "NOT_SENT", inputSource: state === "NOT_ARRIVED" ? null : options.inputSource ?? null });
   await page.route("**/api/v1/attendance/today?*", route => {
     const items = [attendanceRow(4, "샘플학생01", firstStatus, 46008), attendanceRow(5, "이서윤", status, 46018), ...extra.map(row => attendanceRow(row.studentId, row.studentName, "NOT_ARRIVED", row.enrollmentId))];
+    if (options.namesakeInOtherSession) items.push({ ...attendanceRow(9, "샘플학생01", "NOT_ARRIVED", 46099), sessionId: 46010 });
     const count = (value: string) => items.filter(item => item.status === value).length;
     const summary = {
       totalCount: items.length, checkedCount: count("PRESENT") + count("LATE"), lateCount: count("LATE"),

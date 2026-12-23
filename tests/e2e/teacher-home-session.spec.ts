@@ -279,3 +279,17 @@ test("390px 출결 12명 명단 끝에서도 저장 바가 보인다", async ({ 
   expect(await save.boundingBox()).toEqual(before);
   await page.screenshot({ path: testInfo.outputPath("roster-390.png") });
 });
+
+test("다른 회차에 같은 이름과 학년의 학생이 있으면 수업 시작과 수업 관리 창에 담당 학생 번호만 보인다", async ({ page }) => {
+  await installTeacherHomeMock(page, { namesakeInOtherSession: true, bothUnconfirmed: true });
+  await page.goto("/dashboard");
+  await loginAs(page, "Young 강사");
+  await page.getByRole("button", { name: "출결 확인", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("group", { name: /샘플학생01 · 초5 · 학생\s+#4 출결/ })).toBeVisible();
+  await expect(dialog).not.toContainText(/학생\s+#9/);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "수업 관리", exact: true }).first().click();
+  await expect(dialog.getByRole("article").filter({ hasText: "샘플학생01" })).toContainText(/초5 · 학생\s+#4/);
+  await expect(dialog).not.toContainText(/학생\s+#9/);
+});

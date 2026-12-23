@@ -38,7 +38,7 @@
   padding: 12px 10px;
   border-bottom: 1px solid var(--line);
 }
-.row small { display: block; color: var(--muted); font-size: 12px; }
+.row small { word-break: keep-all; overflow-wrap: normal; display: block; color: var(--muted); font-size: 12px; }
 .row .compact { display: none; }
 .empty { padding: 20px; text-align: center; color: var(--muted); }
 
@@ -73,6 +73,7 @@
   .row > :first-child { font-size: 15px; order: -2; flex: 1 0 34%; }
   .row > :nth-child(3) { flex: 1 1 55%; }
   .badges { flex: 1 0 50%; }
+  .row small[data-distinct] { display: block; }
   .row small, .row .compact { display: inline; }
   .row .full { display: none; }
   .schedule { order: -1; flex: 1 1 63%; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; font-size: 12px; }

@@ -1,4 +1,5 @@
 import { discardPrompts } from "../../../shared/ui/discardPrompts";
+import { studentLabels } from "../../../entities/student/student-label";
 import { absenceConfirmation } from "../../../entities/attendance/absence-confirmation";
 import { useConfirmation } from "../../../shared/ui/useConfirmation";
 import { IconButton } from "../../../shared/ui/IconButton";
@@ -36,10 +37,11 @@ type TeacherClassJournalModalProps = {
 
 export function TeacherClassJournalModal({ attendanceError, attendanceLoading, attendancePendingKeys, attendanceRows, canManageAttendance, classItem, classStudentMemos, date, onAddClassStudentMemo, onClose, onLoadClassStudentMemos, onNotify, onRetryAttendance, onSetClassAttendance, teacher, weekLabel }: TeacherClassJournalModalProps) {
   const confirm = useConfirmation();
+  const roster = [...attendanceRows, ...classItem.roster];
+  const labelStudent = studentLabels(roster);
   const setAttendance = async (row: AttendanceRow, status: AttendanceRow["status"]) => {
     if (row.status === status) return;
     if (status === "결석") {
-      const roster = attendanceRows.filter(item => item.sessionId === classItem.id);
       if (!await confirm(absenceConfirmation([row], date, roster))) return;
     }
     await runAsyncAction(() => onSetClassAttendance(row, status), onNotify);
@@ -95,11 +97,12 @@ export function TeacherClassJournalModal({ attendanceError, attendanceLoading, a
           {!attendanceError && attendanceLoading && <LoadingSkeleton label="출결 명단을 불러오는 중" rows={4} variant="table" />}
           {classItem.roster.map((student) => {
             const attendanceRow = attendanceRows.find((row) => row.sessionId === classItem.id && row.studentId === student.id);
+            const label = labelStudent(attendanceRow ?? student);
             const currentStatus = attendanceRow?.status ?? "미도착";
             const mutationPending = Boolean(attendanceRow?.enrollmentId && attendanceRow.sessionId && attendancePendingKeys.includes(`${attendanceRow.enrollmentId}:${attendanceRow.sessionId}`));
             return (
               <article key={student.id}>
-                <div><strong>{student.name}</strong><span>{student.grade}학년</span><StatusBadge status={currentStatus} /></div>
+                <div><strong>{student.name}</strong><span>{label.detail}</span><StatusBadge status={currentStatus} /></div>
                 <div>{(["출석", "지각", "미도착", "결석"] as AttendanceRow["status"][]).map((status) => <button aria-busy={mutationPending} aria-pressed={currentStatus === status} className={currentStatus === status ? styles.active : ""} disabled={!canManageAttendance || !attendanceRow || attendanceLoading || mutationPending} key={status} onClick={() => void setAttendance(attendanceRow!, status)} type="button">{status}</button>)}</div>
                 {!attendanceLoading && !attendanceError && !attendanceRow && <small>이 회차의 출결 대상을 확인할 수 없습니다.</small>}
               </article>

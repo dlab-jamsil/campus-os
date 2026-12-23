@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { studentLabels, type StudentLabeler } from "../../entities/student/student-label";
 import { changeEnrollments } from "../../entities/schedule/api/student-assignment-repository";
 import {
   createStudent,
@@ -22,9 +23,10 @@ import type { SmsConsentStatus } from "../../entities/guardian/sms-consent";
 import { getFeedbackContactHistory, getFeedbackDeliveryHistory } from "../../entities/feedback/api/feedback-repository";
 import type { FeedbackContact, FeedbackDeliveryHistory } from "../../entities/feedback/api/feedback-mapper";
 
-const emptyPage = { items: [] as StudentDirectoryItem[], page: 0, size: 20, totalElements: 0, totalPages: 0 };
+const emptyPage = { labelStudent: studentLabels([]), items: [] as StudentDirectoryItem[], page: 0, size: 20, totalElements: 0, totalPages: 0 };
 
 export function useStudentDirectoryState(onNotify: (message: string) => void, requester: StudentRequester | null) {
+  const labels = useRef<StudentLabeler | null>(null);
   const [pageResult, setPageResult] = useState(emptyPage);
   const [keyword, setKeywordState] = useState("");
   const [grade, setGradeState] = useState("");
@@ -36,6 +38,7 @@ export function useStudentDirectoryState(onNotify: (message: string) => void, re
   const [detailLoading, setDetailLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [retryKey, setRetryKey] = useState(0);
+  useEffect(() => { labels.current = null; }, [requester, retryKey]);
   const [operationRetryKey, setOperationRetryKey] = useState(0);
   const [operations, setOperations] = useState<{ items: StudentOperation[]; totalElements: number }>({ items: [], totalElements: 0 });
   const [operationsLoading, setOperationsLoading] = useState(false);
@@ -95,7 +98,14 @@ export function useStudentDirectoryState(onNotify: (message: string) => void, re
       setIsLoading(true); setError(null);
       try {
         const result = await getStudents(requester, { keyword, grade, status, page, signal: controller.signal });
-        if (!controller.signal.aborted) setPageResult(result);
+        // Compare against the authorized directory, even when a filter or page hides the other student.
+        const complete = !keyword && !grade && !status && result.totalPages <= 1;
+        const labelStudent = complete ? studentLabels(result.items)
+          : labels.current ?? await getAllStudentDirectoryItems(requester, controller.signal).then(studentLabels, () => null);
+        if (!controller.signal.aborted) {
+          labels.current = labelStudent;
+          setPageResult({ ...result, labelStudent: labelStudent ?? emptyPage.labelStudent });
+        }
       } catch (cause) {
         if (isApiError(cause) && cause.kind === "aborted") return;
         if (!controller.signal.aborted) setError(cause instanceof Error ? cause : new Error("학생 목록을 불러오지 못했습니다."));
@@ -103,7 +113,7 @@ export function useStudentDirectoryState(onNotify: (message: string) => void, re
         if (!controller.signal.aborted) setIsLoading(false);
       }
     };
-    refreshRef.current = load;
+    refreshRef.current = () => { labels.current = null; return load(); };
     void load();
     return () => controller.abort();
   }, [grade, keyword, page, requester, retryKey, status]);

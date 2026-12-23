@@ -1,5 +1,6 @@
 import { RefreshCw, Save } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
+import { studentLabels } from "../../entities/student/student-label";
 import { absenceConfirmation } from "../../entities/attendance/absence-confirmation";
 import { attendanceInputSourceLabel } from "../../entities/attendance/input-source";
 import type { ClassMessageCommands } from "../../entities/messages/teacher-class-message-models";
@@ -56,7 +57,7 @@ export function ClassStartModal({ session, messages, scope, onLoad, onSave, onCl
     const selections = Object.entries(draft).map(([enrollmentId, status]) => ({ enrollmentId, status }));
     const absent = rows.filter(row => row.enrollmentId && draft[row.enrollmentId] === "결석");
     if (absent.length) {
-      const options = absenceConfirmation(absent, session.date, rows);
+      const options = absenceConfirmation(absent, session.date, roster);
       const otherCount = selections.length - absent.length;
       const description = [
         options.description,
@@ -82,6 +83,8 @@ export function ClassStartModal({ session, messages, scope, onLoad, onSave, onCl
   };
   const close = () => { if (!pending && !messageState.pending) confirmDiscard(onClose); };
   const rows = attendance?.rows ?? [];
+  const roster = [...(attendance?.dayRoster ?? rows), ...session.roster];
+  const labelStudent = studentLabels(roster);
   const changes = Object.keys(draft).length;
   const counts = { 출석: 0, 지각: 0, 결석: 0, 미도착: 0 };
   for (const row of rows) counts[row.status]++;
@@ -97,8 +100,8 @@ export function ClassStartModal({ session, messages, scope, onLoad, onSave, onCl
         {loading ? <LoadingSkeleton label="수업 출결을 불러오는 중" rows={3} /> : attendance && <>
           <ul aria-label="수업 출결" className={styles.roster}>
             {rows.map(row => <li key={row.enrollmentId}>
-              <div className={styles.identity}><strong>{row.student}</strong><span>{row.grade}</span><span>{row.status === "미도착" ? "미확인" : row.checkedAt !== "-" ? `확인 ${row.checkedAt}` : "확인 시각 없음"}</span>{row.status !== "미도착" && row.inputSource && row.inputSource !== "UNKNOWN" && <span>{attendanceInputSourceLabel(row.inputSource)}</span>}</div>
-              {row.status === "미도착" && row.enrollmentId ? <div className={styles.statuses} role="group" aria-label={`${row.student} 출결`}>
+              <div className={styles.identity}><strong>{row.student}</strong><span>{labelStudent(row).detail}</span><span>{row.status === "미도착" ? "미확인" : row.checkedAt !== "-" ? `확인 ${row.checkedAt}` : "확인 시각 없음"}</span>{row.status !== "미도착" && row.inputSource && row.inputSource !== "UNKNOWN" && <span>{attendanceInputSourceLabel(row.inputSource)}</span>}</div>
+              {row.status === "미도착" && row.enrollmentId ? <div className={styles.statuses} role="group" aria-label={`${labelStudent(row).text} 출결`}>
                 {(["출석", "지각", "결석"] as const).map(status => <button aria-pressed={draft[row.enrollmentId!] === status} disabled={pending} key={status} onClick={() => setDraft(current => {
                   const next = { ...current }; if (next[row.enrollmentId!] === status) delete next[row.enrollmentId!]; else next[row.enrollmentId!] = status; return next;
                 })} type="button">{status}</button>)}

@@ -1,3 +1,4 @@
+import { studentNumber } from "../../entities/student/student-label";
 import { guardianRole } from "../../entities/guardian/guardian-display";
 import { StudentEnrollments } from "./StudentEnrollments";
 import { GuardianContactList, type GuardianConsentControl } from "./GuardianContactList";
@@ -61,7 +62,7 @@ export function StudentDirectoryDetail({ editControl, lifecycleActions, prominen
             <h2 ref={heading} tabIndex={-1}>{student.name}</h2>
             {!editing && <Link className={`ghost-button ${styles.profileLink}`} to={`?${profileParams}`}>프로필<ChevronRight aria-hidden="true" size={15} /></Link>}
           </div>
-          <span>{student.grade ?? "학년 미등록"} · {student.statusLabel}</span>
+          <span>{student.grade ?? "학년 미등록"} · {studentNumber(student.id)} · {student.statusLabel}</span>
         </div>
         {canManage && !editing && <IconButton label="편집" onClick={() => startEditing("profile")}><Pencil aria-hidden="true" size={17} /></IconButton>}
         {!editing && lifecycleActions}
