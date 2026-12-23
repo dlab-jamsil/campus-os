@@ -1,7 +1,9 @@
+import { discardPrompts } from "../../shared/ui/discardPrompts";
 import { ReissuePasswordAction } from "./ReissuePasswordAction";
 import { DeleteAccountAction } from "./DeleteAccountAction";
 import { useState, type FormEvent } from "react";
 import type { ManagedAccount, ManagedAccountTarget } from "../../entities/account/api/managed-account-repository";
+import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
 import { Modal } from "../../shared/ui/Modal";
 import { LOGIN_ID_PATTERN, managedAccountError } from "./managed-account-errors";
 import styles from "./ManagedAccountForm.module.css";
@@ -19,6 +21,8 @@ export function ManagedAccountModal({ account, isSelf, isPending, onClose, onUpd
   const [error, setError] = useState("");
   const next = loginId.trim().toLowerCase();
   const loginIdChanged = next !== account.loginId;
+  const { rememberField, confirmDiscard } = useUnsavedChanges(loginIdChanged);
+  const requestClose = () => confirmDiscard(onClose);
   const canReissue = !isSelf && account.status !== "inactive";
   const save = async (event: FormEvent) => {
     event.preventDefault(); setError("");
@@ -33,7 +37,7 @@ export function ManagedAccountModal({ account, isSelf, isPending, onClose, onUpd
     try { await onReissue({ accountId: account.id, version }); onClose(); }
     catch (cause) { setError(managedAccountError(cause)); }
   };
-  return <Modal dismissible={!isPending} eyebrow={`${account.roleLabel} 계정`} title={account.displayName} onClose={onClose}>
+  return <Modal dismissible={!isPending} eyebrow={`${account.roleLabel} 계정`} title={account.displayName} onFocusCapture={rememberField} onClose={requestClose}>
     <form className={styles.form} onSubmit={save}>
       <label><span>로그인 아이디</span><input autoCapitalize="none" autoComplete="off" disabled={isPending} maxLength={100} onChange={(event) => setLoginId(event.target.value)} required value={loginId} /></label>
       <p>아이디를 변경하면 이 계정의 모든 로그인이 만료됩니다.{isSelf && " 저장 후 변경한 아이디로 다시 로그인해 주세요."}</p>
@@ -49,9 +53,9 @@ export function ManagedAccountModal({ account, isSelf, isPending, onClose, onUpd
           onReissue={reset}
         />
       </section>
-      {account.role === "teacher" && <button className="ghost-button" disabled={isPending} onClick={onInstructors} type="button">권한·활성 상태는 강사 관리에서 변경</button>}
+      {account.role === "teacher" && <button className="ghost-button" disabled={isPending} onClick={() => confirmDiscard(onInstructors, discardPrompts.move)} type="button">권한·활성 상태는 강사 관리에서 변경</button>}
       {error && <p className={styles.error} role="alert">{error}</p>}
-      <div className={styles.actions}><button className="ghost-button" disabled={isPending} onClick={onClose} type="button">취소</button><button className="primary-button" disabled={isPending || !next || !loginIdChanged} type="submit">{isPending ? "처리 중" : "아이디 저장"}</button></div>
+      <div className={styles.actions}><button className="ghost-button" disabled={isPending} onClick={requestClose} type="button">취소</button><button className="primary-button" disabled={isPending || !next || !loginIdChanged} type="submit">{isPending ? "처리 중" : "아이디 저장"}</button></div>
     </form>
     <DeleteAccountAction accountId={account.id} version={version} name={account.displayName} loginId={account.loginId} isSelf={isSelf} disabled={isPending} onDelete={onDelete} onDeleted={onClose} />
   </Modal>;

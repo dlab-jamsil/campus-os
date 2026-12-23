@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import type { StudentAccount, StudentAccountStatus } from "../../entities/account/api/student-account-mapper";
 import type { ReissueStudentTemporaryPasswordInput, UpdateStudentAccountInput } from "../../entities/account/api/student-account-repository";
 import { isApiError } from "../../shared/api/api-error";
+import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
 import { Modal } from "../../shared/ui/Modal";
 import styles from "./StudentAccountModal.module.css";
 
@@ -38,6 +39,9 @@ export function StudentAccountModal({ account, isPending, onClose, onReissueTemp
   }, [account]);
 
   const next = loginId.trim();
+  const statusChanged = status !== account.status;
+  const { rememberField, confirmDiscard } = useUnsavedChanges(next !== account.loginId || statusChanged);
+  const requestClose = () => confirmDiscard(onClose);
   const save = async () => {
     setError("");
     try {
@@ -61,7 +65,7 @@ export function StudentAccountModal({ account, isPending, onClose, onReissueTemp
   const isPendingIssuance = account.status === "issuance-pending";
 
   return (
-    <Modal className={styles.modal} dismissible={!isPending} eyebrow="학생 계정" onClose={onClose} title={account.studentName}>
+    <Modal className={styles.modal} dismissible={!isPending} eyebrow="학생 계정" onFocusCapture={rememberField} onClose={requestClose} title={account.studentName}>
       <div className={styles.summary}>
         <div><span>학생</span><strong><StudentLink id={account.studentId} name={account.studentName}/> · {account.grade ?? "학년 미등록"}</strong></div>
         <div><span>담당 강사</span><strong>{account.instructorName ?? "담당 강사 미배정"}</strong></div>
@@ -78,12 +82,13 @@ export function StudentAccountModal({ account, isPending, onClose, onReissueTemp
             name={account.studentName}
             savedLoginId={account.loginId}
             draftLoginId={next}
+            statusChanged={statusChanged}
             isPending={isPending}
             onReissue={resetPassword}
           />
         </section>}
       {error && <p className={styles.error} role="alert">{error}</p>}
-      <div className={styles.actions}><button className="ghost-button" disabled={isPending} onClick={onClose} type="button">취소</button><button className="primary-button" disabled={isPending || !next} onClick={() => void save()} type="button">{isPending ? "처리 중" : "저장"}</button></div>
+      <div className={styles.actions}><button className="ghost-button" disabled={isPending} onClick={requestClose} type="button">취소</button><button className="primary-button" disabled={isPending || !next} onClick={() => void save()} type="button">{isPending ? "처리 중" : "저장"}</button></div>
       <DeleteAccountAction accountId={account.id} version={version} name={account.studentName} loginId={account.loginId} isStudent disabled={isPending} onDelete={onDelete} onDeleted={onClose} />
     </Modal>
   );
