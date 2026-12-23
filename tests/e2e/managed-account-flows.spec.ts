@@ -19,8 +19,8 @@ async function managedApi(page: Page, conflict = false) {
       return route.fulfill({ json: accounts[0] });
     }
     if (new URL(req.url()).pathname.endsWith("/temporary-password")) {
-      expect(body.version).toBe(0);
-      accounts[0] = { ...accounts[0], temporaryPassword: true, version: 1 };
+      expect(body.version).toBe(accounts[0].version);
+      accounts[0] = { ...accounts[0], temporaryPassword: true, version: body.version + 1 };
       return route.fulfill({ json: { account: accounts[0], temporaryPassword: "Generated123" } });
     }
     const account = { ...common, ...body, id: 902, temporaryPassword: true };
@@ -96,17 +96,47 @@ for (const role of ["teacher", "admin"] as const) {
   });
 }
 
-test("강사 아이디 저장과 비밀번호 재발급은 최신 계정 상태로 돌아온다", async ({ page }) => {
-  await managedApi(page);
-  await openAccounts(page);
-  await page.getByRole("navigation", { name: "계정 역할 필터" }).getByRole("button", { name: "강사", exact: true }).click();
-  await page.getByRole("button", { name: "추가 강사 계정 관리" }).click();
-  const dialog = page.getByRole("dialog", { name: "추가 강사", exact: true });
-  await dialog.getByLabel("로그인 아이디").fill("teacher-new");
-  await dialog.getByRole("button", { name: "아이디 저장" }).click();
-  await expect(dialog).toBeHidden();
-  await expect(page.getByRole("table")).toContainText("teacher-new");
-});
+for (const size of [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1280, height: 720 }]) {
+  test(`강사 아이디 수정 중 재발급을 막고 저장한 아이디로 재발급한다 (${size.width}px)`, async ({ page }, info) => {
+    await page.setViewportSize(size);
+    const api = await managedApi(page);
+    await openAccounts(page);
+    await page.getByRole("navigation", { name: "계정 역할 필터" }).getByRole("button", { name: "강사", exact: true }).click();
+    const manage = page.getByRole("button", { name: "추가 강사 계정 관리" });
+    await manage.click();
+    const dialog = page.getByRole("dialog", { name: "추가 강사", exact: true });
+    const input = dialog.getByLabel("로그인 아이디");
+    const reset = dialog.getByRole("button", { name: "임시 비밀번호 재발급" });
+    const hint = dialog.getByText("아이디 변경을 저장한 뒤 재발급할 수 있어요.");
+    await input.fill("teacher-new");
+    await expect(reset).toBeDisabled();
+    await expect(hint).toBeVisible();
+    await expectDialogFitsViewport(page, dialog);
+    const buttonBox = (await reset.boundingBox())!;
+    const hintBox = (await hint.boundingBox())!;
+    expect(buttonBox.height).toBeGreaterThanOrEqual(44);
+    expect(hintBox.x).toBeCloseTo(buttonBox.x);
+    expect(hintBox.y).toBeGreaterThanOrEqual(buttonBox.y + buttonBox.height);
+    await page.screenshot({ path: info.outputPath(`edit-${size.width}.png`) });
+
+    await input.fill("teacher-old");
+    await expect(reset).toBeEnabled();
+    await expect(hint).toBeHidden();
+    expect(api.writes()).toBe(0);
+    await input.fill("teacher-new");
+    await dialog.getByRole("button", { name: "아이디 저장" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("table")).toContainText("teacher-new");
+    await manage.click();
+    await reset.click();
+    const confirmation = page.getByRole("dialog", { name: "teacher-new 계정의 임시 비밀번호를 다시 발급할까요?" });
+    await expect(confirmation.getByRole("button", { name: "취소" })).toBeFocused();
+    await page.screenshot({ path: info.outputPath(`confirm-${size.width}.png`) });
+    await confirmation.getByRole("button", { name: "재발급" }).click();
+    await expect(page.getByRole("dialog", { name: "임시 비밀번호를 발급했습니다" }).getByText("teacher-new")).toBeVisible();
+    expect(api.writes()).toBe(2);
+  });
+}
 
 test("비밀번호 재발급은 기존 비밀번호 폐기 안내 후 한 번만 표시한다", async ({ page }) => {
   await managedApi(page); await openAccounts(page);
