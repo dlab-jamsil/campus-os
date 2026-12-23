@@ -35,11 +35,7 @@
 .mentionList { display: grid; max-height: 452px; overflow-y: auto; scrollbar-gutter: stable; }
 
 .tasksPanel { container-type: inline-size; padding: 0; overflow: hidden; }
-.taskTabs { display: grid; grid-template-columns: 1fr 1.35fr; border-bottom: 1px solid var(--line); }
-.taskTabs button { min-width: 0; padding: 14px 10px; border: 0; border-bottom: 2px solid transparent; background: #f8f8f8; color: var(--muted); font-size: 13px; font-weight: 800; white-space: nowrap; }
-.taskTabs button.active { border-bottom-color: var(--brand); background: #fff; color: var(--ink); }
-.taskTabs button span { display: inline-grid; min-width: 20px; height: 20px; margin-left: 4px; place-items: center; border-radius: 10px; background: #ece8e5; font-size: 11px; }
-.taskTabs button.active span { background: #fff0e9; color: var(--brand-strong); }
+.taskTabs { padding-inline: 16px; }
 .feedbackView { display: grid; }
 .feedbackControls { display: grid; grid-template-columns: minmax(190px, .8fr) minmax(260px, 1.2fr); align-items: end; gap: 14px; padding: 16px; border-bottom: 1px solid var(--line); background: var(--soft); }
 .feedbackSemester { width: 100%; }
@@ -92,7 +88,6 @@
   .dateControls { flex: 1 1 100%; justify-content: stretch; }
   .dateControls select { flex: 1 1 160px; }
   .classList { padding-inline: 14px; }
-  .taskTabs button { padding-inline: 8px; font-size: 12px; }
   .feedbackControls,
   .feedbackRate { padding: 14px; }
   .feedbackRow { min-height: 62px; padding-inline: 14px; }

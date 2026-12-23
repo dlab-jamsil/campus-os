@@ -312,7 +312,8 @@ test("강사 피드백 업무 집계는 종료된 수강의 REQUIRED phase를 �
   await page.getByRole("button", { name: "학기 중" }).click();
   await expect(page.getByText("0/0건 전송 완료")).toBeVisible();
   await expect(page.getByRole("button", { name: /샘플학생01.*Python B2/ })).toHaveCount(0);
-  await expect(page.getByRole("tab", { name: /담당 학생 피드백 0/ })).toBeVisible();
+  // 남은 피드백이 없으면 숫자 배지 없이 탭 이름만 남는다.
+  await expect(page.getByRole("tab", { name: "담당 학생 피드백", exact: true })).toBeVisible();
 });
 
 test("강사 피드백 컨트롤은 데스크톱의 좁은 보조 패널에서도 잘리지 않는다", async ({ page }) => {

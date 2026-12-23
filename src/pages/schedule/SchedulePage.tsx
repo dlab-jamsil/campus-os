@@ -85,11 +85,12 @@ export function SchedulePage({ account, boardLanes, canManage, canSetDefault, co
   const [params, setParams] = useSearchParams();
   const viewParam = params.get("view");
   const scheduleView = viewParam === "month" || viewParam === "today" ? viewParam : "board";
-  const setScheduleView = (view: "board" | "month" | "today") => {
+  // 사용자가 고른 보기는 기록에 남겨 뒤로 가기로 이전 보기를 되찾게 한다.
+  const setScheduleView = (view: "board" | "month" | "today", replace = false) => {
     if (view === scheduleView) return;
     const next = new URLSearchParams(params);
     if (view === "board") next.delete("view"); else next.set("view", view);
-    setParams(next, { replace: true });
+    setParams(next, { replace });
   };
   const [boardView, setBoardView] = useState<ScheduleBoardView>();
   const groupingKey = `schedule.grouping.${account.campusId}.${account.id}`;

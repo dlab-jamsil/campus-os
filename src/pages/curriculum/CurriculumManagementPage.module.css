@@ -1,7 +1,4 @@
 .curriculum-page { display: grid; min-width: 0; gap: 16px; }
-.curriculum-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
-.curriculum-tabs button { min-width: 112px; padding: 11px 14px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-weight: 700; }
-.curriculum-tabs button.active { border-bottom-color: var(--brand); color: var(--ink); }
 .curriculum-list-panel, .roadmap-editor-panel { min-width: 0; padding: 0; overflow: hidden; }
 .curriculum-toolbar { display: grid; grid-template-columns: minmax(220px, 1fr) 150px 140px auto auto; align-items: center; gap: 12px; padding: 16px; border-bottom: 1px solid var(--line); }
 .curriculum-search { display: flex; min-width: 0; min-height: 40px; align-items: center; padding: 0 11px; border: 1px solid #d9cec7; border-radius: 7px; background: #fff; }
@@ -82,7 +79,6 @@ table.curriculum-table td:last-child { overflow: visible; }
 }
 
 @media (max-width: 640px) {
-  .curriculum-tabs button { min-width: 0; flex: 1; }
   .curriculum-toolbar { grid-template-columns: 1fr; }
   .curriculum-toolbar > .curriculum-count { display: none; }
   table.curriculum-table th:nth-child(3), table.curriculum-table td:nth-child(3) { display: none; }

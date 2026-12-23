@@ -95,7 +95,8 @@ for (const template of [false, true]) test(`${template ? "템플릿" : "공지"}
   await expect(field).toHaveValue("작성 중");
   await page.evaluate(() => history.back());
   await prompt.getByRole("button", { name: "이동하기" }).click();
-  await expect(page).toHaveURL(/students/);
+  // 문자 탭은 기록에 남으므로 템플릿에서 뒤로 가면 문자 첫 탭으로 돌아간다.
+  await expect(page).toHaveURL(template ? /\/messages$/ : /students/);
 });
 
 test("메모를 제외한 저장 확인 문구는 저장 범위를 명시한다", () => {

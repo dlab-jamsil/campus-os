@@ -1,5 +1,6 @@
 import { BookOpenText, Download, ExternalLink, FilePlus2, Link2, Paperclip, Trash2 } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
+import { PageTabs } from "../../shared/ui/PageTabs";
 import { DeletionContext } from "../../entities/deletion/model/deletion-context";
 import { ClassroomPanes } from "./ClassroomPanes";
 import type { LessonEditorProps } from "./lesson-editor-props";
@@ -35,6 +36,7 @@ import { LessonMarkdownEditor } from "./LessonMarkdownEditor";
 import { LessonResourceModal } from "./LessonModals";
 import { StudentLessonPreview } from "./LessonPreviews";
 import styles from "./LessonEditor.module.css";
+const editModeOptions = [{ value: "document", label: "문서", ariaLabel: "문서 편집" }, { value: "blocks", label: "일반", ariaLabel: "일반 편집" }, { value: "markdown", label: "MD", ariaLabel: "Markdown 편집" }] as const;
 const LessonRichEditor = lazy(() => import("./LessonRichEditor").then(module => ({ default: module.LessonRichEditor })));
 export function LessonEditor({ previousChapter, nextChapter, moving, chapterAction, onChapterActionDone, headerHost, editing, canEdit, saveBeforeLeaving, onChangeEditing, onLoadSavedLesson, draftStore, onSaveDraft, activeUnitId, isPending, lesson, onActiveUnitChange, onNotify, onRunCode, onUploadAttachment, runtimeQuery, tutoring }: LessonEditorProps) {
   const canDelete = useContext(DeletionContext)?.canEditLessons === true;
@@ -200,11 +202,10 @@ export function LessonEditor({ previousChapter, nextChapter, moving, chapterActi
         <section className={styles.unitTitleCard}>
           <label><span className="sr-only">페이지 제목</span><input aria-label="페이지 제목" autoComplete="off" name="lesson-page-title" onChange={(event) => updateSelectedUnit((unit) => ({ ...unit, title: event.target.value }))} value={selectedUnit.title} /></label>
           {!resourcesOpen && <>
-            <div aria-label="교안 편집 방식" className={styles.editModeTabs} role="tablist">
-              <button aria-selected={editMode === "document"} onClick={() => setEditMode("document")} aria-label="문서 편집" role="tab" type="button">문서</button>
-              <button aria-selected={editMode === "blocks"} onClick={() => setEditMode("blocks")} aria-label="일반 편집" role="tab" type="button">일반</button>
-              <button aria-selected={editMode === "markdown"} onClick={() => { setMarkdownDrafts((current) => current.map((draft, index) => index === selectedUnitIndex ? lessonBodyMarkdown(selectedUnit) : draft)); setEditMode("markdown"); }} aria-label="Markdown 편집" role="tab" type="button">MD</button>
-            </div>
+            <PageTabs id="lesson-edit-mode" value={editMode} controls="lesson-edit-mode-panel" className={styles.editModeTabs} ariaLabel="교안 편집 방식" options={editModeOptions} onChange={next => {
+              if (next === "markdown") setMarkdownDrafts((current) => current.map((draft, index) => index === selectedUnitIndex ? lessonBodyMarkdown(selectedUnit) : draft));
+              setEditMode(next);
+            }} />
           </>}
           <LessonPageTools last={units.length <= 1} onResources={() => setResourcesOpen(true)} onSettings={() => setChapterSettingsOpen(true)} onAdd={addUnit} onDelete={deleteSelectedUnit}/>
         <LessonPageSettingsFields unit={selectedUnit} onChange={settings => updateSelectedUnit(unit=>({...unit,settings}))}
@@ -213,7 +214,7 @@ export function LessonEditor({ previousChapter, nextChapter, moving, chapterActi
           }}/>
 
         </section>
-        <div hidden={resourcesOpen} aria-label="교안 본문" role="region">
+        <div hidden={resourcesOpen} aria-label="교안 본문" id="lesson-edit-mode-panel" role="region">
             {editMode === "document" ? <Suspense fallback={<p role="status">편집기를 준비하고 있습니다…</p>}><LessonRichEditor key={selectedUnit.id} blocks={selectedUnit.blocks.filter(block => block.type !== "question" && !isLessonPracticeCode(block))} onInsertMedia={(insert, kind) => { setMediaKind(kind); richInsertion.current = insert; setMediaPosition(null); setResourceModalOpen(true); }} onChange={body => updateSelectedUnit(unit => {
                 const exercises = unit.blocks.filter(block => block.type === "question" || isLessonPracticeCode(block));
                 const blocks = [...body, ...exercises];

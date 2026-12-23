@@ -3,6 +3,7 @@ import { studentLabels } from "../../../entities/student/student-label";
 import { absenceConfirmation } from "../../../entities/attendance/absence-confirmation";
 import { useConfirmation } from "../../../shared/ui/useConfirmation";
 import { IconButton } from "../../../shared/ui/IconButton";
+import { PageTabs } from "../../../shared/ui/PageTabs";
 import { useEffect, useRef, useState } from "react";
 import { Pencil } from "lucide-react";
 import type { AttendanceRow, ClassStudentMemo, ClassStudentMemoInput } from "../../../entities/models";
@@ -34,6 +35,8 @@ type TeacherClassJournalModalProps = {
   teacher: string;
   weekLabel: string;
 };
+
+const journalTabs = [{ value: "attendance", label: "출결 체크" }, { value: "memo", label: "학생 메모" }] as const;
 
 export function TeacherClassJournalModal({ attendanceError, attendanceLoading, attendancePendingKeys, attendanceRows, canManageAttendance, classItem, classStudentMemos, date, onAddClassStudentMemo, onClose, onLoadClassStudentMemos, onNotify, onRetryAttendance, onSetClassAttendance, teacher, weekLabel }: TeacherClassJournalModalProps) {
   const confirm = useConfirmation();
@@ -85,10 +88,8 @@ export function TeacherClassJournalModal({ attendanceError, attendanceLoading, a
 
   return (
     <DraftModal draft={dirty ? draft : null} ariaLabel={`${classItem.course} 수업 관리`} className={styles.modal} eyebrow={`${weekLabel} · ${classItem.time} · ${classItem.room}`} onClose={onClose} title={`${classItem.course} 수업 관리`}>
-      <div className="schedule-detail-tabs" role="tablist" aria-label="수업 관리 메뉴">
-        <button aria-selected={tab === "attendance"} className={tab === "attendance" ? "active" : ""} onClick={() => setTab("attendance")} role="tab" type="button">출결 체크</button>
-        <button aria-selected={tab === "memo"} className={tab === "memo" ? "active" : ""} onClick={() => setTab("memo")} role="tab" type="button">학생 메모</button>
-      </div>
+      <PageTabs id="class-journal" value={tab} controls="class-journal-panel" className={styles.tabs} ariaLabel="수업 관리 메뉴" options={journalTabs} onChange={setTab} />
+      <div aria-labelledby={`class-journal-${tab}-tab`} id="class-journal-panel" role="tabpanel">
       {tab === "attendance" ? (
         <div className={styles.attendanceList} aria-label="수강생 출결 직접 설정">
           <p>태블릿으로 등록하지 않은 학생은 여기에서 바로 상태를 설정할 수 있습니다.</p>
@@ -137,6 +138,7 @@ export function TeacherClassJournalModal({ attendanceError, attendanceLoading, a
           )}
         </>
       )}
+      </div>
     </DraftModal>
   );
 }

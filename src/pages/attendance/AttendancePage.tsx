@@ -1,5 +1,6 @@
 import { IconButton } from "../../shared/ui/IconButton";
 import { studentLabels } from "../../entities/student/student-label";
+import { PageTabs, PageTabPanels } from "../../shared/ui/PageTabs";
 import { absenceConfirmation } from "../../entities/attendance/absence-confirmation";
 import { MakeupList } from "./MakeupList";
 import { MonitorSmartphone } from "lucide-react";
@@ -151,12 +152,18 @@ export function AttendancePage({ onCheckout, onRetryNotice, canReadStudents, bat
     }, onNotify);
   };
 
+  const tabs = {
+    id: "attendance", value: view,
+    options: [
+      { value: "attendance", label: "오늘 출결" },
+      { value: "makeup", label: "보강 관리", ariaLabel: `보강 관리, 일정 필요 ${pendingScheduleCount}건`, count: pendingScheduleCount },
+    ],
+  } as const;
+
   return (
     <section className={styles.page}>
-      <div className={styles.viewTabs} role="tablist" aria-label="출결 메뉴">
-        <button aria-selected={view === "attendance"} className={view === "attendance" ? styles.active : ""} onClick={() => setView("attendance")} role="tab" type="button">오늘 출결</button>
-        <button aria-label={`보강 관리, 일정 필요 ${pendingScheduleCount}건`} aria-selected={view === "makeup"} className={view === "makeup" ? styles.active : ""} onClick={() => setView("makeup")} role="tab" type="button">보강 관리 <span>{pendingScheduleCount}</span></button>
-      </div>
+      <PageTabs {...tabs} ariaLabel="출결 메뉴" onChange={next => setView(next)} />
+      <PageTabPanels {...tabs} className={styles.panel}>
       {view === "attendance" ? (
         <>
           <div className={styles.commandBar}><div className={styles.dateControl}><button className={date === getKoreaDateTimeParts().date ? styles.active : ""} onClick={() => changeDate(getKoreaDateTimeParts().date)} type="button">오늘</button><input aria-label="출결 날짜" onChange={(event) => changeDate(event.target.value)} type="date" value={date} /></div><IconButton label="태블릿 모드 열기" onClick={onOpenKiosk} type="button"><MonitorSmartphone aria-hidden="true" size={18} /></IconButton></div>
@@ -176,6 +183,7 @@ export function AttendancePage({ onCheckout, onRetryNotice, canReadStudents, bat
         <MakeupList labelStudent={labelStudent} groups={groups} filter={makeupFilter} onFilter={(status) => setView("makeup", status)}
           onEdit={setEditingMakeup} onSave={onSaveMakeup} onNotify={onNotify} />
       )}
+      </PageTabPanels>
       {(editingMakeup || advanceOpen) && <MakeupScheduleModal studentLabel={editingMakeup ? labelStudent(editingMakeup).text : undefined} actions={makeupSelection} makeup={editingMakeup ?? undefined} sourceDate={editingMakeup?.absentDate ?? date} onClose={() => { setEditingMakeup(null); setAdvanceOpen(false); }} onSaved={onNotify} />}
     </section>
   );

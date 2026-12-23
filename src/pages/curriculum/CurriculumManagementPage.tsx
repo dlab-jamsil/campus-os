@@ -2,6 +2,7 @@ import { CourseLink } from "../../entities/StudyLinks";
 import { BookPlus } from "lucide-react";
 import { Archive, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Ellipsis, X, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
+import { PageTabs } from "../../shared/ui/PageTabs";
 import { Link } from "react-router-dom";
 import { PermanentDeleteButton } from "../../entities/deletion/ui/PermanentDeleteButton";
 import { useConfirmation } from "../../shared/ui/useConfirmation";
@@ -54,21 +55,16 @@ export function CurriculumManagementPage(props: CurriculumManagementPageProps) {
   const filteredCourses = courseCatalog.filter((course) => `${course.name} ${course.category} ${course.target}`.toLowerCase().includes(search.trim().toLowerCase()) && (category === "전체" || course.category === category) && (status === "전체" || course.status === status));
   const run = (action: () => Promise<void>) => runAsyncAction(action, onNotify);
   const move = async (input: ReorderRoadmapInput) => { if (await run(() => onReorderRoadmap(input))) onNotify("표시 순서를 저장했습니다"); };
-  const tabs: Tab[] = ["courses", "roadmap"];
-  const tabId: Record<Tab, string> = { courses: "course-catalog-tab", roadmap: "roadmap-editor-tab" };
-  const changeTab = (next: Tab) => { setTab(next); window.requestAnimationFrame(() => document.getElementById(tabId[next])?.focus()); };
+  const tabOptions = { id: "curriculum", value: tab, options: [{ value: "courses", label: "과정 목록" }, { value: "roadmap", label: "로드맵 편집" }] } as const;
   const confirmAction = async (message: string, action: () => Promise<void>, success: string, options = { title: "삭제할까요?", confirmLabel: "삭제" }) => { if (!(await confirm({ ...options, description: message }))) return; if (await run(action)) onNotify(success); };
 
   return <section className={styles["curriculum-page"]}>
-    <div className={cx("page-tabs", styles["curriculum-tabs"])} onKeyDown={(event) => { if (event.key === "ArrowLeft" || event.key === "ArrowRight") { event.preventDefault(); const index = tabs.indexOf(tab); const offset = event.key === "ArrowRight" ? 1 : -1; changeTab(tabs[(index + offset + tabs.length) % tabs.length]); } }} role="tablist" aria-label="과정 관리 메뉴">
-      <button aria-controls="course-catalog-panel" aria-selected={tab === "courses"} className={tab === "courses" ? styles.active : ""} id="course-catalog-tab" onClick={() => setTab("courses")} role="tab" tabIndex={tab === "courses" ? 0 : -1} type="button">과정 목록</button>
-      <button aria-controls="roadmap-editor-panel" aria-selected={tab === "roadmap"} className={tab === "roadmap" ? styles.active : ""} id="roadmap-editor-tab" onClick={() => setTab("roadmap")} role="tab" tabIndex={tab === "roadmap" ? 0 : -1} type="button">로드맵 편집</button>
-    </div>
+    <PageTabs {...tabOptions} ariaLabel="과정 관리 메뉴" onChange={setTab} />
     {error && <div className={stateStyles.error} role="alert"><span>{error.message}</span><button className="ghost-button" onClick={onRetry} type="button"><RefreshCw size={15} /> 다시 시도</button></div>}
     {warning && <div className={stateStyles.warning} role="status"><span>{warning}</span><button className="ghost-button" onClick={onRetry} type="button"><RefreshCw size={15} /> 최신 정보 확인</button></div>}
     {isLoading && !error && <LoadingSkeleton label="과정 정보를 불러오는 중" rows={5} variant="table" />}
 
-    {tab === "courses" ? <article aria-labelledby="course-catalog-tab" className={cx("section-panel", styles["curriculum-list-panel"])} id="course-catalog-panel" role="tabpanel">
+    {tab === "courses" ? <article aria-labelledby="curriculum-courses-tab" className={cx("section-panel", styles["curriculum-list-panel"])} id="curriculum-courses-panel" role="tabpanel">
       <div className={styles["curriculum-toolbar"]}>
         <label className={styles["curriculum-search"]}><span className="sr-only">과정 검색</span><input aria-label="과정 검색" onChange={(event) => setSearch(event.target.value)} placeholder="과정명, 분류, 대상 검색" value={search} /></label>
         <select aria-label="과정 분류" onChange={(event) => setCategory(event.target.value)} value={category}><option>전체</option><option>블록코딩</option><option>Python</option><option>프로젝트/기타</option></select>
@@ -89,7 +85,7 @@ export function CurriculumManagementPage(props: CurriculumManagementPageProps) {
         <PermanentDeleteButton input={{ target: "course", id: course.id }} name={course.name} impact="과정과 강사 가능 과정 연결을 삭제합니다. 반·평가·상담 등 연결된 이력이 있으면 삭제할 수 없습니다." />
         </>}
       </div>}</td></tr>)}</tbody></table></div>}
-    </article> : <article aria-labelledby="roadmap-editor-tab" className={cx("section-panel", styles["roadmap-editor-panel"])} id="roadmap-editor-panel" role="tabpanel">
+    </article> : <article aria-labelledby="curriculum-roadmap-tab" className={cx("section-panel", styles["roadmap-editor-panel"])} id="curriculum-roadmap-panel" role="tabpanel">
       {props.canSetDefaultProgram && <DefaultLearningProgramControl programs={programs} value={props.defaultProgram} isLoading={props.defaultProgramLoading} error={props.defaultProgramError} onSave={props.onSetDefaultProgram} />}
       <div className={styles["roadmap-editor-heading"]}><div><h3>과정별 학습 로드맵</h3><span>과정 안에 트랙을 만들고, 각 트랙에 수업을 순서대로 연결합니다.</span></div>{canEdit && <button className="primary-button" disabled={isPending} onClick={() => setEditingProgram("new")} type="button"><BookPlus aria-hidden="true" size={17} /> 과정 추가</button>}</div>
       {programs.length === 0 && !isLoading ? <div className={stateStyles.empty}><strong>등록된 과정이 없습니다.</strong><span>정규 수업 과정처럼 학생이 수강할 큰 흐름을 먼저 만들어 주세요.</span></div> : <>
