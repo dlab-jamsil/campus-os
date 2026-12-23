@@ -32,11 +32,16 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 
     await preview.click();
     await expect(send).toBeEnabled();
     await page.clock.fastForward(60_000);
-    await expect(send).toBeDisabled();
+    await expect(page.getByRole("region", { name: "발송 전 확인" })).toHaveCount(0);
+    await expect(preview).toBeDisabled();
     await expect(schedule).toHaveAccessibleDescription(/현재보다 늦은 예약 시각/);
     const error = page.getByText(/현재보다 늦은 예약 시각/);
     await error.scrollIntoViewIfNeeded();
     const box = (await error.boundingBox())!;
+    const input = (await schedule.boundingBox())!;
+    expect(box.y - input.y - input.height).toBeGreaterThanOrEqual(0);
+    expect(box.y - input.y - input.height).toBeLessThanOrEqual(10);
+    await expect(page.getByText(/^확인하려면 채워 주세요/)).toHaveCount(0);
     expect(box.y + box.height).toBeLessThanOrEqual((await preview.boundingBox())!.y);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
     await page.screenshot({ path: test.info().outputPath("expired.png") });
@@ -49,7 +54,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 
       Date.now = () => Date.parse("2030-01-01T06:02:00+09:00");
       (button as HTMLButtonElement).click();
     });
-    await expect(send).toBeDisabled();
+    await expect(page.getByRole("region", { name: "발송 전 확인" })).toHaveCount(0);
+    await expect(preview).toBeDisabled();
     expect(mutations).toHaveLength(0);
 
     await schedule.fill("2030-01-01T06:05");

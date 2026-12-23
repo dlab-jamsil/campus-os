@@ -45,7 +45,9 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
   const recipientsWithinLimit = !guardianPlan || guardianPlan.guardianCount <= MAX_MESSAGE_RECIPIENTS;
   const recipientsReady = !isStudentTarget || Boolean(guardianPlan && guardianPlan.recipients.length > 0 && recipientsWithinLimit);
 
-  const selectedTemplate = templates.find((template) => template.id === templateId) ?? null;
+  const availableTemplates = templates.filter(template => template.active && !needsReport(template.variableBindings) && ["TEXT", "ALIMTALK"].includes(template.channel));
+  const selectedTemplate = availableTemplates.find(template => template.id === templateId) ?? null;
+  const unavailableTemplate = Boolean(templateId && !selectedTemplate);
   const withCode = selectedTemplate?.channel === "ALIMTALK" && selectedTemplate.content.includes("#{parentCode}");
   const [policy, setPolicy] = useState<MessageChannelPolicy>("SMS_ONLY");
   const [fallback, setFallback] = useState("");
@@ -107,16 +109,16 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
     !title.trim() && "제목",
     !targetValid && (isStudentTarget ? "받을 학생" : targetType === "CLASS" ? "수업" : "결석자 기준 수업 회차"),
     requiresClassContext && !hasClassContext && "대상(수업 전체 또는 결석 학생)",
-    templateId && !selectedTemplate?.active && "사용 가능한 템플릿",
+    unavailableTemplate && "사용 가능한 템플릿",
     !templateId && !content.trim() && "발송 내용",
     alimtalk && policy !== "ALIMTALK_ONLY" && !fallback.trim() && "대체 문자",
     selectedTemplate?.channel === "ALIMTALK" && policy !== "SMS_ONLY" && !selectedTemplate.alimtalkSendable && (withCode ? "알림톡 템플릿 승인" : "보내는 방법(문자만)"),
     ...commonNames.filter(name => !variableValue(variables, name).trim()),
     personalized && !isStudentTarget && "대상(학생 선택)",
     missingStudentCount > 0 && `학생별 입력 누락(${missingStudentCount}명)`,
-    !scheduleValid && "예약 시각(현재 이후)",
   ].filter((item): item is string => Boolean(item));
-  const valid = missing.length === 0;
+  const valid = scheduleValid && missing.length === 0;
+  const confirmationHints = [missing.length && missingId, !scheduleValid && scheduleErrorId].filter(Boolean).join(" ");
   const submit = async () => {
     if (submitting.current || isPending || !valid || !previewOpen || !recipientsReady) return;
     if (deadline <= Date.now()) {
@@ -160,14 +162,23 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
       <fieldset disabled={isPending} className={styles.composeFields} onChange={() => setPreviewOpen(false)}>
       <div className={styles.formGrid}>
         <label><span>제목</span><input maxLength={150} onChange={(event) => setTitle(event.target.value)} value={title} /></label>
-        <label><span>템플릿</span><select onChange={(event) => setTemplateId(event.target.value)} value={templateId}><option value="">직접 작성</option>{templates.filter((template) => template.active && !needsReport(template.variableBindings) && ["TEXT", "ALIMTALK"].includes(template.channel)).map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}</select></label>
-        <label><span>예약 시각</span><input aria-invalid={!scheduleValid} aria-describedby={!scheduleValid ? scheduleErrorId : undefined} onChange={(event) => setScheduledAt(event.target.value)} type="datetime-local" value={scheduledAt} /></label>
+        <label><span>템플릿</span>
+          <select onChange={event => setTemplateId(event.target.value)} value={templateId} aria-invalid={unavailableTemplate}>
+            <option value="">직접 작성</option>
+            {unavailableTemplate && <option disabled value={templateId}>사용할 수 없는 템플릿</option>}
+            {availableTemplates.map(template => <option key={template.id} value={template.id}>{template.name}</option>)}
+          </select>
+        </label>
+        <div className={styles.scheduleField}>
+          <label><span>예약 시각</span><input aria-invalid={!scheduleValid} aria-describedby={!scheduleValid ? scheduleErrorId : undefined} onChange={(event) => setScheduledAt(event.target.value)} type="datetime-local" value={scheduledAt} /></label>
+          {!scheduleValid && <span id={scheduleErrorId} className={styles.error} role="alert">현재보다 늦은 예약 시각을 선택해 주세요.</span>}
+        </div>
       </div>
       <fieldset className={styles.policies}><legend>보내는 방법</legend>{(["ALIMTALK_FIRST", "ALIMTALK_ONLY", "SMS_ONLY"] as const).map(value => <label key={value}><input type="radio" name="channelPolicy" value={value} checked={policy === value} disabled={withCode || (value !== "SMS_ONLY" && !selectedTemplate?.alimtalkSendable)} onChange={() => setPolicy(value)} /><span><strong>{policyLabels[value]}</strong><small>{policyDescriptions[value]}</small></span></label>)}</fieldset>
       {withCode && <p className={styles.help}>{selectedTemplate.alimtalkSendable ? "학생별 보호자 링크가 유효한 경우에만 보낼 수 있어요. 확인번호는 발송할 때 자동으로 입력됩니다." : "승인된 알림톡 템플릿을 선택해 주세요."}</p>}
       {!withCode && selectedTemplate?.channel === "ALIMTALK" && !selectedTemplate.alimtalkSendable && <p className={styles.help}>아직 알림톡으로 보낼 수 없습니다. 대체 문자를 확인하고 문자만 보낼 수 있어요.</p>}
       {!templateId && <label className={styles.wideField}><span>발송 내용</span><textarea maxLength={2000} onChange={(event) => setContent(event.target.value)} rows={5} value={content} /></label>}
-      {templateId && <div className={styles.templatePreview}><MessageSquareText size={18} /><p>{selectedTemplate?.content}</p></div>}
+      {selectedTemplate && <div className={styles.templatePreview}><MessageSquareText size={18} /><p>{selectedTemplate?.content}</p></div>}
       {!withCode && policy !== "ALIMTALK_ONLY" && selectedTemplate?.channel === "ALIMTALK" && <label className={styles.wideField}><span>대체 문자</span><textarea maxLength={2000} value={fallback} onChange={event => setFallback(event.target.value)} /><small>알림톡이 확정 실패했을 때 보낼 문자입니다. 문자만 선택해도 이 내용을 보냅니다.</small></label>}
       {variableNames.length > 0 && <section className={styles.variableGroup} aria-label="직접 입력할 내용">
         <h4>직접 입력할 내용</h4>
@@ -200,14 +211,13 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
           </fieldset>))}
       </section>}
       {requiresClassContext && !hasClassContext && <p role="alert">학기·수업 정보가 연결된 템플릿입니다. 수업 전체 또는 결석 학생 대상을 선택해 주세요.</p>}
-      {!scheduleValid && <p id={scheduleErrorId} className={styles.error} role="alert">현재보다 늦은 예약 시각을 선택해 주세요.</p>}
       <span className={styles.help}>{(templateId ? selectedTemplate?.content ?? "" : content).length} / 2,000자</span>
       </fieldset>
       <div className={styles.confirmRow}>
-        <button aria-describedby={!valid && !isPending ? missingId : undefined} className="ghost-button" disabled={!valid || isPending} onClick={() => setPreviewOpen(true)} type="button">발송 내용 확인</button>
-        {!valid && !isPending && <p className={styles.missing} id={missingId}>확인하려면 채워 주세요: {missing.join(" · ")}</p>}
+        <button aria-describedby={!valid && !isPending ? confirmationHints : undefined} className="ghost-button" disabled={!valid || isPending} onClick={() => setPreviewOpen(true)} type="button">발송 내용 확인</button>
+        {missing.length > 0 && !isPending && <p className={styles.missing} id={missingId}>확인하려면 채워 주세요: {missing.join(" · ")}</p>}
       </div>
-      {previewOpen && <section className={styles.sendPreview} aria-label="발송 전 확인">
+      {previewOpen && scheduleValid && <section className={styles.sendPreview} aria-label="발송 전 확인">
         <strong>{brand.shortName} · {targetTypeLabels[targetType]} · {title}</strong>
         <dl className={styles.previewFacts}>
           {isStudentTarget && <><div><dt>조건</dt><dd>{conditionSummary}</dd></div><div><dt>학생</dt><dd>{studentIds.length}명</dd></div></>}
