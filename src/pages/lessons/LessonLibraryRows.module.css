@@ -38,7 +38,7 @@
 .table tbody tr:last-child > * { border-bottom: 0; }
 
 .title button {
-  min-height: var(--control-height);
+  min-height: var(--control-min-height);
   padding: 0;
   border: 0;
   background: transparent;
@@ -84,7 +84,7 @@
   .table tbody th,
   .table tbody td { padding: 0; border: 0; }
   .table tbody th.title { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .title button { min-height: var(--control-touch-height); font-size: var(--text-body); }
+  .title button { font-size: var(--text-body); }
   .mobileBadge { display: inline-flex; flex: 0 0 auto; }
   .wideOnly { display: none; }
   .table tbody td { display: inline; color: var(--muted); font-size: var(--text-caption); }

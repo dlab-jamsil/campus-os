@@ -46,7 +46,7 @@
 @media (max-width: 899px) {
   .appShell { grid-template-columns: 1fr; grid-template-rows: max-content 1fr; }
   .workspace { --page-gutter: var(--space-4); }
-  .topbar { min-height: 52px; margin-bottom: var(--space-4); padding-block: var(--space-2); gap: var(--space-3); }
+  .topbar { min-height: 52px; margin-bottom: var(--space-4); padding-block: 6px; gap: var(--space-3); }
   .topbar h1 { font-size: var(--text-title-sm); }
   .topbarActions { flex-direction: row; }
 }

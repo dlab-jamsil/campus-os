@@ -11,7 +11,7 @@
 .commandBar { justify-content: space-between; }
 .dateControl button,
 .dateControl input,
-.toolbar select { min-height: var(--control-height); border: 1px solid var(--line); border-radius: var(--radius-control); background: #fff; color: var(--ink); }
+.toolbar select { min-height: var(--control-min-height); border: 1px solid var(--line); border-radius: var(--radius-control); background: #fff; color: var(--ink); }
 .dateControl button { padding: 0 14px; font-weight: 600; }
 .dateControl button.active { border-color: #24201d; background: #24201d; color: #fff; }
 .commandBar > :global(.primary-button) { display: inline-flex; align-items: center; gap: 6px; }
@@ -45,6 +45,6 @@
   .dateControl { display: grid; grid-template-columns: auto minmax(0, 1fr); }
   .commandBar > :global(.primary-button) { justify-content: center; }
   .toolbar label { display: grid; gap: 6px; flex: 1; min-width: 100px; }
-  .toolbar select { width: 100%; min-height: 44px; }
+  .toolbar select { width: 100%; }
   .toolbar > span { margin-left: 0; }
 }
