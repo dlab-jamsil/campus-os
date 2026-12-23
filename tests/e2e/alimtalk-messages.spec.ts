@@ -303,12 +303,13 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
     const fields = [page.getByRole("combobox", { name: "템플릿", exact: true }), page.getByRole("textbox", { name: "제목", exact: true }),
       page.getByRole("textbox", { name: "발송 내용", exact: true }), policies, page.locator("input[type=datetime-local]")];
     await expect(fields[0].locator("option")).toHaveCount(2);
-    await expect(policies).toBeVisible();
+    await expect(policies).toHaveAccessibleDescription("SMS 또는 긴 문자(LMS)로 보냅니다.");
     const boxes = await Promise.all(fields.map(field => field.boundingBox()));
     boxes.slice(1).forEach((box, i) => expect(box!.y).toBeGreaterThanOrEqual(boxes[i]!.y + boxes[i]!.height));
     expect(boxes[3]!.height).toBeLessThan(120);
     const radios = await policies.getByRole("radio").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
     expect(radios).toHaveLength(3);
+    for (const i of [0, 1]) expect(radios[i].right - radios[i + 1].x).toBeCloseTo(1, 1);
     for (const radio of radios) {
       expect(radio.y).toBe(radios[0].y);
       expect(radio.height).toBeGreaterThanOrEqual(width <= 900 ? 44 : 40);
@@ -325,3 +326,15 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
     await expect(page.getByText("#{학생이름} → [*1*] · 학생 이름")).toBeVisible();
   });
 }
+
+test("알림톡 전용 템플릿은 직접 입력 번호를 구분하고 대체 문자와 변수를 숨긴다", async ({ page }) => {
+  await installMessages(page, { content: "[*1*] / [*2*]", fallbackContent: "대체 안내 [*3*]", defaultChannelPolicy: "ALIMTALK_ONLY", alimtalkSendable: true });
+  await page.goto("/messages");
+  await loginAs(page, "관리자");
+  await page.getByRole("tab", { name: "템플릿", exact: true }).click();
+  await expect(page.getByText("입력값 1 / 입력값 2")).toBeVisible();
+  await expect(page.getByText("직접 입력 2 → 예: 입력값 2")).toBeVisible();
+  await page.getByText("뿌리오 심사", { exact: true }).click();
+  await expect(page.getByText("[*1*] / [*2*]", { exact: true })).toBeVisible();
+  await expect(page.getByText(/대체 안내|직접 입력 3/)).toHaveCount(0);
+});

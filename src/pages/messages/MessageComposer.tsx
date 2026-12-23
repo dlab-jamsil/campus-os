@@ -94,6 +94,7 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
     setPreviewStudentId("");
   }, [templateId]);
   const targetValid = isStudentTarget ? studentIds.length > 0 : targetType === "CLASS" ? classes.some(item => item.id === classId) : targetType === "ABSENT_STUDENTS" ? sessions.some(item => item.id === sessionId) : true;
+  const policyDescriptionId = useId();
   const scheduleErrorId = useId();
   const deadline = scheduledAt ? new Date(scheduledAt).getTime() : Infinity;
   const [, refreshClock] = useState(0);
@@ -216,7 +217,7 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
       </section>}
       {requiresClassContext && !hasClassContext && <p role="alert">학기·수업 정보가 연결된 템플릿입니다. 수업 전체 또는 결석 학생 대상을 선택해 주세요.</p>}
       <span className={styles.help}>{(templateId ? selectedTemplate?.content ?? "" : content).length} / 2,000자</span>
-      <fieldset className={styles.policies}>
+      <fieldset className={styles.policies} aria-describedby={policyDescriptionId}>
         <legend>보내는 방법</legend>
         {(["ALIMTALK_FIRST", "ALIMTALK_ONLY", "SMS_ONLY"] as const).map(value => (
           <label key={value}>
@@ -225,7 +226,7 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
             <span>{policyLabels[value]}</span>
           </label>
         ))}
-        <small>{policyDescriptions[policy]}</small>
+        <small id={policyDescriptionId}>{policyDescriptions[policy]}</small>
       </fieldset>
       {withCode && <p className={styles.help}>{selectedTemplate.alimtalkSendable ? "학생별 보호자 링크가 유효한 경우에만 보낼 수 있어요. 확인번호는 발송할 때 자동으로 입력됩니다." : "승인된 알림톡 템플릿을 선택해 주세요."}</p>}
       {!withCode && selectedTemplate?.channel === "ALIMTALK" && !selectedTemplate.alimtalkSendable && <p className={styles.help}>아직 알림톡으로 보낼 수 없습니다. 대체 문자를 확인하고 문자만 보낼 수 있어요.</p>}

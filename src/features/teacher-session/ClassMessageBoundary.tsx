@@ -42,12 +42,18 @@ export function ClassMessageBoundary({ sessionId, scope, rows, commands, onState
     if (state.key || warning) setExpanded(true);
   }, [state.key, warning, state.campaign]);
   useLayoutEffect(() => {
-    if (!expanded || !revealEditor.current || state.loading) return;
+    if (!expanded) return;
+    if (state.key) {
+      revealEditor.current = false;
+      panel.current?.querySelector('[role="status"]')?.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    if (!revealEditor.current || state.loading) return;
     revealEditor.current = false;
     if (!editor.current) return;
     if (!window.matchMedia("(pointer: coarse)").matches) editor.current.focus({ preventScroll: true });
     confirmButton.current?.scrollIntoView({ block: "nearest" });
-  }, [expanded, state.loading]);
+  }, [expanded, state.key, state.loading]);
   const chosen = state.recipients.filter(row => row.receivable && state.selected.includes(row.guardianRelationId));
   return <section data-message-expanded={expanded} aria-label="보호자 문자" className={styles.boundary}>
     <div className={styles.heading}>

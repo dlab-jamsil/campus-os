@@ -64,13 +64,16 @@ function variableInfo(template: MessageTemplate, key: string) {
       : ["guardian", "보호자이름"].includes(key) ? "GUARDIAN_NAME"
       : key === "parentCode" ? "PARENT_CODE" : key === "link" ? "REPORT_LINK" : undefined);
   if (field) return { label: studentFieldLabels[field], example: examples[field] };
+  const number = /^\[\*(\d+)\*\]$/.exec(key)?.[1];
+  if (number) return { label: `직접 입력 ${number}`, example: `입력값 ${number}` };
   return { label: key.startsWith("[*") ? "직접 입력" : key, example: "발송할 때 입력" };
 }
 
 function TemplateContent({ template }: { template: MessageTemplate }) {
   if (template.channel !== "ALIMTALK") return <section><h4>문자 원문</h4><p className={styles.body}>{template.content}</p></section>;
   const codeOnly = template.content.includes("#{parentCode}") || Object.values(template.variableBindings ?? {}).includes("PARENT_CODE");
-  const names = templateVariableNames(true, template.content, template.fallbackContent ?? "");
+  const fallback = template.defaultChannelPolicy === "ALIMTALK_ONLY" ? "" : template.fallbackContent ?? "";
+  const names = templateVariableNames(true, template.content, fallback);
   const preview = template.content.replace(templateVariablePattern(true), (token, name) => variableInfo(template, name ?? token).example);
   return <section>
     <h4>알림톡 예시</h4>
@@ -86,10 +89,11 @@ function TemplateContent({ template }: { template: MessageTemplate }) {
 
 function ProviderContent({ template }: { template: MessageTemplate }) {
   const contentNames = templateVariableNames(true, template.content);
-  const names = templateVariableNames(true, template.content, template.fallbackContent ?? "");
+  const fallback = template.defaultChannelPolicy === "ALIMTALK_ONLY" ? "" : template.fallbackContent ?? "";
+  const names = templateVariableNames(true, template.content, fallback);
   return <section>
     <h4>알림톡 원문</h4><p className={styles.body}>{template.content}</p>
-    {template.fallbackContent && <><h4>대체 문자</h4><p className={styles.body}>{template.fallbackContent}</p></>}
+    {fallback && <><h4>대체 문자</h4><p className={styles.body}>{fallback}</p></>}
     {names.map(key => <p key={key} className={styles.help}>{alimtalkVariableLabel(key, contentNames)} · {variableInfo(template, key).label}</p>)}
   </section>;
 }

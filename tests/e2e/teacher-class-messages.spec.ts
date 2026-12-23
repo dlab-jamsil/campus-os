@@ -136,6 +136,8 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
   await expect(editor).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("button", { name: "문자 대상·내용 확인" })).toBeInViewport({ ratio: 1 });
   if (viewport.width >= 768) {
+    const rows = await page.getByRole("group", { name: "문자 대상 선택" }).getByRole("checkbox").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().y));
+    expect(rows[1] - rows[0]).toBeLessThanOrEqual(56);
     const students = page.getByRole("list", { name: "수업 출결", exact: true }).getByRole("listitem");
     await expect(students.first()).toBeInViewport({ ratio: 1 });
     await expect(students.nth(2)).toBeInViewport({ ratio: 1 });
@@ -179,6 +181,7 @@ for (const [deliveryStatus, label] of [["FAILED", "발송 실패"], ["UNKNOWN", 
   await page.getByRole("button", { name: "출결 확인", exact: true }).click();
   const toggle = page.getByRole("button", { name: "보호자 문자" });
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByText(/문자 요청이 접수됐습니다/)).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("list", { name: "문자 수신 결과" })).toContainText(label);
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
