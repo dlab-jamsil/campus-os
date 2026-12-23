@@ -32,6 +32,8 @@ async function openStudentAccountForm(page: Page) {
   await page.getByRole("button", { name: "계정 추가", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "계정 추가", exact: true });
   await expect(dialog.getByLabel("계정 역할")).toHaveValue("student");
+  await expect(dialog.getByRole("combobox", { name: "학생 검색" })).toBeEditable();
+  await page.evaluate(() => document.fonts.ready.then(() => true));
   return dialog;
 }
 
@@ -58,7 +60,7 @@ test("키보드만으로 학생을 검색·선택하고 계정을 만든다", as
   // 동명이인은 학년을 표시하고 내부 번호는 숨긴다.
   await expect(list.getByRole("option").nth(0)).toHaveText(/검색학생\s*초4$/);
   await expect(list.getByRole("option").nth(1)).toHaveText(/검색학생\s*중1$/);
-  expect(search.keywords.at(-1)).toBe("검색");
+  expect(search.keywords.filter(Boolean).at(-1)).toBe("검색");
   expect(search.keywords).not.toContain("검");
 
   await page.keyboard.press("ArrowDown");
@@ -202,17 +204,23 @@ for (const [width, height] of [[1280, 720], [390, 844]] as const) {
 }
 
 for (const width of [390, 768, 1280]) {
-  test(`${width}px 반이 없는 동명이인도 계정 추가 전 선택한 순번을 확인한다`, async ({ page }, info) => {
+  test(`${width}px 계정 추가 전 동명이인의 고정 학생 번호를 확인한다`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
     const pair = STUDENTS.slice(0, 2).map(student => ({ ...student, grade: "초4" }));
     await mockStudentSearch(page, (_, route) => route.fulfill({ json: pageOf(pair) }));
     const dialog = await openStudentAccountForm(page);
     const search = dialog.getByRole("combobox", { name: "학생 검색" });
+    const ready = page.waitForResponse(response => new URL(response.url()).searchParams.get("keyword") === "검색학생");
     await search.fill("검색학생");
-    await expect(dialog.getByRole("option", { name: /동명이인 2번/ })).toBeVisible();
+    await ready;
+    await expect(search).not.toHaveAttribute("aria-busy", "true");
+    const second = dialog.getByRole("option", { name: /학생\s+#702/ });
+    await expect(second).toBeVisible();
+    await expect(search).toHaveAttribute("aria-activedescendant", /option-701$/);
     await page.screenshot({ path: info.outputPath(`196-accounts-${width}.png`) });
     await search.press("ArrowDown");
+    await expect(search).toHaveAttribute("aria-activedescendant", /option-702$/);
     await search.press("Enter");
-    await expect(dialog.getByRole("button", { name: /동명이인 2번.*변경/ })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: /학생\s+#702.*변경/ })).toBeFocused();
   });
 }

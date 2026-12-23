@@ -44,12 +44,12 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
   const excludedCount = selection.matchAll && hasTargetConditions(conditions) ? matched.length - studentIds.length : 0;
   const conditionSummary = useMemo(() => summarizeTargetConditions(conditions, targetConditionOptions(students), excludedCount), [conditions, students, excludedCount]);
   const selectedStudents = useMemo(() => { const ids = new Set(studentIds); return students.filter(student => ids.has(student.id)); }, [students, studentIds]);
-  const rosterLabel = useMemo(() => studentLabels(students, student => ({ ...student, context: student.classes.map(item => item.label).join(", ") })), [students]);
+  const rosterLabel = useMemo(() => studentLabels(students), [students]);
   const nameCounts = new Map<string, number>();
   for (const student of selectedStudents) nameCounts.set(student.name, (nameCounts.get(student.name) ?? 0) + 1);
   const studentLabel = (student: typeof selectedStudents[number]) => {
-    const label = rosterLabel(student);
-    return label === student.name && (nameCounts.get(student.name) ?? 0) > 1 ? `${label} (${student.grade})` : label;
+    const label = rosterLabel(student).text;
+    return label === student.name && (nameCounts.get(student.name) ?? 0) > 1 ? `${label} · ${student.grade}` : label;
   };
   const selectedNames = selectedStudents.map(studentLabel);
   const isStudentTarget = targetType === "STUDENT" || targetType === "CUSTOM";

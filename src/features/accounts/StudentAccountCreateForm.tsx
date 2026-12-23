@@ -1,4 +1,4 @@
-import { studentLabels } from "../../entities/student/student-label";
+import { studentLabels, type StudentLabeler } from "../../entities/student/student-label";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type { StudentDirectoryItem } from "../../entities/student/api/student-directory-mapper";
 import { LOGIN_ID_PATTERN, managedAccountError } from "./managed-account-errors";
@@ -24,7 +24,9 @@ export function StudentAccountCreateForm({ creation, student, onClose }: {
   const [loading, setLoading] = useState(false);
   const [searchError, setSearchError] = useState(false);
   const [revision, setRevision] = useState(0);
-  const labelStudent = studentLabels(items, item => ({ ...item, context: item.enrollments.map(e => e.className).join(", ") }));
+  const [labelStudent, setLabelStudent] = useState(() => studentLabels([]));
+  const directory = useRef<StudentLabeler | null>(null);
+  useEffect(() => { directory.current = null; }, [creation.search]);
   const studentId = student?.id ?? chosen?.id ?? "";
   useEffect(() => {
     if (student) return;
@@ -32,8 +34,14 @@ export function StudentAccountCreateForm({ creation, student, onClose }: {
     setLoading(true); setSearchError(false);
     // 입력을 잠시 모아서 보내고, 다음 입력이 오면 이전 요청을 취소해 늦게 온 응답을 버린다.
     const timer = setTimeout(() => {
-      creation.search(keyword, controller.signal).then((result) => {
-        if (!controller.signal.aborted) setItems(result);
+      creation.search(keyword, controller.signal).then(async (result) => {
+        if (controller.signal.aborted) return;
+        const labels = !keyword ? studentLabels(result)
+          : directory.current ?? studentLabels(await creation.search("", controller.signal));
+        if (controller.signal.aborted) return;
+        directory.current = labels;
+        setLabelStudent(() => labels);
+        setItems(result);
       }).catch(() => { if (!controller.signal.aborted) { setItems([]); setSearchError(true); } })
         .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     }, 250);
@@ -61,8 +69,8 @@ export function StudentAccountCreateForm({ creation, student, onClose }: {
     {student ? <p>학생 <strong>{student.name}</strong></p> : <div aria-labelledby={studentLabel} className={styles.field} role="group">
       <span id={studentLabel}>학생</span>
       {chosen ? <div className={styles.chosen}>
-        <span role="status"><strong>{labelStudent(chosen)}</strong> · {chosen.grade}</span>
-        <button aria-label={`선택한 학생 ${labelStudent(chosen)} 변경`} className="ghost-button" disabled={pending} onClick={() => { setChosen(null); setFocusTarget("search"); }} ref={changeButton} type="button">변경</button>
+        <span role="status"><strong>{chosen.name}</strong> · {labelStudent(chosen).detail}</span>
+        <button aria-label={`선택한 학생 ${labelStudent(chosen).text} 변경`} className="ghost-button" disabled={pending} onClick={() => { setChosen(null); setFocusTarget("search"); }} ref={changeButton} type="button">변경</button>
       </div> : <SearchableSelect
         ariaLabel="학생 검색"
         autoFocus={focusTarget === "search"}
@@ -70,7 +78,7 @@ export function StudentAccountCreateForm({ creation, student, onClose }: {
         emptyText="조건에 맞는 학생이 없습니다. 학생 관리에서 등록 여부를 확인해 주세요."
         listPlacement="inline"
         onChange={choose}
-        options={items.map((item) => ({ value: item.id, label: labelStudent(item), description: `${item.grade}` }))}
+        options={items.map((item) => ({ value: item.id, label: item.name, description: labelStudent(item).detail }))}
         placeholder="학생 이름을 입력하세요"
         remote={{ query: keyword, onQueryChange: setKeyword, status: loading ? "loading" : searchError ? "error" : "ready", loadingText: "학생을 불러오는 중…", errorText: "학생을 불러오지 못했습니다.", onRetry: () => setRevision((value) => value + 1) }}
         value=""

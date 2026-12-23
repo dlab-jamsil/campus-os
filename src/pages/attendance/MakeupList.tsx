@@ -1,4 +1,4 @@
-import { studentLabels } from "../../entities/student/student-label";
+import type { StudentLabeler } from "../../entities/student/student-label";
 import { CalendarPlus, Pencil } from "lucide-react";
 import type { MakeupRow, PageProps } from "../../entities/models";
 import { runAsyncAction } from "../../shared/lib/async-action";
@@ -8,7 +8,7 @@ import { useConfirmation } from "../../shared/ui/useConfirmation";
 import styles from "./MakeupList.module.css";
 
 type Props = Pick<PageProps, "onNotify"> & {
-  roster: MakeupRow[];
+  labelStudent: StudentLabeler;
   groups: Map<string, MakeupRow[]>;
   filter: string;
   onFilter: (status: string) => void;
@@ -21,26 +21,25 @@ function shortDate(date: string) {
   return `${month}/${day}`;
 }
 
-export function MakeupList({ roster, groups, filter, onFilter, onEdit, onSave, onNotify }: Props) {
-  const labelStudent = studentLabels(roster, row => ({ id: row.studentId, name: row.student, grade: row.grade, context: row.course }));
+export function MakeupList({ labelStudent, groups, filter, onFilter, onEdit, onSave, onNotify }: Props) {
   const confirm = useConfirmation();
   const rows = groups.get(filter) ?? [];
 
   async function skip(row: MakeupRow) {
     const [, month, day] = row.absentDate.split("-").map(Number);
     if (!await confirm({
-      title: `${labelStudent(row)} · ${row.course} · ${month}월 ${day}일 결석 보강을 진행하지 않을까요?`,
+      title: `${labelStudent(row).text} · ${row.course} · ${month}월 ${day}일 결석 보강을 진행하지 않을까요?`,
       description: "진행 중 목록에서 제외됩니다.",
       confirmLabel: "보강 안 함",
     })) return;
     if (await runAsyncAction(() => onSave({ ...row, status: "보강 안 함", notice: "해당 없음" }), onNotify)) {
-      onNotify(`${labelStudent(row)} 보강을 진행하지 않는 것으로 처리했습니다`);
+      onNotify(`${labelStudent(row).text} 보강을 진행하지 않는 것으로 처리했습니다`);
     }
   }
 
   async function complete(row: MakeupRow) {
     if (await runAsyncAction(() => onSave({ ...row, status: "완료" }), onNotify)) {
-      onNotify(`${labelStudent(row)} 보강을 완료 처리했습니다`);
+      onNotify(`${labelStudent(row).text} 보강을 완료 처리했습니다`);
     }
   }
 
@@ -63,7 +62,7 @@ export function MakeupList({ roster, groups, filter, onFilter, onEdit, onSave, o
         {rows.map(row => {
           const pending = row.status === "일정 필요";
           return <div className={styles.row} key={row.id} role="row">
-            <div role="rowheader"><strong>{labelStudent(row)}</strong> <small>{row.grade}</small></div>
+            <div role="rowheader"><strong>{row.student}</strong> <small data-distinct={labelStudent(row).distinct || undefined}>{labelStudent(row).detail}</small></div>
             <div role="cell">{row.course}</div>
             <div role="cell">
               <span className={styles.full}>{row.absentDate}</span>
@@ -84,7 +83,7 @@ export function MakeupList({ roster, groups, filter, onFilter, onEdit, onSave, o
             </div>
             <div role="cell" className={styles.actions}>
               {(pending || row.status === "예정") &&
-                <IconButton label={labelStudent(row) + (pending ? " 보강 일정 등록" : " 보강 수정")} onClick={() => onEdit(row)}>
+                <IconButton label={labelStudent(row).text + (pending ? " 보강 일정 등록" : " 보강 수정")} onClick={() => onEdit(row)}>
                   {pending ? <CalendarPlus aria-hidden="true" size={17} /> : <Pencil aria-hidden="true" size={17} />}
                 </IconButton>}
               {pending && <button className="ghost-button" onClick={() => void skip(row)} type="button">보강 안 함</button>}

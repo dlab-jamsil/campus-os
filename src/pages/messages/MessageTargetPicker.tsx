@@ -1,3 +1,4 @@
+import type { StudentLabeler } from "../../entities/student/student-label";
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import {
@@ -21,16 +22,16 @@ function ConditionGroup({ legend, options, selected, onToggle, disabled }: { leg
   </fieldset>;
 }
 
-const StudentRow = memo(function StudentRow({ label, student, checked, onToggle, disabled }: { label: string; student: MessageTargetStudent; checked: boolean; onToggle: (id: string) => void; disabled: boolean }) {
+const StudentRow = memo(function StudentRow({ label, student, checked, onToggle, disabled }: { label: ReturnType<StudentLabeler>; student: MessageTargetStudent; checked: boolean; onToggle: (id: string) => void; disabled: boolean }) {
   return <li><label>
     <input checked={checked} disabled={disabled} onChange={() => onToggle(student.id)} type="checkbox" />
-    <span className={styles.name} data-distinct={label !== student.name || undefined}>{label}</span>
-    <span className={styles.meta}>{student.grade} · {student.primaryGuardian ?? "대표 보호자 미등록"}</span>
+    <span className={styles.name}>{student.name}{label.distinct && <small>{label.detail}</small>}</span>
+    <span className={styles.meta}>{!label.distinct && student.grade + " · "}{student.primaryGuardian ?? "대표 보호자 미등록"}</span>
   </label></li>;
 });
 
 export function MessageTargetPicker({ studentLabel, students, isLoading, error, onRetry, disabled, conditions, onConditionsChange, selection, onSelectionChange }: {
-  studentLabel: (student: MessageTargetStudent) => string; students: MessageTargetStudent[]; isLoading: boolean; error: Error | null; onRetry: () => void; disabled: boolean;
+  studentLabel: StudentLabeler; students: MessageTargetStudent[]; isLoading: boolean; error: Error | null; onRetry: () => void; disabled: boolean;
   conditions: MessageTargetConditions; onConditionsChange: (next: MessageTargetConditions) => void;
   selection: TargetSelection; onSelectionChange: (next: TargetSelection) => void;
 }) {

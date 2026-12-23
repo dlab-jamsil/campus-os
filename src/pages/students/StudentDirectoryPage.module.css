@@ -20,6 +20,7 @@
 .row { width: 100%; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
 .row:hover, .row:focus-visible { background: var(--surface-soft, #fff8f4); }
 .row strong { display: grid; gap: 2px; }
+.row strong small { word-break: keep-all; overflow-wrap: normal; }
 .row small { color: var(--muted); font-size: var(--text-caption); font-weight: 500; }
 .row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .pagination { display: flex; justify-content: center; align-items: center; gap: 12px; }
