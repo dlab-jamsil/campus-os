@@ -20,7 +20,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     if (viewport.width === 390) {
       await expect(board.locator('[data-filled="true"] [role="group"] > strong:visible').filter({ hasText: "지금" }).first()).toBeVisible();
       await page.getByRole("button", { name: "전체 표 보기" }).click();
-      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toBeHidden();
     }
     const nowTime = board.locator('[aria-current="time"]');
     await expect(nowTime).toHaveCount(1);

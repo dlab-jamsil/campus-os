@@ -163,7 +163,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     if (viewport.width === 390) {
       await expect(board.getByRole("group", { name: "토요 파이썬 수업" })).toBeVisible();
       await page.getByRole("button", { name: "전체 표 보기" }).click();
-      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toBeHidden();
     }
     const head = board.getByText("LAB 1", { exact: true });
     await expect(head).toHaveCSS("width", "240px");
@@ -209,8 +209,10 @@ test("시간표는 강사별을 앞에 두고 마지막 열 기준을 기억한�
   expect(await board.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.getByRole("button", { name: "학기·보기 설정" }).click();
   await page.getByRole("button", { name: "전체 표 보기" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByRole("button", { name: "학기·보기 설정" }).click();
   await page.getByRole("button", { name: "수업 목록 보기" }).click();
-  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
   await page.setViewportSize({ width: 768, height: 1024 });
   await expect(page.getByRole("button", { name: "전체 표 보기" })).toBeHidden();
   expect(await board.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);

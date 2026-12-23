@@ -43,8 +43,9 @@ const weekdayClass: Record<string, string> = {
 
 export type ScheduleBoardView = "weekday" | "saturday" | "exceptions";
 
-export function ScheduleBoard({ settingsTarget, highlightNow = false, assignmentMode = false, assignmentCommands, rosterRevision = 0, editor, courseAccents = {}, currentInstructor, grouping = "instructor", initialView, instructors = [], mode, onAssignClass, onGroupingChange, onViewChange, scope, sessions }: {
+export function ScheduleBoard({ settingsTarget, onViewToggle, highlightNow = false, assignmentMode = false, assignmentCommands, rosterRevision = 0, editor, courseAccents = {}, currentInstructor, grouping = "instructor", initialView, instructors = [], mode, onAssignClass, onGroupingChange, onViewChange, scope, sessions }: {
   // 넓은 화면은 인라인(undefined), 모바일은 시트를 열 때만 대상 요소가 생긴다.
+  onViewToggle?: () => void;
   settingsTarget?: HTMLElement | null;
   assignmentMode?: boolean;
   rosterRevision?: number;
@@ -255,7 +256,7 @@ export function ScheduleBoard({ settingsTarget, highlightNow = false, assignment
   );
   const gridToggle = (
     canList && <button type="button" className={classNames("ghost-button", mobile.switchView)} disabled={editor?.pending}
-        onClick={() => setShowGrid(value => !value)}>{showGrid ? "수업 목록 보기" : "전체 표 보기"}</button>
+        onClick={() => { setShowGrid(value => !value); onViewToggle?.(); }}>{showGrid ? "수업 목록 보기" : "전체 표 보기"}</button>
   );
   const teacherNotice = mode === "teacher" && !assignmentMode && <span className={styles.readOnlyNotice}>조회 전용 · 수업 변경은 관리자에게 요청하세요.</span>;
   return <article className={`section-panel ${styles.panel}`}>

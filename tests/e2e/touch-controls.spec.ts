@@ -61,7 +61,7 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
         for (const button of await buttons.all()) expect((await button.boundingBox())!.height).toBe(isTabList ? minimum : width <= 900 ? 44 : 32);
       }
       if (width === 390) await page.getByRole("button", { name: "전체 표 보기" }).click();
-      if (width === 390) await page.keyboard.press("Escape");
+      if (width === 390) await expect(page.getByRole("dialog")).toBeHidden();
       const time = page.getByText("10:00 ~ 12:00", { exact: true });
       await expect(time).toBeVisible();
       await page.screenshot({ path: info.outputPath(`saturday-${width}.png`), animations: "disabled" });
