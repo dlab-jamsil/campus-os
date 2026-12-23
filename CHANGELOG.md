@@ -4,6 +4,8 @@
 
 - 공지와 메시지 템플릿 등 작성 창을 닫을 때 저장하지 않은 내용이 있으면 확인하고, 계속 작성을 선택하면 입력하던 칸으로 돌아간다. ([#141](https://github.com/dlab-jamsil/campus-os/issues/141))
 
+- 대회 수정 중 새 초안으로 전환하면 변경을 버릴지 먼저 묻고, 새 대회를 기존 대회와 별도로 저장한다. ([#139](https://github.com/dlab-jamsil/campus-os/issues/139))
+
 - 시간표에서 강사별을 먼저 표시하고 작은 화면에서 수업 목록을 볼 수 있다. 문자 대상 확인과 실패 기록 삭제·복원, 학생 수강 표시, 알림톡 변수, 과정 관리 버튼과 짧은 화면의 메뉴 배치를 개선했다. ([#136](https://github.com/dlab-jamsil/campus-os/issues/136))
 
 - 문자 실패 기록을 내 목록에서 삭제하거나 복원하면 다른 브라우저와 대시보드의 실패 건수에도 반영된다. ([#132](https://github.com/dlab-jamsil/campus-os/issues/132))
