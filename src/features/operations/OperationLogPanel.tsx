@@ -21,7 +21,7 @@ type Props = OperationRecordActions & {
   currentAccountId: string; error: Error | null; filters: OperationFilters; isLoading: boolean; isPending: boolean;
   mentionables: MentionableAccount[]; onAddOperationLog: (input: WriteOperationInput) => Promise<OperationLog>;
   onConfirmOperationLog: (log: OperationLog) => Promise<void>; onRetry: () => void; onRetryStudents: () => void; onSearchStudents: (query: string) => void; onUpdateFilters: (filters: Partial<OperationFilters>) => void;
-  pagination: { page: number; totalElements: number; totalPages: number }; query?: string; rows: OperationLog[]; studentError: Error | null; students: OperationStudentCandidate[]; studentsLoading: boolean; todayOnly?: boolean;
+  pagination: { page: number; totalElements: number; totalPages: number }; query?: string; rows: OperationLog[]; studentError: Error | null; students: OperationStudentCandidate[]; studentsLoading: boolean; todayOnly?: boolean; confirmInHandoffs?: boolean;
 };
 const records: { type: OperationType; category: OperationCategory; label: string }[] = [
   { type: "general", category: "general", label: "일반 공유" }, { type: "facility", category: "facility", label: "시설" },
@@ -37,7 +37,7 @@ const occurredAtForDate = (date: string) => `${date}T${getKoreaDateTimeParts().t
 
 const awaitsConfirmation = (row: OperationLog) => row.mentions.some((account) => !account.confirmedAt);
 
-export function OperationLogPanel({ currentAccountId, error, filters, isLoading, isPending, mentionables, onAddOperationLog, onConfirmOperationLog, onRetry, onRetryStudents, onSearchStudents, onUpdateFilters, pagination, query = "", rows, studentError, students, studentsLoading, todayOnly = false, onEditOperationLog, onLoadOperationHistory, isAdmin }: Props) {
+export function OperationLogPanel({ currentAccountId, error, filters, isLoading, isPending, mentionables, onAddOperationLog, onConfirmOperationLog, onRetry, onRetryStudents, onSearchStudents, onUpdateFilters, pagination, query = "", rows, studentError, students, studentsLoading, todayOnly = false, confirmInHandoffs = false, onEditOperationLog, onLoadOperationHistory, isAdmin }: Props) {
   const feedback = useCommandFeedback();
   const currentDate = getKoreaDateTimeParts().date;
   const selectedDate = filters.from ?? currentDate;
@@ -96,7 +96,7 @@ export function OperationLogPanel({ currentAccountId, error, filters, isLoading,
           </div>
       </aside>}
       <div className={todayOnly ? undefined : layout.main}>
-      {todayOnly && !isLoading && !error && <OperationRows currentAccountId={currentAccountId} onConfirm={onConfirmOperationLog} rows={visibleRows} />}
+      {todayOnly && !isLoading && !error && <OperationRows currentAccountId={currentAccountId} onConfirm={confirmInHandoffs ? undefined : onConfirmOperationLog} rows={visibleRows} />}
       <fieldset disabled={isPending} className={styles.composer}>
         {expanded && <>
         <div className={styles.composerCategories} aria-label="공유 내용 카테고리">

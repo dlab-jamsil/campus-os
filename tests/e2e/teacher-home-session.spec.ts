@@ -20,6 +20,7 @@ test("출결 저장 실패는 성공 표시 없이 최신 상태와 남은 선�
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("group", { name: "이서윤 출결" }).getByRole("button", { name: "출석", exact: true }).click();
   await dialog.getByRole("button", { name: "출결 저장", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toBeFocused();
   await expect(dialog.getByRole("alert")).toContainText("일부 출결이 저장됐을 수 있습니다");
   await expect(dialog.getByRole("group", { name: "이서윤 출결" }).getByRole("button", { name: "출석", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(dialog.getByText(/출결 1건을 저장/)).toHaveCount(0);
@@ -48,7 +49,8 @@ test("출결 창은 확인된 시각과 휴원을 분리하고 미확인만 저�
   await expect(dialog.getByText(/휴원 중 · 2026-09-01/)).toBeVisible();
   await expect(dialog.getByRole("group", { name: "샘플학생01 출결" })).toHaveCount(0);
   await expect(dialog.getByText(/키오스크/)).toHaveCount(0);
-  await expect(dialog.getByText("이 회차에서 선택할 수신 관계가 없습니다.")).toBeVisible();
+  await dialog.getByRole("button", { name: "보호자 문자" }).click();
+  await expect(dialog.getByText("문자를 받을 보호자가 없어요.")).toBeVisible();
   await dialog.getByRole("button", { name: "지각", exact: true }).click();
   await dialog.getByRole("button", { name: "출결 저장", exact: true }).click();
   await expect(dialog.getByRole("status").filter({ hasText: "출결 1건을 저장" })).toBeVisible();
@@ -159,6 +161,9 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
   await expect(page.getByRole("button", { name: "출결 확인", exact: true })).toBeVisible();
   await expect(page.getByRole("tab", { name: /확인할 기록/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("button", { name: "출결 확인", exact: true })).toHaveCSS("background-color", "rgb(20, 24, 31)");
+  await expect(page.getByText("@Young · 확인 필요")).toBeVisible();
+  await expect(page.getByRole("button", { name: "확인", exact: true })).toHaveCount(1);
+  await expect(page.getByRole("region", { name: "나에게 온 전달" }).getByRole("button", { name: "확인" })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath(`t-home-${viewport.width}.png`), fullPage: true });
   await page.getByRole("tab", { name: /확인할 기록/ }).click();
   await expect(page.getByRole("region", { name: "나에게 온 전달" })).toHaveCount(1);
@@ -166,6 +171,9 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
   await page.getByRole("button", { name: "출결 확인", exact: true }).click();
   let dialog = page.getByRole("dialog"); await expect(dialog.getByText(/휴원 중/)).toBeVisible();
   await expect(dialog.getByRole("button", { name: "출결 저장", exact: true })).toHaveCSS("background-color", "rgb(20, 24, 31)");
+  const save = dialog.getByRole("button", { name: "출결 저장" });
+  await expect(save).toBeInViewport({ ratio: 1 });
+  await expect(dialog.getByRole("button", { name: "보호자 문자" })).toHaveAttribute("aria-expanded", "false");
   const group = dialog.getByRole("group", { name: "이서윤 출결" });
   const boxes = await group.getByRole("button").evaluateAll(buttons => buttons.map(button => { const rect = button.getBoundingClientRect(); return { y: rect.y, height: rect.height }; }));
   expect(new Set(boxes.map(box => box.y)).size).toBe(1); expect(Math.min(...boxes.map(box => box.height))).toBeGreaterThanOrEqual(viewport.width < 900 ? 44 : 40);

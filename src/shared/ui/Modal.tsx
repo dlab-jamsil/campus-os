@@ -105,10 +105,11 @@ type ModalProps = {
   eyebrow?: ReactNode;
   onFocusCapture?: FocusEventHandler<HTMLElement>;
   onClose: () => void;
+  headerAction?: ReactNode;
   title: ReactNode;
 };
 
-export function Modal({ ariaLabel, children, className = "", dismissible = true, dismissOnBackdrop = true, dismissOnEscape = true, describedBy, initialFocusRef, placement = "center", closeLabel = "닫기", eyebrow, onClose, onFocusCapture, title }: ModalProps) {
+export function Modal({ headerAction, ariaLabel, children, className = "", dismissible = true, dismissOnBackdrop = true, dismissOnEscape = true, describedBy, initialFocusRef, placement = "center", closeLabel = "닫기", eyebrow, onClose, onFocusCapture, title }: ModalProps) {
   const feedback = useCommandFeedback();
   useEffect(() => { feedback?.reset(); return () => feedback?.reset(); }, [feedback]);
   const titleId = useId();
@@ -182,6 +183,7 @@ export function Modal({ ariaLabel, children, className = "", dismissible = true,
       >
         <div className="schedule-modal-header">
           <div>{eyebrow && <span>{eyebrow}</span>}<strong id={titleId}>{title}</strong></div>
+          {headerAction}
           {dismissible && closeLabel !== null && <IconButton plain label={closeLabel} onClick={onClose}><X aria-hidden="true" size={17} /></IconButton>}
         </div>
         <div className="schedule-modal-content">{children}</div>

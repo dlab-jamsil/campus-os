@@ -21,7 +21,7 @@ export const getClassMessageRecipients = async (requester: MessageRequester, ses
 };
 export const sendClassMessage = async (requester: MessageRequester, input: ClassMessageInput) => {
   requestKey(input.idempotencyKey);
-  if (!input.content.trim() || input.content.length > 2000 || input.recipients.length < 1 || input.recipients.length > 100) throw new Error("문자 내용과 수신 관계 수를 확인해 주세요.");
+  if (!input.content.trim() || input.content.length > 2000 || input.recipients.length < 1 || input.recipients.length > 100) throw new Error("문자 내용과 받는 보호자 수를 확인해 주세요.");
   const body = { idempotencyKey: input.idempotencyKey, content: input.content, recipients: input.recipients.map(row => ({ studentId: id(row.studentId), guardianRelationId: id(row.guardianRelationId) })) };
   return parseMessageCampaign((await requester.request(`${base(input.sessionId)}/messages`, { method: "POST", body })).data);
 };

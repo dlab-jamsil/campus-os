@@ -7,7 +7,7 @@ import { useConfirmation } from "../../shared/ui/useConfirmation";
 import { studentGuardianLabel } from "../../entities/guardian/guardian-display";
 
 const explain = (cause: unknown) => isApiError(cause) && cause.status === 403 ? "담당 수업의 문자 권한을 확인할 수 없습니다. 데스크에 확인해 주세요."
-  : isApiError(cause) && cause.status === 404 ? "요청 또는 현재 담당·수신 관계를 확인할 수 없습니다. 삭제나 미발송으로 판단하지 말고 다시 조회하거나 데스크에 확인해 주세요."
+  : isApiError(cause) && cause.status === 404 ? "문자 요청이나 담당 수업, 받는 보호자를 확인할 수 없습니다. 삭제나 미발송으로 판단하지 말고 다시 조회하거나 데스크에 확인해 주세요."
     : isApiError(cause) && cause.status === 409 ? "수업·요청 키·재시도 상태가 변경됐습니다. 현재 결과를 다시 조회해 주세요."
       : "문자 결과를 확인하지 못했습니다. 발송됐을 수 있으므로 같은 요청의 상태를 다시 조회해 주세요.";
 export const canRetryClassDelivery = (row: MessageDelivery) => row.status === "FAILED" && row.retryable && row.attemptCount < 3;
@@ -44,7 +44,7 @@ export function useClassMessages(sessionId: string, scope: string, commands: Cla
     try {
       const rows = await current.current.loadRecipients(sessionId);
       if (alive.current) { setRecipients(rows); setSelected(ids => ids.filter(id => rows.some(row => row.guardianRelationId === id && row.receivable))); }
-    } catch (cause) { feedback?.handled(cause); if (alive.current) { setRecipients([]); setRecipientError("문자 수신 관계를 불러오지 못했습니다. 담당 권한을 확인하거나 다시 불러와 주세요."); } }
+    } catch (cause) { feedback?.handled(cause); if (alive.current) { setRecipients([]); setRecipientError("받는 보호자를 불러오지 못했습니다. 담당 권한을 확인하거나 다시 불러와 주세요."); } }
     finally { if (alive.current) setLoading(false); }
   };
   const recover = (requestKey: string) => run(async () => accept(await current.current.recover({ sessionId, key: requestKey })));
@@ -93,7 +93,7 @@ export function useClassMessages(sessionId: string, scope: string, commands: Cla
     const latest = await current.current.load({ sessionId, campaignId: campaign.id }); accept(latest);
     const row = latest.recipients.find(item => item.id === deliveryId);
     if (!row || !canRetryClassDelivery(row)) { setError("현재 재시도할 수 없는 상태입니다. 최신 결과를 확인해 주세요."); return; }
-    if (!await confirm({ title: "실패한 문자만 재시도할까요?", description: `${studentGuardianLabel(row.studentName, { name: row.guardianName, relationship: row.guardianRelationship })} · ${row.maskedPhone}\n${row.content}\n\n현재 ${row.attemptCount}회 시도했습니다. 서버에서 수신 관계와 권한을 다시 확인합니다.`, confirmLabel: "실패 문자 재시도", destructive: false }) || !alive.current) return;
+    if (!await confirm({ title: "실패한 문자만 재시도할까요?", description: `${studentGuardianLabel(row.studentName, { name: row.guardianName, relationship: row.guardianRelationship })} · ${row.maskedPhone}\n${row.content}\n\n현재 ${row.attemptCount}회 시도했습니다. 받는 보호자와 발송 권한을 다시 확인합니다.`, confirmLabel: "실패 문자 재시도", destructive: false }) || !alive.current) return;
     const updated = await current.current.retry({ sessionId, campaignId: latest.id, deliveryId });
     if (alive.current) setCampaign({ ...latest, recipients: latest.recipients.map(item => item.id === updated.id ? updated : item) });
   });

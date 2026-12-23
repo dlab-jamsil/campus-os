@@ -78,9 +78,16 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
       const dialog = page.getByRole("dialog", { name: "Python C1 출결 확인" });
       const save = dialog.getByRole("button", { name: "출결 저장", exact: true });
       await dialog.getByRole("group", { name: "이서윤 출결" }).getByRole("button", { name: "결석" }).click();
+      const later = (await dialog.getByRole("button", { name: "나중에" }).boundingBox())!;
+      const primary = (await save.boundingBox())!;
+      expect(primary.y).toBe(later.y);
+      expect(primary.height).toBe(later.height);
+      expect(primary.height).toBeGreaterThanOrEqual(width <= 900 ? 44 : 40);
+      await page.screenshot({ path: test.info().outputPath(`draft-${width}.png`), animations: "disabled" });
       await save.click();
       const confirmation = page.getByRole("dialog", { name: "이서윤 학생을 결석으로 기록할까요?" });
       await expect(confirmation).toBeVisible();
+      await expect(dialog.getByText("저장 안 한 변경 1건")).toBeVisible();
       await expect(confirmation).not.toContainText("출석·지각 변경");
       await confirmation.getByRole("button", { name: "취소" }).click();
       await dialog.getByRole("group", { name: "샘플학생01 출결" }).getByRole("button", { name: "출석" }).click();
@@ -90,7 +97,10 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
       expect(mock.attendanceWrites).toHaveLength(0);
       await save.click();
       await confirm.click();
-      await expect(dialog.getByText(/출결 2건을 저장/)).toBeVisible();
+      await expect(dialog.getByText(/출결 2건을 저장/)).toBeFocused();
+      await expect(dialog.getByText("출석 1 · 지각 0 · 결석 1 · 미확인 0 / 2명")).toBeVisible();
+      await expect(dialog.getByText(/저장 안 한 변경/)).toHaveCount(0);
+      await page.screenshot({ path: test.info().outputPath(`saved-${width}.png`), animations: "disabled" });
       expect(mock.attendanceWrites).toMatchObject([{ status: "PRESENT", items: [{ enrollmentId: 46008 }] }, { status: "ABSENT", items: [{ enrollmentId: 46018 }] }]);
     });
   });
