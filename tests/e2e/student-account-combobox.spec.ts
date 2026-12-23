@@ -200,3 +200,19 @@ for (const [width, height] of [[1280, 720], [390, 844]] as const) {
     expect(chosen!.width).toBe(b!.width);
   });
 }
+
+for (const width of [390, 768, 1280]) {
+  test(`${width}px 반이 없는 동명이인도 계정 추가 전 선택한 순번을 확인한다`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
+    const pair = STUDENTS.slice(0, 2).map(student => ({ ...student, grade: "초4" }));
+    await mockStudentSearch(page, (_, route) => route.fulfill({ json: pageOf(pair) }));
+    const dialog = await openStudentAccountForm(page);
+    const search = dialog.getByRole("combobox", { name: "학생 검색" });
+    await search.fill("검색학생");
+    await expect(dialog.getByRole("option", { name: /동명이인 2번/ })).toBeVisible();
+    await page.screenshot({ path: info.outputPath(`196-accounts-${width}.png`) });
+    await search.press("ArrowDown");
+    await search.press("Enter");
+    await expect(dialog.getByRole("button", { name: /동명이인 2번.*변경/ })).toBeVisible();
+  });
+}

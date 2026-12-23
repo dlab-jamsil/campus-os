@@ -1,5 +1,5 @@
 import { IconButton } from "../../shared/ui/IconButton";
-import { absenceConfirmation } from "../../entities/attendance/absence-confirmation";
+import { absenceConfirmation, attendanceLabels } from "../../entities/attendance/absence-confirmation";
 import { MakeupList } from "./MakeupList";
 import { MonitorSmartphone } from "lucide-react";
 import type { MakeupSelectionActions } from "../../entities/attendance/makeup-selection";
@@ -164,13 +164,13 @@ export function AttendancePage({ onCheckout, onRetryNotice, canReadStudents, bat
               <label><span>수업 시간</span><select onChange={(event) => setTimeFilter(event.target.value)} value={timeFilter}><option>전체</option>{[...new Set(rows.map((row) => row.scheduledAt))].map((time) => <option key={time}>{time}</option>)}</select></label>
               <label><span>출결 상태</span><select aria-label="출결 상태 필터" onChange={(event) => setStatusFilter(event.target.value)} value={statusFilter}>{["전체", "미도착·지각", "출석", "지각", "미도착", "결석"].map((status) => <option key={status}>{status}</option>)}</select></label><span>{visibleRows.length}명 표시</span><button className="ghost-button" onClick={() => setAdvanceOpen(true)} type="button">미리 보강 등록</button>
             </div>
-            {error ? <div className={styles.queryState} role="alert"><strong>출결을 불러오지 못했습니다.</strong><span>{error.message}</span><button onClick={onRetry} type="button">다시 시도</button></div> : isLoading ? <LoadingSkeleton label="출결 명단을 불러오는 중" rows={7} variant="table" /> : visibleRows.length === 0 ? <div className={styles.queryState} role="status">선택한 날짜에 출결 대상이 없습니다.</div> : <AttendanceTable onCheckout={checkout} onRetryNotice={retryNotice} canReadStudents={canReadStudents} rows={visibleRows} pendingKeys={pendingKeys} selectedIds={selectedIds} onChange={updateAttendance} onSelect={selectRows} onOpenMakeup={(source) => { const makeup = makeupRows.find(row => row.attendanceId === source.id || row.enrollmentId === source.enrollmentId && row.studentId === source.studentId && row.absentDate === date); if (makeup) setEditingMakeup(makeup); else { setView("makeup"); onRetry(); } }} />}
+            {error ? <div className={styles.queryState} role="alert"><strong>출결을 불러오지 못했습니다.</strong><span>{error.message}</span><button onClick={onRetry} type="button">다시 시도</button></div> : isLoading ? <LoadingSkeleton label="출결 명단을 불러오는 중" rows={7} variant="table" /> : visibleRows.length === 0 ? <div className={styles.queryState} role="status">선택한 날짜에 출결 대상이 없습니다.</div> : <AttendanceTable labelStudent={attendanceLabels(rows)} onCheckout={checkout} onRetryNotice={retryNotice} canReadStudents={canReadStudents} rows={visibleRows} pendingKeys={pendingKeys} selectedIds={selectedIds} onChange={updateAttendance} onSelect={selectRows} onOpenMakeup={(source) => { const makeup = makeupRows.find(row => row.attendanceId === source.id || row.enrollmentId === source.enrollmentId && row.studentId === source.studentId && row.absentDate === date); if (makeup) setEditingMakeup(makeup); else { setView("makeup"); onRetry(); } }} />}
           </article>
           {batchError && <div className={styles.queryState} role="alert"><span>{batchError}</span><button disabled={batchSaving || isLoading} onClick={onRetry} type="button">최신 명단 불러오기</button></div>}
           <AttendanceBulkBar count={selectedRows.length} onApply={(status) => void applyToSelected(status)} onClear={() => setSelectedIds(new Set())} saving={batchSaving} disabled={isLoading || Boolean(error)} />
         </>
       ) : (
-        <MakeupList groups={groups} filter={makeupFilter} onFilter={(status) => setView("makeup", status)}
+        <MakeupList roster={makeupRows} groups={groups} filter={makeupFilter} onFilter={(status) => setView("makeup", status)}
           onEdit={setEditingMakeup} onSave={onSaveMakeup} onNotify={onNotify} />
       )}
       {(editingMakeup || advanceOpen) && <MakeupScheduleModal actions={makeupSelection} makeup={editingMakeup ?? undefined} sourceDate={editingMakeup?.absentDate ?? date} onClose={() => { setEditingMakeup(null); setAdvanceOpen(false); }} onSaved={onNotify} />}

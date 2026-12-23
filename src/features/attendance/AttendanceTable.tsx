@@ -34,11 +34,12 @@ export const isAttendancePending = (row: AttendanceRow, pendingKeys: string[]) =
 const noticeKinds = { ARRIVAL: "등원", LATE: "지각", ABSENCE: "결석", DEPARTURE: "하원" };
 const noticeStates = { PENDING: "대기", SENDING: "발송 중", SENT: "발송 완료", FAILED: "발송 실패", UNKNOWN: "결과 미확정", SKIPPED: "발송 안 함", CANCELED: "취소" };
 
-export function AttendanceTable({ onCheckout, onRetryNotice, canReadStudents, rows, pendingKeys, selectedIds, onChange, onSelect, onOpenMakeup }: {
+export function AttendanceTable({ labelStudent, onCheckout, onRetryNotice, canReadStudents, rows, pendingKeys, selectedIds, onChange, onSelect, onOpenMakeup }: {
   onCheckout?: (row: AttendanceRow) => void;
   onRetryNotice?: (row: AttendanceRow, id: string, label: string) => void;
   onOpenMakeup?: (row: AttendanceRow) => void;
   canReadStudents: boolean;
+  labelStudent: (row: AttendanceRow) => string;
   rows: AttendanceRow[];
   pendingKeys: string[];
   selectedIds: ReadonlySet<string>;
@@ -78,20 +79,20 @@ export function AttendanceTable({ onCheckout, onRetryNotice, canReadStudents, ro
             return <div className={styles.notice} key={notice.kind}>
               <span>{label} {noticeStates[notice.status]}</span>
               {notice.status === "FAILED" && id && onRetryNotice && <button type="button" disabled={pending}
-                aria-label={row.student + " " + label + " 다시 보내기"} onClick={() => onRetryNotice(row, id, label)}>다시 보내기</button>}
+                aria-label={labelStudent(row) + " " + label + " 다시 보내기"} onClick={() => onRetryNotice(row, id, label)}>다시 보내기</button>}
             </div>;
           });
           const hasNotices = row.attendanceNotice || row.departureNotice;
           const expanded = expandedId === row.id;
           const selected = selectedIds.has(attendanceSelectionKey(row));
           return <Fragment key={row.id}><tr className={styles.row} data-selected={selected || undefined}>
-            <td className={styles.select}><SelectionCheckbox checked={selected} label={`${row.student} 선택`} onChange={(next) => onSelect([attendanceSelectionKey(row)], next)} /></td>
-            <th scope="row" className={styles.student}><div><strong>{canReadStudents && row.studentId ? <Link className={styles.profileLink} to={`/students?student=${encodeURIComponent(row.studentId)}&view=profile`}>{row.student}</Link> : row.student}</strong><span>{row.grade}</span></div><IconButton plain className={styles.expand} aria-expanded={expanded} aria-controls={`attendance-detail-${row.id}`} label={`${row.student} 출결 상세`} onClick={() => setExpandedId(expanded ? null : row.id)}><ChevronDown size={18} aria-hidden="true" /></IconButton></th>
+            <td className={styles.select}><SelectionCheckbox checked={selected} label={`${labelStudent(row)} 선택`} onChange={(next) => onSelect([attendanceSelectionKey(row)], next)} /></td>
+            <th scope="row" className={styles.student}><div><strong>{canReadStudents && row.studentId ? <Link className={styles.profileLink} to={`/students?student=${encodeURIComponent(row.studentId)}&view=profile`}>{labelStudent(row)}</Link> : labelStudent(row)}</strong><span>{row.grade}</span></div><IconButton plain className={styles.expand} aria-expanded={expanded} aria-controls={`attendance-detail-${row.id}`} label={`${labelStudent(row)} 출결 상세`} onClick={() => setExpandedId(expanded ? null : row.id)}><ChevronDown size={18} aria-hidden="true" /></IconButton></th>
 
-            <td className={styles.status}><AttendanceStatusButtons checkedOut={!!row.checkedOutAt} disabled={pending} label={`${row.student} 출결 상태`} onChange={(status) => void onChange(row.id, status)} value={row.status} />
+            <td className={styles.status}><AttendanceStatusButtons checkedOut={!!row.checkedOutAt} disabled={pending} label={`${labelStudent(row)} 출결 상태`} onChange={(status) => void onChange(row.id, status)} value={row.status} />
               {row.checkedOutAt ? <div className={styles.checkout}>하원 {row.checkedOutAt}</div> :
                 row.canCheckout && onCheckout && <button className={styles.checkout} type="button" disabled={pending}
-                  aria-label={row.student + " 하원 처리"} onClick={() => onCheckout(row)}>하원 처리</button>}
+                  aria-label={labelStudent(row) + " 하원 처리"} onClick={() => onCheckout(row)}>하원 처리</button>}
             </td>
             <td><time>{row.checkedAt}</time><br /><span>{inputSourceLabel(row)}</span></td><td>{row.guardian}</td><td>{hasNotices ? notices : <StatusBadge status={row.smsStatus} />}</td>
           </tr><tr className={styles.detailRow} hidden={!expanded} id={`attendance-detail-${row.id}`}><td colSpan={6}><dl><div><dt>수업</dt><dd>{row.scheduledAt} · {row.course}</dd></div><div><dt>확인 시각</dt><dd>{row.checkedAt}</dd></div><div><dt>입력 경로</dt><dd>{inputSourceLabel(row)}</dd></div><div><dt>보호자</dt><dd>{row.guardian}</dd></div><div><dt>알림</dt><dd>{hasNotices ? notices : row.smsStatus}</dd></div></dl><p>알림 발송 결과와 관계없이 출결은 저장됩니다.</p>{row.status === "결석" && onOpenMakeup && <button className="ghost-button" onClick={() => onOpenMakeup(row)} type="button">보강 후보 보기</button>}</td></tr></Fragment>;

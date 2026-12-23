@@ -22,7 +22,17 @@ test("하루 두 회차에 등록한 학생과 동명이인을 학생 ID로 구�
   const title = (other: AttendanceRow) => absenceConfirmation([row], "2026-08-02", [row, other]).title;
   expect(title(next)).toBe("동명 학생을 결석으로 기록할까요?");
   expect(title({ ...next, studentId: undefined })).toBe("동명 학생을 결석으로 기록할까요?");
-  expect(title({ ...next, studentId: "8" })).toBe("동명(초3) 학생을 결석으로 기록할까요?");
+  expect(title({ ...next, studentId: "8" })).toBe("동명 (수학 09:30) · 초3 학생을 결석으로 기록할까요?");
   const targets = [row, next];
   expect(absenceConfirmation(targets, null, targets).description).toBe("동명, 동명\n보강 대상으로 등록됩니다.");
+});
+
+test("같은 반의 동명이인은 다른 수강 건이 있어도 명단에서 같은 순번을 쓴다", () => {
+  const row: AttendanceRow = {
+    id: "1", studentId: "701", student: "동명", grade: "초3", course: "수학", scheduledAt: "09:30",
+    status: "미도착", teacher: "", guardian: "", checkedAt: "-", inputSource: null, smsStatus: "발송 안 함", version: 0,
+  };
+  const other = { ...row, id: "2", studentId: "702" };
+  const roster = [row, { ...row, id: "3", scheduledAt: "11:00" }, other];
+  expect(absenceConfirmation([other], null, roster).title).toBe("동명 (동명이인 2번) · 초3 학생을 결석으로 기록할까요?");
 });

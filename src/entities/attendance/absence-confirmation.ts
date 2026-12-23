@@ -1,7 +1,17 @@
 import type { AttendanceRow } from "../models";
+import { studentLabels } from "../student/student-label";
+
+export function attendanceLabels(rows: AttendanceRow[]) {
+  return studentLabels(rows, row => ({
+    id: row.studentId, name: row.student, grade: row.grade, context: row.course + " " + row.scheduledAt,
+  }));
+}
 
 function absenceNames(targets: AttendanceRow[], roster: AttendanceRow[]) {
+  const label = attendanceLabels(roster);
   const names = targets.slice(0, 5).map(row => {
+    const display = label(row);
+    if (display !== row.student) return row.grade ? `${display} · ${row.grade}` : display;
     const duplicate = roster.some(other => other.student === row.student &&
       (row.studentId && other.studentId ? row.studentId !== other.studentId : row.grade !== other.grade));
     return duplicate && row.grade ? `${row.student}(${row.grade})` : row.student;
@@ -14,6 +24,7 @@ export function absenceConfirmation(targets: AttendanceRow[], date: string | nul
   const first = targets[0];
   const [, month, day] = date?.split("-") ?? [];
   const lesson = date ? `${first.course} · ${Number(month)}/${Number(day)} ${first.scheduledAt}\n` : "";
+  const label = attendanceLabels(roster);
   const names = absenceNames(targets, roster);
   const list = targets.length > 1 ? `${names}\n` : "";
   return {

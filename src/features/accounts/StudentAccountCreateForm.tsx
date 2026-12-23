@@ -1,3 +1,4 @@
+import { studentLabels } from "../../entities/student/student-label";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type { StudentDirectoryItem } from "../../entities/student/api/student-directory-mapper";
 import { LOGIN_ID_PATTERN, managedAccountError } from "./managed-account-errors";
@@ -23,6 +24,7 @@ export function StudentAccountCreateForm({ creation, student, onClose }: {
   const [loading, setLoading] = useState(false);
   const [searchError, setSearchError] = useState(false);
   const [revision, setRevision] = useState(0);
+  const labelStudent = studentLabels(items, item => ({ ...item, context: item.enrollments.map(e => e.className).join(", ") }));
   const studentId = student?.id ?? chosen?.id ?? "";
   useEffect(() => {
     if (student) return;
@@ -59,8 +61,8 @@ export function StudentAccountCreateForm({ creation, student, onClose }: {
     {student ? <p>학생 <strong>{student.name}</strong></p> : <div aria-labelledby={studentLabel} className={styles.field} role="group">
       <span id={studentLabel}>학생</span>
       {chosen ? <div className={styles.chosen}>
-        <span role="status"><strong>{chosen.name}</strong> · {chosen.grade}</span>
-        <button aria-label={`선택한 학생 ${chosen.name} 변경`} className="ghost-button" disabled={pending} onClick={() => { setChosen(null); setFocusTarget("search"); }} ref={changeButton} type="button">변경</button>
+        <span role="status"><strong>{labelStudent(chosen)}</strong> · {chosen.grade}</span>
+        <button aria-label={`선택한 학생 ${labelStudent(chosen)} 변경`} className="ghost-button" disabled={pending} onClick={() => { setChosen(null); setFocusTarget("search"); }} ref={changeButton} type="button">변경</button>
       </div> : <SearchableSelect
         ariaLabel="학생 검색"
         autoFocus={focusTarget === "search"}
@@ -68,7 +70,7 @@ export function StudentAccountCreateForm({ creation, student, onClose }: {
         emptyText="조건에 맞는 학생이 없습니다. 학생 관리에서 등록 여부를 확인해 주세요."
         listPlacement="inline"
         onChange={choose}
-        options={items.map((item) => ({ value: item.id, label: item.name, description: `${item.grade}` }))}
+        options={items.map((item) => ({ value: item.id, label: labelStudent(item), description: `${item.grade}` }))}
         placeholder="학생 이름을 입력하세요"
         remote={{ query: keyword, onQueryChange: setKeyword, status: loading ? "loading" : searchError ? "error" : "ready", loadingText: "학생을 불러오는 중…", errorText: "학생을 불러오지 못했습니다.", onRetry: () => setRevision((value) => value + 1) }}
         value=""
