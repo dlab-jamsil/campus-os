@@ -47,8 +47,8 @@ test("설정 저장 실패와 관리 화면 이탈에서 입력 초안을 보존
   await expect(page.getByLabel("교안 제목", { exact: true })).toHaveValue("저장하지 않은 교안 제목");
   await expect(page.getByRole("button", { name: "교안 설정 · 저장하지 않음" })).toBeVisible();
   await page.getByRole("button", { name: "학습 현황", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "변경 내용을 버릴까요?" })).toBeVisible();
-  await page.getByRole("button", { name: "계속 편집", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "작성 중인 내용이 있어요" })).toBeVisible();
+  await page.getByRole("button", { name: "계속 작성", exact: true }).click();
   await page.getByRole("button", { name: "설정 저장", exact: true }).click();
   await expect(page.getByRole("heading", { name: "저장하지 않은 교안 제목" })).toBeVisible();
 });

@@ -62,8 +62,8 @@ test("포털 리포트 불러오기 확인·미저장 보호·409 최신본 비�
   await page.getByRole("button", { name: "덮어쓰기", exact: true }).click();
   await expect(learning).toHaveValue("학기 초 적응 상태를 기록한 초안입니다.");
   await page.getByRole("button", { name: "학기 피드백 · 문자", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "변경 내용을 버릴까요?" })).toBeVisible();
-  await page.getByRole("button", { name: "계속 편집", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "작성 중인 내용이 있어요" })).toBeVisible();
+  await page.getByRole("button", { name: "계속 작성", exact: true }).click();
   await page.getByLabel("성장 (필수)", { exact: true }).fill("내 성장 기록");
   await page.getByLabel("다음 방향 (필수)", { exact: true }).fill("내 목표");
   mock.state.failure = 409;
@@ -139,7 +139,7 @@ test("피드백 미저장 보호·충돌·최신 내용 재저장", async ({ pag
   const input = page.getByLabel("피드백 내용", { exact: true });
   await input.fill("내 미저장 내용");
   await page.getByLabel("피드백 학기").selectOption("100");
-  await page.getByRole("button", { name: "계속 편집" }).click();
+  await page.getByRole("button", { name: "계속 작성" }).click();
   await expect(input).toHaveValue("내 미저장 내용");
   await page.getByRole("button", { name: "임시저장", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("서버에 더 최신 내용");
@@ -178,7 +178,7 @@ test("상담 편집 초안을 버릴 때만 다른 대상이 열린다", async (
   await page.getByRole("button", { name: "계속 작성" }).click();
   await expect(page.getByLabel("상담 메모 입력")).toHaveValue("아직 저장하지 않은 상담");
   await page.getByRole("button", { name: /상담학생/ }).nth(1).click();
-  await page.getByRole("button", { name: "닫기", exact: true }).click();
+  await page.getByRole("button", { name: "이동하기", exact: true }).click();
   await expect(page.getByLabel("상담 메모 입력")).toHaveCount(0);
 });
 

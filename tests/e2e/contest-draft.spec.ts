@@ -27,9 +27,9 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
     await create.click();
     const dialog = page.getByRole("dialog", { name: "작성 중인 내용이 있어요" });
     await expect(dialog.getByRole("button", { name: "계속 작성", exact: true })).toBeFocused();
-    await expect(dialog).toContainText("닫으면 입력한 내용이 사라져요.");
+    await expect(dialog).toContainText("이동하면 입력한 내용이 사라져요.");
     await expectDialogFitsViewport(page, dialog);
-    const [cancel, discard] = await dialog.getByRole("button", { name: /^(계속 작성|닫기)$/ }).evaluateAll(
+    const [cancel, discard] = await dialog.getByRole("button", { name: /^(계속 작성|이동하기)$/ }).evaluateAll(
       (buttons) => buttons.map((button) => button.getBoundingClientRect().toJSON())
     );
     expect(cancel.top).toBe(discard.top);
@@ -40,8 +40,8 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
     await page.keyboard.press("Escape");
     await expect(name).toHaveValue("저장하지 않은 수정");
     await create.click();
-    await dialog.getByRole("button", { name: "닫기", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "새 대회 초안" })).toBeVisible();
+    await dialog.getByRole("button", { name: "이동하기", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "새 대회 작성 중" })).toBeVisible();
 
     await expect(name).toBeFocused();
     for (const [label, value] of Object.entries({

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ImportAlimtalkInput, MessageChannelPolicy, MessageTemplate, MessageTemplateInput, MessageVariableField } from "../../entities/messages/message-models";
 import { hasReportLink, needsReport, alimtalkVariableLabel, studentFieldLabels, templateVariableNames, validAlimtalkSyntax } from "../../entities/messages/message-template-variables";
-import { DraftModal } from "../../shared/ui/DraftModal";
+import { DraftCancelButton, DraftModal } from "../../shared/ui/DraftModal";
 import { useActionFeedback } from "../../shared/ui/useActionFeedback";
 import { brand } from "../../shared/config/brand";
 import styles from "./MessageTemplates.module.css";
@@ -63,7 +63,7 @@ export function TemplateEditor({ mode, template, canManageBindings, isPending, o
       {importing && <><label className={styles.check}><input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} />뿌리오에서 승인된 코드와 원문을 그대로 옮겼습니다.</label></>}
       </fieldset>
       <details><summary data-disclosure>미리 보기</summary><div className={styles.preview}><strong>{brand.shortName}</strong><p>{content || "입력한 내용이 여기에 표시됩니다."}</p>{withCode ? <span className={styles.buttonExample}>전체 피드백 보기</span> : useSms && <p>대체 문자: {fallback}</p>}</div></details>
-      <button className="primary-button" aria-label={mode === "new" && !alimtalk ? "새 템플릿 저장" : undefined} disabled={!valid || isPending} type="submit">{importing ? "연결 저장" : "템플릿 저장"}</button>
+      <div className={styles.editorActions}><DraftCancelButton /><button className="primary-button" aria-label={mode === "new" && !alimtalk ? "새 템플릿 저장" : undefined} disabled={!valid || isPending} type="submit">{importing ? "연결 저장" : "템플릿 저장"}</button></div>
     </form>
   </DraftModal>;
 }

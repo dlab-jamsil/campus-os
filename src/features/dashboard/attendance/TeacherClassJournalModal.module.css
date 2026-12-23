@@ -37,3 +37,16 @@
   .composer { align-items: stretch; grid-template-columns: 1fr; }
   .composer > div:last-child { justify-content: flex-end; }
 }
+
+@media (max-width: 840px) {
+  .journalHead,
+  .journalRow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) 44px;
+    min-width: 0;
+    gap: 6px;
+    padding-inline: 8px;
+    overflow-wrap: anywhere;
+  }
+  .journalRow > button { width: 44px; min-height: 44px; }
+  .journalRow strong { font-size: 13px; }
+}

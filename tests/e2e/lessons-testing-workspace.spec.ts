@@ -70,9 +70,9 @@ for (const status of [503, 403]) test(`진단 저장 ${status} 실패에도 입�
   await expect(page.getByRole("textbox", { name: "테스트명", exact: true })).toHaveValue("보존할 변경 내용");
   await expect(page.getByText("진단 테스트 초안을 저장했습니다.")).toHaveCount(0);
   await page.getByRole("button", { name: /Python 기초 진단/ }).filter({ has: page.getByText("Python 기초 진단", { exact: true }) }).click();
-  const confirm = page.getByRole("dialog", { name: "변경 내용을 버릴까요?" });
+  const confirm = page.getByRole("dialog", { name: "작성 중인 내용이 있어요" });
   await expect(confirm).toBeVisible();
-  await confirm.getByRole("button", { name: "계속 편집" }).click();
+  await confirm.getByRole("button", { name: "계속 작성" }).click();
   await expect(page.getByRole("textbox", { name: "테스트명", exact: true })).toHaveValue("보존할 변경 내용");
 });
 

@@ -389,7 +389,7 @@ for (const viewport of [
       await page.getByLabel("상담 메모 입력").fill("초안");
       await page.getByRole("button", { name: "상담 목록" }).click();
       await expect(page.getByRole("button", { name: "계속 작성" })).toBeFocused();
-      await page.getByRole("button", { name: "닫기", exact: true }).click();
+      await page.getByRole("button", { name: "이동하기", exact: true }).click();
       await expect(row).toBeFocused();
       expect(Math.abs((await row.boundingBox())!.y - top)).toBeLessThanOrEqual(1);
     }
