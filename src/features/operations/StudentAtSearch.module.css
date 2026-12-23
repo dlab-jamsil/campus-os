@@ -1,5 +1,5 @@
 .root { position: relative; min-width: min(240px, 100%); }
-.root input, .selected { width: 100%; min-height: var(--control-height); border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--ink); font-size: 12px; }
+.root input, .selected { width: 100%; min-height: var(--control-min-height); border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--ink); font-size: 12px; }
 .root input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(240, 68, 27, .1); outline: 0; }
 .selected { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-left: 10px; }
 .selected button { width: 34px; min-height: 34px; border: 0; background: transparent; color: var(--muted); font-size: 18px; }

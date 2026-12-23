@@ -11,17 +11,17 @@
 .todayOnly .composer { position: static; margin-top: 8px; padding-top: 8px; }
 /* 작성 종류는 일반 선택 컨트롤로 표시한다. */
 .composerCategories { display: inline-flex; flex-wrap: wrap; justify-self: start; gap: 2px; padding: 3px; border-radius: 6px; background: #e9ebee; }
-.composerCategories button { min-height: var(--control-height); padding: 0 12px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted); font-size: var(--text-body-sm); font-weight: 600; }
+.composerCategories button { min-height: var(--control-min-height); padding: 0 12px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted); font-size: var(--text-body-sm); font-weight: 600; }
 .composerCategories button:hover { color: var(--ink); }
 .composerCategories button.active { border-color: var(--line-strong); background: var(--brand-soft); color: var(--ink); }
 .composerMeta { display: flex; align-items: center; gap: 7px; }
-.composerMeta select, .composerMeta input, .composerMeta button { min-height: var(--control-height); border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font-size: var(--text-body-sm); font-weight: 600; }
+.composerMeta select, .composerMeta input, .composerMeta button { min-height: var(--control-min-height); border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font-size: var(--text-body-sm); font-weight: 600; }
 .composerMeta select { width: 126px; }
 .composerMeta input { width: min(180px, 35vw); }
-.composerMeta button { min-width: 40px; padding: 0 10px; color: var(--ink); }
+.composerMeta button { min-width: var(--control-min-height); padding: 0 10px; color: var(--ink); }
 .composerMeta button.active { border-color: var(--rail); background: var(--rail); color: var(--on-strong); }
 .composerMentions { display: flex; flex-wrap: wrap; gap: 6px; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--soft); }
-.composerMentions button { min-height: var(--control-height); padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: var(--text-caption); font-weight: 600; }
+.composerMentions button { min-height: var(--control-min-height); padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: var(--text-caption); font-weight: 600; }
 .composerMentions button.active { border-color: var(--rail); background: var(--rail); color: var(--on-strong); }
 .composerHint { color: var(--amber-ink); font-size: 12px; }
 .composerInput { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 9px; }
@@ -32,7 +32,7 @@
 .composerInput > button:disabled { background: #dfe2e6; color: var(--muted); }
 .dateBar, .filterBar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .filterBar { flex-wrap: wrap; }
-.dateBar button, .dateBar input, .filterBar button, .filterBar label, .filterBar select { min-height: var(--control-height); border: 1px solid var(--line); border-radius: var(--radius-control); background: #fff; color: var(--ink); }
+.dateBar button, .dateBar input, .filterBar button, .filterBar label, .filterBar select { min-height: var(--control-min-height); border: 1px solid var(--line); border-radius: var(--radius-control); background: #fff; color: var(--ink); }
 .dateBar button, .filterBar button, .filterBar label, .filterBar select { padding: 0 12px; font-weight: 800; }
 .filterBar label { display: inline-flex; align-items: center; gap: 7px; }
 .filterBar input { margin: 0; }
@@ -66,13 +66,12 @@
 .mentions span.confirmed { border-color: transparent; color: var(--status-done-ink); background: var(--status-done-bg); }
 .readState { color: var(--muted); }
 .readState[data-tone="waiting"] { color: var(--status-warn-ink); }
-.messageFooter > button { min-height: var(--control-height); padding: 0 12px; border: 0; border-radius: var(--radius-control); background: var(--rail); color: var(--on-strong); }
+.messageFooter > button { min-height: var(--control-min-height); padding: 0 12px; border: 0; border-radius: var(--radius-control); background: var(--rail); color: var(--on-strong); }
 .readState { gap: 4px; padding: 0 8px; }
 .pagination { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 12px 0; color: var(--muted); font-size: 12px; }
-.pagination button { width: 40px; min-height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.pagination button { width: var(--control-min-height); min-height: var(--control-min-height); padding: 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .pagination button:disabled { opacity: 0.45; }
 @media (max-width: 760px) {
-  .composerCategories button, .composerMentions button, .composerMeta select, .composerMeta input, .composerMeta button { min-height: var(--control-touch-height); }
   .composerCategories { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
   .composerCategories button { flex: none; }
   .composerMeta { flex-wrap: wrap; }

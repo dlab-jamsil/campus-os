@@ -22,7 +22,7 @@
 | 메타데이터 | `--text-caption: .75rem` | 짧은 메타데이터에 한정한다. 중요한 안내를 작게 숨기지 않는다. |
 | 페이지·섹션·소제목 | `--text-title: 1.5rem`, `--text-title-sm: 1.25rem`, `--text-heading: 1rem` | 작업 화면의 위계. 제목 행간 1.35, 기본 자간 0. 공개 소개 페이지의 큰 제목은 별도 용도다. |
 | 간격 | `--space-1/2/3/4/5/6/8`: 4/8/12/16/20/24/32px | 레이블–입력 8px, 필드 사이 16px, 패널 내부 20–24px. 조밀한 업무는 같은 스케일의 작은 단계로 조절한다. |
-| 컨트롤 | `--control-height: 40px`, `--control-touch-height: 44px` | 기본 버튼·입력 최소 높이. 터치와 인증 폼은 44px 이상. 여러 줄 내용은 높이가 늘어날 수 있다. |
+| 컨트롤 | `--control-height: 40px`, `--control-touch-height: 44px` | 공용 버튼·입력의 최소 높이와 아이콘 버튼의 최소 너비는 `--control-min-height`를 쓴다. 기본 40px이며 화면 너비 900px 이하 또는 `pointer: coarse`이면 44px이다. 인증 폼은 항상 44px 이상이다. 여러 줄 내용은 높이가 늘어날 수 있다. |
 | 모서리 | `--radius-control: 6px`, `--radius-panel: 8px` | 버튼·입력은 6px, 일반 패널은 8px. pill은 상태·필터·티어에 한정한다. |
 | 포커스 | `--focus-width: 2px`, `--focus-offset: 2px` | 색상은 각 서비스가 정한다. 키보드 초점은 즉시 보이고 인접 영역에 잘리지 않는다. |
 | 반응 | `--motion-fast: 140ms`, `--motion-enter: 180ms`, `--ease-settle: cubic-bezier(.2,.8,.2,1)` | 상태 설명에만 사용한다. 처리·포커스에 인위적 지연을 넣지 않고 reduced motion에서 이동 효과를 없앤다. |

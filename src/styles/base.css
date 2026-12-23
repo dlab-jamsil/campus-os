@@ -35,7 +35,7 @@ button {
  * module rule always wins when it needs a different value.
  */
 :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="hidden"], [type="submit"], [type="button"], [type="reset"], [type="image"]), select, textarea) {
-  min-height: var(--control-height);
+  min-height: var(--control-min-height);
   padding: 0 var(--space-3);
   border: 1px solid var(--control-border);
   border-radius: var(--radius-control);

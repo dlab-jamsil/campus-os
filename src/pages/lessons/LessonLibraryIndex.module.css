@@ -11,7 +11,6 @@
 .sort select { width: 100%; }
 .course,
 .status { min-width: 0; }
-.status button { min-height: var(--control-height); }
 
 .list {
   min-width: 0;
