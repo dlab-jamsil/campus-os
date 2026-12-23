@@ -1,11 +1,12 @@
 import { StudentLink } from "../../entities/StudyLinks";
-import { useConfirmation } from "../../shared/ui/useConfirmation";
+import { ReissuePasswordAction } from "./ReissuePasswordAction";
 import { DeleteAccountAction } from "./DeleteAccountAction";
 import type { AccountDeletionTarget } from "../../entities/account/api/account-deletion-repository";
 import { useEffect, useState } from "react";
 import type { StudentAccount, StudentAccountStatus } from "../../entities/account/api/student-account-mapper";
 import type { ReissueStudentTemporaryPasswordInput, UpdateStudentAccountInput } from "../../entities/account/api/student-account-repository";
 import { isApiError } from "../../shared/api/api-error";
+import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
 import { Modal } from "../../shared/ui/Modal";
 import styles from "./StudentAccountModal.module.css";
 
@@ -37,10 +38,14 @@ export function StudentAccountModal({ account, isPending, onClose, onReissueTemp
     setVersion(account.version);
   }, [account]);
 
+  const next = loginId.trim();
+  const statusChanged = status !== account.status;
+  const { rememberField, confirmDiscard } = useUnsavedChanges(next !== account.loginId || statusChanged);
+  const requestClose = () => confirmDiscard(onClose);
   const save = async () => {
     setError("");
     try {
-      const saved = await onSave({ accountId: account.id, loginId: loginId.trim(), status, version });
+      const saved = await onSave({ accountId: account.id, loginId: next, status, version });
       setVersion(saved.version);
       onClose();
     } catch (cause) {
@@ -48,9 +53,7 @@ export function StudentAccountModal({ account, isPending, onClose, onReissueTemp
     }
   };
 
-  const confirm = useConfirmation();
   const resetPassword = async () => {
-    if (!await confirm({ title: "임시 비밀번호를 재발급할까요?", description: `${account.studentName}님의 기존 비밀번호를 더 이상 사용할 수 없고 모든 기기에서 로그아웃됩니다.`, confirmLabel: "재발급" })) return;
     setError("");
     try {
       await onReissueTemporaryPassword({ accountId: account.id, loginId: account.loginId, version });
@@ -62,7 +65,7 @@ export function StudentAccountModal({ account, isPending, onClose, onReissueTemp
   const isPendingIssuance = account.status === "issuance-pending";
 
   return (
-    <Modal className={styles.modal} dismissible={!isPending} eyebrow="학생 계정" onClose={onClose} title={account.studentName}>
+    <Modal className={styles.modal} dismissible={!isPending} eyebrow="학생 계정" onFocusCapture={rememberField} onClose={requestClose} title={account.studentName}>
       <div className={styles.summary}>
         <div><span>학생</span><strong><StudentLink id={account.studentId} name={account.studentName}/> · {account.grade ?? "학년 미등록"}</strong></div>
         <div><span>담당 강사</span><strong>{account.instructorName ?? "담당 강사 미배정"}</strong></div>
@@ -75,10 +78,17 @@ export function StudentAccountModal({ account, isPending, onClose, onReissueTemp
         ? <p className={styles.pendingNotice}>학생 상세의 ‘계정 발급’ 또는 계정 목록의 ‘미발급 계정 발급’에서 활성화할 수 있습니다.</p>
         : <section className={styles.passwordReset}>
           <div><strong>임시 비밀번호 재발급</strong><span>기존 비밀번호와 로그인 세션을 즉시 폐기합니다.</span></div>
-          <button className="ghost-button" disabled={isPending} onClick={() => void resetPassword()} type="button">임시 비밀번호 재발급</button>
+          <ReissuePasswordAction
+            name={account.studentName}
+            savedLoginId={account.loginId}
+            draftLoginId={next}
+            statusChanged={statusChanged}
+            isPending={isPending}
+            onReissue={resetPassword}
+          />
         </section>}
       {error && <p className={styles.error} role="alert">{error}</p>}
-      <div className={styles.actions}><button className="ghost-button" disabled={isPending} onClick={onClose} type="button">취소</button><button className="primary-button" disabled={isPending || !loginId.trim()} onClick={() => void save()} type="button">{isPending ? "처리 중" : "저장"}</button></div>
+      <div className={styles.actions}><button className="ghost-button" disabled={isPending} onClick={requestClose} type="button">취소</button><button className="primary-button" disabled={isPending || !next} onClick={() => void save()} type="button">{isPending ? "처리 중" : "저장"}</button></div>
       <DeleteAccountAction accountId={account.id} version={version} name={account.studentName} loginId={account.loginId} isStudent disabled={isPending} onDelete={onDelete} onDeleted={onClose} />
     </Modal>
   );
