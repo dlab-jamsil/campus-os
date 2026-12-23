@@ -22,6 +22,8 @@ export function ClassMessageBoundary({ sessionId, scope, rows, commands, onState
   const [expanded, setExpanded] = useState(false);
   const panelId = useId();
   const panel = useRef<HTMLDivElement>(null);
+  const revealEditor = useRef(false);
+  const confirmButton = useRef<HTMLButtonElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
   const contentId = useId();
   const state = useClassMessages(sessionId, scope, commands);
@@ -40,25 +42,23 @@ export function ClassMessageBoundary({ sessionId, scope, rows, commands, onState
     if (state.key || warning) setExpanded(true);
   }, [state.key, warning, state.campaign]);
   useLayoutEffect(() => {
-    if (!expanded || !panel.current) return;
-    if (state.key || warning) {
-      panel.current.scrollTop = 0;
-    } else if (editor.current) {
-      editor.current.focus({ preventScroll: true });
-      panel.current.scrollTop = panel.current.scrollHeight;
-    }
-  }, [expanded, state.key, warning, hasRecipients, state.loading]);
+    if (!expanded || !revealEditor.current || state.loading) return;
+    revealEditor.current = false;
+    if (!editor.current) return;
+    if (!window.matchMedia("(pointer: coarse)").matches) editor.current.focus({ preventScroll: true });
+    confirmButton.current?.scrollIntoView({ block: "nearest" });
+  }, [expanded, state.loading]);
   const chosen = state.recipients.filter(row => row.receivable && state.selected.includes(row.guardianRelationId));
-  return <section aria-label="보호자 문자" className={styles.boundary}>
+  return <section data-message-expanded={expanded} aria-label="보호자 문자" className={styles.boundary}>
     <div className={styles.heading}>
-      <button type="button" aria-expanded={expanded} aria-controls={panelId} onClick={() => setExpanded(value => !value)}>
+      <button type="button" aria-expanded={expanded} aria-controls={panelId} onClick={() => { revealEditor.current = !expanded; setExpanded(!expanded); }}>
         보호자 문자 <ChevronDown size={17} aria-hidden="true" />
       </button>
       {summary && <p>{summary}</p>}
       {expanded && !state.key && hasRecipients && !warning && (
         <button type="button" className="ghost-button" disabled={state.loading || state.pending} onClick={focusRecipients}>대상 선택</button>
       )}
-      {expanded && !state.key && <IconButton plain label="문자 대상 다시 불러오기" disabled={state.loading || state.pending} onClick={() => void state.loadRecipients()}>
+      {expanded && !state.key && <IconButton plain label="문자 대상 다시 불러오기" disabled={state.pending} aria-disabled={state.loading || state.pending} onClick={() => { if (!state.loading) void state.loadRecipients(); }}>
         <RefreshCw size={17} aria-hidden="true" />
       </IconButton>}
     </div>
@@ -95,7 +95,7 @@ export function ClassMessageBoundary({ sessionId, scope, rows, commands, onState
           </fieldset>
           <div className={styles.message}><label htmlFor={contentId}>문자 내용</label><textarea ref={editor} id={contentId} disabled={state.pending} maxLength={2000} rows={3} value={state.content} onChange={event => state.setContent(event.target.value)} /></div>
           <p>{state.content.length}/2,000자 · 받는 보호자 {chosen.length}명 선택 (최대 100명, 동일 번호는 한 번 발송)</p>
-          <button className="primary-button" disabled={state.pending || !state.content.trim() || chosen.length === 0 || chosen.length > 100} onClick={() => void state.send(chosen.map(label))} type="button">문자 대상·내용 확인</button>
+          <button ref={confirmButton} className="primary-button" disabled={state.pending || !state.content.trim() || chosen.length === 0 || chosen.length > 100} onClick={() => void state.send(chosen.map(label))} type="button">문자 대상·내용 확인</button>
         </>}
       </>}
     </div>

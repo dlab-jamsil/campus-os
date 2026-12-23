@@ -32,7 +32,7 @@ const isMissingRecipient = (cause: unknown) => {
 
 const errorMessage = (cause: unknown, action: "저장" | "전송") => {
   if (action === "전송" && isMissingRecipient(cause)) {
-    return "대표 보호자 연락처가 없습니다. 학생 상세에서 대표 보호자와 연락처를 등록한 뒤 다시 시도해 주세요.";
+    return "대표 보호자 연락처가 없어 보내지 못했어요. 데스크에 등록을 요청한 뒤 다시 전송해 주세요.";
   }
   if (isApiError(cause)) {
     if (cause.status === 403) return `이 피드백을 ${action}할 권한이 없습니다. 권한을 확인한 뒤 다시 시도해 주세요.`;
@@ -81,7 +81,15 @@ export function TeacherFeedbackModal({ delivery, entry, isSaving, isSending, onC
     try {
       const result = await onSend(draft);
       if (result.delivery.status === "sent" && mountedRef.current) onClose();
-    } catch (cause) { if (cause instanceof FeedbackVersionConflictError) { if (cause.latest) setConflict(cause.latest); else setCommandError("최신 피드백을 불러오지 못했습니다. 다시 시도해 주세요."); } else setCommandError(errorMessage(cause, "전송")); }
+    } catch (cause) {
+      if (cause instanceof FeedbackVersionConflictError) {
+        if (cause.latest) setConflict(cause.latest);
+        else setCommandError("최신 피드백을 불러오지 못했습니다. 다시 시도해 주세요.");
+        return;
+      }
+      const saved = isMissingRecipient(cause) && draft.body === body.trim() && draft.status === "draft";
+      setCommandError(errorMessage(cause, "전송") + (saved ? " 작성한 내용은 저장돼 있어요." : ""));
+    }
   };
   const deliveryNotice = deliveryMessage(delivery);
   const deliveryBlocksSend = delivery?.status === "pending" || delivery?.status === "unknown" || delivery?.status === "sent" || (delivery?.status === "failed" && !delivery.retryable);
@@ -95,7 +103,7 @@ export function TeacherFeedbackModal({ delivery, entry, isSaving, isSending, onC
       {deliveryNotice && <p className={styles.warning} role="status">{deliveryNotice}</p>}
       {commandError && <p className={styles.error} role="alert">{commandError}</p>}
       {target.phases.find((slot) => slot.phase === phase)?.status === "skipped" && <p>제외된 단계입니다. 학기 피드백 화면에서 제외 사유를 확인하거나 복원해 주세요.</p>}
-      <textarea aria-label="피드백 내용" autoFocus className={styles.body} disabled={locksBody || isSaving || isSending} onChange={(event) => setBody(event.target.value)} placeholder="적응 상태, 강점과 다음 수업 계획을 작성하세요." rows={8} value={body} />
+      <textarea aria-label="피드백 내용" autoFocus className={styles.body} disabled={locksBody || isSaving || isSending} onChange={(event) => { setCommandError(""); setBody(event.target.value); }} placeholder="적응 상태, 강점과 다음 수업 계획을 작성하세요." rows={8} value={body} />
       <div className={styles.actions}><button className="ghost-button" disabled={!body.trim() || isSaving || isSending || locksBody} onClick={() => void save().then((saved) => { if (saved) onClose(); })} type="button">임시저장</button><button className="primary-button" disabled={!body.trim() || isSaving || isSending || locksBody || deliveryBlocksSend} onClick={() => void send()} type="button">{delivery?.status === "failed" && delivery.retryable ? "전송 다시 시도" : "보호자에게 전송"}</button></div>
     </Modal>
   );

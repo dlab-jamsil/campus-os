@@ -457,11 +457,15 @@ test("전송 PENDING은 모달을 다시 열어도 중복 전송을 막는다", 
   await expect(page.getByText(/전송을 처리하고 있습니다/).last()).toBeVisible(); await expect(dialog).toBeVisible(); await expect(dialog.getByRole("button", { name: "보호자에게 전송" })).toBeDisabled();
 });
 
-test("대표 보호자 수신처가 없으면 수정 위치를 안내한다", async ({ page }) => {
+for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) test(`${width}px 대표 보호자 수신처가 없으면 강사에게 데스크 등록 요청과 저장 여부를 안내한다`, async ({ page }, testInfo) => {
+  await page.setViewportSize({ width, height });
   await page.unroute("**/api/v1/**"); await installAuthMock(page, { feedbackRecipientMissingOnce: true });
   await page.goto("/"); await loginAs(page, "Young 강사"); await page.getByRole("tab", { name: /담당 학생 피드백/ }).click(); await page.getByRole("button", { name: /샘플학생01.*Python C1/ }).click();
   const dialog = page.getByRole("dialog", { name: "샘플학생01 학기 초" }); await dialog.getByRole("button", { name: "보호자에게 전송" }).click();
-  await expect(dialog.getByText(/학생 상세에서 대표 보호자와 연락처를 등록/)).toBeVisible();
+  await expect(dialog.getByText(/데스크에 등록을 요청한 뒤 다시 전송해 주세요. 작성한 내용은 저장돼 있어요./)).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath(`feedback-${width}.png`) });
+  await dialog.getByLabel("피드백 내용").fill("새로운 피드백");
+  await expect(dialog.getByText(/작성한 내용은 저장돼 있어요/)).toHaveCount(0);
 });
 
 for (const deliveryStatus of ["FAILED", "UNKNOWN"] as const) {

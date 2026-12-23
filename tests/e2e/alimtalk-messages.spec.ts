@@ -91,6 +91,7 @@ test("심사 기록과 승인 코드, 반려 및 수정본은 binding version을
   const mutations = await installMessages(page);
   await page.goto("/messages"); await loginAs(page, "관리자");
   await page.getByRole("tab", { name: "템플릿", exact: true }).click();
+  await page.getByText("뿌리오 심사", { exact: true }).click();
   await expect(page.getByRole("button", { name: "심사 요청 기록" })).toBeDisabled();
   await page.getByLabel("뿌리오에서 이 원문으로 심사를 신청했습니다.").check();
   await page.getByRole("button", { name: "심사 요청 기록" }).click();
@@ -132,6 +133,7 @@ test("직원은 알림톡을 읽고 사용할 수 있지만 심사와 가져오�
   await installMessages(page);
   await page.goto("/messages"); await loginWithCredentials(page, "staff");
   await page.getByRole("tab", { name: "템플릿", exact: true }).click();
+  await page.getByText("뿌리오 심사", { exact: true }).click();
   await expect(page.getByRole("button", { name: "뿌리오 승인 템플릿 연결" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "심사 요청 기록" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "내용 수정" })).toHaveCount(0);
@@ -142,6 +144,7 @@ test("승인 템플릿 가져오기는 코드와 원문 확인 후 저장한다"
   const mutations = await installMessages(page);
   await page.goto("/messages"); await loginAs(page, "관리자");
   await page.getByRole("tab", { name: "템플릿", exact: true }).click();
+  await page.getByText("뿌리오 심사", { exact: true }).click();
   await expect(page.getByRole("button", { name: "뿌리오 승인 템플릿 연결" })).toHaveCount(0);
   await page.getByRole("button", { name: "템플릿 추가" }).click();
   await page.getByLabel("템플릿 종류").selectOption("ALIMTALK");
@@ -289,3 +292,36 @@ test("대체 문자를 해제하면 문자 전용 변수와 원문 없이 알림
   expect(mutations[0].body).toMatchObject({ defaultChannelPolicy: "ALIMTALK_ONLY", variableBindings: {} });
   expect(mutations[0].body).not.toHaveProperty("fallbackContent");
 });
+
+for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
+  test(`${width}px 문자 작성 순서와 발송 방법 높이, 알림톡 예시와 심사 원문을 구분한다`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height });
+    await installMessages(page);
+    await page.goto("/messages");
+    await loginAs(page, "관리자");
+    const policies = page.getByRole("group", { name: "보내는 방법" });
+    const fields = [page.getByRole("combobox", { name: "템플릿", exact: true }), page.getByRole("textbox", { name: "제목", exact: true }),
+      page.getByRole("textbox", { name: "발송 내용", exact: true }), policies, page.locator("input[type=datetime-local]")];
+    await expect(fields[0].locator("option")).toHaveCount(2);
+    await expect(policies).toBeVisible();
+    const boxes = await Promise.all(fields.map(field => field.boundingBox()));
+    boxes.slice(1).forEach((box, i) => expect(box!.y).toBeGreaterThanOrEqual(boxes[i]!.y + boxes[i]!.height));
+    expect(boxes[3]!.height).toBeLessThan(120);
+    const radios = await policies.getByRole("radio").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
+    expect(radios).toHaveLength(3);
+    for (const radio of radios) {
+      expect(radio.y).toBe(radios[0].y);
+      expect(radio.height).toBeGreaterThanOrEqual(width <= 900 ? 44 : 40);
+    }
+    await policies.evaluate(node => node.scrollIntoView({ block: "center" }));
+    await page.screenshot({ path: testInfo.outputPath(`composer-${width}.png`), fullPage: true });
+    await page.getByRole("tab", { name: "템플릿", exact: true }).click();
+    const example = page.getByText("학생 이름 → 예: 샘플학생01");
+    await expect(example).toBeVisible();
+    await expect(page.getByText(/#\{|\[\*/).first()).toBeHidden();
+    await example.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: testInfo.outputPath(`template-${width}.png`), fullPage: true });
+    await page.getByText("뿌리오 심사", { exact: true }).click();
+    await expect(page.getByText("#{학생이름} → [*1*] · 학생 이름")).toBeVisible();
+  });
+}
