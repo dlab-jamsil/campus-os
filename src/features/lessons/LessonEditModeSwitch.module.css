@@ -1,4 +1,5 @@
-.root { display:flex; min-height:var(--control-min-height); padding:2px; border:1px solid var(--line); border-radius:var(--radius-control); background:var(--soft); }
-.root button { min-height:calc(var(--control-min-height) - 6px); padding:0 8px; border:0; border-radius:4px; background:transparent; color:var(--muted); font-weight:600; font-size:12px; white-space:nowrap; }
-.root button[aria-selected=true] { background:var(--surface); color:var(--ink); box-shadow:0 0 0 1px var(--line); }
+/* 각 버튼이 터치 기준 높이를 갖도록 바깥 테두리 대신 버튼 안쪽 선으로 세그먼트를 그린다. */
+.root { display:flex; border-radius:var(--radius-control); background:var(--soft); box-shadow:inset 0 0 0 1px var(--line); }
+.root button { min-height:var(--control-min-height); padding:0 9px; border:0; border-radius:var(--radius-control); background:transparent; color:var(--muted); font-weight:600; font-size:12px; white-space:nowrap; }
+.root button[aria-selected=true] { background:var(--surface); color:var(--ink); box-shadow:inset 0 0 0 1px var(--line-strong); }
 .root button:focus-visible { outline-offset:-2px; }

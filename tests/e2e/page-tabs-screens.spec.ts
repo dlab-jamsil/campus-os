@@ -69,8 +69,10 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]] as const) {
       for (const name of ["문서 편집", "일반 편집", "Markdown 편집"]) await expect(modes.getByRole("tab", { name, exact: true })).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: info.outputPath(`195-lesson-editor-${width}.png`), animations: "disabled" });
-      // 세그먼트: 테두리가 있는 한 덩어리이고, 높이는 같은 줄 조작과 같은 터치 기준을 따른다.
-      expect(await modes.evaluate(node => getComputedStyle(node).borderTopWidth)).toBe("1px");
+      // 세그먼트: 배경이 있는 한 덩어리이고 밑줄이 없다. 각 버튼과 묶음 높이는 같은 줄 조작과 같은 터치 기준을 따른다.
+      expect(await modes.evaluate(node => getComputedStyle(node).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
+      expect(await modes.getByRole("tab", { selected: true }).evaluate(node => getComputedStyle(node).borderBottomWidth)).toBe("0px");
+      for (const tab of await tabs.all()) expect((await tab.boundingBox())!.height).toBe(width <= 900 ? 44 : 40);
       const row = (await modes.boundingBox())!;
       expect(row.height).toBe(width <= 900 ? 44 : 40);
       const title = (await page.getByLabel("페이지 제목", { exact: true }).boundingBox())!;
