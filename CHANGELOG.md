@@ -8,6 +8,8 @@
 - 타자 연습에서 한 번에 붙여넣은 문장은 속도 기록에서 제외하고, 좁은 화면에서도 다음 키가 보이도록 키보드 크기를 맞췄다. ([#157](https://github.com/dlab-jamsil/campus-os/issues/157))
 
 - 문자 재발송과 결과 확인 때 수신자와 발송 정보를 함께 보고, 운영 알림의 분류를 한글로 확인할 수 있다. ([#147](https://github.com/dlab-jamsil/campus-os/issues/147))
+- 상담 검색·필터 결과에서 빠진 상담은 상세도 닫고, 작성 중인 내용이 있으면 먼저 확인한다. 좁은 화면에서 상세를 보고 돌아오면 선택했던 행의 위치와 초점이 복원된다. ([#154](https://github.com/dlab-jamsil/campus-os/issues/154))
+
 - 학생 기기의 시계가 달라도 진단 평가에서 서버 기준 남은 시간 동안 답안을 작성하고 제출할 수 있다. 시간 확인 실패 시 재시도할 수 있고 시험 종료 버튼의 터치 영역을 넓혔다. ([#142](https://github.com/dlab-jamsil/campus-os/issues/142))
 - 문자 발송 화면에서 탭을 바꿔도 초안과 대상을 유지하고, 예약 시각이 지나면 새 시각을 선택하도록 안내한다. ([#140](https://github.com/dlab-jamsil/campus-os/issues/140))
 - 공지와 메시지 템플릿 등 작성 창을 닫을 때 저장하지 않은 내용이 있으면 확인하고, 계속 작성을 선택하면 입력하던 칸으로 돌아간다. ([#141](https://github.com/dlab-jamsil/campus-os/issues/141))

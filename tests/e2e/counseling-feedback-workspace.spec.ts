@@ -121,9 +121,10 @@ for (const width of [1280, 768, 390]) {
     expect(await page.locator('.button-brand:visible').count()).toBeLessThanOrEqual(1);
     await page.screenshot({ path: info.outputPath(`feedback-${width}.png`), fullPage: true });
     await page.goto("/counseling");
+    if (width <= 900) await page.locator(".selected-row").first().click();
     await expect(page.getByTestId("counseling-detail")).toBeVisible();
     await expect(page.getByLabel("상담 메모 입력")).toHaveCount(0);
-    await page.getByRole("button", { name: "상담 편집", exact: true }).click();
+    await page.getByRole("button", { name: "상담 수정", exact: true }).click();
     await expect(page.getByLabel("상담 메모 입력")).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: info.outputPath(`counseling-${width}.png`), fullPage: true });
@@ -171,13 +172,13 @@ for (const status of ["SENT", "PENDING", "UNKNOWN", "FAILED"] as const) test(`mo
 
 test("상담 편집 초안을 버릴 때만 다른 대상이 열린다", async ({ page }) => {
   await page.goto("/counseling"); await loginAs(page, "관리자");
-  await page.getByRole("button", { name: "상담 편집", exact: true }).click();
+  await page.getByRole("button", { name: "상담 수정", exact: true }).click();
   await page.getByLabel("상담 메모 입력").fill("아직 저장하지 않은 상담");
   await page.getByRole("button", { name: /상담학생/ }).nth(1).click();
-  await page.getByRole("button", { name: "계속 편집" }).click();
+  await page.getByRole("button", { name: "계속 작성" }).click();
   await expect(page.getByLabel("상담 메모 입력")).toHaveValue("아직 저장하지 않은 상담");
   await page.getByRole("button", { name: /상담학생/ }).nth(1).click();
-  await page.getByRole("button", { name: "변경 내용 버리기" }).click();
+  await page.getByRole("button", { name: "닫기", exact: true }).click();
   await expect(page.getByLabel("상담 메모 입력")).toHaveCount(0);
 });
 
@@ -225,7 +226,7 @@ test("피드백 조회 오류 재시도와 저장 권한 오류는 성공으로 
 
 test("상담 다음 연락의 현지 시각을 instant로 저장한다", async ({ page }) => {
   await page.goto("/counseling"); await loginAs(page, "관리자");
-  await page.getByRole("button", { name: "상담 편집", exact: true }).click();
+  await page.getByRole("button", { name: "상담 수정", exact: true }).click();
   await page.getByLabel("다음 연락 일시").fill("2026-12-04T14:30");
   const request = page.waitForRequest(request => request.url().endsWith("/consultation-leads/31/status") && request.method() === "PATCH");
   await page.getByRole("button", { name: "다음 연락 저장" }).click();
@@ -237,7 +238,7 @@ test("상담 다음 연락의 현지 시각을 instant로 저장한다", async (
   await expect(page.getByRole("button", { name: "다음 연락 저장" })).toBeDisabled();
 });
 
-test("늦은 상담 상세 응답이 새로 고른 대상을 덮지 않는다", async ({ page }) => {
+for (const clear of [true, false]) test(clear ? "늦은 상담 상세 응답이 해제한 선택을 되살리지 않는다" : "늦은 상담 상세 응답이 새로 고른 대상을 덮지 않는다", async ({ page }) => {
   await page.goto("/counseling");
   const loaded = page.waitForResponse(response => response.url().endsWith("/consultation-leads/31"));
   await loginAs(page, "관리자");
@@ -246,11 +247,17 @@ test("늦은 상담 상세 응답이 새로 고른 대상을 덮지 않는다", 
   const delayed = new Promise<void>(resolve => { release = resolve; });
   await page.route("**/api/v1/consultation-leads/32", async route => { await delayed; await route.fulfill({ json: { ...detail, lead: { ...detail.lead, leadId: 32, studentName: "늦게 도착한 상담" } } }); });
   await page.getByRole("button", { name: /상담학생/ }).nth(1).click();
-  await page.getByRole("button", { name: /상담학생/ }).first().click();
-  await expect(page.getByTestId("counseling-detail").getByRole("heading", { name: "상담학생", exact: true })).toBeVisible();
+  if (clear) {
+    await page.getByLabel("상담 검색").fill("없는 학생");
+    await page.getByRole("button", { name: "필터 초기화" }).click();
+  } else {
+    await page.getByRole("button", { name: /상담학생/ }).first().click();
+    await expect(page.getByTestId("counseling-detail").getByRole("heading", { name: "상담학생", exact: true })).toBeVisible();
+  }
   const completed = page.waitForResponse(response => response.url().endsWith("/consultation-leads/32"));
-  release(); await completed;
-  await expect(page.getByTestId("counseling-detail")).not.toContainText("늦게 도착한 상담");
+  release(); await (await completed).finished();
+  if (clear) await expect(page.getByTestId("counseling-detail")).toHaveCount(0);
+  else await expect(page.getByTestId("counseling-detail")).not.toContainText("늦게 도착한 상담");
 });
 
 test("피드백 200% 글자 크기와 reduced motion에서도 편집 가능", async ({ page }) => {

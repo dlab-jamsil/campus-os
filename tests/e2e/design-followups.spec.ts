@@ -108,7 +108,7 @@ for (const width of [1280, 768, 390]) {
         await expect(page.getByRole("button", { name: /^목차 (열기|닫기)$/ })).toBeVisible();
         if (await toggle.isVisible()) await toggle.click();
       }
-      if (path === "/counseling") await page.locator(".selected-row").first().click();
+      if (path === "/counseling" && width > 900) await page.locator(".selected-row").first().click();
       const current = page.locator('.selected-row[aria-current]:not([aria-current="false"])').first();
       await expect(current).toBeVisible();
       await expect(current).toHaveCSS("background-color", "rgb(255, 244, 239)");

@@ -5,7 +5,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
   await page.goto("/counseling");
   await loginAs(page, "관리자");
   await page.getByRole("button", { name: /상담학생/ }).first().click();
-  await page.getByRole("button", { name: "상담 편집", exact: true }).click();
+  await page.getByRole("button", { name: "상담 수정", exact: true }).click();
   const conversion = page.getByRole("combobox", { name: "학생 전환 수업" });
   await conversion.click();
   const list = page.getByRole("listbox", { name: "학생 전환 수업" });
