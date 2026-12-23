@@ -12,7 +12,7 @@ test("강사는 출결 화면에서 미도착 학생을 stable ID로 변경하�
   await expect(status.getByRole("button", { name: "미도착" })).toHaveAttribute("aria-pressed", "true");
   await status.getByRole("button", { name: "출석" }).click();
 
-  await expect(page.getByText("샘플학생01 출결은 저장했습니다. 출석 문자 발송은 확인이 필요합니다.")).toBeVisible();
+  await expect(page.getByText("샘플학생01 출결은 저장했어요. 출석 문자 발송 여부를 확인해 주세요.")).toBeVisible();
   await expect(status.getByRole("button", { name: "출석" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator('[data-status="발송 실패"]')).toBeVisible();
   expect(mock.getAttendanceMutations()).toEqual([{ enrollmentId: "46008", sessionId: "46009", status: "PRESENT" }]);
@@ -276,9 +276,10 @@ test("관리자는 출결 화면에서 수업 전체나 미도착 학생을 골�
   await table.getByRole("button", { name: "미도착 1명 선택", exact: true }).click();
   await expect(table.getByLabel("일괄학생D 선택")).toBeChecked();
   await bulk.getByRole("button", { name: "결석", exact: true }).click();
-  const confirmDialog = page.getByRole("dialog", { name: "1명을 결석으로 바꿀까요?" });
-  await expect(confirmDialog).toContainText("보강 관리에 보강할 건이 만들어집니다.");
-  await confirmDialog.getByRole("button", { name: "결석으로 바꾸기", exact: true }).click();
+  const confirmDialog = page.getByRole("dialog", { name: "일괄학생D 학생을 결석으로 기록할까요?" });
+  await expect(confirmDialog).toContainText("일괄학생D");
+  await expect(confirmDialog).toContainText("보강 대상으로 등록됩니다.");
+  await confirmDialog.getByRole("button", { name: "결석 기록", exact: true }).click();
   await expect(pressed("일괄학생D", "결석")).toHaveAttribute("aria-pressed", "true");
   expect(batches.at(-1)).toEqual({ status: "ABSENT", items: [{ enrollmentId: 7004, sessionId: 9002, expectedVersion: 0 }] });
 
