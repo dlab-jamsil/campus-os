@@ -51,7 +51,7 @@ test("저장 충돌과 실패는 작성 내용과 게시본을 보존한다", as
   await expect(page.getByRole("alert")).toContainText("작성 내용은 유지됩니다"); await expect(page.getByLabel("과정 이름", { exact: true })).toHaveValue("수정한 입문");
   await expect(page.getByRole("button", { name: "게시", exact: true })).toBeDisabled(); expect(mock.getWrites()).toHaveLength(0);
   await page.getByRole("button", { name: "작성 내용 버리고 최신 초안 확인" }).click();
-  await page.getByRole("dialog", { name: "변경 내용을 버릴까요?" }).getByRole("button", { name: "계속 편집" }).click();
+  await page.getByRole("dialog", { name: "작성 중인 내용이 있어요" }).getByRole("button", { name: "계속 작성" }).click();
   await expect(page.getByLabel("과정 이름", { exact: true })).toHaveValue("수정한 입문");
 });
 

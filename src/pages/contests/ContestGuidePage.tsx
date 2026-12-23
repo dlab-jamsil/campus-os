@@ -1,5 +1,4 @@
 import { ContestQuickEntry } from "./ContestQuickEntry";
-import { Trophy } from "lucide-react";
 import { CalendarDays, CheckCircle2, ExternalLink, Flag, Pencil, Plus, RefreshCw, SearchCheck, Trash2, X } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
 import { useActionFeedback } from "../../shared/ui/useActionFeedback";
@@ -7,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ContestCandidate, ContestCandidateDiff, ContestGuide, SaveContestCandidateInput, SaveContestInput } from "../../entities/contest/contest-guides";
 import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
 import { formatKoreaDateTime } from "../../shared/lib/korea-date";
-import { useConfirmation } from "../../shared/ui/useConfirmation";
+import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
 import { Modal } from "../../shared/ui/Modal";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import type { useContestState } from "../../app/state/useContestState";
@@ -48,8 +47,8 @@ export function ContestGuidePage({ commands, mode, query }: { commands: ContestS
   const [quickId, setQuickId] = useState<string | null>(null);
   const canRegister = query.canReadRegistrations && query.canManageRegistrations;
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const confirm = useConfirmation();
   const [editing, setEditing] = useState<{ initial: ContestGuide | null; dirty: boolean } | null>(null);
+  const { confirmDiscard, rememberField } = useUnsavedChanges(!!editing?.dirty);
   const editorTrigger = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     if (!editing) {
@@ -57,27 +56,22 @@ export function ContestGuidePage({ commands, mode, query }: { commands: ContestS
       editorTrigger.current = null;
     }
   }, [editing]);
-  const switchEditor = async (target: ContestGuide | "new" | "close" | "review", trigger?: HTMLButtonElement) => {
+  const switchEditor = (target: ContestGuide | "new" | "close" | "review", trigger?: HTMLButtonElement) => {
     if (commands.save.isPending) return;
     const initial = typeof target === "string" ? null : target;
     const closing = target === "close" || target === "review";
     if (!closing && editing && editing.initial?.id === initial?.id) return;
-    if (editing?.dirty && !await confirm({
-      title: "작성 중인 내용이 있어요",
-      description: "닫으면 입력한 내용이 사라져요.",
-      cancelLabel: "계속 작성",
-      closeLabel: "확인창 닫고 계속 작성",
-      confirmLabel: "닫기",
-    })) return;
-    if (target !== "close") editorTrigger.current = trigger ?? null;
-    setEditing(closing ? null : { initial, dirty: false });
-    if (target === "review") setAdminView("review");
+    confirmDiscard(() => {
+      if (target !== "close") editorTrigger.current = trigger ?? null;
+      setEditing(closing ? null : { initial, dirty: false });
+      if (target === "review") setAdminView("review");
+    });
   };
   const [deleteTarget, setDeleteTarget] = useState<ContestGuide | null>(null);
   const [adminView, setAdminView] = useState<"guides" | "review">("guides");
   const selected = query.data.find((contest) => contest.id === selectedId) ?? query.data[0] ?? null;
   useEffect(() => setSelectedId((current) => query.data.some((item) => item.id === current) ? current : query.data[0]?.id ?? null), [query.data]);
-  return <section className={styles.page}>
+  return <section className={styles.page} onFocusCapture={rememberField}>
     <AsyncStateNotice error={query.error} isLoading={query.isLoading} isPending={commands.save.isPending || commands.publish.isPending || commands.end.isPending || commands.remove.isPending} onRetry={query.retry} />
     {feedback.notice}
     <p className={styles.pageGuide}>{mode === "admin" ? "대회 정보를 직접 작성하거나 공식 출처에서 수집한 내용을 검토해 게시합니다." : "캠퍼스가 추천하는 대회와 준비 일정을 확인하세요. 접수 전에는 공식 공지를 다시 확인해야 합니다."}</p>
@@ -86,7 +80,7 @@ export function ContestGuidePage({ commands, mode, query }: { commands: ContestS
     {mode === "student" && <section className={styles.scheduleNotice} aria-labelledby="contest-schedule-heading"><CalendarDays size={20} /><div><h3 id="contest-schedule-heading">캠퍼스 참가 일정</h3><p>{selected?.schedule[0] ?? "현재 LMS에 확정 등록된 단체 참가 일정이 없습니다."}</p></div></section>}
     {(mode === "admin" || canRegister) && <div className={styles.adminActions}>
       {canRegister && !editing && <button type="button" className="primary-button" disabled={!query.data.length} onClick={() => setQuickId("")}>학생 신청·수상 등록</button>}
-      {mode === "admin" && <><IconButton label="새 대회" tone="primary" className={editing ? "" : "button-brand"} disabled={commands.save.isPending} onClick={(event) => void switchEditor("new", event.currentTarget)} type="button"><Trophy aria-hidden="true" size={17} /></IconButton>{selected && <IconButton label="선택 대회 수정" disabled={commands.save.isPending} onClick={(event) => void switchEditor(selected, event.currentTarget)} type="button"><Pencil aria-hidden="true" size={17} /></IconButton>}</>}
+      {mode === "admin" && <><button className={editing ? "primary-button" : "primary-button button-brand"} disabled={commands.save.isPending} onClick={(event) => void switchEditor("new", event.currentTarget)} type="button"><Plus aria-hidden="true" size={17} />새 대회</button>{selected && <IconButton label="선택 대회 수정" disabled={commands.save.isPending} onClick={(event) => void switchEditor(selected, event.currentTarget)} type="button"><Pencil aria-hidden="true" size={17} /></IconButton>}</>}
     </div>}
     {canRegister && quickId !== null && <ContestQuickEntry initialId={quickId} contests={query.data} registrations={query.registrations} actions={commands} onClose={() => setQuickId(null)} />}
     {editing && <ContestEditor key={editing.initial?.id ?? "new"} initial={editing.initial}
@@ -199,5 +193,5 @@ function ContestEditor({ initial, isPending, onCancel, onDirtyChange, onSave }: 
     setValidationError("");
     try { await onSave(initial ? { ...normalized, id: initial.id, version: initial.version } : { ...normalized, version: 0 }); } catch (cause) { setValidationError(cause instanceof Error ? cause.message : "저장하지 못했습니다. 다시 시도해 주세요."); }
   };
-  return <form className={styles.editor} noValidate onSubmit={(event) => { event.preventDefault(); void submit(); }}><header><div><h3>{initial ? `${initial.name} 수정` : "새 대회 초안"}</h3><p>{initial ? "게시 정보와 학생 안내 내용을 함께 수정합니다." : "저장하면 작성 중 상태로 등록되며, 검토 후 학생에게 게시할 수 있습니다."}</p></div><StatusBadge status={initial ? statusLabel[initial.status] : "작성 중"} /></header><div className={styles.formGrid}><label><span>대회명</span><input ref={nameInput} aria-label="대회명" maxLength={150} onChange={(event) => set("name", event.target.value)} required value={draft.name} /></label><label><span>주최</span><input aria-label="주최" maxLength={150} onChange={(event) => set("organizer", event.target.value)} required value={draft.organizer} /></label><label className={styles.wide}><span>요약</span><textarea aria-label="요약" maxLength={500} onChange={(event) => set("summary", event.target.value)} required rows={3} value={draft.summary} /></label><label className={styles.wide}><span>추천 대상</span><textarea aria-label="추천 대상" maxLength={500} onChange={(event) => set("fit", event.target.value)} required rows={2} value={draft.fit} /></label><label className={styles.wide}><span>공식 URL · HTTPS</span><input aria-describedby="contest-url-hint" aria-label="공식 URL" autoComplete="url" maxLength={500} name="officialUrl" onChange={(event) => set("officialUrl", event.target.value)} placeholder="https://example.com/notice" required type="url" value={draft.officialUrl} /><small id="contest-url-hint">학생이 일정과 참가 자격을 최종 확인할 공식 공지 주소입니다.</small></label><label className={styles.wide}><span>주요 일정과 절차 · 한 줄에 하나</span><textarea aria-label="주요 일정과 절차" onChange={(event) => set("schedule", event.target.value.split("\n"))} required rows={5} value={draft.schedule.join("\n")} /></label><label className={styles.wide}><span>준비 체크리스트 · 한 줄에 하나</span><textarea aria-label="준비 체크리스트" onChange={(event) => set("preparation", event.target.value.split("\n"))} required rows={5} value={draft.preparation.join("\n")} /></label></div><footer><p className={validationError ? styles.formError : styles.formHint} role={validationError ? "alert" : undefined}>{validationError || (initial ? "필수 항목을 확인한 뒤 저장하세요." : "필수 항목을 입력한 뒤 초안으로 저장하세요.")}</p><button className="ghost-button" disabled={isPending} onClick={onCancel} type="button">취소</button><button className="primary-button button-brand" disabled={isPending} type="submit">{isPending ? "저장 중…" : initial ? "수정 내용 저장" : "초안 저장"}</button></footer></form>;
+  return <form className={styles.editor} noValidate onSubmit={(event) => { event.preventDefault(); void submit(); }}><header><div><h3>{initial ? `${initial.name} 수정 중` : "새 대회 작성 중"}</h3><p>{initial ? "게시 정보와 학생 안내 내용을 함께 수정합니다." : "저장하면 작성 중 상태로 등록되며, 검토 후 학생에게 게시할 수 있습니다."}</p></div><StatusBadge status={initial ? statusLabel[initial.status] : "작성 중"} /></header><div className={styles.formGrid}><label><span>대회명</span><input ref={nameInput} aria-label="대회명" maxLength={150} onChange={(event) => set("name", event.target.value)} required value={draft.name} /></label><label><span>주최</span><input aria-label="주최" maxLength={150} onChange={(event) => set("organizer", event.target.value)} required value={draft.organizer} /></label><label className={styles.wide}><span>요약</span><textarea aria-label="요약" maxLength={500} onChange={(event) => set("summary", event.target.value)} required rows={3} value={draft.summary} /></label><label className={styles.wide}><span>추천 대상</span><textarea aria-label="추천 대상" maxLength={500} onChange={(event) => set("fit", event.target.value)} required rows={2} value={draft.fit} /></label><label className={styles.wide}><span>공식 URL · HTTPS</span><input aria-describedby="contest-url-hint" aria-label="공식 URL" autoComplete="url" maxLength={500} name="officialUrl" onChange={(event) => set("officialUrl", event.target.value)} placeholder="https://example.com/notice" required type="url" value={draft.officialUrl} /><small id="contest-url-hint">학생이 일정과 참가 자격을 최종 확인할 공식 공지 주소입니다.</small></label><label className={styles.wide}><span>주요 일정과 절차 · 한 줄에 하나</span><textarea aria-label="주요 일정과 절차" onChange={(event) => set("schedule", event.target.value.split("\n"))} required rows={5} value={draft.schedule.join("\n")} /></label><label className={styles.wide}><span>준비 체크리스트 · 한 줄에 하나</span><textarea aria-label="준비 체크리스트" onChange={(event) => set("preparation", event.target.value.split("\n"))} required rows={5} value={draft.preparation.join("\n")} /></label></div><footer><p className={validationError ? styles.formError : styles.formHint} role={validationError ? "alert" : undefined}>{validationError || (initial ? "필수 항목을 확인한 뒤 저장하세요." : "필수 항목을 입력한 뒤 초안으로 저장하세요.")}</p><button className="ghost-button" disabled={isPending} onClick={onCancel} type="button">취소</button><button className="primary-button button-brand" disabled={isPending} type="submit">{isPending ? "저장 중…" : initial ? "수정 내용 저장" : "초안 저장"}</button></footer></form>;
 }

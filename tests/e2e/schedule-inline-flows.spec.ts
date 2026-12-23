@@ -62,7 +62,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     expect(field!.x).toBeGreaterThanOrEqual(0);
     expect(field!.x + field!.width).toBeLessThanOrEqual(viewport.width);
     await term.getByLabel("반 이름").press("Escape");
-    await page.getByRole("button", { name: "변경 내용 버리기" }).click();
+    await page.getByRole("dialog", { name: "작성 중인 내용이 있어요" }).getByRole("button", { name: "닫기" }).click();
     await page.getByRole("complementary", { name: "학기 수업 패널" }).getByRole("button", { name: "닫기" }).click();
     await expect(page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: /토요 파이썬/ })).toBeFocused();
     await page.getByRole("button", { name: "월간 달력" }).click();
@@ -83,9 +83,9 @@ test("오늘 회차 저장 충돌과 화면 전환 취소는 입력을 보존한
   await expect(form.getByRole("alert")).toBeVisible();
   await expect(form.getByLabel("강의실")).toHaveValue("별관");
   await page.getByRole("button", { name: "요일 시간표" }).click();
-  await page.getByRole("button", { name: "계속 편집" }).click();
+  await page.getByRole("button", { name: "계속 작성" }).click();
   // A value assertion can pass behind the closing modal, which still owns Escape.
-  await expect(page.getByRole("dialog", { name: "변경 내용을 버릴까요?" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "작성 중인 내용이 있어요" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "요일 시간표" })).toBeFocused();
   await expect(form.getByLabel("강의실")).toHaveValue("별관");
   await form.getByLabel("강의실").press("Escape");

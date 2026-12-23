@@ -42,11 +42,11 @@ export function CounselingDetailPanel({ matchesFilter, onEdit, assignees, classO
     setConversionClassId("");
   }, [detail.lead.leadId, detail.lead.nextContactAt]);
 
-  const { confirmDiscard } = useUnsavedChanges(editing && (!!memoDraft.trim() || nextContact !== toLocalInput(detail.lead.nextContactAt)));
+  const { confirmDiscard, rememberField } = useUnsavedChanges(editing && (!!memoDraft.trim() || nextContact !== toLocalInput(detail.lead.nextContactAt)));
   const run = async (action: () => Promise<unknown>) => { if (pending) return; setPending(true); try { await feedback.run(action); } finally { setPending(false); } };
   const runChange = (patch: Partial<CounselingLead>, action: () => Promise<unknown>) => {
     if (matchesFilter({ ...detail.lead, ...patch })) void run(action);
-    else confirmDiscard(() => void run(action), "close");
+    else confirmDiscard(() => void run(action));
   };
   const logs = [
     ...detail.notes.map((note) => ({ id: `n-${note.noteId}`, at: note.recordedAt, text: `${note.authorName} · ${note.content}` })),
@@ -63,7 +63,7 @@ export function CounselingDetailPanel({ matchesFilter, onEdit, assignees, classO
             setNextContact(toLocalInput(detail.lead.nextContactAt));
             setConversionClassId("");
             setEditing(false);
-          }, "close");
+          });
           else { setMore(false); onEdit(); setEditing(true); }
         }}>{editing ? <X aria-hidden="true" size={17} /> : <Pencil aria-hidden="true" size={17} />}</IconButton>
         {!editing && deletion?.canDelete && <IconButton label="상담 더보기" aria-expanded={more} onClick={() => setMore(!more)}>
@@ -88,7 +88,7 @@ export function CounselingDetailPanel({ matchesFilter, onEdit, assignees, classO
       <section className={styles.detailBlock}><strong>추천·상담 메모</strong><p>{detail.lead.recommendationNote ?? "기록된 추천 메모가 없습니다."}</p></section>
       <section className={styles.log}><strong>진행 기록</strong><div>{logs.map((log) => <span key={log.id}>{formatCounselingDate(log.at)} · {log.text}</span>)}</div></section>
 
-      {editing && <fieldset className={styles.editor} disabled={pending}><legend className={styles.editorLegend}>상담 편집</legend>
+      {editing && <fieldset onFocusCapture={rememberField} className={styles.editor} disabled={pending}><legend className={styles.editorLegend}>상담 편집</legend>
       <FormField className={styles.memoField} label="상담 메모">
         <TextareaControl aria-label="상담 메모 입력" onChange={(event) => setMemoDraft(event.target.value)} placeholder="상담 내용이나 다음 조치를 남기세요." rows={4} value={memoDraft} />
       </FormField>

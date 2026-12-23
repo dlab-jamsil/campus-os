@@ -133,7 +133,7 @@ for (const viewport of [{ width: 768, height: 1024 }, { width: 1280, height: 720
         }
         if (entry.path === "/contests") {
           await page.getByRole("button", { name: "새 대회", exact: true }).click();
-          await expect(page.getByRole("heading", { name: "새 대회 초안", exact: true })).toBeVisible();
+          await expect(page.getByRole("heading", { name: "새 대회 작성 중", exact: true })).toBeVisible();
           await expectDocumentFits(page);
           await expectReachable(page, page.getByRole("button", { name: "초안 저장", exact: true }));
           await page.getByRole("button", { name: "취소", exact: true }).click();

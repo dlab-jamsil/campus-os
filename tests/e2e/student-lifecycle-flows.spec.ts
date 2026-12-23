@@ -128,7 +128,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
   await dialog.getByLabel("사유 (선택)").fill("긴 한국어 사유가 여러 줄로 표시되어도 날짜와 버튼이 겹치지 않습니다. ".repeat(4));
   expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.keyboard.press("Escape");
-  await page.getByRole("dialog", { name: "변경 내용을 버릴까요?" }).getByRole("button", { name: "변경 내용 버리기" }).click();
+  await page.getByRole("dialog", { name: "작성 중인 내용이 있어요" }).getByRole("button", { name: "닫기" }).click();
   await expect(page.getByRole("button", { name: "휴원 등록", exact: true })).toBeFocused();
 });
 

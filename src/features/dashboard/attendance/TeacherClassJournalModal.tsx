@@ -4,6 +4,7 @@ import { IconButton } from "../../../shared/ui/IconButton";
 import { useEffect, useRef, useState } from "react";
 import { Pencil } from "lucide-react";
 import type { AttendanceRow, ClassStudentMemo, ClassStudentMemoInput } from "../../../entities/models";
+import { useUnsavedChanges } from "../../../shared/ui/useUnsavedChanges";
 import { DraftModal } from "../../../shared/ui/DraftModal";
 import { StatusBadge } from "../../../shared/ui/StatusBadge";
 import { LoadingSkeleton } from "../../../shared/ui/LoadingSkeleton";
@@ -45,6 +46,17 @@ export function TeacherClassJournalModal({ attendanceError, attendanceLoading, a
   const [tab, setTab] = useState<"attendance" | "memo">("attendance");
   const [selectedStudent, setSelectedStudent] = useState<{ id: string; name: string; grade: string; original: string } | null>(null);
   const [draft, setDraft] = useState("");
+  const dirty = !!selectedStudent && draft !== selectedStudent.original;
+  const { confirmDiscard } = useUnsavedChanges(false);
+  const selectStudent = (next: typeof selectedStudent) => {
+    if (selectedStudent?.id === next?.id) return;
+    const apply = () => {
+      setSelectedStudent(next);
+      setDraft(next?.original ?? "");
+    };
+    if (dirty) confirmDiscard(apply);
+    else apply();
+  };
   const requestedMemoEnrollments = useRef(new Set<string>());
   const classKey = `토|${classItem.time}|${teacher}|${classItem.course}`;
   const classMemos = classStudentMemos.filter((memo) => memo.classKey === classKey).sort((a, b) => b.date.localeCompare(a.date));
@@ -69,7 +81,7 @@ export function TeacherClassJournalModal({ attendanceError, attendanceLoading, a
   };
 
   return (
-    <DraftModal draft={selectedStudent && draft !== selectedStudent.original ? draft : null} ariaLabel={`${classItem.course} 수업 관리`} className={styles.modal} eyebrow={`${weekLabel} · ${classItem.time} · ${classItem.room}`} onClose={onClose} title={`${classItem.course} 수업 관리`}>
+    <DraftModal draft={dirty ? draft : null} ariaLabel={`${classItem.course} 수업 관리`} className={styles.modal} eyebrow={`${weekLabel} · ${classItem.time} · ${classItem.room}`} onClose={onClose} title={`${classItem.course} 수업 관리`}>
       <div className="schedule-detail-tabs" role="tablist" aria-label="수업 관리 메뉴">
         <button aria-selected={tab === "attendance"} className={tab === "attendance" ? "active" : ""} onClick={() => setTab("attendance")} role="tab" type="button">출결 체크</button>
         <button aria-selected={tab === "memo"} className={tab === "memo" ? "active" : ""} onClick={() => setTab("memo")} role="tab" type="button">학생 메모</button>
@@ -103,11 +115,11 @@ export function TeacherClassJournalModal({ attendanceError, attendanceLoading, a
               const weekMemo = memos.find((memo) => memo.sessionId === classItem.id);
               const previousMemo = memos.find((memo) => memo.sessionId !== classItem.id);
               return (
-                <div className={`${styles.journalRow} selected-row`} aria-current={selectedStudent?.name === student.name ? "true" : undefined} key={student.name} role="row">
+                <div className={`${styles.journalRow} selected-row`} aria-current={selectedStudent?.id === student.id ? "true" : undefined} key={student.id} role="row">
                   <div><strong>{student.name}</strong><span>{student.grade}학년</span></div>
                   <p>{weekMemo?.body ?? "아직 기록이 없습니다."}</p>
                   <div>{previousMemo ? <><time>{previousMemo.date}</time><p>{previousMemo.body}</p></> : <span>이전 기록 없음</span>}</div>
-                  <IconButton label={weekMemo ? "수정" : "메모"} disabled={!row?.enrollmentId} onClick={() => { setSelectedStudent({ ...student, original: weekMemo?.body ?? "" }); setDraft(weekMemo?.body ?? ""); }} type="button"><Pencil aria-hidden="true" size={17} /></IconButton>
+                  <IconButton label={weekMemo ? "수정" : "메모"} disabled={!row?.enrollmentId} onClick={() => selectStudent({ ...student, original: weekMemo?.body ?? "" })} type="button"><Pencil aria-hidden="true" size={17} /></IconButton>
                 </div>
               );
             })}
@@ -116,7 +128,7 @@ export function TeacherClassJournalModal({ attendanceError, attendanceLoading, a
             <div className={styles.composer}>
               <div><strong>{selectedStudent.name}</strong><span>{weekLabel} 수업 기록</span></div>
               <textarea autoFocus onChange={(event) => setDraft(event.target.value)} placeholder="수업 중 관찰한 내용이나 다음 시간에 이어갈 내용을 남기세요." rows={4} value={draft} />
-              <div><button className="ghost-button" onClick={() => { setSelectedStudent(null); setDraft(""); }} type="button">취소</button><button className="primary-button" disabled={!draft.trim()} onClick={saveMemo} type="button">저장</button></div>
+              <div><button className="ghost-button" onClick={() => selectStudent(null)} type="button">취소</button><button className="primary-button" disabled={!draft.trim()} onClick={saveMemo} type="button">저장</button></div>
             </div>
           )}
         </>

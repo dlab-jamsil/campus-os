@@ -20,7 +20,7 @@ test("처음 불러온 피드백은 미저장 변경 없이 바로 지난 학기
   });
   await page.getByRole("button", { name: "보호자 연락", exact: true }).click();
   await expect(page.getByText("지난 학기 성장 기록입니다.")).toBeVisible();
-  await expect(page.getByRole("dialog", { name: "변경 내용을 버릴까요?" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "작성 중인 내용이 있어요" })).toHaveCount(0);
   await expect(page.getByLabel("학생 피드백 학기")).toHaveValue("100");
 });
 
@@ -35,13 +35,13 @@ test("직접 수정한 피드백은 학기 이동에서 보호하고 버린 뒤�
   await expect(input).toHaveValue("학기 초 적응 상태를 기록한 초안입니다.");
   await input.fill("아직 저장하지 않은 피드백입니다.");
   const semester = page.getByLabel("학생 피드백 학기");
-  const guard = page.getByRole("dialog", { name: "변경 내용을 버릴까요?" });
+  const guard = page.getByRole("dialog", { name: "작성 중인 내용이 있어요" });
   await semester.selectOption("100");
-  await guard.getByRole("button", { name: "계속 편집" }).click();
+  await guard.getByRole("button", { name: "계속 작성" }).click();
   await expect(input).toHaveValue("아직 저장하지 않은 피드백입니다.");
   await expect(semester).toHaveValue("101");
   await semester.selectOption("100");
-  await guard.getByRole("button", { name: "변경 내용 버리기" }).click();
+  await guard.getByRole("button", { name: "닫기" }).click();
   await expect(page.getByText("지난 학기 성장 기록입니다.")).toBeVisible();
   await semester.selectOption("101");
   await expect(input).toHaveValue("학기 초 적응 상태를 기록한 초안입니다.");

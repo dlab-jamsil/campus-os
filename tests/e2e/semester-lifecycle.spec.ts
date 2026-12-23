@@ -51,9 +51,9 @@ test("현재 학기는 삭제할 수 없고 학기 편집은 변경 내용을 �
   await dialog.getByRole("button", { name: "추가", exact: true }).click();
   await dialog.getByLabel("메모", { exact: true }).fill("학사일정 수정");
   await dialog.getByRole("button", { name: "닫기", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "변경 내용을 버릴까요?" })).toBeVisible();
-  await page.getByRole("button", { name: "계속 편집" }).click();
-  await expect(page.getByRole("dialog", { name: "변경 내용을 버릴까요?" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "작성 중인 내용이 있어요" })).toBeVisible();
+  await page.getByRole("button", { name: "계속 작성" }).click();
+  await expect(page.getByRole("dialog", { name: "작성 중인 내용이 있어요" })).toHaveCount(0);
   await expect(dialog.getByRole("textbox", { name: "메모", exact: true })).toHaveValue("학사일정 수정");
   await dialog.getByRole("button", { name: "학기 정보 저장" }).click();
   await expect(dialog).toHaveCount(0);

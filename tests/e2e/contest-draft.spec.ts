@@ -41,7 +41,7 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
     await expect(name).toHaveValue("저장하지 않은 수정");
     await create.click();
     await dialog.getByRole("button", { name: "닫기", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "새 대회 초안" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "새 대회 작성 중" })).toBeVisible();
 
     await expect(name).toBeFocused();
     for (const [label, value] of Object.entries({
