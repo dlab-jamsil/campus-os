@@ -31,13 +31,9 @@
 .layout { display: grid; grid-template-columns: minmax(240px, .38fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .contestList { display: grid; gap: 0; border: 1px solid var(--line); border-radius: var(--radius-panel); overflow: hidden; background: var(--surface); }
 .contestItem { display: grid; grid-template-columns: minmax(0, 1fr) auto; min-width: 0; }
+.contestItem:has(.contestChoice[aria-current]) { background: var(--brand-soft); }
 .contestItem:not(:last-child) { border-bottom: 1px solid var(--line); }
 .shortcut { align-self: center; margin: 8px; }
-.more { padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); }
-.more:popover-open { display: grid; gap: 6px; }
-@supports (top: anchor(bottom)) {
-  .more { inset: anchor(bottom) anchor(right) auto auto; margin: 6px 0; position-try-fallbacks: flip-block, flip-inline; }
-}
 .contestList .contestChoice { display: grid; gap: 6px; padding: 16px; border: 0; border-radius: 0; background: var(--surface); color: var(--ink); text-align: left; }
 .contestList button:hover { border-color: #24201d; }
 .contestList span { color: var(--brand); font-size: 11px; font-weight: 800; }

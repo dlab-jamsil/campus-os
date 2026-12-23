@@ -1,4 +1,3 @@
-import { IconButton } from "../../shared/ui/IconButton";
 import { FilePlus2 } from "lucide-react";
 import { Plus } from "lucide-react";
 import { PermanentDeleteButton } from "../../entities/deletion/ui/PermanentDeleteButton";
@@ -88,7 +87,7 @@ export function AssessmentAuthoringPage({ assessments, reviews, courses, roadmap
         <button aria-pressed={activeView === "tests"} disabled={isPending} onClick={() => { if (activeView !== "tests") setActiveView("tests"); }} type="button">테스트 관리 <span>{assessments.length}</span></button>
         <button aria-pressed={activeView === "reviews"} disabled={isPending} onClick={() => confirmDiscard(() => { setActiveView("reviews"); setEditing(false); setCreating(false); setDirty(false); if (selected) setDraft(selected.draft || selected.published ? editInput(selected) : null); })} type="button">검토 대기 <span>{reviewCount}</span></button>
       </div>
-      {activeView === "tests" && <IconButton label="테스트 만들기" tone="primary" className="button-brand" disabled={isPending} onClick={() => confirmDiscard(createDraft)} type="button"><FilePlus2 aria-hidden="true" size={17} /></IconButton>}
+      {activeView === "tests" && <button className="primary-button" disabled={isPending} onClick={() => confirmDiscard(createDraft)} type="button"><FilePlus2 aria-hidden="true" size={17} /> 테스트 만들기</button>}
     </div>
     {activeView === "tests" ? <div className={workspace.split} data-open={Boolean(selected || creating)}><article data-panel-open={Boolean(selected || creating)} className={["section-panel", styles.assessmentPanel].join(" ")}>
       <div className={styles.listHeading}><div className={styles.panelHeading}><h3>테스트 관리</h3><span>초안을 저장한 뒤 게시해야 학생에게 보입니다.</span></div><label className={styles.courseSelect}><span>과정</span><select value={courseFilter} disabled={isPending} onChange={(event) => { const value = event.target.value; confirmDiscard(() => { setCourseFilter(value); setSelectedId(null); setDraft(null); setCreating(false); setEditing(false); setDirty(false); }); }}><option value="">전체 과정</option>{courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}</select></label></div>

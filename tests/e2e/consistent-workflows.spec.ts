@@ -34,7 +34,7 @@ test("모바일 출결은 학생명과 상태를 같은 행에서 처리한다",
   expect(b!.y).toBeGreaterThanOrEqual(r!.y); expect(b!.y + b!.height).toBeLessThanOrEqual(r!.y + r!.height + 1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await present.click(); await expect(present).toHaveAttribute("aria-pressed", "true");
-  await table.getByRole("button", { name: "샘플학생01 자세히 보기" }).click();
+  await table.getByRole("button", { name: "샘플학생01 출결 상세" }).click();
   await expect(table.getByText("보호자", { exact: true }).last()).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 720 });
   await expect(table.getByRole("columnheader", { name: "출결", exact: true })).toBeVisible();

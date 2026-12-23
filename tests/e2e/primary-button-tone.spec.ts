@@ -147,7 +147,10 @@ for (const width of [1280, 390]) test.describe(`${width}px 기본 주 버튼`, (
     await page.goto("/curriculum?view=catalog"); await loginAs(page, "관리자");
     await page.getByRole("tab", { name: "로드맵 편집" }).click();
     await expectButton(page.getByRole("button", { name: "과정 추가", exact: true }), ink, minHeight);
-    await expectButton(page.getByRole("button", { name: "트랙 추가", exact: true }), ink, minHeight);
+    const addTrack = page.getByRole("button", { name: "트랙 추가", exact: true });
+    await expect(addTrack).toBeVisible();
+    await expect(addTrack).not.toHaveCSS("background-color", ink);
+    expect((await addTrack.boundingBox())!.height).toBeGreaterThanOrEqual(minHeight);
     await page.screenshot({ path: testInfo.outputPath("curriculum.png") });
     await page.getByRole("tab", { name: "과정 목록" }).click();
     const edit = page.getByRole("button", { name: "Python C1 수정", exact: true });

@@ -59,9 +59,9 @@ for (const width of [1280, 390]) test(`${width}px 없는 입력 출처와 모르
   });
   await page.goto("/attendance");
   await loginAs(page, "관리자");
-  if (width === 390) await page.getByRole("button", { name: "샘플학생01 자세히 보기" }).click();
+  if (width === 390) await page.getByRole("button", { name: "샘플학생01 출결 상세" }).click();
   await expect(page.getByText("기록 없음", { exact: true }).filter({ visible: true }).first()).toBeVisible();
-  if (width === 390) await page.getByRole("button", { name: "새 입력 경로 학생 자세히 보기" }).click();
+  if (width === 390) await page.getByRole("button", { name: "새 입력 경로 학생 출결 상세" }).click();
   await expect(page.getByText("확인 필요", { exact: true }).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByText(/UNKNOWN|NEW_SOURCE/)).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

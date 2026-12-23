@@ -42,7 +42,7 @@ for (const width of [390, 768, 1280]) {
     await page.getByRole("button", { name: "하원 처리", exact: true }).click();
     await expect(page.getByText("하원 12:15")).toBeVisible();
     await expect(checkout).toHaveCount(0);
-    const detail = page.getByRole("button", { name: "샘플학생03 자세히 보기" });
+    const detail = page.getByRole("button", { name: "샘플학생03 출결 상세" });
     if (await detail.isVisible()) await detail.click();
     await expect(page.getByText("지각 결과 미확정").filter({ visible: true })).toBeVisible();
     await expect(page.getByRole("button", { name: /다시 보내기/ })).toHaveCount(1);

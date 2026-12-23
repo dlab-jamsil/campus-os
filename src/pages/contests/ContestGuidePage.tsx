@@ -1,8 +1,9 @@
+import { ContestMoreActions } from "./ContestMoreActions";
 import { ContestQuickEntry } from "./ContestQuickEntry";
-import { CalendarDays, CheckCircle2, ExternalLink, Flag, Pencil, Plus, RefreshCw, SearchCheck, MoreHorizontal, UserPlus, X } from "lucide-react";
+import { CalendarDays, CheckCircle2, ExternalLink, Flag, Pencil, Plus, RefreshCw, SearchCheck, UserPlus, X } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
 import { useActionFeedback } from "../../shared/ui/useActionFeedback";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ContestCandidate, ContestCandidateDiff, ContestGuide, SaveContestCandidateInput, SaveContestInput } from "../../entities/contest/contest-guides";
 import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
 import { formatKoreaDateTime } from "../../shared/lib/korea-date";
@@ -45,7 +46,6 @@ const contestDraftError = (draft: ContestFields) => {
 export function ContestGuidePage({ commands, mode, query }: { commands: ContestState["commands"]; mode: "admin" | "student" | "staff" | "teacher"; query: ContestState["query"] }) {
   const feedback = useActionFeedback();
   const [quickId, setQuickId] = useState<string | null>(null);
-  const moreId = useId();
   const canRegister = query.canReadRegistrations && query.canManageRegistrations;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const confirm = useConfirmation();
@@ -100,11 +100,10 @@ export function ContestGuidePage({ commands, mode, query }: { commands: ContestS
       {!selected ? query.error ? null : <div className="empty-state">{query.isLoading ? "대회 정보를 불러오는 중입니다." : mode === "admin" ? "새 대회를 등록해 주세요." : "게시된 대회 정보가 없습니다."}</div> : <article className={styles.detail}>
         <header><div><span className={styles.organizer}>{selected.organizer}</span><h2>{selected.name}</h2><p>{selected.summary}</p></div><a className={mode === "student" ? "primary-button button-brand" : "ghost-button"} href={selected.officialUrl} rel="noreferrer" target="_blank">공식 일정 확인 <ExternalLink aria-hidden="true" size={15} /></a></header>
         {mode === "admin" && <div className={styles.publishBar}><StatusBadge status={statusLabel[selected.status]} /><span>최근 수정 <time dateTime={selected.updatedAt}>{formatKoreaDateTime(selected.updatedAt)}</time></span>{selected.status !== "PUBLISHED" && <button className="primary-button" disabled={commands.publish.isPending} onClick={() => void feedback.run(() => commands.publish.execute({ id: selected.id, version: selected.version }))} type="button">학생에게 게시</button>}
-          <IconButton popoverTarget={moreId} label={`${selected.name} 대회 더보기`}><MoreHorizontal aria-hidden="true" size={18} /></IconButton>
-          <div key={selected.id} id={moreId} popover="auto" className={styles.more} role="group" aria-label={`${selected.name} 대회 작업`}>
-            {selected.status === "PUBLISHED" && <button className="ghost-button" disabled={commands.end.isPending} onClick={() => void feedback.run(() => commands.end.execute({ id: selected.id, version: selected.version }))} popoverTarget={moreId} popoverTargetAction="hide" type="button">보관</button>}
-            <button className="danger-button" disabled={commands.remove.isPending} onClick={() => setDeleteTarget(selected)} popoverTarget={moreId} popoverTargetAction="hide" type="button">삭제</button>
-          </div>
+          <ContestMoreActions key={selected.id} name={selected.name}
+            archiving={commands.end.isPending} deleting={commands.remove.isPending}
+            onArchive={selected.status === "PUBLISHED" ? () => void feedback.run(() => commands.end.execute({ id: selected.id, version: selected.version })) : undefined}
+            onDelete={() => setDeleteTarget(selected)} />
         </div>}
         {query.canReadRegistrations && <ContestRegistrationsPanel key={selected.id} actions={query.canManageRegistrations ? commands : undefined} contestId={selected.id} contestName={selected.name} registrations={query.registrations} />}
         <section><h3>주요 일정과 절차</h3><small>운영자가 확인한 일정</small><ol>{selected.schedule.map((item, index) => <li key={`${index}-${item}`}><span>{index + 1}</span><div><strong>{item}</strong></div><CalendarDays size={18} /></li>)}</ol></section>
@@ -119,13 +118,14 @@ export function ContestGuidePage({ commands, mode, query }: { commands: ContestS
 }
 
 function ContestDeleteDialog({ contest, error, isPending, onClose, onConfirm }: { contest: ContestGuide; error: Error | null; isPending: boolean; onClose: () => void; onConfirm: () => Promise<void> }) {
-  return <Modal ariaLabel="대회 삭제 확인" className={styles.deleteModal} dismissible={!isPending} onClose={onClose} title="대회 정보를 삭제할까요?">
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  return <Modal initialFocusRef={cancelRef} ariaLabel="대회 삭제 확인" className={styles.deleteModal} dismissible={!isPending} onClose={onClose} title="대회 정보를 삭제할까요?">
     <div className={styles.deleteDialog}>
       <p><strong>{contest.name}</strong> 정보가 학생과 관리자 대회 목록에서 삭제됩니다.</p>
       <p>공식 출처에서 수집한 검수 이력은 기록으로 남습니다. 게시했던 대회 정보를 삭제하면 되돌릴 수 없습니다.</p>
       <p>현재 또는 이전 커리큘럼에서 참조하는 대회는 삭제할 수 없습니다. 이력이 있으면 대회를 보관해 기록을 남겨 주세요.</p>
       {error && <p className={styles.deleteError}>삭제하지 못했습니다. {error.message}</p>}
-      <footer><button className="ghost-button" disabled={isPending} onClick={onClose} type="button">취소</button><button className="danger-button" disabled={isPending} onClick={() => void onConfirm().catch(() => undefined)} type="button">{isPending ? "삭제 중…" : "대회 삭제"}</button></footer>
+      <footer><button ref={cancelRef} className="ghost-button" disabled={isPending} onClick={onClose} type="button">취소</button><button className="danger-button" disabled={isPending} onClick={() => void onConfirm().catch(() => undefined)} type="button">{isPending ? "삭제 중…" : "대회 삭제"}</button></footer>
     </div>
   </Modal>;
 }

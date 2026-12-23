@@ -18,6 +18,7 @@ import styles from "./OperationLogPanel.module.css";
 import type { OperationRecordActions } from "./OperationRecordBody";
 
 type Props = OperationRecordActions & {
+  onDraftChange?: (hasDraft: boolean) => void;
   currentAccountId: string; error: Error | null; filters: OperationFilters; isLoading: boolean; isPending: boolean;
   mentionables: MentionableAccount[]; onAddOperationLog: (input: WriteOperationInput) => Promise<OperationLog>;
   onConfirmOperationLog: (log: OperationLog) => Promise<void>; onRetry: () => void; onRetryStudents: () => void; onSearchStudents: (query: string) => void; onUpdateFilters: (filters: Partial<OperationFilters>) => void;
@@ -37,7 +38,7 @@ const occurredAtForDate = (date: string) => `${date}T${getKoreaDateTimeParts().t
 
 const awaitsConfirmation = (row: OperationLog) => row.mentions.some((account) => !account.confirmedAt);
 
-export function OperationLogPanel({ currentAccountId, error, filters, isLoading, isPending, mentionables, onAddOperationLog, onConfirmOperationLog, onRetry, onRetryStudents, onSearchStudents, onUpdateFilters, pagination, query = "", rows, studentError, students, studentsLoading, todayOnly = false, confirmInHandoffs = false, onEditOperationLog, onLoadOperationHistory, isAdmin }: Props) {
+export function OperationLogPanel({ onDraftChange, currentAccountId, error, filters, isLoading, isPending, mentionables, onAddOperationLog, onConfirmOperationLog, onRetry, onRetryStudents, onSearchStudents, onUpdateFilters, pagination, query = "", rows, studentError, students, studentsLoading, todayOnly = false, confirmInHandoffs = false, onEditOperationLog, onLoadOperationHistory, isAdmin }: Props) {
   const feedback = useCommandFeedback();
   const currentDate = getKoreaDateTimeParts().date;
   const selectedDate = filters.from ?? currentDate;
@@ -47,6 +48,11 @@ export function OperationLogPanel({ currentAccountId, error, filters, isLoading,
   const [composing, setComposing] = useState(false);
   const expanded = !todayOnly || composing;
   const [message, setMessage] = useState("");
+  const hasDraft = Boolean(message.trim());
+  useEffect(() => {
+    onDraftChange?.(hasDraft);
+    return () => onDraftChange?.(false);
+  }, [hasDraft, onDraftChange]);
   const [mentions, setMentions] = useState<string[]>([]);
   const [mentionOpen, setMentionOpen] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -123,7 +129,7 @@ export function OperationLogPanel({ currentAccountId, error, filters, isLoading,
         </>}
         <div className={styles.composerInput}>
           <textarea onFocus={() => setComposing(true)} aria-describedby={expanded ? "operation-save-help" : undefined} disabled={isPending} maxLength={2000} aria-label="공유할 내용" onChange={(event) => { setComposing(true); setMessage(event.target.value); }} onKeyDown={(event) => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) { event.preventDefault(); void submitMessage(); } }} placeholder="공유할 내용을 입력하세요." rows={expanded ? 3 : 1} value={message} />
-          <button aria-label="공유 내용 저장" disabled={!message.trim() || isPending || (requiresStudent && !relatedStudentId)} onClick={submitMessage} className="primary-button" type="button">{isPending ? "저장 중…" : "저장"}</button>
+          <button aria-label="공유 내용 저장" disabled={!message.trim() || isPending || (requiresStudent && !relatedStudentId)} onClick={submitMessage} className={todayOnly && !hasDraft ? "ghost-button" : "primary-button"} type="button">{isPending ? "저장 중…" : "저장"}</button>
         </div>
       </fieldset>
       {!todayOnly && <>
