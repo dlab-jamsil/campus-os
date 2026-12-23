@@ -93,6 +93,7 @@ test("결제 메뉴는 숨기고 관리자 직접 URL의 준비 상태 안내는
   await expect(navigation.getByRole("link", { name: "학생 관리", exact: true })).toBeVisible();
   await expect(navigation.getByRole("link", { name: "결제 관리", exact: true })).toHaveCount(0);
   await page.goto("/payments");
+  await navigation.getByRole("link", { name: "학생 관리", exact: true }).waitFor();
 
   await expect(page).toHaveURL(/\/payments$/);
   await expect(page.getByRole("heading", { level: 2, name: "결제 연동 준비 중" })).toBeVisible();
@@ -150,7 +151,9 @@ test("학생은 교안 목록에서 본인 공개 자료의 진도를 확인한�
   await loginAs(page, "샘플학생01");
 
   await expect(page).toHaveURL(/\/lessons$/);
-  await expect(page.getByRole("button", { name: /파이썬 기초 학습 순서/ })).toContainText("1챕터 · 4쪽");
+  const notStarted = page.getByRole("region", { name: "시작 전" });
+  await notStarted.waitFor();
+  await expect(notStarted.getByRole("button", { name: /파이썬 기초 학습 순서/ })).toContainText("1챕터 · 4쪽");
 });
 
 test("학생은 자격증 소개와 본인 준비 상태만 확인한다", async ({ page }) => {

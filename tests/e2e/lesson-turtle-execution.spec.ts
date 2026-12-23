@@ -111,10 +111,16 @@ test("저장된 터틀 코드를 다시 열어도 GUI를 감지하고 수동 선
   await page.routeWebSocket("**/v1/lesson-code-sessions/ws", ws => ws.send('{"type":"ready"}'));
   const runner = await interactiveRunner(page);
   const code = "from turtle import *\nforward(50)\ndone()";
-  await runner.getByLabel("실행할 Python 코드").fill(code);
-  await expect(runner.getByText("코드 저장됨", { exact: true })).toBeVisible();
+  const editor = runner.getByLabel("실행할 Python 코드");
+  const saved = runner.getByText("코드 저장됨", { exact: true });
+  // The initial example is replaced when the shared workspace binds to CodeMirror.
+  await saved.waitFor();
+  await editor.fill(code);
+  await expect.poll(() => editorCode(editor)).toBe(code);
+  await expect(saved).toBeVisible();
   await page.reload();
-  await expect.poll(() => editorCode(runner.getByLabel("실행할 Python 코드"))).toBe(code);
+  await saved.waitFor();
+  await expect.poll(() => editorCode(editor)).toBe(code);
   await runner.getByRole("button", { name: "실행", exact: true }).click();
   await expect.poll(() => settings).toEqual([true]);
   await runner.getByRole("button", { name: "중지", exact: true }).click();
