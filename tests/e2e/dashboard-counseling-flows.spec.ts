@@ -208,6 +208,40 @@ test("상담 version 충돌은 성공으로 표시하지 않고 서버 상세를
   await expect(page.getByTestId("counseling-detail").getByRole("alert").filter({ hasText: "내용이 바뀌었거나 이미 처리된 작업이에요." })).toBeVisible();
 });
 
+test("상담 메모 저장 충돌로 상태 필터를 벗어나도 초안을 다시 저장할 수 있다", async ({ page }) => {
+  await page.unroute("**/api/v1/**");
+  await installAuthMock(page, { counselingConflictOnce: "note" });
+  await page.goto("/counseling"); await loginAs(page, "관리자");
+  await page.getByLabel("상담 검색").fill("Python");
+  await page.getByRole("button", { name: /^신규 문의 / }).click();
+  await page.getByRole("button", { name: "상담 수정" }).click();
+  const memo = page.getByLabel("상담 메모 입력");
+  await memo.fill("다시 저장할 메모");
+  const save = page.getByRole("button", { name: "메모 저장" });
+  await save.click();
+  await expect(page.getByLabel("상세 상담 상태")).toHaveValue("ON_HOLD");
+  await expect(page.getByLabel("상담 검색")).toHaveValue("Python");
+  await expect(page.locator(".selected-row[aria-current=true]")).toContainText("보류");
+  await expect(memo).toHaveValue("다시 저장할 메모");
+  await save.click();
+  await expect(page.locator("span").filter({ hasText: "다시 저장할 메모" })).toBeVisible();
+});
+
+test("상담 상태 변경에서 닫기를 선택하면 변경을 저장하고 필터 밖 상세를 닫는다", async ({ page }) => {
+  await page.goto("/counseling"); await loginAs(page, "관리자");
+  await page.getByRole("button", { name: /^신규 문의 / }).click();
+  await page.getByRole("button", { name: "상담 수정" }).click();
+  await page.getByLabel("상담 메모 입력").fill("버릴 메모");
+  await page.getByLabel("상세 상담 상태").selectOption("ON_HOLD");
+  await page.getByRole("dialog").getByRole("button", { name: "닫기", exact: true }).click();
+  await expect(page.getByTestId("counseling-detail")).toHaveCount(0);
+  await page.getByRole("button", { name: "보류 1" }).click();
+  await page.locator(".selected-row").click();
+  await page.getByRole("button", { name: "상담 수정" }).click();
+  await expect(page.getByLabel("상세 상담 상태")).toHaveValue("ON_HOLD");
+  await expect(page.getByLabel("상담 메모 입력")).toHaveValue("");
+});
+
 test("상담 검색과 상태 변경으로 선택을 벗어나기 전에 초안을 확인한다", async ({ page }) => {
   await page.goto("/counseling"); await loginAs(page, "관리자");
   const detail = page.getByTestId("counseling-detail");

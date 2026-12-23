@@ -29,6 +29,7 @@ type CounselingPageProps = {
   assignees: CounselingAssignee[];
   classOptions: Array<{ id: number; label: string; description?: string }>;
   courseOptions: Array<{ id: number; label: string }>;
+  conflictId: number | null;
   createError: Error | null;
   detail: CounselingDetail | null;
   error: Error | null;
@@ -46,12 +47,12 @@ type CounselingPageProps = {
   selectedId: number | null;
 };
 
-export function CounselingPage({ assignees, classOptions, courseOptions, createError, detail, error, isLoading, isPending, leads, onAssign, onChangeStatus, onCompleteContact, onConvert, onCreate, onRetry, onSaveMemo, onSelect, selectedId }: CounselingPageProps) {
+export function CounselingPage({ assignees, classOptions, courseOptions, conflictId, createError, detail, error, isLoading, isPending, leads, onAssign, onChangeStatus, onCompleteContact, onConvert, onCreate, onRetry, onSaveMemo, onSelect, selectedId }: CounselingPageProps) {
   const hasDirty = useHasUnsavedChanges();
   const { confirmDiscard } = useUnsavedChanges(false);
   const [createOpen, setCreateOpen] = useState(false);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
-  const [search, setSearch] = useState("");
+  const [requestedStatus, setStatusFilter] = useState<StatusFilter>("ALL");
+  const [requestedSearch, setSearch] = useState("");
   const [closedOpen, setClosedOpen] = useState(false);
   const [board, setBoard] = useState(false);
   const [openedId, setOpenedId] = useState<number | null>(null);
@@ -62,6 +63,16 @@ export function CounselingPage({ assignees, classOptions, courseOptions, createE
       .join(" ").toLowerCase().includes(query.trim().toLowerCase());
   const inStatus = (lead: CounselingLead, filter: StatusFilter) =>
     filter === "ALL" || counselingLaneOf(lead.status)?.id === filter;
+  // 409 재조회로 조건이 달라져도 편집 패널이 한 번이라도 사라지면 초안이 유실된다.
+  const conflicted = conflictId !== null && conflictId === selectedId && hasDirty()
+    ? leads.find(lead => lead.leadId === conflictId) : undefined;
+  const search = conflicted && !matches(conflicted, requestedSearch) ? "" : requestedSearch;
+  const statusFilter = conflicted && !inStatus(conflicted, requestedStatus) ? "ALL" : requestedStatus;
+  useEffect(() => {
+    if (requestedSearch !== search) setSearch(search);
+    if (requestedStatus !== statusFilter) setStatusFilter(statusFilter);
+  }, [requestedSearch, requestedStatus, search, statusFilter]);
+
   const results = leads.filter(lead => matches(lead, search));
   const filtered = results.filter(lead => inStatus(lead, statusFilter));
   const selected = filtered.find(lead => lead.leadId === selectedId);
@@ -70,7 +81,7 @@ export function CounselingPage({ assignees, classOptions, courseOptions, createE
   const closedExpanded = closedOpen || selected?.status === closedCounselingStatus;
 
   useEffect(() => {
-    if (selectedId !== null && !selected) void onSelect(null);
+    if (selectedId !== null && !selected) { setOpenedId(null); void onSelect(null); }
   }, [selectedId, selected, onSelect]);
 
   const filterBy = (query: string, filter: StatusFilter) => {
