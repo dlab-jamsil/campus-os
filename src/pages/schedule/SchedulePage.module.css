@@ -28,7 +28,7 @@
   .scopeTabs { grid-column: 1 / -1; }
   .scopeTabs button { flex: 1; }
   .scopeTabs button { padding: 0 8px; }
-  .viewSwitch { grid-column: 1 / -1; width: fit-content; }
+  .viewSwitch { grid-column: 1 / -1; }
   .managementActions { grid-column: 1 / -1; width: 100%; flex-wrap: wrap; justify-content: end; }
   .context { flex-wrap: wrap; }
 }

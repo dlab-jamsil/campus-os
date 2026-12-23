@@ -15,6 +15,9 @@ import { campaignStatusLabels, deliveryLabels, labelOf, targetSummary } from "./
 import { ScheduledCampaigns } from "./ScheduledCampaigns";
 import styles from "./MessageHistory.module.css";
 
+const statusFilters = [["ALL", "전체"], ["UNKNOWN", "확인 필요"], ["FAILED", "실패"], ["SENT", "접수됨"]] as const;
+type HistoryStatus = (typeof statusFilters)[number][0];
+
 type DeliveryGroup = { campaign: MessageCampaign; original: MessageDelivery; final: MessageDelivery };
 function recipientLabel(delivery: MessageDelivery) {
   return studentGuardianLabel(delivery.studentName, { name: delivery.guardianName, relationship: delivery.guardianRelationship });
@@ -96,7 +99,7 @@ export function MessageHistory(props: MessagesPageProps) {
   const isRemoved = (group: DeliveryGroup) => group.final.status === "FAILED" && group.final.dismissed === true;
   const deleted = matches.filter(isRemoved);
   const groups = matches.filter(group => !isRemoved(group));
-  const [status, setStatus] = useState("ALL");
+  const [status, setStatus] = useState<HistoryStatus>("ALL");
   const filtered = groups.filter(item => status === "ALL" || item.final.status === status);
   const problems = filtered.filter(item => ["UNKNOWN", "FAILED"].includes(item.final.status));
   const normal = filtered.filter(item => !["UNKNOWN", "FAILED"].includes(item.final.status));
@@ -130,7 +133,7 @@ export function MessageHistory(props: MessagesPageProps) {
     {props.unreadableCampaigns > 0 && <p role="status">발송 기록 {props.unreadableCampaigns}건은 내용을 확인하지 못해 표시하지 않았어요. 계속 보이면 관리자에게 알려 주세요.</p>}
     {detailLoading && <LoadingSkeleton label="문자 기록을 불러오는 중" rows={3} variant="table" />}
     <div className={styles.counts} role="group" aria-label="현재 표시된 발송 결과">
-      {[["ALL", "전체"], ["UNKNOWN", "확인 필요"], ["FAILED", "실패"], ["SENT", "접수됨"]].map(([value, label]) =>
+      {statusFilters.map(([value, label]) =>
         <FilterChip key={value} pressed={status === value} onClick={() => setStatus(value)}
           count={value === "ALL" ? groups.length : groups.filter(item => item.final.status === value).length}>{label}</FilterChip>)}
     </div>

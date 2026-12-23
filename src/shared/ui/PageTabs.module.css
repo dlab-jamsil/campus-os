@@ -1,5 +1,6 @@
 .tabs {
   display: flex;
+  gap: var(--page-tab-gap);
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
@@ -13,20 +14,21 @@
   align-items: center;
   gap: 6px;
   min-height: var(--control-min-height);
-  padding: 0 12px;
+  padding: 0;
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-bottom: var(--page-tab-underline) solid transparent;
   border-radius: 0;
   background: transparent;
   color: var(--muted);
   white-space: nowrap;
-  font-size: .875rem;
-  font-weight: 600;
+  font-size: var(--page-tab-size);
+  font-weight: var(--page-tab-weight);
 }
 
 .tabs button[aria-selected="true"] {
   border-color: currentColor;
-  color: var(--ink);
+  color: var(--page-tab-active);
+  font-weight: var(--page-tab-active-weight);
 }
 
 .tabs button:focus-visible { outline-offset: -3px; }
@@ -35,13 +37,11 @@
   min-width: 20px;
   padding: 0 5px;
   border-radius: 10px;
-  background: var(--soft);
-  color: var(--ink);
-  font-size: var(--text-caption);
+  background: var(--page-tab-badge-bg);
+  color: var(--page-tab-badge-ink);
+  font-size: var(--page-tab-badge-size);
+  font-weight: 600;
+  text-align: center;
   line-height: 20px;
   font-variant-numeric: tabular-nums;
-}
-
-@media (max-width: 480px) {
-  .tabs button { padding: 0 8px; }
 }
