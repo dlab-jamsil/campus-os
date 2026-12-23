@@ -47,3 +47,18 @@ export async function waitForLessonAutosave(page: Page) {
   await expect(pages.locator("option").filter({ hasText: "(작성 중)" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "저장", exact: true })).toBeEnabled();
 }
+
+// Click before React disables controls for the pending request.
+export async function installPageSaveClick(page: Page) {
+  await page.addInitScript(() => {
+    const request = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const response = request(input, init);
+      if (init?.method === "PUT" && String(input).endsWith("/lessons/201/units/401")) {
+        window.fetch = request;
+        document.querySelector<HTMLButtonElement>("[data-click-on-save]")?.click();
+      }
+      return response;
+    };
+  });
+}

@@ -1,4 +1,4 @@
-import { openExerciseSettings } from "./support/lesson-authoring";
+import { installPageSaveClick, openExerciseSettings } from "./support/lesson-authoring";
 import { expect, loginAs, test } from "./support/core-flow-fixture";
 import { installDocumentLesson } from "./support/lesson-document-fixture";
 
@@ -112,4 +112,55 @@ test("이미지 설명은 선택 표시 없이 두고 실제 필수 파일만 �
   await expect(dialog.getByLabel("파일 선택", { exact: true })).toHaveAttribute("required", "");
   await expect(dialog.getByLabel("파일 선택", { exact: true }).locator("..")).toContainText("파일 선택 *");
   await expect(dialog.getByRole("button", { name: "추가", exact: true })).toBeDisabled();
+});
+
+test("자동 저장 요청이 시작되는 순간 누른 저장도 완료를 알린다", async ({ page }) => {
+  const mock = await installDocumentLesson(page);
+  const writes: string[] = [];
+  page.on("request", request => {
+    if (request.method() === "PUT") writes.push(new URL(request.url()).pathname);
+  });
+  await installPageSaveClick(page);
+  await page.goto("/lessons?collection=601&chapter=201&page=401");
+  await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "챕터 편집", exact: true }).click();
+  const save = page.getByRole("button", { name: "저장", exact: true });
+  await expect(save).toBeEnabled();
+  await save.evaluate(button => button.setAttribute("data-click-on-save", ""));
+  await page.getByLabel("페이지 제목", { exact: true }).fill("같은 순간에 저장한 페이지");
+  await expect(page.getByText("챕터를 저장했습니다.", { exact: true })).toBeVisible();
+  expect(writes).toEqual(["/api/v1/lessons/201/units/401"]);
+  expect(mock.getLesson().units[0].title).toBe("같은 순간에 저장한 페이지");
+});
+
+test("해설을 저장하는 동안 저장 버튼과 페이지 자동 저장을 멈춘다", async ({ page }) => {
+  const mock = await installDocumentLesson(page);
+  const gate = Promise.withResolvers<void>();
+  const writes: string[] = [];
+  page.on("request", request => {
+    if (request.method() === "PUT") writes.push(new URL(request.url()).pathname);
+  });
+  await page.route("**/studio/units/401/guide", async route => {
+    if (route.request().method() !== "PUT") return route.fallback();
+    await gate.promise;
+    await route.fulfill({ json: route.request().postDataJSON() });
+  });
+  await page.goto("/lessons?collection=601&chapter=201&page=401");
+  await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "챕터 편집", exact: true }).click();
+  await openExerciseSettings(page);
+  await page.getByLabel("퀴즈 해설", { exact: true }).fill("같은 명령을 여러 번 실행합니다.");
+  await page.clock.install();
+  await page.getByLabel("페이지 제목", { exact: true }).fill("해설과 함께 저장");
+  const save = page.getByRole("button", { name: "저장", exact: true });
+  const started = page.waitForRequest(request => request.method() === "PUT" && request.url().endsWith("/401/guide"));
+  await save.click();
+  const guide = await started;
+  await expect(save).toBeDisabled();
+  await page.clock.fastForward(2000);
+  expect(mock.getLesson().units[0].title).toBe("반복되는 동작");
+  expect(writes).toEqual([new URL(guide.url()).pathname]);
+  gate.resolve();
+  await expect(page.getByText("챕터를 저장했습니다.", { exact: true })).toBeVisible();
+  expect(mock.getLesson().units[0].title).toBe("해설과 함께 저장");
 });

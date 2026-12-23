@@ -1,4 +1,4 @@
-import { openExerciseSettings, openPaper, pageTool, waitForLessonAutosave } from "./support/lesson-authoring";
+import { openExerciseSettings, openPaper, pageTool } from "./support/lesson-authoring";
 import { showReaderPane } from "./support/lesson-reader-pane";
 import { expect, expectDialogFitsViewport, installAuthMock, loginAs, test } from "./support/core-flow-fixture";
 
@@ -82,7 +82,6 @@ test("관리자는 문서 블록을 추가하고 학생 화면과 같은 내용�
   await page.getByRole("button", { name: "챕터 편집", exact: true }).click();
   await openPaper(page);
   await page.getByRole("tab", { name: "일반 편집", exact: true }).click();
-  await waitForLessonAutosave(page);
   await page.getByRole("button", { name: "저장", exact: true }).click();
   await expect(page.getByText("챕터를 저장했습니다.", { exact: true })).toBeVisible();
   expect((mock.getLessonMutations().at(-1)?.units as Array<Record<string, unknown>>).map((unit) => ({ id: unit.id, sequence: unit.sequence }))).toEqual([
