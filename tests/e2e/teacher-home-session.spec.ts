@@ -116,7 +116,7 @@ test("다른 요청의 기록과 충돌하면 입력을 보존하고 명시적�
   await expect(dialog.getByRole("textbox", { name: "수업 기록", exact: true })).toHaveValue("내 작성 내용");
   await expect(dialog.getByText("다른 강사가 먼저 남긴 기록")).toBeVisible();
   await dialog.getByRole("button", { name: "서버 기록 불러오기" }).click();
-  await page.getByRole("button", { name: "변경 내용 버리기" }).click();
+  await page.getByRole("dialog", { name: "작성 중인 내용이 있어요" }).getByRole("button", { name: "닫기" }).click();
   await expect(dialog.getByRole("textbox", { name: "수업 기록", exact: true })).toHaveValue("다른 강사가 먼저 남긴 기록");
   expect(mock.writes).toHaveLength(1);
 });
@@ -127,9 +127,9 @@ test("미저장 기록에서 ESC는 확인하고 취소하면 입력과 닫기 �
   const opener = page.getByRole("button", { name: "수업 기록 쓰기", exact: true }); await opener.click();
   const dialog = page.getByRole("dialog", { name: "Python C1 수업 기록" });
   await dialog.getByRole("textbox", { name: "수업 기록", exact: true }).fill("아직 저장하지 않은 기록"); await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "계속 편집" }).click();
+  await page.getByRole("button", { name: "계속 작성" }).click();
   await expect(dialog.getByRole("textbox", { name: "수업 기록", exact: true })).toHaveValue("아직 저장하지 않은 기록");
-  await page.keyboard.press("Escape"); await page.getByRole("button", { name: "변경 내용 버리기" }).click();
+  await page.keyboard.press("Escape"); await page.getByRole("dialog", { name: "작성 중인 내용이 있어요" }).getByRole("button", { name: "닫기" }).click();
   await expect(dialog).toHaveCount(0); await expect(opener).toBeFocused();
 });
 

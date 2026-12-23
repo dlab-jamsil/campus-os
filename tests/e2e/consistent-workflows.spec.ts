@@ -9,12 +9,12 @@ test("학생 상세는 조회로 열리고 편집 중 뒤로가기를 확인한�
   await page.getByRole("button", { name: "기본정보 수정", exact: true }).click();
   await page.getByLabel("이름", { exact: true }).fill("저장하지 않은 이름");
   await page.goBack();
-  const guard = page.getByRole("dialog", { name: "변경 내용을 버릴까요?" });
+  const guard = page.getByRole("dialog", { name: "작성 중인 내용이 있어요" });
   await expect(guard).toBeVisible();
-  await guard.getByRole("button", { name: "계속 편집" }).click();
+  await guard.getByRole("button", { name: "계속 작성" }).click();
   await expect(page.getByLabel("이름", { exact: true })).toHaveValue("저장하지 않은 이름");
   await page.getByRole("button", { name: "편집 취소", exact: true }).click();
-  await guard.getByRole("button", { name: "변경 내용 버리기" }).click();
+  await guard.getByRole("button", { name: "닫기" }).click();
   await expect(page.getByRole("button", { name: "기본정보 수정", exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: "샘플학생01", exact: true })).toBeVisible();

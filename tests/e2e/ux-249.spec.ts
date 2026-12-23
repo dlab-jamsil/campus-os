@@ -17,10 +17,10 @@ test("신규 등록은 명시적 학년·반 선택을 요구하고 Escape 이�
   await modal.getByLabel("대표 보호자 연락처").fill("010-12");
   await expect(modal.getByText(/휴대폰 번호를 확인해/)).toBeVisible();
   await page.keyboard.press("Escape");
-  const guard = page.getByRole("dialog", { name: "변경 내용을 버릴까요?" });
-  await expect(guard).toBeVisible(); await guard.getByRole("button", { name: "계속 편집" }).click();
+  const guard = page.getByRole("dialog", { name: "작성 중인 내용이 있어요" });
+  await expect(guard).toBeVisible(); await guard.getByRole("button", { name: "계속 작성" }).click();
   await expect(modal.getByLabel("학생명", { exact: true })).toHaveValue("작성 중 학생");
-  await page.keyboard.press("Escape"); await guard.getByRole("button", { name: "변경 내용 버리기" }).click();
+  await page.keyboard.press("Escape"); await guard.getByRole("button", { name: "닫기" }).click();
   await expect(modal).toHaveCount(0);
 });
 test("피드백 단계 이동과 저장 충돌은 작성 중인 문장을 버리지 않는다", async ({ page }) => {
@@ -32,7 +32,7 @@ test("피드백 단계 이동과 저장 충돌은 작성 중인 문장을 버리
   await expect(input).toHaveValue("학기 초 적응 상태를 기록한 초안입니다.");
   await input.fill("입력을 보존합니다.");
   await page.getByRole("button", { name: "학기 중", exact: true }).click();
-  await page.getByRole("button", { name: "계속 편집", exact: true }).click();
+  await page.getByRole("button", { name: "계속 작성", exact: true }).click();
   await expect(input).toHaveValue("입력을 보존합니다.");
   await page.getByRole("button", { name: "임시저장", exact: true }).click();
   await expect(page.getByText(/작성 내용은 유지했습니다/)).toBeVisible();

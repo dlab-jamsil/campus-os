@@ -12,7 +12,9 @@ test("탭 URL과 뒤로 가기·새로고침, 미저장 변경 버리기를 지�
   await page.getByLabel("교안 제목", { exact: true }).fill("버릴 초안");
   await expect(page.getByRole("button", { name: "교안 설정 · 저장하지 않음" })).toBeVisible();
   await page.getByRole("button", { name: "학습 현황", exact: true }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "변경 내용 버리기" }).click();
+  const guard = page.getByRole("dialog", { name: "작성 중인 내용이 있어요" });
+  await expect(guard).toHaveAccessibleDescription("이동하면 입력한 내용이 사라져요.");
+  await guard.getByRole("button", { name: "이동하기", exact: true }).click();
   await expect(page).toHaveURL(/tab=learning/);
   expect(await header.boundingBox()).toEqual(before);
   await page.reload();

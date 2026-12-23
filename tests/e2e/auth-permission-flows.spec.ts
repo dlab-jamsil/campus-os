@@ -305,7 +305,7 @@ test("대회 생성 API가 거절되면 입력 폼과 오류 안내를 유지한
   await page.getByRole("button", { name: "초안 저장" }).click();
 
   await expect(page.getByRole("alert")).toContainText("입력한 내용을 확인해 주세요.");
-  await expect(page.getByRole("heading", { name: "새 대회 초안" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "새 대회 작성 중" })).toBeVisible();
   await expect(page.getByLabel("대회명")).toHaveValue("저장 실패 확인 대회");
 });
 

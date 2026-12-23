@@ -85,8 +85,8 @@ test("문자 초안 ESC는 버리기 확인을 거치고 출결 재조회로 초
   await page.getByLabel("문자 내용", { exact: true }).fill("아직 보내지 않은 긴 한국어 내용");
   await page.getByRole("button", { name: "출결 다시 불러오기" }).click();
   await expect(page.getByLabel("문자 내용", { exact: true })).toHaveValue("아직 보내지 않은 긴 한국어 내용");
-  await page.keyboard.press("Escape"); await expect(page.getByRole("dialog", { name: "변경 내용을 버릴까요?" })).toBeVisible();
-  await page.getByRole("button", { name: "변경 내용 버리기" }).click();
+  await page.keyboard.press("Escape"); await expect(page.getByRole("dialog", { name: "작성 중인 내용이 있어요" })).toBeVisible();
+  await page.getByRole("dialog", { name: "작성 중인 내용이 있어요" }).getByRole("button", { name: "닫기" }).click();
   await expect(page.getByRole("button", { name: "출결 확인", exact: true })).toBeFocused(); expect(mock.writes).toHaveLength(0);
 });
 

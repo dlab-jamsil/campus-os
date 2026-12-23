@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { MessageSquareText, Send } from "lucide-react";
 import type { MessageTargetType, MessageChannelPolicy } from "../../entities/messages/message-models";
@@ -31,6 +32,10 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
   const [previewStudentId, setPreviewStudentId] = useState("");
   const [conditions, setConditions] = useState<MessageTargetConditions>(emptyTargetConditions); const [selection, setSelection] = useState<TargetSelection>(initialTargetSelection);
   const [classId, setClassId] = useState(""); const [sessionId, setSessionId] = useState(""); const [guardianScope, setGuardianScope] = useState<GuardianScope>("primary");
+  const { rememberField } = useUnsavedChanges(Boolean(
+    title || content || scheduledAt || templateId || targetType !== "STUDENT" || guardianScope !== "primary" ||
+    classId || sessionId || hasTargetConditions(conditions) || selection.excluded.size || selection.picked.size
+  ));
   const idempotencyRef = useRef("");
   if (!idempotencyRef.current) idempotencyRef.current = nextKey();
   const matched = useMemo(() => matchTargetStudents(students, conditions), [students, conditions]);
@@ -151,7 +156,7 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
     } finally { submitting.current = false; }
   };
 
- return <div className={styles.workspace}>{feedback.notice}
+ return <div className={styles.workspace} onFocusCapture={rememberField}>{feedback.notice}
       <article className={`section-panel ${styles.recipients}`} aria-label="발송 대상">
         <div className={styles.sectionHeading}><h3>대상 선택</h3>{selectedCount !== null && <span>{selectedCount}명 선택</span>}</div>
         <label className={styles.wideField}><span>대상 조건</span><select disabled={isPending} onChange={(event) => { setTargetType(event.target.value as MessageTargetType); setPreviewOpen(false); }} value={targetType}>{composeTargets.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
