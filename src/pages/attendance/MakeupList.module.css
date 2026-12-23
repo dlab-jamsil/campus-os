@@ -1,0 +1,79 @@
+.panel { min-width: 0; padding: 0; overflow: hidden; }
+.filters, .actions, .badges { display: flex; align-items: center; gap: 8px; }
+.filters { flex-wrap: wrap; padding: 12px; border-bottom: 1px solid var(--line); }
+.filters button {
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: white;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.filters button[aria-pressed="true"] { background: var(--rail); border-color: var(--rail); color: white; }
+.panel button { min-height: var(--control-height); min-width: var(--control-height); }
+.actions { justify-content: flex-end; white-space: nowrap; }
+.actions button { padding-inline: 10px; font-size: 13px; }
+.scroll { overflow: auto; max-height: max(360px, calc(100dvh - 260px)); }
+.head, .row {
+  display: grid;
+  grid-template-columns: 124px minmax(120px, 1fr) 120px 150px 176px 164px;
+  min-width: 854px;
+  background: white;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f8f4f1;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.row:hover { background: #fffaf7; }
+.row > div, .head > span {
+  align-content: center;
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.row small { display: block; color: var(--muted); font-size: 12px; }
+.empty { padding: 20px; text-align: center; color: var(--muted); }
+
+@media (min-width: 901px) {
+  .row > :first-child, .head > :first-child, .actions, .head > :last-child {
+    position: sticky;
+    z-index: 1;
+    background: inherit;
+  }
+  .row > :first-child, .head > :first-child { left: 0; border-right: 1px solid var(--line); }
+  .actions, .head > :last-child { right: 0; border-left: 1px solid var(--line); }
+  .head > :last-child { text-align: right; }
+}
+@media (pointer: coarse), (max-width: 900px) {
+  .panel button { min-height: var(--control-touch-height); min-width: var(--control-touch-height); }
+}
+@media (max-width: 900px) {
+  .filters { gap: 5px; padding: 10px; }
+  .filters button { padding-inline: 6px; }
+  .scroll { max-height: none; overflow: visible; }
+  .head { display: none; }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-width: 0;
+    padding: 12px;
+    gap: 6px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .row > div { padding: 0; border: 0; min-width: 0; }
+  .row > :first-child { font-size: 15px; order: -2; flex: 1 0 34%; }
+  .row > :nth-child(3) { flex: 1 1 55%; }
+  .badges { flex: 1 0 50%; }
+  .row small { display: inline; }
+  .schedule { order: -1; flex: 1 1 63%; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; font-size: 12px; }
+  .schedule::before { content: "보강"; color: var(--muted); }
+  .actions { margin-left: auto; }
+}

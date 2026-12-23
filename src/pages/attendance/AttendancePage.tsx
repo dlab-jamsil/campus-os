@@ -1,8 +1,7 @@
-import { absenceConfirmation } from "../../entities/attendance/absence-confirmation";
-import { Pencil } from "lucide-react";
-import { CalendarPlus } from "lucide-react";
-import { MonitorSmartphone } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
+import { absenceConfirmation } from "../../entities/attendance/absence-confirmation";
+import { MakeupList } from "./MakeupList";
+import { MonitorSmartphone } from "lucide-react";
 import type { MakeupSelectionActions } from "../../entities/attendance/makeup-selection";
 import { isAttendanceConflict, attendanceSaveFailureMessage, type AttendanceBatchResult } from "../../entities/attendance/api/attendance-repository";
 import { useEffect, useState } from "react";
@@ -12,7 +11,6 @@ import { MakeupScheduleModal } from "../../features/attendance/MakeupScheduleMod
 import { AttendanceTable, attendanceSelectionKey } from "../../features/attendance/AttendanceTable";
 import { AttendanceBulkBar } from "../../features/attendance/AttendanceBulkBar";
 import { useConfirmation } from "../../shared/ui/useConfirmation";
-import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { LoadingSkeleton } from "../../shared/ui/LoadingSkeleton";
 import styles from "./AttendancePage.module.css";
 import { runAsyncAction } from "../../shared/lib/async-action";
@@ -37,7 +35,6 @@ type AttendancePageProps = Pick<PageProps, "onNotify" | "query"> & {
   initialStatusFilter?: string;
   initialView?: "attendance" | "makeup";
   makeupRows: MakeupRow[];
-  makeupSummary: { requestedCount: number; scheduledCount: number; completedCount: number };
   onDateChange: (date: string) => void;
   onOpenKiosk: () => void;
   onRetry: () => void;
@@ -52,7 +49,7 @@ type AttendancePageProps = Pick<PageProps, "onNotify" | "query"> & {
   summary: AttendanceSummary;
 };
 
-export function AttendancePage({ onCheckout, onRetryNotice, canReadStudents, batchSaving, makeupSelection, date, error, initialDate, initialStatusFilter = "전체", initialView = "attendance", isLoading, makeupRows, makeupSummary, onDateChange, onOpenKiosk, onRetry, onSaveMakeup, onNotify, onUpdateAttendance, onUpdateAttendanceBatch, pendingKeys, query = "", rows, summary }: AttendancePageProps) {
+export function AttendancePage({ onCheckout, onRetryNotice, canReadStudents, batchSaving, makeupSelection, date, error, initialDate, initialStatusFilter = "전체", initialView = "attendance", isLoading, makeupRows, onDateChange, onOpenKiosk, onRetry, onSaveMakeup, onNotify, onUpdateAttendance, onUpdateAttendanceBatch, pendingKeys, query = "", rows, summary }: AttendancePageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const changeDate = (next: string) => { if (!next) return; onDateChange(next); setSearchParams((current) => { const params = new URLSearchParams(current); params.set("date", next); return params; }); };
   const [view, setView] = useState<"attendance" | "makeup">(initialView);
@@ -119,19 +116,23 @@ export function AttendancePage({ onCheckout, onRetryNotice, canReadStudents, bat
     const unchanged = selectedRows.length - result.changedCount;
     onNotify(`${result.changedCount}명을 ${status}으로 저장했습니다.${unchanged > 0 ? ` 이미 ${status}인 ${unchanged}명은 그대로 두었습니다.` : ""}`);
   };
-  const visibleMakeups = makeupRows.filter((row) => {
-    const keyword = `${row.student} ${row.grade} ${row.course} ${row.teacher} ${row.reason} ${row.status}`.toLowerCase();
-    const statusMatched = makeupFilter === "연락 요청" ? row.contactRequested : makeupFilter === "전체" || (makeupFilter === "진행 중" ? ["일정 필요", "예정"].includes(row.status) : row.status === makeupFilter);
-    return (!normalizedQuery || keyword.includes(normalizedQuery)) && statusMatched;
-  });
+  const matches = makeupRows.filter(row =>
+    [row.student, row.grade, row.course, row.teacher, row.reason, row.status].join(" ").toLowerCase().includes(normalizedQuery)
+  );
+  const groups = new Map([
+    ["진행 중", matches.filter(row => row.status === "일정 필요" || row.status === "예정")],
+    ["연락 요청", matches.filter(row => row.contactRequested)],
+    ["일정 필요", matches.filter(row => row.status === "일정 필요")],
+    ["예정", matches.filter(row => row.status === "예정")],
+    ["완료", matches.filter(row => row.status === "완료")],
+    ["전체", matches],
+  ]);
+  const pendingScheduleCount = groups.get("일정 필요")!.length;
   const checkedCount = summary.totalCount ? summary.checkedCount : rows.filter((row) => row.status === "출석" || row.status === "지각").length;
   const lateCount = summary.totalCount ? summary.lateCount : rows.filter((row) => row.status === "지각").length;
   const waitingCount = summary.totalCount ? summary.notArrivedCount : rows.filter((row) => row.status === "미도착").length;
   const failedSmsCount = summary.totalCount ? summary.smsAttentionCount : rows.filter((row) => row.smsStatus === "발송 실패").length;
   const totalCount = summary.totalCount || rows.length;
-  const pendingScheduleCount = makeupSummary.requestedCount || makeupRows.filter((row) => row.status === "일정 필요").length;
-  const scheduledCount = makeupSummary.scheduledCount || makeupRows.filter((row) => row.status === "예정").length;
-  const completedCount = makeupSummary.completedCount || makeupRows.filter((row) => row.status === "완료").length;
   const updateAttendance = async (id: string, status: AttendanceRow["status"]) => {
     const target = rows.find((row) => row.id === id);
     if (!target || isLoading || error) return false;
@@ -152,7 +153,7 @@ export function AttendancePage({ onCheckout, onRetryNotice, canReadStudents, bat
     <section className={styles.page}>
       <div className={styles.viewTabs} role="tablist" aria-label="출결 메뉴">
         <button aria-selected={view === "attendance"} className={view === "attendance" ? styles.active : ""} onClick={() => setView("attendance")} role="tab" type="button">오늘 출결</button>
-        <button aria-selected={view === "makeup"} className={view === "makeup" ? styles.active : ""} onClick={() => setView("makeup")} role="tab" type="button">보강 관리 <span>{pendingScheduleCount}</span></button>
+        <button aria-label={`보강 관리, 일정 필요 ${pendingScheduleCount}건`} aria-selected={view === "makeup"} className={view === "makeup" ? styles.active : ""} onClick={() => setView("makeup")} role="tab" type="button">보강 관리 <span>{pendingScheduleCount}</span></button>
       </div>
       {view === "attendance" ? (
         <>
@@ -170,13 +171,8 @@ export function AttendancePage({ onCheckout, onRetryNotice, canReadStudents, bat
           <AttendanceBulkBar count={selectedRows.length} onApply={(status) => void applyToSelected(status)} onClear={() => setSelectedIds(new Set())} saving={batchSaving} disabled={isLoading || Boolean(error)} />
         </>
       ) : (
-        <>
-          <div className={styles.makeupSummary} aria-label="보강 현황"><div><span>일정 필요</span><strong>{pendingScheduleCount}건</strong></div><div><span>예정</span><strong>{scheduledCount}건</strong></div><div><span>완료</span><strong>{completedCount}건</strong></div></div>
-          <article className={`section-panel ${styles.makeupTablePanel}`}>
-            <div className={styles.toolbar}><div className={styles.filterTabs}>{["진행 중", ...(makeupFilter === "연락 요청" || makeupRows.some(row => row.contactRequested) ? ["연락 요청"] : []), "일정 필요", "예정", "완료", "전체"].map((status) => <button className={makeupFilter === status ? styles.active : ""} key={status} onClick={() => setMakeupFilter(status)} type="button">{status}</button>)}</div><span>{visibleMakeups.length}건 표시</span></div>
-            <div className={styles.makeupTableShell}><div className={styles.makeupTable} role="table" aria-label="보강 관리 목록"><div className={styles.makeupTableHead} role="row"><span>학생</span><span>결석 수업</span><span>결석일/사유</span><span>보강 일정</span><span>담당</span><span>상태</span><span>보호자 안내</span><span /></div>{visibleMakeups.map((row) => <div className={styles.makeupTableRow} key={row.id} role="row"><div><strong>{row.student}</strong><span>{row.grade}</span></div><span title={row.course}>{row.course}</span><div><span>{row.absentDate}</span><small>{row.reason}</small></div><span>{row.contactRequested ? <StatusBadge status="연락 요청" tone="warn" /> : row.scheduledDate === "-" ? "미정" : `${row.scheduledDate} ${row.scheduledTime}`}</span><span>{row.teacher}</span><StatusBadge status={row.status} /><StatusBadge status={row.notice} /><div className={styles.rowActions}>{row.status !== "완료" && row.status !== "보강 안 함" && <IconButton label={row.status === "일정 필요" ? "일정 잡기" : "일정 수정"} onClick={() => setEditingMakeup(row)} type="button">{row.status === "일정 필요" ? <CalendarPlus aria-hidden="true" size={17} /> : <Pencil aria-hidden="true" size={17} />}</IconButton>}{row.status === "일정 필요" && <button onClick={async () => { if (await runAsyncAction(() => onSaveMakeup({ ...row, status: "보강 안 함", notice: "해당 없음" }), onNotify)) onNotify(`${row.student} 보강을 진행하지 않는 것으로 처리했습니다`); }} type="button">보강 안 함</button>}{row.status === "예정" && <button onClick={async () => { if (await runAsyncAction(() => onSaveMakeup({ ...row, status: "완료" }), onNotify)) onNotify(`${row.student} 보강을 완료 처리했습니다`); }} type="button">완료</button>}</div></div>)}</div></div>
-          </article>
-        </>
+        <MakeupList groups={groups} filter={makeupFilter} onFilter={setMakeupFilter}
+          onEdit={setEditingMakeup} onSave={onSaveMakeup} onNotify={onNotify} />
       )}
       {(editingMakeup || advanceOpen) && <MakeupScheduleModal actions={makeupSelection} makeup={editingMakeup ?? undefined} sourceDate={editingMakeup?.absentDate ?? date} onClose={() => { setEditingMakeup(null); setAdvanceOpen(false); }} onSaved={onNotify} />}
     </section>
