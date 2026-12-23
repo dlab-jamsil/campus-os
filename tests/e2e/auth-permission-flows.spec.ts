@@ -93,6 +93,7 @@ test("결제 메뉴는 숨기고 관리자 직접 URL의 준비 상태 안내는
   await expect(navigation.getByRole("link", { name: "학생 관리", exact: true })).toBeVisible();
   await expect(navigation.getByRole("link", { name: "결제 관리", exact: true })).toHaveCount(0);
   await page.goto("/payments");
+  await navigation.getByRole("link", { name: "학생 관리", exact: true }).waitFor();
 
   await expect(page).toHaveURL(/\/payments$/);
   await expect(page.getByRole("heading", { level: 2, name: "결제 연동 준비 중" })).toBeVisible();
@@ -150,7 +151,9 @@ test("학생은 교안 목록에서 본인 공개 자료의 진도를 확인한�
   await loginAs(page, "샘플학생01");
 
   await expect(page).toHaveURL(/\/lessons$/);
-  await expect(page.getByRole("button", { name: /파이썬 기초 학습 순서/ })).toContainText("1챕터 · 4쪽");
+  const notStarted = page.getByRole("region", { name: "시작 전" });
+  await notStarted.waitFor();
+  await expect(notStarted.getByRole("button", { name: /파이썬 기초 학습 순서/ })).toContainText("1챕터 · 4쪽");
 });
 
 test("학생은 자격증 소개와 본인 준비 상태만 확인한다", async ({ page }) => {
@@ -314,7 +317,7 @@ test("관리자는 공식 출처에서 가져온 일정과 정보를 검토한 �
   await loginAs(page, "관리자");
   await page.getByRole("link", { name: "자격증·대회", exact: true }).click();
   await page.getByRole("navigation", { name: "자격증·대회 보기" }).getByRole("link", { name: "대회 참가", exact: true }).click();
-  await page.getByRole("button", { name: /수집 정보/ }).click();
+  await page.getByRole("tab", { name: /수집 정보/ }).click();
 
   await expect(page.getByRole("heading", { name: "수집 정보 검토" })).toBeVisible();
   await expect(page.getByText("NYPC 공식 공지")).toBeVisible();
@@ -348,7 +351,7 @@ test("관리자는 고정된 KOI 공식 출처를 연결하고 바로 수집한�
   await loginAs(page, "관리자");
   await page.getByRole("link", { name: "자격증·대회", exact: true }).click();
   await page.getByRole("navigation", { name: "자격증·대회 보기" }).getByRole("link", { name: "대회 참가", exact: true }).click();
-  await page.getByRole("button", { name: /수집 정보/ }).click();
+  await page.getByRole("tab", { name: /수집 정보/ }).click();
 
   await page.getByRole("button", { name: "KOI 출처 연결 및 수집" }).click();
 
@@ -364,7 +367,7 @@ test("KOI 출처 연결이 충돌하면 안내를 유지하고 다시 시도할 
   await loginAs(page, "관리자");
   await page.getByRole("link", { name: "자격증·대회", exact: true }).click();
   await page.getByRole("navigation", { name: "자격증·대회 보기" }).getByRole("link", { name: "대회 참가", exact: true }).click();
-  await page.getByRole("button", { name: /수집 정보/ }).click();
+  await page.getByRole("tab", { name: /수집 정보/ }).click();
 
   const connect = page.getByRole("button", { name: "KOI 출처 연결 및 수집" });
   await connect.click();
@@ -382,7 +385,7 @@ test("관리자는 고정된 NYPC 공식 출처를 연결하고 바로 수집한
   await loginAs(page, "관리자");
   await page.getByRole("link", { name: "자격증·대회", exact: true }).click();
   await page.getByRole("navigation", { name: "자격증·대회 보기" }).getByRole("link", { name: "대회 참가", exact: true }).click();
-  await page.getByRole("button", { name: /수집 정보/ }).click();
+  await page.getByRole("tab", { name: /수집 정보/ }).click();
 
   await page.getByRole("button", { name: "NYPC 출처 연결 및 수집" }).click();
 
@@ -399,7 +402,7 @@ test("관리자는 고정된 한국코드페어 공식 출처를 연결하고 �
   await loginAs(page, "관리자");
   await page.getByRole("link", { name: "자격증·대회", exact: true }).click();
   await page.getByRole("navigation", { name: "자격증·대회 보기" }).getByRole("link", { name: "대회 참가", exact: true }).click();
-  await page.getByRole("button", { name: /수집 정보/ }).click();
+  await page.getByRole("tab", { name: /수집 정보/ }).click();
 
   await page.getByRole("button", { name: "한국코드페어 출처 연결 및 수집" }).click();
 

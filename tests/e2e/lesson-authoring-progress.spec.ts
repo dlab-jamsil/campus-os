@@ -193,8 +193,8 @@ test("업로드한 WebM은 본문 안에서 재생하고 자동으로 재생하�
   });
   await page.route("**/api/v1/lesson-attachment-files/*/media", (route) => route.fulfill({ json: { url: "https://media.example/demo.webm", contentType: "video/webm", expiresAt: "2099-01-01T00:00:00Z" } }));
   await page.route("https://media.example/demo.webm", (route) => route.fulfill({ contentType: "video/webm", body: Buffer.from(encoded, "base64") }));
-  // Enter once: a second click can race with the reader-to-editor transition.
-  await openPaper(page);
+  // This flow always starts in the reader. Wait for its edit action even on a cold load.
+  await page.getByRole("button", { name: "챕터 편집", exact: true }).click();
   await expect(page.getByRole("region", { name: "본문과 자료 편집", exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "일반 편집", exact: true }).click();
   await pageTool(page, "첨부 자료"); await page.getByRole("button", { name: "자료 추가", exact: true }).click();

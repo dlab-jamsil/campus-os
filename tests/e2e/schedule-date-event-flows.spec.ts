@@ -7,7 +7,7 @@ for (const width of [1280, 390]) test(`${width}px에서 빈 날짜에 대회·�
   const mock = await installAuthMock(page);
   await page.goto("/schedule");
   await loginAs(page, "관리자");
-  await page.getByRole("button", { name: "월간 달력", exact: true }).click();
+  await page.getByRole("tab", { name: "월간 달력", exact: true }).click();
   const date = "2026-08-23";
   const add = page.getByRole("button", { name: date + " 일정 등록" });
   const form = page.getByRole("dialog");
@@ -26,7 +26,7 @@ for (const width of [1280, 390]) test(`${width}px에서 빈 날짜에 대회·�
     await expect(page.getByRole("button", { name: date + " " + name + " 일정" })).toBeVisible();
   }
   await page.reload();
-  await page.getByRole("button", { name: "오늘 수업", exact: true }).click();
+  await page.getByRole("tab", { name: "오늘 수업", exact: true }).click();
   await expect(page.getByRole("list", {name: "날짜별 일정"})).toContainText("COS 2급");
   await page.getByRole("button", { name: "일정 등록", exact: true }).click();
   await form.getByRole("radio", { name: "휴강", exact: true }).check();
@@ -47,7 +47,7 @@ for (const width of [1280, 390]) test(`${width}px에서 빈 날짜에 대회·�
 test("강사는 달력의 일정 등록 도구를 볼 수 없다", async ({page}) => {
   await page.goto("/schedule");
   await loginAs(page, "Young 강사");
-  await page.getByRole("button", {name: "월간 달력"}).click();
+  await page.getByRole("tab", {name: "월간 달력"}).click();
   await expect(page.getByRole("article", {name: "월간 시간표"})).toBeVisible();
   await expect(page.getByRole("button", {name: /일정 등록/})).toHaveCount(0);
 });
@@ -58,7 +58,7 @@ test("날짜 일정을 지원하지 않는 서버에서는 등록 도구를 숨�
   ] }));
   await page.goto("/schedule");
   await loginAs(page, "관리자");
-  await page.getByRole("button", { name: "월간 달력", exact: true }).click();
+  await page.getByRole("tab", { name: "월간 달력", exact: true }).click();
   await expect(page.getByRole("article", { name: "월간 시간표" })).toBeVisible();
   await expect(page.getByRole("button", { name: /일정 등록/ })).toHaveCount(0);
 });

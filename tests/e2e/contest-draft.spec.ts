@@ -8,6 +8,7 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
     const list = page.getByRole("navigation", { name: "대회 선택" });
     const original = list.getByRole("group", { name: "NYPC", exact: true });
     await original.getByRole("button", { name: /NYPC/ }).click();
+    await expect(original).toContainText("참가 2명");
     const before = await original.innerText();
     const writes: string[] = [];
     page.on("request", (request) => {
@@ -58,7 +59,7 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
     await page.getByRole("button", { name: "초안 저장" }).click();
     await expect(page.getByRole("heading", { name: "새 대회 예시", exact: true })).toBeVisible();
     expect(writes).toEqual(["POST /api/v1/contests"]);
-    expect(await original.innerText()).toBe(before);
+    await expect.poll(() => original.innerText()).toBe(before);
 
     for (const trigger of [edit, create]) {
       await trigger.click();
