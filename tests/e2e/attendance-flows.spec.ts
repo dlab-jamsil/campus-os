@@ -355,3 +355,19 @@ test("한 번호로 형제자매의 등원과 하원을 따로 처리하고 완�
   await expect(page.getByText("김*윤")).toBeVisible();
   await expect(page.getByText("김하윤", { exact: false })).toHaveCount(0);
 });
+
+test("390px 출결은 날짜와 태블릿 버튼, 상태 필터와 인원수를 각각 한 줄에 둔다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/attendance");
+  await loginAs(page, "관리자");
+  await expect(page.getByText("문자 확인 필요")).toBeVisible();
+  const center = async (label: string) => {
+    const box = (await page.getByLabel(label, { exact: true }).boundingBox())!;
+    return box.y + box.height / 2;
+  };
+  expect(await center("출결 날짜")).toBeCloseTo(await center("태블릿 모드 열기"), 0);
+  const count = page.getByText("1명 표시", { exact: true });
+  await expect(count).toBeVisible();
+  const box = (await count.boundingBox())!;
+  expect(await center("출결 상태 필터")).toBeCloseTo(box.y + box.height / 2, 0);
+});

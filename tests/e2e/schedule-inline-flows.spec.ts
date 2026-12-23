@@ -47,7 +47,9 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     await page.getByRole("tab", { name: "요일 시간표", exact: true }).click();
     await page.getByRole("button", { name: "토요일", exact: true }).click();
     // 강사별 열에서는 카드에 학기 반 강의실을 표시한다(강의실별 열은 열 머리글이 강의실이다).
+    if (viewport.width === 390) await page.getByRole("button", { name: "학기·보기 설정" }).click();
     await page.getByRole("button", { name: "강사별", exact: true }).click();
+    if (viewport.width === 390) await page.keyboard.press("Escape");
     const card = page.getByRole("button").filter({ hasText: "토요 파이썬" });
     await expect(card).toHaveCount(1);
     await expect(card).toContainText("LAB 1");

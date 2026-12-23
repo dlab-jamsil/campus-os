@@ -133,7 +133,7 @@ export function App() {
   const commandFeedback = useCommandFeedback();
   const activeCommandError = commandErrorsByPage[activePage]?.find((error): error is Error => isExceptionalApiError(error) || error instanceof WireContractError) ?? null;
   const modalOpen = useModalOpen();
-  useEffect(() => { if (activeCommandError) dismiss(); }, [activeCommandError, dismiss]);
+  useEffect(() => { if (activeCommandError || modalOpen) dismiss(); }, [activeCommandError, modalOpen, dismiss]);
   const toast = activeCommandError && !modalOpen ? <ToastNotice persistent message={activeCommandError.message} onClose={() => commandFeedback?.clear()} /> : notice;
   const activeTeacherPermissions = accountPermissions;
   const currentTitle = role === "student" && activePage === "dashboard"

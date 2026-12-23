@@ -12,7 +12,7 @@ import { StudentEditPanel } from "./StudentEditPanel";
 import type { StudentEditControl } from "./student-edit-model";
 import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
 import { IconButton } from "../../shared/ui/IconButton";
-import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
+import { useDiscardConfirmation } from "../../shared/ui/useUnsavedChanges";
 import styles from "./StudentDirectoryDetail.module.css";
 import { StudentRegistrationStatusAction } from "./StudentRegistrationStatusAction";
 
@@ -34,7 +34,7 @@ export function StudentDirectoryDetail({ editControl, lifecycleActions, prominen
   const focused = useRef(false);
   const [tab, setTab] = useState<"records" | "learning" | "contacts" | "info">(focusGuardianId ? "contacts" : "records");
   const [editing, setEditing] = useState<"profile" | "guardians" | null>(null);
-  const { confirmDiscard, guard } = useUnsavedChanges(false);
+  const { confirmDiscard } = useDiscardConfirmation();
   const scrollPosition = useRef(0);
   const root = useRef<HTMLElement>(null);
   const entryLabel = useRef("편집");
@@ -96,6 +96,5 @@ export function StudentDirectoryDetail({ editControl, lifecycleActions, prominen
     {!editing && student && <footer className={styles.deleteRow}>
       <PermanentDeleteButton input={{ target: "student", id: student.id }} name={student.name} impact="학생과 보호자 연결을 삭제합니다. 다른 학생의 보호자 정보는 유지됩니다. 출결·수강·상담·발송·작품 등 이력이 하나라도 있으면 삭제할 수 없습니다." onDeleted={onBack} />
     </footer>}
-    {guard}
   </section>;
 }

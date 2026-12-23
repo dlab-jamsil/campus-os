@@ -8,4 +8,4 @@ export const parentTabs = [
   { path: "/parent/curriculum", label: "커리큘럼" }, { path: "/parent/works", label: "포트폴리오" }, { path: "/parent/schedule", label: "일정" },
 ] as const;
 export function parentDate(value: string) { return new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "numeric", day: "numeric", weekday: "short", timeZone: "UTC" }).format(new Date(`${value}T12:00:00Z`)); }
-export function parentInstant(value: string, timezone: string) { return new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "numeric", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: timezone }).format(new Date(value)); }
+export function parentInstant(value: string, timezone: string, hourCycle?: "h23") { return new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "numeric", day: "numeric", weekday: "short", hourCycle, hour: "2-digit", minute: "2-digit", timeZone: timezone }).format(new Date(value)); }

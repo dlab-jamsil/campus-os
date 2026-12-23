@@ -236,7 +236,7 @@ for (const status of [403, 404] as const) {
     await login(page);
     await expect(page.getByText(status === 403
       ? "캠퍼스 설정은 관리자만 확인하고 변경할 수 있습니다."
-      : "현재 캠퍼스에 사용할 운영 설정이 없습니다.", { exact: true })).toBeVisible();
+      : "캠퍼스 설정이 아직 만들어지지 않았어요.", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "다시 불러오기" })).toBeVisible();
   });
 }

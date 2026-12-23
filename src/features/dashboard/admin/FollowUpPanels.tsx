@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Phone } from "lucide-react";
 import type { AttendanceRow, MakeupRow } from "../../../entities/models";
 import { StatusBadge } from "../../../shared/ui/StatusBadge";
@@ -52,7 +52,7 @@ function GuardianPhone({ onReveal, row }: { onReveal?: (studentId: string) => Pr
 
 const detailId = (taskId: string) => `contact-detail-${taskId.replace(/[^A-Za-z0-9_-]/g, "_")}`;
 
-export function ContactPanel({ canManageAttendance, error, onRetry, isLoading, isRefreshing = false, now, onComplete, onLoadHistory, onOpenAttendance, onRevealPhone, rows }: { canManageAttendance: boolean; error: Error | null; onRetry: () => void; isLoading: boolean; isRefreshing?: boolean; now: string; onComplete?: CompleteContact; onLoadHistory?: LoadContactHistory; onOpenAttendance: () => void; onRevealPhone?: (studentId: string) => Promise<string | null>; rows: AttendanceRow[] }) {
+export function ContactPanel({ messageAction, canManageAttendance, error, onRetry, isLoading, isRefreshing = false, now, onComplete, onLoadHistory, onOpenAttendance, onRevealPhone, rows }: { messageAction: ReactNode; canManageAttendance: boolean; error: Error | null; onRetry: () => void; isLoading: boolean; isRefreshing?: boolean; now: string; onComplete?: CompleteContact; onLoadHistory?: LoadContactHistory; onOpenAttendance: () => void; onRevealPhone?: (studentId: string) => Promise<string | null>; rows: AttendanceRow[] }) {
   const targets = contactTargets(rows, now);
   const visible = targets.slice(0, VISIBLE_CONTACTS);
   const pending = targets.filter((row) => row.contactTask?.status !== "COMPLETED").length;
@@ -70,7 +70,10 @@ export function ContactPanel({ canManageAttendance, error, onRetry, isLoading, i
         {canManageAttendance && !isLoading && !error && targets.length > 0 && <span className={styles.count}>{pending}명</span>}
         {canManageAttendance && !isLoading && !error && completed > 0 && <span className={styles.doneCount}>연락 완료 {completed}명</span>}
         {isRefreshing && <span className={styles.refreshing} role="status">최신 명단 확인 중</span>}
-        {canManageAttendance && <button className={styles.more} onClick={onOpenAttendance} type="button">출결에서 처리</button>}
+        <div className={styles.actions}>
+          {canManageAttendance && <button className={styles.more} onClick={onOpenAttendance} type="button">출결에서 처리</button>}
+          {messageAction}
+        </div>
       </header>
       {orphaned.map(([id, attempt]) => <div className={styles.orphan} key={id} role={attempt.phase === "stale" ? "status" : "alert"}><span><b>{attempt.student}</b> {"message" in attempt ? attempt.message : ""}</span><button className={styles.more} onClick={() => dismiss(id)} type="button">닫기</button></div>)}
       {!canManageAttendance ? <p className={styles.empty}>출결 관리 권한이 없어 연락할 학생을 조회할 수 없습니다.</p>

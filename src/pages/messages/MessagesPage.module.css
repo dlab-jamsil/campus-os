@@ -38,12 +38,19 @@
 .recipientScope label { display: inline-flex; align-items: center; gap: 8px; min-height: var(--control-min-height); color: var(--ink); font-size: .875rem; }
 .recipientScope small, .recipientNotice { flex-basis: 100%; margin: 0; color: var(--muted); font-size: .875rem; line-height: 1.6; }
 
-.policies { display: grid; gap: 8px; padding: 0; margin: 0; border: 0; }
-.policies legend { margin-bottom: 8px; font-size: .875rem; }
-.policies label { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; }
-.policies label:has(:checked) { border-color: var(--brand); background: var(--brand-soft); }
-.policies input { margin-top: 4px; }
-.policies span { display: grid; gap: 5px; }
-.policies small { color: var(--muted); line-height: 1.5; }
+.policies { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); min-width: 0; padding: 0; margin: 0; border: 0; }
+.policies legend { margin-bottom: var(--space-2); font-size: var(--text-body-sm); }
+.policies label { position: relative; display: grid; }
+.policies label + label { margin-inline-start: -1px; }
+.policies label:has(:checked), .policies label:focus-within { z-index: 1; }
+.policies input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.policies span { display: grid; place-items: center; min-height: var(--control-min-height); border: 1px solid var(--line); font-size: var(--text-body-sm); }
+.policies label:first-of-type span { border-radius: var(--radius-control) 0 0 var(--radius-control); }
+.policies label:last-of-type span { border-radius: 0 var(--radius-control) var(--radius-control) 0; }
+.policies input:disabled { cursor: default; }
+.policies input:disabled + span { color: var(--muted); background: var(--soft); }
+.policies input:checked + span { color: var(--ink); background: var(--brand-soft); border-color: var(--brand); font-weight: 700; }
+.policies input:focus-visible + span { outline: var(--focus-width) solid var(--ink); outline-offset: var(--focus-offset); }
+.policies small { grid-column: 1 / -1; margin-top: var(--space-2); color: var(--muted); line-height: 1.5; }
 @media (max-width: 780px) { .workspace { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 680px) { .page button, .page select, .page input:not([type="checkbox"]):not([type="radio"]), .recipientScope label { min-height: 44px; } }

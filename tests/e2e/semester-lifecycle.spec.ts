@@ -1,14 +1,16 @@
-import { test, expect, installAuthMock, loginAs } from "./support/core-flow-fixture";
+import { test, expect, expectDialogFitsViewport, installAuthMock, loginAs } from "./support/core-flow-fixture";
 
 for (const viewport of [{ width: 1280, height: 720 }, { width: 820, height: 1180 }, { width: 390, height: 844 }]) {
   test(`학기 관리가 선택기 옆에 보이고 편집·복제·삭제를 찾을 수 있다 ${viewport.width}`, async ({ page }, testInfo) => {
     await page.unroute("**/api/v1/**");
     const mock = await installAuthMock(page, { includeSecondScheduleSemester: true });
     await page.setViewportSize(viewport); await page.goto("/schedule"); await loginAs(page, "관리자");
+    if (viewport.width === 390) await page.getByRole("button", { name: "학기·보기 설정" }).click();
     const selector = page.getByLabel("조회할 시간표 선택", { exact: true });
     const manage = page.getByRole("button", { name: "학기 관리", exact: true });
     await expect(manage).toHaveAccessibleName("학기 관리");
     await expect(manage.locator("svg")).toBeVisible();
+    if (viewport.width === 390) await expectDialogFitsViewport(page, page.getByRole("dialog", { name: "학기·보기 설정" }));
     const selectBox = (await selector.boundingBox())!; const buttonBox = (await manage.boundingBox())!;
     expect(Math.abs(selectBox.y - buttonBox.y)).toBeLessThanOrEqual(2);
     expect(Math.abs(selectBox.height - buttonBox.height)).toBeLessThanOrEqual(2);
@@ -34,6 +36,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 820, height: 1180
     await page.screenshot({ path: testInfo.outputPath("semester-delete.png") });
     await confirmation.getByRole("button", { name: "학기 삭제", exact: true }).click();
     await expect(confirmation).toHaveCount(0);
+    if (viewport.width === 390) await page.getByRole("button", { name: "학기·보기 설정" }).click();
     await expect(selector).toHaveValue("101");
     await expect(selector.getByRole("option", { name: "2027 봄학기" })).toHaveCount(0);
     expect(mock.getScheduleMutations()).toContainEqual({ path: "/api/v1/academic/semesters/102", body: { version: 0, confirmationName: "2027 봄학기" } });

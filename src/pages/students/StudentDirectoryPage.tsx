@@ -150,14 +150,20 @@ export function StudentDirectoryPage({ assessment, stageNames, operationSummary,
       {operationSummary.list.error && <OperationFailure error={operationSummary.list.error} onRetry={operationSummary.list.retry} />}
       {!query.isLoading && items.length === 0 ? <div className="empty-state">권한 범위와 조건에 맞는 학생이 없습니다.</div> : viewMode === "spreadsheet" ? <StudentSpreadsheetView details={query.spreadsheet.data.details} error={query.spreadsheet.error} isLoading={query.spreadsheet.isLoading} onRetry={() => query.spreadsheet.load(filters)} onSelect={selectStudent} rows={query.spreadsheet.data.items} /> : <div className={styles.table} role="table" aria-label="학생 목록">
         <div className={styles.head} role="row"><span>학생</span><span>보호자</span><span>수강 과정</span><span>단계</span><span>상태</span><span>최근 4주 출결{operationSummary.list.data?.items[0] && <small>{operationSummary.list.data.items[0].attendanceSummary.from} ~ {operationSummary.list.data.items[0].attendanceSummary.to}</small>}</span><span>미작성 피드백</span></div>
-        {items.map((student) => { const summary = operationSummary.list.data?.items.find(item => item.studentId === student.id); const summaryState = operationSummary.list.error ? "요약 오류" : operationSummary.list.isLoading ? "요약 불러오는 중" : operationSummary.list.data ? (student.enrollments.length ? "학기 정보 확인 필요" : "해당 학기 수강 없음") : "현재 학기 미설정"; return <button className={styles.row} aria-selected={selectedId === student.id} key={student.id} onClick={() => selectStudent(student.id)} role="row" type="button">
+        {items.map((student) => {
+          const { data, error, isLoading } = operationSummary.list;
+          const summary = data?.items.find(item => item.studentId === student.id);
+          const unavailable = error ? "요약 오류" : isLoading ? "요약 불러오는 중" : !data ? "현재 학기 미설정" : null;
+          const summaryState = unavailable ?? (student.enrollments.length ? "학기 정보 확인 필요" : "해당 학기 수강 없음");
+          const fallback = unavailable ?? <span role="img" aria-label="기록 없음">—</span>;
+          return <button className={styles.row} aria-selected={selectedId === student.id} key={student.id} onClick={() => selectStudent(student.id)} role="row" type="button">
           <strong>{student.name}<small>{labelStudent(student).detail}</small></strong>
-          <span>{student.primaryGuardian ? `${student.primaryGuardian.relationshipLabel ?? "보호자"} · ${student.primaryGuardian.phone}` : "보호자 미연결"}</span>
+          <span>{student.primaryGuardian ? <>{student.primaryGuardian.relationshipLabel ?? "보호자"}<span className={styles.phone}>{student.primaryGuardian.phone}</span></> : "보호자 미연결"}</span>
           <span>{student.enrollments.map((item) => item.courseName).join(", ") || (summary ? "과정 확인 필요" : "—")}<small className={styles.instructors}>{summary ? summary.instructorIds.map(id => instructors.find(item => item.id === id)?.displayName ?? items.flatMap(item => item.enrollments).find(item => item.instructor?.id === id)?.instructor?.name ?? "강사 이름 확인 필요").join(", ") || "담당 강사 미배정" : summaryState}</small></span>
           <span>{student.progresses.map((item) => item.stage?.name ?? "진단 전").join(", ") || "단계 미등록"}</span>
           <StatusBadge status={student.statusLabel} />
-          <span className={styles.summaryCell}>{summary ? <AttendanceCounts value={summary.attendanceSummary} /> : null}</span>
-          <span className={styles.summaryCell}>{summary ? `미작성 ${summary.unwrittenFeedbackCount}건` : null}</span>
+          <span className={styles.summaryCell} data-missing={!summary}>{summary ? <AttendanceCounts value={summary.attendanceSummary} /> : fallback}</span>
+          <span className={styles.summaryCell} data-missing={!summary}>{summary ? `미작성 ${summary.unwrittenFeedbackCount}건` : fallback}</span>
         </button>; })}
       </div>}
       {viewMode === "list" && <Pagination className={styles.pagination} label="학생 목록 페이지" onPageChange={query.setPage} page={page} totalPages={totalPages} />}

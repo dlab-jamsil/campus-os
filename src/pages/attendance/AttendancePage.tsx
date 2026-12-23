@@ -160,7 +160,7 @@ export function AttendancePage({ onCheckout, onRetryNotice, canReadStudents, bat
       {view === "attendance" ? (
         <>
           <div className={styles.commandBar}><div className={styles.dateControl}><button className={date === getKoreaDateTimeParts().date ? styles.active : ""} onClick={() => changeDate(getKoreaDateTimeParts().date)} type="button">오늘</button><input aria-label="출결 날짜" onChange={(event) => changeDate(event.target.value)} type="date" value={date} /></div><IconButton label="태블릿 모드 열기" onClick={onOpenKiosk} type="button"><MonitorSmartphone aria-hidden="true" size={18} /></IconButton></div>
-          <div className={styles.summary} aria-label="오늘 출결 요약"><div><span>출석 확인</span><strong>{checkedCount}/{totalCount}명</strong></div><div><span>지각</span><strong>{lateCount}명</strong></div><div><span>미도착</span><strong>{waitingCount}명</strong></div><div><span>알림 확인</span><strong>{failedSmsCount}건</strong></div></div>
+          <div className={styles.summary} aria-label="오늘 출결 요약"><div><span>출석 확인</span><strong>{checkedCount}/{totalCount}명</strong></div><div><span>지각</span><strong>{lateCount}명</strong></div><div><span>미도착</span><strong>{waitingCount}명</strong></div><div><span>문자 확인 필요</span><strong>{failedSmsCount}건</strong></div></div>
 
           <article className={`section-panel ${styles.tablePanel}`}>
             <div className={styles.toolbar}>

@@ -74,6 +74,7 @@
 
 RootRoutes의 UnsavedChangesProvider가 하나의 라우터 차단기를 소유한다. 각 편집기는
 useUnsavedChanges로 초안을 등록하고 로컬 탭·모달·범위 전환도 confirmDiscard를 통과시킨다.
+창 닫기 확인은 그 창의 초안만 보고, 하위 편집기를 품은 상위 화면은 useDiscardConfirmation을 쓴다.
 교안의 같은 챕터 내 페이지 전환은 전체 챕터 초안을 유지한다. 등록 양식은 학년과 반을
 명시적으로 선택해야 하며 필수 항목과 연락처 형식 오류를 입력 가까이 표시한다.
 

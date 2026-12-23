@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, installAuthMock, loginAs, loginWithCredentials, test } from "./support/core-flow-fixture";
+import { expect, expectDialogFitsViewport, installAuthMock, loginAs, loginWithCredentials, test } from "./support/core-flow-fixture";
 
 async function exceptionsMock(page: Page, className = "토요 파이썬") {
   await installAuthMock(page, { capabilities: ["SCHEDULE_EDIT"] });
@@ -224,7 +224,9 @@ for (const width of [1280, 390, 320]) {
     await loginAs(page, "관리자");
     const card = page.getByRole("group", { name: title + " 수업", exact: true });
     await expect(card.getByText(studentName, { exact: true })).toBeVisible();
+    if (width <= 390) await page.getByRole("button", { name: "학기·보기 설정" }).click();
     await page.getByRole("button", { name: "강의실별", exact: true }).click();
+    if (width <= 390) await page.keyboard.press("Escape");
     const board = page.getByRole("region", { name: "토요일 강의실별 시간표" });
     expect(await board.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     const heading = card.getByText(title, { exact: true });
@@ -233,10 +235,12 @@ for (const width of [1280, 390, 320]) {
     expect(box.x + box.width).toBeLessThanOrEqual((await card.getByText("1명", { exact: true }).boundingBox())!.x);
     expect(await card.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    if (width <= 390) await page.getByRole("button", { name: "학기·보기 설정" }).click();
     const catalog = page.getByRole("link", { name: "과정 관리" });
     const colors = page.getByRole("button", { name: "과정 색상" });
     await expect(colors).toBeVisible();
     await expect(catalog).toHaveCSS("text-decoration-line", "none");
+    if (width <= 390) await expectDialogFitsViewport(page, page.getByRole("dialog", { name: "학기·보기 설정" }));
     const first = (await catalog.boundingBox())!;
     const second = (await colors.boundingBox())!;
     expect(first.y).toBe(second.y);

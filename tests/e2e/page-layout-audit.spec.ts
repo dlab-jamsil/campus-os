@@ -105,6 +105,10 @@ for (const viewport of [{ width: 768, height: 1024 }, { width: 1280, height: 720
         }
 
         for (const label of "dialogs" in entry ? entry.dialogs : []) {
+          if (viewport.width === 390 && entry.path === "/schedule" && label === "학기 관리") {
+            await page.getByRole("button", { name: "학기·보기 설정" }).click();
+            await expectDialogFitsViewport(page, page.getByRole("dialog", { name: "학기·보기 설정" }));
+          }
           const opener = page.getByRole("button", { name: label, exact: true }).first();
           await expectReachable(page, opener);
           await opener.click();

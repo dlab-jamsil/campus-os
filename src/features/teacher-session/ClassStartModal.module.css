@@ -32,3 +32,14 @@
 }
 
 .primaryAction, .primaryAction:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+
+@media (min-width: 740px) {
+  .modal:has([data-message-expanded="true"]) { width: min(1120px, 100%); height: min(760px, calc(100dvh - 2 * var(--modal-viewport-gap))); }
+  .content:has([data-message-expanded="true"]) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: var(--space-3); }
+  .content:has([data-message-expanded="true"]) .roster li { flex-wrap: wrap; }
+}
+@media (max-width: 739px) {
+  .content:has([data-message-expanded="true"]) { display: block; }
+  .content:has([data-message-expanded="true"]) .scroll { overflow: visible; }
+  .content:has([data-message-expanded="true"]) .footer { margin-bottom: var(--space-3); }
+}
