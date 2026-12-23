@@ -2,6 +2,7 @@
 
 ## 미출시
 
+- 문자·시간표·대회에서 한 줄 밑줄 탭을 방향키와 Home·End로 이동할 수 있다. 문자 기록 탭에는 확인 필요와 실패를 합산하고 목록에서 상태별로 걸러 볼 수 있다. ([#172](https://github.com/dlab-jamsil/campus-os/issues/172))
 - 브라우저 테스트에서 교안 편집과 자동 저장·코드 복원·웹 실습·학생 진도·결제 안내·대회 참가 인원의 준비 상태를 확인한 뒤 결과를 검증한다. ([#180](https://github.com/dlab-jamsil/campus-os/issues/180))
 - 좁은 화면과 터치 기기에서 공용 버튼과 입력란의 높이를 44px 이상으로 맞추고 교안 목록으로 돌아가는 버튼을 키웠다. 시간표에서 시각이 잘리지 않도록 글꼴에 맞춰 시간 열을 넓혔다. ([#167](https://github.com/dlab-jamsil/campus-os/issues/167))
 - 대회·공지·문자·상담 작성 중 화면을 이동하거나 수업 메모의 학생을 바꾸기 전에 확인하고, 계속 작성하면 입력하던 곳으로 돌아간다. ([#169](https://github.com/dlab-jamsil/campus-os/issues/169))
