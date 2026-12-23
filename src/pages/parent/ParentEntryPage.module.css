@@ -15,3 +15,9 @@
 .page fieldset { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
 .page fieldset label, .page .remember { display: flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
 .page input:is([type="checkbox"], [type="radio"]) { width: 20px; min-height: 20px; accent-color: var(--ink); }
+.page .remove { width: fit-content; justify-self: center; padding: 0 12px; background: transparent; border: 0; color: var(--error); font-size: var(--text-body-sm); }
+.page .remember + .help, .page label + .help { margin-top: -12px; }
+.confirm { max-width: 430px; overflow-wrap: anywhere; }
+.confirm p { margin: 0 0 24px; line-height: 1.6; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.actions button { min-height: 48px; }
