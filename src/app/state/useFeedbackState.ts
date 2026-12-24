@@ -19,6 +19,7 @@ import {
   type TermFeedback,
   type FeedbackContactChannel,
 } from "../../entities/feedback/api/feedback-mapper";
+import { FeedbackSmsRetiredError, isFeedbackSmsRetired } from "../../entities/feedback/feedback-retired";
 import { FeedbackVersionConflictError } from "../../entities/feedback/feedback-conflict";
 import { isApiError } from "../../shared/api/api-error";
 import { useAsyncCommand } from "./async-command";
@@ -204,6 +205,7 @@ export function useFeedbackState(
         if (latest) setData((current) => mergeFeedback(current, latest));
         throw new FeedbackVersionConflictError(latest);
       }
+      if (isFeedbackSmsRetired(cause)) throw new FeedbackSmsRetiredError();
       throw cause;
     } finally {
       pendingRef.current.delete(key);
@@ -259,6 +261,7 @@ export function useFeedbackState(
         setData((current) => mergeFeedback(current, latest));
         throw new FeedbackVersionConflictError(latest);
       }
+      if (isFeedbackSmsRetired(cause)) throw new FeedbackSmsRetiredError();
       throw cause;
     } finally {
       pendingRef.current.delete(key);

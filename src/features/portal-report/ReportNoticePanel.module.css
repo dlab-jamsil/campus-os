@@ -1,0 +1,39 @@
+.panel { display: grid; gap: 16px; min-width: 0; padding: 20px; }
+.controls { display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.classField { min-width: 220px; }
+.primary { display: flex; align-items: center; gap: 8px; }
+.send { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; white-space: nowrap; }
+.hint { margin: -4px 0 0; color: var(--muted); line-height: 1.5; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.state { display: grid; gap: 12px; justify-items: start; margin: 0; padding: 16px 0; color: var(--muted); }
+.state p { margin: 0; }
+.table { display: grid; min-width: 0; }
+.head, .row { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.8fr) minmax(0, 1.1fr) 120px; gap: 12px; }
+.head { padding: 0 0 8px; color: var(--muted); font-size: 13px; }
+.rows { display: grid; margin: 0; padding: 0; list-style: none; }
+.row { align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); min-height: 64px; }
+.identity { display: grid; gap: 4px; min-width: 0; }
+.identity strong { overflow-wrap: anywhere; }
+.identity small, .status small { color: var(--muted); line-height: 1.4; }
+.status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.status small { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.action { display: flex; justify-content: flex-end; }
+.action button { min-height: 40px; white-space: nowrap; }
+@media (max-width: 900px) {
+  .head { display: none; }
+  .row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "who action" "report action" "notice action"; align-items: start; gap: 6px 12px; }
+  .identity { grid-area: who; }
+  .row > .status:nth-child(2) { grid-area: report; }
+  .row > .status:nth-child(3) { grid-area: notice; }
+  .action { grid-area: action; align-self: center; }
+  .label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; color: var(--muted); font-size: 13px; min-width: 72px; }
+  .action button, .send { min-height: var(--control-touch-height, 44px); }
+}
+@media (max-width: 600px) {
+  .panel { padding: 16px; }
+  .controls { align-items: stretch; flex-direction: column; }
+  .classField { min-width: 0; }
+  .primary { justify-content: space-between; }
+  .send { flex: 1; justify-content: center; }
+}

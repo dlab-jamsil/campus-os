@@ -7,6 +7,7 @@ import type {
   FeedbackTarget,
   TermFeedback,
 } from "../../entities/feedback/api/feedback-mapper";
+import { FeedbackSmsRetiredError } from "../../entities/feedback/feedback-retired";
 import { FeedbackVersionConflictError } from "../../entities/feedback/feedback-conflict";
 import { isApiError } from "../../shared/api/api-error";
 import { parseApiErrorDto } from "../../shared/api/wire-contract";
@@ -31,6 +32,7 @@ const isMissingRecipient = (cause: unknown) => {
 };
 
 const errorMessage = (cause: unknown, action: "저장" | "전송") => {
+  if (cause instanceof FeedbackSmsRetiredError) return cause.message;
   if (isApiError(cause)) {
     if (cause.status === 403) return `이 피드백을 ${action}할 권한이 없습니다. 권한을 확인한 뒤 다시 시도해 주세요.`;
     if (cause.status === 400 || cause.status === 422 || cause.kind === "validation") return `입력한 내용을 ${action}하지 못했습니다. 내용을 확인한 뒤 다시 시도해 주세요.`;

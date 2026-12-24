@@ -1,9 +1,7 @@
 .page { display: grid; gap: 20px; min-width: 0; }
+.view { display: grid; gap: 20px; min-width: 0; }
 .toolbar { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; }
 .toolbar > label { min-width: 200px; }
-.phases { display: flex; border-bottom: 1px solid var(--line); }
-.phases button { min-height: 44px; padding: 10px 16px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); }
-.phases button[aria-pressed="true"] { color: var(--ink); border-color: currentColor; font-weight: 600; }
 .layout { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 20px; align-items: start; }
 .list { min-width: 0; padding: 16px; }
 .filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0; }
@@ -16,11 +14,6 @@
 .rows small { color: var(--muted); line-height: 1.5; }
 .rows em { flex-shrink: 0; font-style: normal; font-size: 12px; }
 @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .rows { max-height: 250px; overflow-y: auto; } }
-@media (max-width: 600px) { .toolbar { align-items: stretch; } .phases { width: 100%; } .phases button { flex: 1; padding-inline: 8px; } .filters button { min-height: 44px; } }
-
-.profileLink { color: var(--ink); text-decoration: underline; min-height: 40px; display: inline-flex; align-items: center; }
+@media (max-width: 600px) { .toolbar { align-items: stretch; } .filters button { min-height: 44px; } }
 
 .workspace { min-width: 0; display: grid; gap: 16px; align-content: start; }
-.tabs { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--line); }
-.tabs button { min-height: 44px; padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--ink); font: inherit; }
-.tabs button[aria-pressed="true"] { border-bottom-color: var(--brand); font-weight: 700; }

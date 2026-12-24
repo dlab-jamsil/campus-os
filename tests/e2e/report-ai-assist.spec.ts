@@ -16,7 +16,7 @@ async function open(page: Page, phase: Phase, options: AiAssistMockOptions = {},
   const report = await installReportBlockMock(page);
   const calls = await installAiAssist(page, { ...options, status: { ...reportAssist, ...options.status } });
   await page.goto("/feedback"); await loginAs(page, account);
-  await page.getByRole("button", { name: "포털 리포트", exact: true }).click();
+  await page.getByRole("tab", { name: "포털 리포트", exact: true }).click();
   await page.getByRole("group", { name: "리포트 유형" }).getByRole("button", { name: phase, exact: true }).click();
   await page.getByRole("button", { name: "양식으로 작성 시작", exact: true }).click();
   await expect(page.getByRole("button", { name: "리포트 저장", exact: true })).toBeDisabled();
