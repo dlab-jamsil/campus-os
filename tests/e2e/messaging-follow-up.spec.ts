@@ -101,7 +101,7 @@ for (const width of [1280, 768, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
     await installMessages(page); const calls = await reportMock(page);
     await page.goto("/feedback"); await loginAs(page, "관리자");
-    await page.getByRole("button", { name: "포털 리포트", exact: true }).click();
+    await page.getByRole("tab", { name: "포털 리포트", exact: true }).click();
     await page.getByRole("button", { name: "리포트 보내기", exact: true }).click();
     await expect(page.getByLabel("수신 보호자")).toHaveValue("31");
     await expect(page.getByRole("button", { name: "리포트 발송 내용 확인" })).toBeDisabled();
@@ -122,7 +122,7 @@ test("강사는 템플릿 조회 없이 기존 링크 문자만 보내고 새 �
   const calls = await reportMock(page, true); const templateReads: string[] = [];
   page.on("request", request => { if (request.url().includes("/messages/templates")) templateReads.push(request.url()); });
   await page.goto("/feedback"); await loginWithCredentials(page, "young");
-  await page.getByRole("button", { name: "포털 리포트", exact: true }).click(); await page.getByRole("button", { name: "리포트 보내기", exact: true }).click();
+  await page.getByRole("tab", { name: "포털 리포트", exact: true }).click(); await page.getByRole("button", { name: "리포트 보내기", exact: true }).click();
   await expect(page.getByLabel("수신 보호자")).toHaveValue("31");
   await expect(page.getByLabel("리포트 안내 템플릿")).toHaveCount(0);
   await page.getByRole("button", { name: "리포트 발송 내용 확인" }).click(); await page.getByRole("button", { name: "리포트 발송 접수" }).click();
@@ -135,7 +135,7 @@ test("강사는 템플릿 조회 없이 기존 링크 문자만 보내고 새 �
 
 for (const field of ["link", "parentCode", "numbered"]) test(`관리자는 리포트 알림톡 ${field} 선택 후 불확실한 접수 재요청에 같은 키를 사용한다`, async ({ page }) => {
   await reportMock(page, true);
-  await page.route(url => url.pathname === "/api/v1/messages/templates", route => route.fulfill({ json: [{ id: 1202, code: "REPORT", name: "리포트 알림", content: field === "numbered" ? "[*2*] 확인번호 [*6*]" : `#{이름} #{${field}}`, fallbackContent: field === "numbered" ? "대체 발송 없음" : "#{이름} #{link}", channel: "ALIMTALK", active: true, version: 1, variables: field === "numbered" ? ["[*2*]", "[*6*]"] : ["이름", field], variableBindings: field === "numbered" ? { "[*2*]": "FEEDBACK_PREVIEW", "[*6*]": "PARENT_CODE" } : { 이름: "STUDENT_NAME" }, alimtalkSendable: true, defaultChannelPolicy: "ALIMTALK_FIRST", purpose: "INFORMATIONAL", providerBinding: null }] }));
+  await page.route(url => url.pathname === "/api/v1/messages/templates", route => route.fulfill({ json: [{ id: 1202, code: "REPORT", name: "리포트 알림", content: field === "numbered" ? "[*2*] 확인번호 [*6*]" : `#{이름} #{${field}}`, fallbackContent: field === "numbered" ? "대체 발송 없음" : "#{이름} #{link}", channel: "ALIMTALK", active: true, version: 1, variables: field === "numbered" ? ["[*2*]", "[*6*]"] : ["이름", field], variableBindings: field === "numbered" ? { "[*2*]": "STUDENT_NAME", "[*6*]": "PARENT_CODE" } : { 이름: "STUDENT_NAME" }, alimtalkSendable: true, defaultChannelPolicy: "ALIMTALK_FIRST", purpose: "INFORMATIONAL", providerBinding: null }] }));
   const bodies: Record<string, unknown>[] = [];
   await page.route(/\/link-messages$/, route => {
     if (route.request().method() !== "POST") return route.fallback();
@@ -143,7 +143,7 @@ for (const field of ["link", "parentCode", "numbered"]) test(`관리자는 리�
     return route.fulfill({ status: 503, json: { message: "접수 상태를 확인하지 못했습니다." } });
   });
   await page.goto("/feedback"); await loginAs(page, "관리자");
-  await page.getByRole("button", { name: "포털 리포트", exact: true }).click(); await page.getByRole("button", { name: "리포트 보내기", exact: true }).click();
+  await page.getByRole("tab", { name: "포털 리포트", exact: true }).click(); await page.getByRole("button", { name: "리포트 보내기", exact: true }).click();
   await page.getByLabel("리포트 안내 템플릿").selectOption("1202");
   await page.getByRole("button", { name: "리포트 발송 내용 확인" }).click();
   await page.getByRole("button", { name: "리포트 발송 접수" }).click();

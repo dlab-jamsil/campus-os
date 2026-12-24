@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-export async function installMessages(page: Page, options?: { content: string; fallbackContent: string; alimtalkSendable: boolean; defaultChannelPolicy?: "ALIMTALK_ONLY" | "ALIMTALK_FIRST" }) {
+export async function installMessages(page: Page, options?: { content: string; fallbackContent: string; alimtalkSendable: boolean; defaultChannelPolicy?: "ALIMTALK_ONLY" | "ALIMTALK_FIRST"; variableBindings?: Record<string, string> }) {
   const mutations: { path: string; body: Record<string, unknown> }[] = [];
   let template = { id: 1202, code: "NOTICE", name: "수업 알림", content: "#{학생이름} 학생 수업 안내", channel: "ALIMTALK", fallbackContent: "#{학생이름} 학생 대체 안내", defaultChannelPolicy: "ALIMTALK_FIRST", purpose: "INFORMATIONAL", variables: ["학생이름"], alimtalkSendable: false, active: true, version: 1, providerBinding: { id: 2201, provider: "PPURIO", channel: "ALIMTALK", providerTemplateId: null as string | null, status: "UNLINKED", revision: 1, providerRevision: null, lastSyncedAt: null, failureCode: null, version: 0 } };
   if (options) template = { ...template, ...options };

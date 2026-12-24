@@ -9,7 +9,7 @@ const frame = (page: Page, label: string) => page.locator("section[data-block-in
 
 async function openReport(page: Page, phase: "학기 초" | "학기 중" | "학기 마무리") {
   await page.goto("/feedback"); await loginAs(page, "관리자");
-  await page.getByRole("button", { name: "포털 리포트", exact: true }).click();
+  await page.getByRole("tab", { name: "포털 리포트", exact: true }).click();
   await phaseTab(page, phase).click();
 }
 async function start(page: Page) {

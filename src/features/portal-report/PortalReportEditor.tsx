@@ -71,7 +71,7 @@ export function PortalReportEditor({ target, phase, initialReport, access, canRe
     {report?.published && <button type="button" className="ghost-button" disabled={busy} onClick={() => setMessageOpen(true)}>리포트 보내기</button>}
     {messageOpen && report?.published && <ReportMessageDialog key={`${scope.enrollmentId}:${scope.semesterId}`} scope={scope} studentName={target.student.name} access={access.messages} canIssue={canReview} onClose={() => setMessageOpen(false)} />}
     <header><p className={styles.meta}>{portalReportPhaseLabels[phase]} · 기존 세 칸 형식</p><h2>{target.student.name} · 포털 리포트</h2><p>{target.semester.name} · {target.course.name} · 담당 {target.instructor?.name ?? "미배정"}</p></header>
-    <p className={styles.notice}>학부모 포털에 공개하는 리포트입니다. 공개해도 문자는 보내지 않습니다. 학기 피드백 작성·발송과는 별도로 관리합니다.</p>
+    <p className={styles.notice}>학부모 포털에 공개하는 리포트예요. 공개해도 문자는 보내지 않아요. 보호자에게는 리포트 안내 탭에서 알려 주세요.</p>
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
     {report && <ReportReviewNotice report={report} />}
     {replaced && <LegacyReplacedPanel sections={content.sections} onOpen={onSchemaChanged} />}

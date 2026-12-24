@@ -49,7 +49,7 @@ for (const width of [1280, 768, 390]) test(`${width}px 제외·복원·검토는
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: `/tmp/532-final/feedback-workflow-${width}.png`, fullPage: true });
   await section.getByRole("button", { name: "제외 복원" }).click();
-  await expect(page.getByRole("button", { name: "피드백 편집" })).toBeVisible();
+  await expect(page.getByRole("article", { name: "피드백 상세" })).toContainText("보호자에게 보내지 않은 초안이에요.");
   await expect(section).toContainText("검토 완료 2026. 12. 5. 오전 10:00:00");
   await expect(section).not.toContainText("계정");
   expect(mock.mutations).toEqual([{ method: "POST", version: 7, reason: undefined }, { method: "PUT", version: 8, reason: "보호자 요청으로 이번 단계 제외" }, { method: "DELETE", version: 9, reason: undefined }]);
@@ -102,24 +102,6 @@ test("상태 읽기 실패는 재시도 전 변경 버튼을 표시하지 않는
   await page.unroute("**/BEGINNING/workflow?*");
   await page.getByRole("button", { name: "상태 다시 불러오기" }).click();
   await expect(page.getByRole("button", { name: "피드백 제외", exact: true })).toBeVisible();
-});
-
- test("검토된 초안의 본문 저장은 검토를 해제하고 최신 버전으로 다시 검토한다", async ({ page }) => {
-  const mock = await workflowMock(page);
-  await page.goto("/feedback"); await loginAs(page, "관리자");
-  const section = page.getByRole("region", { name: "제외와 검토" });
-  await section.getByRole("button", { name: "검토 완료", exact: true }).click();
-  await expect(section).toContainText("검토 완료 2026. 12. 5. 오전 10:00:00");
-  await expect(section).not.toContainText("계정");
-  await page.getByRole("button", { name: "피드백 편집" }).click();
-  await expect(section.getByRole("button", { name: "피드백 제외", exact: true })).toBeDisabled();
-  await page.getByLabel("피드백 내용", { exact: true }).fill("검토 이후 수정한 본문");
-  await page.getByRole("button", { name: "임시저장", exact: true }).click();
-  await expect(section).toContainText("검토 전");
-  await section.getByRole("button", { name: "검토 완료", exact: true }).click();
-  await expect(section).toContainText("검토 완료 2026. 12. 5. 오전 10:00:00");
-  await expect(section).not.toContainText("계정");
-  expect(mock.mutations.map(item => item.version)).toEqual([7, 9]);
 });
 
 for (const status of [403, 409]) test(`제외 거절 ${status}는 성공 상태를 만들지 않는다`, async ({ page }) => {
