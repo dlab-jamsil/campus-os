@@ -3,7 +3,8 @@ import type { ParentReportAttainment, ParentReportGoalScore } from "../../entiti
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import styles from "./ParentReportGoalScores.module.css";
 
-const tones = { passed: "done", progress: "progress", pending: "neutral", neutral: "neutral" } as const;
+// Scores are plain text; only pass states use the status badge shape.
+const tones = { passed: "done", progress: "progress", pending: "neutral" } as const;
 
 /** Overall attainment as a number plus a sentence; bar length is decorative. The rate is shown once, as the number. */
 export function ParentReportAttainmentSummary({ attainment: a }: { attainment: ParentReportAttainment }) {
@@ -19,7 +20,7 @@ export function ParentReportGoalScores({ items, attainment }: { items: ParentRep
     <ol className={styles.goals}>{items.map(goal => {
       const status = goalScoreStatus(goal, attainment.scale);
       return <li key={goal.goalKey} data-tone={status.tone}>
-        <div className={styles.head}><strong>{goal.title}</strong><StatusBadge status={status.label} tone={tones[status.tone]} /></div>
+        <div className={styles.head}><strong>{goal.title}</strong>{status.tone === "neutral" ? <span className={styles.score}>{status.label}</span> : <StatusBadge status={status.label} tone={tones[status.tone]} />}</div>
         {goal.rate !== null && <div className={styles.track} aria-hidden="true"><span style={{ width: percent(goal.rate) }} /></div>}
         {status.detail && <p className={styles.detail}>{status.detail}</p>}
         {goal.comment.trim() && <p className={styles.comment}>{goal.comment}</p>}

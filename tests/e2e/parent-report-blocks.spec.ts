@@ -17,6 +17,19 @@ async function routeBlockReports(page: Page) {
   await page.route("**/api/v1/parent/reports?*", route => route.fulfill({ json: { items: [middleBlockReport, beginningBlockReport, blockReport, parentReport], total: 4, page: 0, size: 20 } }));
 }
 
+/** Metric cards grouped by row: every row shares card top, label top and value top. */
+async function expectMetricRows(page: Page, rowSizes: number[]) {
+  const boxes = await page.locator('[data-block-type="METRICS"] dl > div').evaluateAll(nodes => nodes.map(node => {
+    const [dt, dd] = [node.querySelector("dt")!, node.querySelector("dd")!].map(el => el.getBoundingClientRect());
+    const card = node.getBoundingClientRect();
+    return { top: Math.round(card.top), height: Math.round(card.height), dt: Math.round(dt.top), dd: Math.round(dd.top), dtHeight: Math.round(dt.height) };
+  }));
+  const rows = [...new Set(boxes.map(box => box.top))].map(top => boxes.filter(box => box.top === top));
+  expect(rows.map(row => row.length)).toEqual(rowSizes);
+  for (const row of rows) for (const key of ["height", "dt", "dd"] as const) expect(new Set(row.map(box => box[key])).size).toBe(1);
+  return boxes;
+}
+
 for (const viewport of viewports) {
   test(`${viewport.width}px 블록형 리포트를 양식 순서대로 읽고 모르는 블록은 건너뛴다`, async ({ page }) => {
     await page.setViewportSize(viewport);
@@ -47,16 +60,20 @@ for (const viewport of viewports) {
       expect(Math.abs(title!.y - badge!.y)).toBeLessThanOrEqual(4);
       expect(badge!.x + badge!.width).toBeLessThanOrEqual(box.x + box.width + 0.5);
     }
-    await expect(report.locator('[data-block-type="METRICS"]')).toContainText("출석률92%");
+    await expect(report.locator('[data-block-type="METRICS"]')).toContainText("출석률(지각 포함)92%");
+    await expect(report.locator('[data-block-type="METRICS"]')).toContainText("수업 진도85%");
     await expect(report.locator('[data-block-type="METRICS"]')).toContainText("작품 수3개");
-    const metricTops = await report.locator('[data-block-type="METRICS"] dl > div').evaluateAll(nodes => nodes.map(node => Math.round(node.getBoundingClientRect().top)));
-    expect(new Set(metricTops).size).toBe(1);
-    const valueTops = await report.locator('[data-block-type="METRICS"] dd').evaluateAll(nodes => nodes.map(node => Math.round(node.getBoundingClientRect().top)));
-    expect(new Set(valueTops).size).toBe(1);
+    await expectMetricRows(page, viewport.width < 600 ? [2, 1] : [3]);
+    const attendance = report.locator('[data-block-type="ATTENDANCE"] dl');
+    await expect(attendance).toContainText("보강 완료1회");
+    await expect(attendance.getByText("보강 예정", { exact: true })).toHaveCount(0);
+    await expect(attendance.getByText("미확인", { exact: true })).toHaveCount(0);
+    await expect(report.locator(".status-badge")).toHaveCount(3);
     await expect(report.locator('[data-block-type="STRENGTHS"]')).toContainText("관련 목표 · 반복문으로 같은 동작을 줄일 수 있다");
     await expect(report.locator('[data-block-type="IMPROVEMENTS"]')).toContainText("이렇게 도와줄게요");
     const achievements = report.locator('[data-block-type="ACHIEVEMENTS"]');
-    await expect(achievements.getByRole("heading", { name: "날씨 알림 프로그램" })).toBeVisible();
+    await expect(achievements.getByRole("heading", { name: "날씨 알림 프로그램", level: 6 })).toBeVisible();
+    await expect(achievements.getByRole("heading", { name: "작품", level: 5 })).toBeVisible();
     await expect(achievements).toContainText("코딩 기초 인증");
     await expect(achievements).toContainText("장려상");
     await expect(achievements).toContainText("발표회 참여");
@@ -103,6 +120,20 @@ test("PERCENT 목표를 모두 평가하면 홈과 리포트에 평균 도달률
   await expect(block).toContainText("목표 2개를 모두 평가했어요.");
   await expect(block.getByText("82%")).toHaveCount(1);
   await expect(block.locator("li").first()).toContainText("80%");
+});
+
+for (const count of [4, 5]) test(`390px 학습 지표 ${count}개는 2열로 놓이고 같은 행의 값이 같은 높이에 있다`, async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const metrics = ["ATTENDANCE", "LESSON_PROGRESS", "LESSON_ACCURACY", "ASSESSMENT_SCORE", "WORK_COUNT"].slice(0, count).map((metric, i) => ({ metric, value: 80 + i }));
+  const report = { ...blockReport, id: 50 + count, blocks: [{ key: "metrics", type: "METRICS", label: "학습 지표", value: { items: metrics } }] };
+  await installParentMock(page, { latestReport: report });
+  await page.route("**/api/v1/parent/reports?*", route => route.fulfill({ json: { items: [report], total: 1, page: 0, size: 20 } }));
+  await enterParent(page, "/parent/reports");
+  await expect(page.locator('[data-block-type="METRICS"]')).toContainText("문제 정답률");
+  const boxes = await expectMetricRows(page, count === 4 ? [2, 2] : [2, 2, 1]);
+  // Labels break only between words: "문제 정답률" stays on one line in a 2-column card.
+  expect(boxes[2].dtHeight).toBeLessThan(30);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test("블록이 모두 모르는 유형이면 공유 본문으로 보여 준다", async ({ page }) => {

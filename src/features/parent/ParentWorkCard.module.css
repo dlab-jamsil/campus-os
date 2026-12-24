@@ -4,13 +4,13 @@
 .placeholder span { font-size: 14px; font-weight: 600; }
 .placeholder p { color: var(--muted); font-size: 14px; margin: 0; line-height: 1.7; }
 .content { padding: 20px; display: grid; gap: 12px; }
-.content h3 { font-size: 20px; margin: 0; }
+.content .title { font-size: 20px; margin: 0; }
 .content p { margin: 0; line-height: 1.7; overflow-wrap: anywhere; }
 .meta { font-size: 14px; color: var(--muted); }
 .featured { font-size: 14px; font-weight: 600; }
 .description { white-space: pre-wrap; }
 .comment { border-top: 1px solid var(--line); padding-top: 16px; }
-.comment h4 { margin: 0 0 8px; font-size: 14px; }
+.comment .commentTitle { margin: 0 0 8px; font-size: 14px; font-weight: 700; }
 .comment p { font-size: 16px; white-space: pre-wrap; }
 .links { display: flex; gap: 8px; flex-wrap: wrap; }
 .links a { min-height: 44px; }

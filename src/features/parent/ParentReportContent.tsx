@@ -13,6 +13,6 @@ export function ParentReportContent({ report, timezone, onRefresh }: { report: P
   return <div className={styles.content}>
     {report.sections && (Object.keys(reportSectionLabels) as Array<keyof typeof reportSectionLabels>).map(key => <section key={key}><h4>{reportSectionLabels[key]}</h4><p>{report.sections![key]}</p></section>)}
     {a && <section><h4>출결 요약</h4><ParentReportAttendanceSummary summary={a} /></section>}
-    {report.approvedWorks.length > 0 && <section><h4>함께 보는 작품</h4><div className={styles.works}>{report.approvedWorks.map(work => <ParentWorkCard key={work.id} work={work} timezone={timezone} onRefresh={onRefresh} />)}</div></section>}
+    {report.approvedWorks.length > 0 && <section><h4>함께 보는 작품</h4><div className={styles.works}>{report.approvedWorks.map(work => <ParentWorkCard key={work.id} work={work} timezone={timezone} onRefresh={onRefresh} headingLevel={5} />)}</div></section>}
   </div>;
 }

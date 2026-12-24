@@ -1,14 +1,9 @@
 import type { ParentReport } from "./models";
-import type { ParentReportAttainment, ParentReportBlockType, ParentReportGoalScore, ParentReportMetric } from "./report-block-models";
+import type { ParentReportAttainment, ParentReportGoalScore, ParentReportMetric } from "./report-block-models";
 
-/** Parent-facing block type names. TEXT has no badge because its label is the whole meaning. */
-export const parentReportBlockTypeLabels: Record<ParentReportBlockType, string | null> = {
-  TEXT: null, CLASS_INTRO: "수업 소개", GOAL_LIST: "학기 목표", GOAL_SCORES: "목표 도달", METRICS: "학습 지표",
-  STRENGTHS: "잘한 점", IMPROVEMENTS: "보완할 점", ACHIEVEMENTS: "성과", ATTENDANCE: "출결",
-};
-
+/** Parent wording. ATTENDANCE is (present + late) ÷ (present + late + absent), per BE PORTAL_REPORT_API. */
 export const parentReportMetricLabels: Record<ParentReportMetric, string> = {
-  ATTENDANCE: "출석률", LESSON_PROGRESS: "교안 진도", LESSON_ACCURACY: "문제 정답률", ASSESSMENT_SCORE: "평가 점수", WORK_COUNT: "작품 수",
+  ATTENDANCE: "출석률(지각 포함)", LESSON_PROGRESS: "수업 진도", LESSON_ACCURACY: "문제 정답률", ASSESSMENT_SCORE: "평가 점수", WORK_COUNT: "작품 수",
 };
 
 export const percent = (rate: number) => `${Math.round(rate * 100)}%`;

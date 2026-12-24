@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { ParentReport, ParentWork } from "../../entities/parent/models";
 import { parentDate } from "../../entities/parent/config";
-import { parentReportBlockTypeLabels, parentReportMetricLabels, parentReportMetricValue } from "../../entities/parent/report-block-config";
+import { parentReportMetricLabels, parentReportMetricValue } from "../../entities/parent/report-block-config";
 import type { ParentReportAchievementRecord, ParentReportBlock, ParentReportBlockContent } from "../../entities/parent/report-block-models";
 import { ParentReportAttendanceSummary } from "./ParentReportAttendanceSummary";
 import { ParentReportGoalScores } from "./ParentReportGoalScores";
@@ -37,7 +37,7 @@ function blockBody(block: ParentReportBlock, { works, timezone, onRefresh }: Con
       const { certifications, contests, extra } = block.value;
       if (linked.length + certifications.length + contests.length + extra.length === 0) return null;
       return <>
-        {linked.length > 0 && <div className={styles.group}><h5>작품</h5><div className={styles.works}>{linked.map(work => <ParentWorkCard key={work.id} work={work} timezone={timezone} onRefresh={onRefresh} />)}</div></div>}
+        {linked.length > 0 && <div className={styles.group}><h5>작품</h5><div className={styles.works}>{linked.map(work => <ParentWorkCard key={work.id} work={work} timezone={timezone} onRefresh={onRefresh} headingLevel={6} />)}</div></div>}
         <Records title="자격증" records={certifications} />
         <Records title="대회" records={contests} />
         {extra.length > 0 && <div className={styles.group}><h5>그 밖의 활동</h5><ul className={styles.records}>{extra.map((item, i) => <li key={`${item.title}:${i}`}><strong>{item.title}</strong>{item.description && <span className={styles.meta}>{item.description}</span>}</li>)}</ul></div>}
@@ -53,9 +53,8 @@ export function ParentReportBlocks({ report, content, timezone, onRefresh }: { r
   const rendered = content.blocks.flatMap(block => {
     const body = blockBody(block, { works: report.approvedWorks, timezone, onRefresh });
     if (body === null) return [];
-    const badge = parentReportBlockTypeLabels[block.type];
     return [<section key={block.key} className={styles.block} data-block-type={block.type}>
-      <div className={styles.heading}><h4>{block.label}</h4>{badge && !block.label.includes(badge) && <span className={styles.badge}>{badge}</span>}</div>
+      <h4 className={styles.heading}>{block.label}</h4>
       {body}
     </section>];
   });
