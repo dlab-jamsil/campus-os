@@ -26,5 +26,7 @@ export type PortalReportAccess = {
   saveBlocks: (scope: ReportScope, blocks: EditorBlock[], version: number) => Promise<PortalReport>;
   refreshMetrics: (scope: ReportScope, period: ReportPeriod, expectedVersion: number) => Promise<PortalReport>;
 };
+/** Same names as the feedback phase tabs, because both views share one phase selector. */
+export const portalReportPhaseLabels: Record<ReportPhase, string> = { BEGINNING: "학기 초", MIDDLE: "학기 중", ENDING: "학기 마무리" };
 export const reportSectionLabels = { learning: "학습", growth: "성장", nextGoal: "다음 방향" } as const;
 export const portalReportStatusLabels: Record<PortalReportStatus, string> = { DRAFT: "작성 중", SUBMITTED: "검토 요청됨", CHANGES_REQUESTED: "반려됨", REVIEWED: "검토 완료", PUBLISHED: "공개됨" };

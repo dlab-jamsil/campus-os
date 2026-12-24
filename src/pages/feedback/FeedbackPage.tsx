@@ -1,5 +1,4 @@
 import { PortalReportWorkspace } from "../../features/portal-report/PortalReportWorkspace";
-import { reportPhaseLabels } from "../../entities/report-template/config";
 import type { PortalReportAccess } from "../../entities/portal-report/models";
 import { FeedbackWorkflowDetail, type FeedbackWorkflowActions } from "../../features/feedback/FeedbackWorkflowDetail";
 import { Link } from "react-router-dom";
@@ -56,7 +55,7 @@ export function FeedbackPage(props: Props) {
   return <section className={styles.page} data-testid="feedback-page" aria-busy={pending || isLoading}>
     <div className={styles.toolbar}>
       <FormField label="학기"><SelectControl aria-label="피드백 학기" disabled={pending} value={semesterId ?? ""} onChange={(event) => change(() => { setSemester(event.target.value); setSelected(null); })}>{semesters.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</SelectControl></FormField>
-      <div className={styles.phases} role="group" aria-label={view === "report" ? "리포트 유형" : "피드백 단계"}>{phases.map(([value, label]) => <button key={value} disabled={pending} aria-pressed={phase === value} onClick={() => change(() => { setPhase(value); if (view === "feedback") setSelected(null); })} type="button">{view === "report" ? reportPhaseLabels[reportPhases[value]] : label}</button>)}</div>
+      <div className={styles.phases} role="group" aria-label={view === "report" ? "리포트 유형" : "피드백 단계"}>{phases.map(([value, label]) => <button key={value} disabled={pending} aria-pressed={phase === value} onClick={() => change(() => { setPhase(value); if (view === "feedback") setSelected(null); })} type="button">{label}</button>)}</div>
     </div>
     <div className={styles.layout}>
       <aside className={`section-panel ${styles.list}`} aria-label="피드백 대상">

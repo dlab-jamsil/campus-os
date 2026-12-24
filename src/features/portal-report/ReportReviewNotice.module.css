@@ -1,0 +1,5 @@
+.review { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--line); border-left: 4px solid var(--line-strong); border-radius: var(--radius-panel); }
+.review[data-tone="rejected"] { border-left-color: var(--error); background: var(--error-soft); }
+.review h3, .review p { margin: 0; }
+.comment { white-space: pre-wrap; overflow-wrap: anywhere; line-height: var(--leading-body); }
+.meta { color: var(--muted); font-size: var(--text-body-sm); line-height: var(--leading-body); }

@@ -1,24 +1,23 @@
 import { reportItemTextLimit, reportTextLimit } from "../../../entities/portal-report/block-content";
-import { FormField, TextareaControl } from "../../../shared/ui/FormControls";
+import { TextareaControl } from "../../../shared/ui/FormControls";
 import type { BlockInputProps } from "./block-input-types";
+import { BlockField, lengthCount } from "./BlockField";
 import styles from "./ReportBlockInputs.module.css";
 
-const count = (value: string, max: number) => <small className={styles.count} data-invalid={value.trim().length > max || undefined}>{value.trim().length.toLocaleString("ko-KR")}/{max.toLocaleString("ko-KR")}자</small>;
-
-export function TextBlockInput({ block, onChange, section, document, label, disabled, invalid }: BlockInputProps<"TEXT" | "INTERNAL_NOTE" | "CLASS_INTRO">) {
+export function TextBlockInput({ block, onChange, section, document, label, disabled, field }: BlockInputProps<"TEXT" | "INTERNAL_NOTE" | "CLASS_INTRO">) {
   const max = block.type === "TEXT" ? section?.config.maxLength ?? reportTextLimit : reportTextLimit;
   const intro = block.type === "CLASS_INTRO" ? document.goalPlanIntro : "";
   return <>
-    <div className={styles.field}><FormField label={`${label} 내용`}><TextareaControl rows={block.type === "INTERNAL_NOTE" ? 3 : 5} value={block.value.text} disabled={disabled} placeholder={section?.config.placeholder} aria-invalid={invalid("text") || undefined} onChange={event => onChange({ ...block.value, text: event.target.value })} /></FormField>{count(block.value.text, max)}</div>
+    <BlockField label="내용" path="text" field={field} count={lengthCount(block.value.text, max)}><TextareaControl aria-label={`${label} 내용`} rows={block.type === "INTERNAL_NOTE" ? 3 : 5} value={block.value.text} disabled={disabled} placeholder={section?.config.placeholder} {...field.attrs("text")} onChange={event => onChange({ ...block.value, text: event.target.value })} /></BlockField>
     {block.type === "CLASS_INTRO" && intro && block.value.text !== intro && <div className={styles.row}><p className={styles.meta}>수업 학습 목표의 소개와 다르게 고쳐 썼어요.</p><button type="button" className="ghost-button" disabled={disabled} onClick={() => onChange({ ...block.value, text: intro })}>수업 소개로 되돌리기</button></div>}
   </>;
 }
 
-export function GoalListBlock({ block, onChange, section, label, disabled, invalid }: BlockInputProps<"GOAL_LIST">) {
+export function GoalListBlock({ block, onChange, section, label, disabled, field }: BlockInputProps<"GOAL_LIST">) {
   return <>
     {block.value.goals.length ? <ol className={styles.goals}>{block.value.goals.map(goal => <li key={goal.goalKey}><strong>{goal.title}</strong>{goal.description && <p className={styles.meta}>{goal.description}</p>}</li>)}</ol>
       : <p className={styles.meta}>확정된 수업 학기 학습 목표가 없어요. 수업 화면에서 목표를 확정하면 새 리포트에 들어가요.</p>}
-    {section?.config.allowStudentNote && <div className={styles.field}><FormField label={`${label} · 학생별 한마디`}><TextareaControl rows={3} value={block.value.studentNote} disabled={disabled} aria-invalid={invalid("studentNote") || undefined} onChange={event => onChange({ ...block.value, studentNote: event.target.value })} /></FormField>{count(block.value.studentNote, reportItemTextLimit)}</div>}
+    {section?.config.allowStudentNote && <BlockField label="학생별 한마디" path="studentNote" field={field} count={lengthCount(block.value.studentNote, reportItemTextLimit)}><TextareaControl aria-label={`${label} · 학생별 한마디`} rows={3} value={block.value.studentNote} disabled={disabled} {...field.attrs("studentNote")} onChange={event => onChange({ ...block.value, studentNote: event.target.value })} /></BlockField>}
   </>;
 }
 

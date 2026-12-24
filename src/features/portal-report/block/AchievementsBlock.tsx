@@ -2,7 +2,8 @@ import { Plus, Trash2 } from "lucide-react";
 import { reportAchievementLimit, reportExtraLimit } from "../../../entities/portal-report/block-content";
 import type { ReportCandidate } from "../../../entities/portal-report/block-models";
 import { reportAchievementKindLabels } from "../../../entities/report-template/config";
-import { FormField, TextInput } from "../../../shared/ui/FormControls";
+import { TextInput } from "../../../shared/ui/FormControls";
+import { BlockField } from "./BlockField";
 import { IconButton } from "../../../shared/ui/IconButton";
 import type { BlockInputProps } from "./block-input-types";
 import styles from "./ReportBlockInputs.module.css";
@@ -13,7 +14,7 @@ const kinds: Array<{ kind: "WORK" | "CERTIFICATION" | "CONTEST"; field: IdKind; 
 ];
 
 /** Picks approved works, certifications and contests found in the period, plus free-form achievements. */
-export function AchievementsBlock({ block, onChange, section, document, label, disabled, invalid }: BlockInputProps<"ACHIEVEMENTS">) {
+export function AchievementsBlock({ block, onChange, section, document, label, disabled, field }: BlockInputProps<"ACHIEVEMENTS">) {
   const allowed = section?.config.allowedKinds ?? ["WORK", "CERTIFICATION", "CONTEST", "EXTRA"];
   const value = block.value;
   const toggle = (field: IdKind, id: string, on: boolean) => onChange({ ...value, [field]: on ? [...value[field], id] : value[field].filter(item => item !== id) });
@@ -34,8 +35,8 @@ export function AchievementsBlock({ block, onChange, section, document, label, d
     {allowed.includes("EXTRA") && <fieldset className={styles.group} disabled={disabled}>
       <legend>직접 추가 · {value.extra.length}/{reportExtraLimit}개</legend>
       {value.extra.map((item, i) => <div key={i} className={styles.extra}>
-        <FormField label={`${label} 직접 추가 ${i + 1}번 제목`}><TextInput value={item.title} maxLength={100} aria-invalid={invalid(`extra[${i}].title`) || undefined} onChange={event => patchExtra(i, { title: event.target.value })} /></FormField>
-        <FormField label={`${label} 직접 추가 ${i + 1}번 설명`}><TextInput value={item.description} maxLength={500} aria-invalid={invalid(`extra[${i}].description`) || undefined} onChange={event => patchExtra(i, { description: event.target.value })} /></FormField>
+        <BlockField label="제목" path={`extra[${i}].title`} field={field}><TextInput aria-label={`${label} 직접 추가 ${i + 1}번 제목`} value={item.title} maxLength={100} {...field.attrs(`extra[${i}].title`)} onChange={event => patchExtra(i, { title: event.target.value })} /></BlockField>
+        <BlockField label="설명" path={`extra[${i}].description`} field={field}><TextInput aria-label={`${label} 직접 추가 ${i + 1}번 설명`} value={item.description} maxLength={500} {...field.attrs(`extra[${i}].description`)} onChange={event => patchExtra(i, { description: event.target.value })} /></BlockField>
         <IconButton label={`${label} 직접 추가 ${i + 1}번 삭제`} onClick={() => onChange({ ...value, extra: value.extra.filter((_, index) => index !== i) })}><Trash2 aria-hidden="true" size={16} /></IconButton>
       </div>)}
       <div className={styles.row}><button type="button" className="ghost-button" disabled={value.extra.length >= reportExtraLimit} onClick={() => onChange({ ...value, extra: [...value.extra, { title: "", description: "" }] })}><Plus aria-hidden="true" size={16} />성과 직접 추가</button></div>

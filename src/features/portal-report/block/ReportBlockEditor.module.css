@@ -7,9 +7,6 @@
 .notice, .status { padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-panel); line-height: var(--leading-body); }
 .alert { padding: var(--space-3) var(--space-4); border-radius: var(--radius-panel); background: var(--error-soft); color: var(--error); line-height: var(--leading-body); overflow-wrap: anywhere; }
 .fieldError { color: var(--error); font-size: var(--text-body-sm); line-height: var(--leading-body); overflow-wrap: anywhere; }
-.review { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--line); border-left: 4px solid var(--line-strong); border-radius: var(--radius-panel); }
-.review[data-tone="rejected"] { border-left-color: var(--error); background: var(--error-soft); }
-.review p:not(.meta) { white-space: pre-wrap; overflow-wrap: anywhere; line-height: var(--leading-body); }
 .period { display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-radius: var(--radius-panel); background: var(--soft); }
 .period[data-report-error] { outline: 1px solid var(--error); }
 .period:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); }
@@ -31,4 +28,7 @@
   .periodFields > button { grid-column: 1 / -1; }
   .compare > div { grid-template-columns: minmax(0, 1fr); }
   .actions button { min-height: var(--control-touch-height); }
+  /* Keep the sticky bar to one note line so it covers less of the form; the publish button still reads the full note. */
+  .footer { gap: var(--space-1); padding-block: var(--space-2); }
+  .footerNote { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 }

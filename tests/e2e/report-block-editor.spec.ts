@@ -4,10 +4,10 @@ import { expect, loginAs, test } from "./support/core-flow-fixture";
 import { installReportBlockMock } from "./support/report-block-fixture";
 
 const heights: Record<number, number> = { 1280: 720, 768: 1024, 390: 844 };
-const phaseTab = (page: Page, name: "학기 초" | "중간" | "마무리") => page.getByRole("group", { name: "리포트 유형" }).getByRole("button", { name, exact: true });
+const phaseTab = (page: Page, name: "학기 초" | "학기 중" | "학기 마무리") => page.getByRole("group", { name: "리포트 유형" }).getByRole("button", { name, exact: true });
 const frame = (page: Page, label: string) => page.locator("section[data-block-index]").filter({ has: page.getByRole("heading", { name: label, exact: true }) });
 
-async function openReport(page: Page, phase: "학기 초" | "중간" | "마무리") {
+async function openReport(page: Page, phase: "학기 초" | "학기 중" | "학기 마무리") {
   await page.goto("/feedback"); await loginAs(page, "관리자");
   await page.getByRole("button", { name: "포털 리포트", exact: true }).click();
   await phaseTab(page, phase).click();
@@ -28,7 +28,7 @@ for (const width of [1280, 768, 390]) {
   test(`${width}px 중간 리포트 블록은 화면 안에 정렬되고 지표 패널에 제안값과 근거가 보인다`, async ({ page }) => {
     await page.setViewportSize({ width, height: heights[width] });
     await installReportBlockMock(page);
-    await openReport(page, "중간"); await start(page);
+    await openReport(page, "학기 중"); await start(page);
     const scores = frame(page, "목표별 도달");
     await expect(scores.getByText("관련 챕터 12페이지 중 9페이지 정답·읽음 완료")).toBeVisible();
     await expect(scores.getByText("계산할 자료가 없어요. 직접 정해 주세요.")).toBeVisible();
@@ -44,7 +44,7 @@ for (const width of [1280, 768, 390]) {
     expect(new Set(boxes.map(box => Math.round(box.width))).size).toBe(1);
     // Within one score row the suggestion and the confirmed value start on the same line from 768px up.
     const row = scores.locator("li").first();
-    const auto = await row.getByText("자동 제안값").boundingBox(), label = await row.getByText("반복문으로 같은 동작을 줄인다 확정 단계").boundingBox();
+    const auto = await row.getByText("자동 제안값").boundingBox(), label = await row.getByText("확정 단계", { exact: true }).boundingBox();
     expect(auto && label).toBeTruthy();
     if (width >= 768) expect(Math.abs(auto!.y - label!.y)).toBeLessThan(12);
     const actions = await page.getByRole("button", { name: "리포트 저장", exact: true }).boundingBox();
@@ -71,7 +71,7 @@ test("학기 초 리포트는 수업 소개·목표·관찰을 저장하고 공�
 
 test("중간 리포트는 제안값과 다른 확정값에 사유를 요구하고 잘한 점·보완할 점과 함께 공개한다", async ({ page }) => {
   const mock = await installReportBlockMock(page);
-  await openReport(page, "중간"); await start(page);
+  await openReport(page, "학기 중"); await start(page);
   const scores = frame(page, "목표별 도달");
   await scores.getByLabel("반복문으로 같은 동작을 줄인다 확정 단계").selectOption("4");
   await scores.getByLabel("조건에 따라 다르게 움직인다 확정 단계").selectOption("2");
@@ -85,6 +85,13 @@ test("중간 리포트는 제안값과 다른 확정값에 사유를 요구하�
   await expect(scores).toContainText("1번 항목: 자동 제안값과 다르게 정한 사유를 입력해 주세요.");
   await expect(frame(page, "보완할 점")).toContainText("1번 항목: 보완 방법을 입력해 주세요.");
   await expect(scores.getByLabel("반복문으로 같은 동작을 줄인다 제안값과 다른 이유")).toHaveAttribute("aria-invalid", "true");
+  const reasonInput = scores.getByLabel("반복문으로 같은 동작을 줄인다 제안값과 다른 이유");
+  await expect(reasonInput).toBeFocused();
+  const describedBy = await reasonInput.getAttribute("aria-describedby");
+  await expect(page.locator(`[id="${describedBy}"]`)).toHaveText("자동 제안값과 다르게 정한 사유를 입력해 주세요.");
+  await expect(page.getByLabel("보완할 점 1번 지도 방법")).toHaveAccessibleDescription("보완 방법을 입력해 주세요.");
+  const borders = await page.evaluate(() => { const invalid = document.querySelector("[aria-invalid='true']")!, valid = document.querySelector("textarea:not([aria-invalid])")!; return [getComputedStyle(invalid).borderColor, getComputedStyle(valid).borderColor]; });
+  expect(borders[0]).not.toBe(borders[1]);
   expect(mock.calls.filter(call => call.method === "PUT")).toHaveLength(0);
   await scores.getByLabel("반복문으로 같은 동작을 줄인다 제안값과 다른 이유").fill("과제를 직접 확인했어요.");
   await page.getByLabel("보완할 점 1번 지도 방법").fill("조건을 표로 먼저 정리하게 합니다.");
@@ -97,7 +104,7 @@ test("중간 리포트는 제안값과 다른 확정값에 사유를 요구하�
 
 test("마무리 리포트는 총평·점수·성과를 저장하고 공개한다", async ({ page }) => {
   const mock = await installReportBlockMock(page);
-  await openReport(page, "마무리"); await start(page);
+  await openReport(page, "학기 마무리"); await start(page);
   await page.getByRole("textbox", { name: "총평 내용", exact: true }).fill("한 학기 동안 꾸준히 프로젝트를 완성했습니다.");
   const scores = frame(page, "목표 점수");
   await scores.locator("li").first().getByRole("button", { name: "제안값 사용" }).click();
@@ -134,7 +141,7 @@ test("서버 검증·공개 누락 오류는 해당 블록에 표시하고 초�
 
 test("다른 곳에서 먼저 저장하면 최신본과 비교하고, 재계산과 유형 이동에도 입력을 지킨다", async ({ page }) => {
   const mock = await installReportBlockMock(page);
-  await openReport(page, "마무리"); await start(page);
+  await openReport(page, "학기 마무리"); await start(page);
   const summary = page.getByRole("textbox", { name: "총평 내용", exact: true });
   await summary.fill("내가 쓴 총평");
   await phaseTab(page, "학기 초").click();
@@ -150,7 +157,11 @@ test("다른 곳에서 먼저 저장하면 최신본과 비교하고, 재계산�
 
   const saved = mock.state.reports.ENDING as { version: number; document: { blocks: { value: Record<string, unknown> }[] } };
   saved.version += 1; saved.document.blocks[0].value = { text: "다른 선생님이 저장한 총평" };
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await page.getByRole("button", { name: "리포트 저장", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "최신 작성본과 비교" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "최신 작성본과 비교" })).toBeInViewport();
+  await expect(page.locator("#report-footer-note")).toHaveText("최신 작성본과 비교한 뒤 계속할 수 있어요.");
   await expect(page.getByRole("alert")).toContainText("입력한 내용은 그대로 있어요");
   const compare = page.getByRole("region", { name: "최신 작성본과 비교" });
   await expect(compare).toContainText("내가 쓴 총평");
@@ -164,22 +175,106 @@ test("다른 곳에서 먼저 저장하면 최신본과 비교하고, 재계산�
 
 test("기존 세 칸 리포트는 기존 편집기로 열고, 양식이 없으면 세 칸 형식을 고를 수 있으며, 반려 사유를 읽기 전용으로 보여 준다", async ({ page }) => {
   const mock = await installReportBlockMock(page, { existing: { ENDING: "legacy" }, missingTemplate: ["BEGINNING"] });
-  await openReport(page, "마무리");
+  await openReport(page, "학기 마무리");
   await expect(page.getByLabel("학습 (필수)", { exact: true })).toHaveValue("기존 형식 학습");
-  await expect(page.getByText("마무리 · 기존 세 칸 형식")).toBeVisible();
+  await expect(page.getByText("학기 마무리 · 기존 세 칸 형식")).toBeVisible();
   await phaseTab(page, "학기 초").click();
   await page.getByRole("button", { name: "양식으로 작성 시작", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("게시된 리포트 양식이 없어요");
   await page.getByRole("button", { name: "기존 세 칸 형식으로 작성", exact: true }).click();
   await expect(page.getByLabel("학습 (필수)", { exact: true })).toHaveValue("");
 
-  await phaseTab(page, "중간").click();
+  await phaseTab(page, "학기 중").click();
   await page.getByRole("button", { name: "양식으로 작성 시작", exact: true }).click();
   mock.rejected("MIDDLE", "출결 기간을 다시 확인해 주세요.");
-  await phaseTab(page, "학기 초").click(); await phaseTab(page, "중간").click();
+  await phaseTab(page, "학기 초").click(); await phaseTab(page, "학기 중").click();
   const review = page.getByRole("region", { name: "반려 사유" });
   await expect(review).toContainText("출결 기간을 다시 확인해 주세요.");
   await expect(review.getByRole("textbox")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "포털에 공개", exact: true })).toBeDisabled();
   await expect(page.getByText("반려된 리포트는 내용을 고쳐 저장한 뒤 공개할 수 있어요.")).toBeVisible();
+});
+
+test("저장 충돌 비교는 보호자 숨김과 고른 성과까지 보여 준다", async ({ page }) => {
+  const mock = await installReportBlockMock(page);
+  await openReport(page, "학기 마무리"); await start(page);
+  await frame(page, "이번 학기 성과").getByRole("checkbox", { name: /미로 탈출 게임/ }).check();
+  await page.getByRole("button", { name: "리포트 저장", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "리포트를 저장했어요" })).toBeVisible();
+  const saved = mock.state.reports.ENDING as { version: number; document: { blocks: { hidden: boolean; value: Record<string, unknown> }[] } };
+  saved.version += 1; saved.document.blocks[2] = { ...saved.document.blocks[2], hidden: true, value: { works: [702], certifications: [], contests: [], extra: [] } };
+  await page.getByRole("textbox", { name: "총평 내용", exact: true }).fill("내 총평");
+  await page.getByRole("button", { name: "리포트 저장", exact: true }).click();
+  const compare = page.getByRole("region", { name: "최신 작성본과 비교" });
+  const row = compare.locator("dl > div").filter({ hasText: "이번 학기 성과" });
+  await expect(row).toContainText("작품 미로 탈출 게임");
+  await expect(row).toContainText("작품 거북이 그림 · 보호자에게 숨김");
+  await page.getByRole("button", { name: "최신 내용 사용" }).click();
+  await expect(frame(page, "이번 학기 성과").getByLabel("이 리포트에서는 보호자에게 숨기기")).toBeChecked();
+});
+
+test("충돌 뒤 최신본을 고르면 적용된 집계 기간으로 맞추고, 다시 계산하지 않은 기간으로는 공개하지 않는다", async ({ page }) => {
+  const mock = await installReportBlockMock(page);
+  await openReport(page, "학기 마무리"); await start(page);
+  await page.getByRole("textbox", { name: "총평 내용", exact: true }).fill("내 총평");
+  const saved = mock.state.reports.ENDING as { version: number; document: { period: { from: string; through: string } } };
+  saved.version += 1; saved.document.period = { from: "2026-09-01", through: "2026-10-16" };
+  await page.getByRole("button", { name: "리포트 저장", exact: true }).click();
+  const compare = page.getByRole("region", { name: "최신 작성본과 비교" });
+  await expect(compare.locator("dl > div").filter({ hasText: "집계 기간" })).toContainText("2026-08-01 ~ 2026-10-16");
+  await expect(compare.locator("dl > div").filter({ hasText: "집계 기간" })).toContainText("2026-09-01 ~ 2026-10-16");
+  await page.getByRole("button", { name: "최신 내용 사용" }).click();
+  await expect(page.getByLabel("집계 시작일")).toHaveValue("2026-09-01");
+  await expect(page.getByTestId("report-applied-period")).toHaveText("적용된 기간 2026-09-01 ~ 2026-10-16");
+  const publish = page.getByRole("button", { name: "포털에 공개", exact: true });
+  await expect(publish).toBeEnabled();
+  await page.getByLabel("집계 시작일").fill("2026-08-15");
+  await expect(publish).toBeDisabled();
+  await expect(page.locator("#report-footer-note")).toContainText("집계 기간을 바꿨어요");
+  await page.getByLabel("집계 시작일").fill("2026-09-01");
+  await expect(publish).toBeEnabled();
+});
+
+test("세 칸으로 쓰던 중 다른 곳에서 양식 리포트를 만들면 입력을 보여 주고 복사한 뒤 양식 리포트로 옮긴다", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const mock = await installReportBlockMock(page, { missingTemplate: ["BEGINNING"] });
+  await openReport(page, "학기 초");
+  await page.getByRole("button", { name: "양식으로 작성 시작", exact: true }).click();
+  await expect(page.getByRole("button", { name: "양식으로 작성 시작", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "기존 세 칸 형식으로 작성", exact: true }).click();
+  for (const label of ["학습", "성장", "다음 방향"]) await page.getByLabel(`${label} (필수)`, { exact: true }).fill(`${label}: 세 칸으로 쓴 내용`);
+  mock.createdElsewhere("BEGINNING");
+  await page.getByRole("button", { name: "리포트 저장", exact: true }).click();
+  const heading = page.getByRole("heading", { name: "양식 리포트가 먼저 만들어졌어요" });
+  await expect(heading).toBeFocused();
+  await expect(page.getByTestId("legacy-replaced-text")).toContainText("성장: 세 칸으로 쓴 내용");
+  await expect(page.getByLabel("학습 (필수)", { exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "리포트 저장", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "작성한 내용 복사" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "작성한 내용을 복사했어요" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("[다음 방향]\n다음 방향: 세 칸으로 쓴 내용");
+  await page.getByRole("button", { name: "양식 리포트 열기 (이 입력은 닫혀요)" }).click();
+  await expect(page.getByRole("heading", { name: "샘플학생01 · 학기 초 리포트" })).toBeVisible();
+});
+
+test("세 칸 리포트도 반려 사유와 검토 필수 조건을 보여 주고, 서버의 공개 거절을 버전 충돌로 다루지 않는다", async ({ page }) => {
+  const mock = await installReportBlockMock(page, { existing: { ENDING: "legacy" } });
+  const legacy = mock.state.reports.ENDING as Record<string, unknown>;
+  Object.assign(legacy, { status: "CHANGES_REQUESTED", reviewComment: "작품 설명을 보태 주세요." });
+  await openReport(page, "학기 마무리");
+  await expect(page.getByRole("region", { name: "반려 사유" })).toContainText("작품 설명을 보태 주세요.");
+  await expect(page.getByRole("button", { name: "포털에 공개", exact: true })).toBeDisabled();
+  await expect(page.getByText("반려된 리포트는 내용을 고쳐 저장한 뒤 공개할 수 있어요.")).toBeVisible();
+
+  Object.assign(legacy, { status: "DRAFT", reviewComment: null, reviewRequired: true });
+  await phaseTab(page, "학기 초").click(); await phaseTab(page, "학기 마무리").click();
+  await expect(page.getByRole("button", { name: "포털에 공개", exact: true })).toBeDisabled();
+  await expect(page.getByText("이 유형은 관리자 검토를 마친 뒤 공개할 수 있어요.")).toBeVisible();
+
+  Object.assign(legacy, { reviewRequired: false });
+  await phaseTab(page, "학기 초").click(); await phaseTab(page, "학기 마무리").click();
+  mock.state.nextFailure = { status: 409, body: { code: "PORTAL_REPORT_REVIEW_REQUIRED", message: "검토 필요" } };
+  await page.getByRole("button", { name: "포털에 공개", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("관리자 검토를 마친 뒤 공개할 수 있어요");
+  await expect(page.getByRole("heading", { name: "최신 작성본 확인" })).toHaveCount(0);
 });

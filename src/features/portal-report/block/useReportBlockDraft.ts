@@ -15,7 +15,7 @@ export function useReportBlockDraft({ scope, access, initial, defaultPeriod, onP
   const [period, setPeriod] = useState<ReportPeriod>(initial.document.period ?? defaultPeriod);
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
   const [fieldErrors, setFieldErrors] = useState<ReportFieldError[]>([]);
-  const [conflict, setConflict] = useState<{ mine: EditorBlock[] } | null>(null);
+  const [conflict, setConflict] = useState<{ mine: EditorBlock[]; period: ReportPeriod | null } | null>(null);
   const dirty = useMemo(() => snapshot(blocks) !== snapshot(report.document.blocks), [blocks, report]);
   useUnsavedChanges(dirty);
   useEffect(() => { onPending(busy); return () => onPending(false); }, [busy, onPending]);
@@ -42,7 +42,8 @@ export function useReportBlockDraft({ scope, access, initial, defaultPeriod, onP
       if (failure.status === 409 && failure.code !== "PORTAL_REPORT_REVIEW_REQUIRED" && failure.code !== "PORTAL_REPORT_INVALID_STATUS" && failure.code !== "PORTAL_REPORT_SCHEMA_MISMATCH") {
         try {
           const latest = await access.load(scope);
-          if (latest && accept(latest)) { setConflict({ mine: blocks }); setError("다른 곳에서 먼저 저장한 최신 리포트를 불러왔어요. 입력한 내용은 그대로 있어요. 아래에서 사용할 내용을 골라 주세요."); }
+          const before = report.document.period;
+          if (latest && accept(latest)) { setConflict({ mine: blocks, period: before }); setError("다른 곳에서 먼저 저장한 최신 리포트를 불러왔어요. 입력한 내용은 그대로 있어요. 아래에서 사용할 내용을 골라 주세요."); }
           else setError("최신 리포트를 읽지 못했어요. 화면을 새로 고쳐 주세요.");
         } catch { setError("최신 리포트를 읽지 못했어요. 입력을 따로 보관한 뒤 화면을 새로 고쳐 주세요."); }
         return;
@@ -56,7 +57,7 @@ export function useReportBlockDraft({ scope, access, initial, defaultPeriod, onP
   const levelsOf = (goalKey: string) => report.document.goals.find(goal => goal.goalKey === goalKey)?.levels ?? 5;
   const save = () => {
     const local = validateReportBlocks(blocks, report.document.templateSchema.sections, levelsOf);
-    if (local.length) { setFieldErrors(local); setError("표시한 섹션을 확인한 뒤 다시 저장해 주세요."); setNotice(""); focusFirstError(); return; }
+    if (local.length) { setFieldErrors(local); setError("표시한 섹션을 고친 뒤 다시 저장해 주세요."); setNotice(""); focusFirstError(); return; }
     void run(async () => {
       const saved = accept(await access.saveBlocks(scope, blocks, report.version));
       if (saved) { setBlocks(saved.document.blocks); setNotice("리포트를 저장했어요. 아직 수정본을 공개하지 않았어요."); }
@@ -78,6 +79,8 @@ export function useReportBlockDraft({ scope, access, initial, defaultPeriod, onP
   const resolveConflict = (useLatest: boolean) => {
     if (useLatest) setBlocks(report.document.blocks);
     else setBlocks(local => mergeReportSuggestions(local, report.document));
+    // The period is applied on the server, so the date inputs follow the latest saved report either way.
+    setPeriod(report.document.period ?? defaultPeriod);
     setConflict(null); setError("");
   };
   const update = (index: number, next: EditorBlock) => {

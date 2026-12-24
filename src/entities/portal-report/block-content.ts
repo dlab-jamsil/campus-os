@@ -125,7 +125,7 @@ export function reportRequestError(cause: unknown): ReportRequestError {
   const field = code === "PORTAL_REPORT_INVALID_CONTENT" || code === "PORTAL_REPORT_INCOMPLETE" ? parseReportFieldMessage(serverMessage) : null;
   const message = codeMessages[code]
     ?? (code === "PORTAL_REPORT_INCOMPLETE" ? "필수 섹션을 채운 뒤 공개해 주세요. 표시한 섹션을 확인해 주세요."
-      : code === "PORTAL_REPORT_INVALID_CONTENT" ? "입력 내용을 확인해 주세요. 표시한 섹션을 고친 뒤 다시 저장해 주세요."
+      : code === "PORTAL_REPORT_INVALID_CONTENT" ? "표시한 섹션을 고친 뒤 다시 저장해 주세요."
         : status === 409 ? "다른 곳에서 먼저 바꾼 리포트가 있어요."
           : status === 403 || status === 404 ? "담당 수강의 리포트만 작성할 수 있어요."
             : "요청을 완료하지 못했어요. 입력은 그대로 있어요. 잠시 뒤 다시 시도해 주세요.");

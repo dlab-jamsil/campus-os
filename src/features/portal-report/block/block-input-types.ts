@@ -1,7 +1,14 @@
+import type { ReactNode } from "react";
 import type { BlockOf, EditorBlockType, ReportDocument } from "../../../entities/portal-report/block-models";
 import type { ReportTemplateSection } from "../../../entities/report-template/models";
 
-/** What every block input receives. `invalid(field)` marks a control named by a validation path. */
+/** Ties a validation path such as `items[0].remedy` to its control: invalid state, description id and the message under it. */
+export type FieldFeedback = {
+  attrs: (path: string) => { "aria-invalid"?: true; "aria-describedby"?: string };
+  message: (path: string) => ReactNode;
+};
+
+/** What every block input receives. */
 export type BlockInputProps<T extends EditorBlockType> = {
   block: BlockOf<T>;
   onChange: (value: BlockOf<T>["value"]) => void;
@@ -9,5 +16,5 @@ export type BlockInputProps<T extends EditorBlockType> = {
   document: ReportDocument;
   label: string;
   disabled: boolean;
-  invalid: (field: string) => boolean;
+  field: FieldFeedback;
 };

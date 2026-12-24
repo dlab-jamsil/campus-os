@@ -145,8 +145,13 @@ export async function installReportBlockMock(page: Page, options: { missingTempl
       state.reports[phase] = report ?? create(phase);
       return route.fulfill({ json: state.reports[phase] });
     }
+    if (!report && method === "PUT" && !suffix) {
+      state.reports[phase] = { id: 945, enrollmentId: 51, semesterId: 101, phase, status: "DRAFT", version: 1, authorName: "Young", reviewedAt: null, published: false, publishedAt: null, contentSchema: 1, document: null, content: { sections: body!.sections, attendanceReference: body!.attendanceReference ?? null, approvedWorkIds: body!.approvedWorkIds ?? [] } };
+      return route.fulfill({ json: state.reports[phase] });
+    }
     if (!report) return route.fulfill({ status: 404, json: {} });
     if (method === "PUT" && !suffix) { // schema 1 sections
+      if (report.contentSchema === 2 || body?.version !== report.version) return route.fulfill({ status: 409, json: { code: "PORTAL_REPORT_VERSION_CONFLICT", message: "version" } });
       report.content = { sections: body!.sections, attendanceReference: body!.attendanceReference ?? null, approvedWorkIds: body!.approvedWorkIds ?? [] };
       report.version = (report.version as number) + 1; report.status = "DRAFT";
       return route.fulfill({ json: report });
@@ -178,5 +183,5 @@ export async function installReportBlockMock(page: Page, options: { missingTempl
   };
   await page.route("**/api/v1/portfolio/students/*/works?*", route => route.fulfill({ json: { items: [], total: 0, page: 0, size: 20 } }));
   await page.route("**/api/v1/portal-reports/**", handle);
-  return { state, calls, rejected: (phase: Phase, comment: string) => { const report = state.reports[phase]; if (report) { report.status = "CHANGES_REQUESTED"; report.reviewComment = comment; } } };
+  return { state, calls, createdElsewhere: (phase: Phase) => { state.reports[phase] = create(phase); }, rejected: (phase: Phase, comment: string) => { const report = state.reports[phase]; if (report) { report.status = "CHANGES_REQUESTED"; report.reviewComment = comment; } } };
 }

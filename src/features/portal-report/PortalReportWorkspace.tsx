@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FeedbackTarget } from "../../entities/feedback/api/feedback-mapper";
 import { reportRequestError } from "../../entities/portal-report/block-content";
-import type { PortalReport, PortalReportAccess } from "../../entities/portal-report/models";
-import { reportPhaseLabels } from "../../entities/report-template/config";
+import { portalReportPhaseLabels, type PortalReport, type PortalReportAccess } from "../../entities/portal-report/models";
 import type { ReportPhase } from "../../entities/report-template/models";
 import { ReportBlockEditor } from "./block/ReportBlockEditor";
 import { PortalReportEditor } from "./PortalReportEditor";
@@ -35,7 +34,7 @@ export function PortalReportWorkspace({ target, phase, access, canReview, onPend
     finally { setStarting(false); }
   };
   const reopen = () => setReload(value => value + 1);
-  const phaseLabel = reportPhaseLabels[phase];
+  const phaseLabel = portalReportPhaseLabels[phase];
 
   if (state.kind === "loading") return <article className={`section-panel ${styles.panel}`} aria-busy="true"><p role="status">{phaseLabel} 리포트를 불러오는 중이에요.</p></article>;
   if (state.kind === "error") return <article className={`section-panel ${styles.panel}`}><p role="alert">리포트를 불러오지 못했어요. 다시 시도해 주세요.</p><button className="ghost-button" type="button" onClick={reopen}>다시 불러오기</button></article>;
@@ -47,8 +46,8 @@ export function PortalReportWorkspace({ target, phase, access, canReview, onPend
     <p>아직 작성한 {phaseLabel} 리포트가 없어요. 관리자가 게시한 양식과 확정된 수업 학기 학습 목표로 초안을 만들어요.</p>
     {startError && <p className={styles.alert} role="alert">{startError.message}</p>}
     <div className={styles.actions}>
-      <button type="button" className="primary-button" disabled={starting} onClick={() => void start()}>양식으로 작성 시작</button>
-      {startError?.templateMissing && <button type="button" className="ghost-button" disabled={starting} onClick={() => setState({ kind: "ready", report: null, legacy: true })}>기존 세 칸 형식으로 작성</button>}
+      {!startError?.templateMissing && <button type="button" className="primary-button" disabled={starting} onClick={() => void start()}>양식으로 작성 시작</button>}
+      {startError?.templateMissing && <button type="button" className="primary-button" disabled={starting} onClick={() => setState({ kind: "ready", report: null, legacy: true })}>기존 세 칸 형식으로 작성</button>}
     </div>
     <p className={styles.meta}>학부모 포털에 공개하는 리포트예요. 공개해도 문자는 보내지 않아요.</p>
   </article>;
