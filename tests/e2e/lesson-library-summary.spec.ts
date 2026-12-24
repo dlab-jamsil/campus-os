@@ -123,7 +123,9 @@ test("관리자는 처리할 것과 교안 20개 단위 목록을 첫 화면에�
 
   await attentionArea.getByRole("button", { name: "답안 확인" }).click();
   await expect(page).toHaveURL(/collection=601/);
-  await expect(page).toHaveURL(/(view|tab)=learning/);
+  // view=learning은 tab=learning으로 바로 바뀝니다(replace). 바뀌기 전에 뒤로 가면 replace가 목록을 덮으므로 최종 주소를 기다립니다.
+  await expect(page).toHaveURL(/tab=learning/);
+  await expect(page.getByRole("region", { name: "학생 학습 현황" })).toBeVisible();
   await page.goBack();
   await expect(table).toBeVisible();
   // 교안에서 돌아오면 정렬·필터가 그대로입니다.
