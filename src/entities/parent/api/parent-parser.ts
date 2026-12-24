@@ -1,5 +1,6 @@
 import { parseReportSections } from "../../portal-report/api";
 import { parseReportAttendance } from "./report-attendance-parser";
+import { parseReportBlockContent } from "./report-block-parser";
 import { asArray, asBoolean, asEnum, asId, asIsoDate, asIsoInstant, asIsoTime, asNonNegativeInteger, asRecord, asString, WireContractError } from "../../../shared/api/wire-contract";
 import { curriculumNodeIds } from "../../curriculum/models";
 import type { ParentAttendance, ParentChallenge, ParentCurriculum, ParentMakeup, ParentPage, ParentReport, ParentReportPlan, ParentScheduleEntry, ParentSession, ParentSummary, ParentWork } from "../models";
@@ -15,8 +16,10 @@ export const parseParentPage = <T>(v: unknown, parse: (v: unknown, p: string) =>
 const reportContext = (o: Record<string, unknown>, p: string) => ({ semesterId: id(o.semesterId, p + ".semesterId"), semesterName: asString(o.semesterName, p + ".semesterName"), courseId: id(o.courseId, p + ".courseId"), courseName: asString(o.courseName, p + ".courseName"), phase: asEnum(o.phase, ["BEGINNING", "MIDDLE", "ENDING"] as const, p + ".phase") });
 export const parseParentReport = (v: unknown, p = "response"): ParentReport => {
   const o = asRecord(v, p);
-  if (o.kind === "REPORT" && o.sections === null) throw new WireContractError(p + ".sections", "report sections");
-  return { ...reportContext(o, p), id: id(o.id, p + ".id"), authorName: asString(o.authorName, p + ".authorName"), body: asString(o.body, p + ".body"), sharedAt: asIsoInstant(o.sharedAt, p + ".sharedAt"), kind: asEnum(o.kind, ["REPORT", "LEGACY_FEEDBACK"] as const, p + ".kind"), sections: nullable(o.sections, p + ".sections", parseReportSections), attendanceSummary: parseReportAttendance(o.attendanceSummary), approvedWorks: list(o.approvedWorks, p + ".approvedWorks", parseParentWork), publisherName: nullable(o.publisherName, p + ".publisherName", asString) };
+  const blockContent = parseReportBlockContent(o, p);
+  // schemaVersion 2 reports carry blocks instead of the three sections.
+  if (o.kind === "REPORT" && o.sections === null && !blockContent) throw new WireContractError(p + ".sections", "report sections");
+  return { ...(blockContent ? { blockContent } : {}), ...reportContext(o, p), id: id(o.id, p + ".id"), authorName: asString(o.authorName, p + ".authorName"), body: asString(o.body, p + ".body"), sharedAt: asIsoInstant(o.sharedAt, p + ".sharedAt"), kind: asEnum(o.kind, ["REPORT", "LEGACY_FEEDBACK"] as const, p + ".kind"), sections: nullable(o.sections, p + ".sections", parseReportSections), attendanceSummary: parseReportAttendance(o.attendanceSummary), approvedWorks: list(o.approvedWorks, p + ".approvedWorks", parseParentWork), publisherName: nullable(o.publisherName, p + ".publisherName", asString) };
 };
 export const parseParentReportPlan = (v: unknown, p = "response"): ParentReportPlan => { const o = asRecord(v, p); return { ...reportContext(o, p), dueDate: nullable(o.dueDate, p + ".dueDate", asIsoDate) }; };
 export const parseParentSummary = (v: unknown): ParentSummary => {
