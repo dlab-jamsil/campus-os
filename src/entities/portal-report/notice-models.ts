@@ -24,11 +24,15 @@ export type ReportNoticeRow = {
 };
 
 export type ReportNoticeBatchInput = { semesterId: string; phase: ReportNoticePhase; classId: string; idempotencyKey: string; linkExpiresAt: string | null };
-export type ReportNoticeBatchItem = { enrollmentId: string; studentName: string; result: "QUEUED" | "ALREADY_NOTIFIED" | "NOT_PUBLISHED" | "FAILED"; errorCode: string | null; errorMessage: string | null };
+/** QUEUED의 `linkMessage`는 이번(또는 같은 키의 이전) 요청으로 만든 안내의 현재 상태다. 같은 키 재요청에서는 이미 실패·불명일 수 있다. */
+export type ReportNoticeBatchMessage = { status: "PENDING" | "SENDING" | "SENT" | "FAILED" | "UNKNOWN" | "CANCELED"; failureReason: string | null };
+export type ReportNoticeBatchItem = { enrollmentId: string; studentName: string; result: "QUEUED" | "ALREADY_NOTIFIED" | "NOT_PUBLISHED" | "FAILED"; errorCode: string | null; errorMessage: string | null; linkMessage: ReportNoticeBatchMessage | null };
+/** 작성 현황 조회 결과. `complete`가 false면 서버 total보다 적게 읽은 목록이라 반 전체 보내기 확인에 쓰지 않는다. */
+export type ReportNoticeRows = { rows: ReportNoticeRow[]; complete: boolean };
 export type ReportNoticeBatchResult = { queued: number; alreadyNotified: number; notPublished: number; failed: number; items: ReportNoticeBatchItem[] };
 
 export type ReportNoticeAccess = {
-  overview: (semesterId: string, phase: ReportNoticePhase, signal?: AbortSignal) => Promise<ReportNoticeRow[]>;
+  overview: (semesterId: string, phase: ReportNoticePhase, options?: { classId?: string; signal?: AbortSignal }) => Promise<ReportNoticeRows>;
   sendBatch: (input: ReportNoticeBatchInput) => Promise<ReportNoticeBatchResult>;
   /** 학생 한 명에게 보내기. 유형별 경로를 쓰도록 유형을 묶은 접근자를 돌려준다. */
   messages: (phase: ReportNoticePhase) => ReportMessageAccess;

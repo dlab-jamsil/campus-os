@@ -38,3 +38,23 @@ const batchErrors: Record<string, string> = {
 
 export const batchFailureReason = (item: ReportNoticeBatchItem) =>
   (item.errorCode && batchErrors[item.errorCode]) || item.errorMessage || "보내지 못했어요. 학생별 보내기에서 다시 시도해 주세요.";
+
+/**
+ * 반 전체 보내기 결과의 학생별 상태. 접수(QUEUED) 항목은 같은 키 재시도에서 이미 발송이 끝났거나 실패한
+ * 기존 안내가 돌아올 수 있으므로, 결과 코드가 아니라 함께 온 linkMessage 상태를 그대로 보여 준다.
+ */
+export function batchItemOutcome(item: ReportNoticeBatchItem): { label: string; detail: string | null; failed: boolean; pending: boolean } {
+  switch (item.result) {
+    case "ALREADY_NOTIFIED": return { label: "이미 안내", detail: null, failed: false, pending: false };
+    case "NOT_PUBLISHED": return { label: "공개 전", detail: null, failed: false, pending: false };
+    case "FAILED": return { label: "발송 실패", detail: batchFailureReason(item), failed: true, pending: false };
+    case "QUEUED": break;
+  }
+  switch (item.linkMessage?.status) {
+    case "SENT": return { label: "안내 완료", detail: null, failed: false, pending: false };
+    case "FAILED": return { label: "발송 실패", detail: item.linkMessage.failureReason || "보내지 못했어요. 이 학생만 학생별 보내기로 다시 보내 주세요.", failed: true, pending: false };
+    case "CANCELED": return { label: "발송 실패", detail: item.linkMessage.failureReason || "발송이 취소됐어요. 이 학생만 학생별 보내기로 다시 보내 주세요.", failed: true, pending: false };
+    case "UNKNOWN": return { label: "확인 필요", detail: "발송 결과를 아직 받지 못했어요. 두 번 가지 않도록 학생별 보내기 창의 이력을 먼저 확인해 주세요.", failed: true, pending: false };
+    default: return { label: "발송 중", detail: null, failed: false, pending: true };
+  }
+}

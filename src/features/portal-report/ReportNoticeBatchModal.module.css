@@ -13,7 +13,7 @@
 .preview p { margin: 0; white-space: pre-line; line-height: 1.6; overflow-wrap: anywhere; }
 .preview small, .expiry small { color: var(--muted); line-height: 1.5; }
 .expiry { display: grid; gap: 6px; }
-.hint { margin: 0; color: var(--muted); line-height: 1.5; }
+.hint { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .error { margin: 0; color: var(--error); line-height: 1.5; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .actions button { min-height: 40px; }

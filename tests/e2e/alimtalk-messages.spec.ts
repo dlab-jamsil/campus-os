@@ -232,6 +232,28 @@ test("리포트 링크 템플릿은 알림톡과 대체 문자 모두 보호자 
   expect(mutations[0].body).toMatchObject({ variableBindings: { "[*1*]":"REPORT_LINK", "[*2*]":"STUDENT_NAME" } });
 });
 
+test("학습 내용 미리보기가 연결된 기존 템플릿은 연결을 바꾸기 전까지 저장할 수 없다", async ({ page }) => {
+  const mutations = await installMessages(page, { content: "이번 학습 [*2*] [*1*]", fallbackContent: "학습 [*2*] [*1*]", alimtalkSendable: false, variableBindings: { "[*2*]": "FEEDBACK_PREVIEW", "[*1*]": "REPORT_LINK" } });
+  await page.goto("/messages"); await loginAs(page, "관리자");
+  await page.getByRole("tab", { name: "템플릿", exact: true }).click();
+  await page.getByRole("button", { name: "내용 수정", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "템플릿 수정" });
+  const preview = dialog.getByRole("combobox", { name: "[*2*]" });
+  await expect(preview).toHaveValue("FEEDBACK_PREVIEW");
+  await expect(dialog.getByRole("alert").filter({ hasText: "학습 내용 미리보기는 리포트 안내에 넣을 수 없어요." })).toBeVisible();
+  // 쓸 수 없다는 경고 옆에 예전 50자 미리보기 사용법이 함께 나오지 않는다.
+  await expect(dialog).not.toContainText("50자");
+  await expect(dialog).not.toContainText("공개 리포트에서만 보낼 수 있습니다.");
+  await expect(dialog.getByRole("button", { name: "템플릿 저장" })).toBeDisabled();
+  await preview.selectOption("STUDENT_NAME");
+  await expect(preview.locator('option[value="FEEDBACK_PREVIEW"]')).toHaveCount(0);
+  await expect(dialog.getByRole("alert").filter({ hasText: "학습 내용 미리보기" })).toHaveCount(0);
+  await expect(dialog).toContainText("공개 리포트에서만 보낼 수 있습니다.");
+  await dialog.getByRole("button", { name: "템플릿 저장" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(mutations.at(-1)?.body).toMatchObject({ variableBindings: { "[*1*]": "REPORT_LINK", "[*2*]": "STUDENT_NAME" } });
+});
+
 test("보호자 확인번호는 직접 입력하지 않고 알림톡으로만 보낸다", async ({ page }) => {
   const mutations = await installMessages(page, {
     content: "#{학생이름} 학생의 피드백입니다. #{내용} 확인번호 #{parentCode}",

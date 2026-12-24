@@ -55,7 +55,7 @@ export function PortalReportEditor({ target, access, canReview, onPending }: Pro
     {report?.published && <button type="button" className="ghost-button" disabled={busy} onClick={() => setMessageOpen(true)}>리포트 보내기</button>}
     {messageOpen && report?.published && <ReportMessageDialog key={`${scope.enrollmentId}:${scope.semesterId}`} scope={scope} studentName={target.student.name} access={access.messages} canIssue={canReview} onClose={() => setMessageOpen(false)} />}
     <header><p className={styles.meta}>학기 마무리 · 수강별 1건</p><h2>{target.student.name} · 포털 리포트</h2><p>{target.semester.name} · {target.course.name} · 담당 {target.instructor?.name ?? "미배정"}</p></header>
-    <p className={styles.notice}>학부모 포털에 공개하는 리포트입니다. 공개해도 문자는 보내지 않습니다. 학기 피드백 작성·발송과는 별도로 관리합니다.</p>
+    <p className={styles.notice}>학부모 포털에 공개하는 리포트예요. 공개해도 문자는 보내지 않아요. 보호자에게는 리포트 안내 탭에서 알려 주세요.</p>
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
     {!loaded ? <><p>{error ? "입력 화면을 열 수 없습니다." : "리포트를 불러오는 중입니다."}</p>{error && <button className="ghost-button" type="button" onClick={() => setRetry(value => value + 1)}>다시 불러오기</button>}</> : <>
       <div className={styles.actions}><span className={styles.status}>{report?.status === "REVIEWED" ? "검토 완료" : report?.status === "PUBLISHED" ? "공개됨" : "작성 중"}</span>{report && <span className={styles.meta}>작성 {report.authorName}</span>}<button className="ghost-button" type="button" disabled={busy} onClick={() => void run(async () => { setSources(await access.sources(scope)); })}>피드백 불러오기</button></div>

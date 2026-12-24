@@ -10,7 +10,7 @@ export function useReportNoticeState(requester: AuthenticatedRequester | null): 
   return useMemo(() => {
     const authorized = () => { if (!requester) throw new Error("리포트에 접근할 권한이 없습니다."); return requester; };
     return {
-      overview: (semesterId, phase, signal) => getReportNoticeRows(authorized(), semesterId, phase, signal),
+      overview: (semesterId, phase, options) => getReportNoticeRows(authorized(), semesterId, phase, options),
       sendBatch: input => sendReportNoticeBatch(authorized(), input),
       messages: phase => ({
         recipients: scope => getReportRecipients(authorized(), { ...scope, phase }),

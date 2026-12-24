@@ -60,7 +60,7 @@ export function TemplateEditor({ mode, template, canManageBindings, isPending, o
       {withCode && <p className={styles.help}>뿌리오에서 승인받은 ‘전체 피드백 보기’ 버튼에 공통 주소(https://dlabjamsil.com/parent)를 설정해 주세요. 확인번호는 알림톡에만 보내며 대체 문자는 발송하지 않습니다.</p>}
       {retiredBinding && <p role="alert">학습 내용 미리보기는 리포트 안내에 넣을 수 없어요. 리포트 안내는 리포트 준비와 링크만 보내요. 다른 정보로 연결하거나 직접 입력으로 바꿔 주세요.</p>}
       {invalidCode && <p role="alert">확인번호는 알림톡 본문의 번호 하나에만 연결하고 개인 링크는 제외해 주세요.</p>}
-      {reportOnly && <p className={styles.help}>공개 리포트에서만 보낼 수 있습니다. 피드백은 ‘이번 시기 학습’의 첫 50자 이내로 표시하고, 긴 글은 말줄임표를 포함합니다.</p>}
+      {reportOnly && !retiredBinding && <p className={styles.help}>공개 리포트에서만 보낼 수 있습니다.</p>}
       {missingLink && <p role="alert">공통 버튼을 쓰려면 본문에 보호자 확인번호를 연결하세요. {useSms ? "개인 링크는 알림톡과 대체 문자 모두 보호자 리포트 링크가 필요합니다." : "개인 링크는 알림톡 본문에 보호자 리포트 링크를 연결하세요."}</p>}
       {importing && <><label className={styles.check}><input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} />뿌리오에서 승인된 코드와 원문을 그대로 옮겼습니다.</label></>}
       </fieldset>

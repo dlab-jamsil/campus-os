@@ -3,7 +3,7 @@ import { isApiError } from "../../shared/api/api-error";
 import { FormField, TextInput } from "../../shared/ui/FormControls";
 import { Modal } from "../../shared/ui/Modal";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
-import { batchFailureReason, isNoticeReady } from "../../entities/portal-report/notice-labels";
+import { batchItemOutcome, isNoticeReady } from "../../entities/portal-report/notice-labels";
 import { defaultReportNoticeTemplate, type ReportNoticeBatchInput, type ReportNoticeBatchResult, type ReportNoticePhase, type ReportNoticeRow } from "../../entities/portal-report/notice-models";
 import styles from "./ReportNoticeBatchModal.module.css";
 
@@ -65,24 +65,27 @@ export function ReportNoticeBatchModal({ className, classId, semesterId, semeste
     finally { sending.current = false; setBusy(false); }
   };
 
-  const failures = result?.items.filter(item => item.result === "FAILED") ?? [];
-  const resultTitle = !result ? "" : result.failed && result.queued ? "일부 보호자에게 보내지 못했어요" : result.failed ? "보내지 못했어요" : result.queued ? "리포트 안내를 접수했어요" : "새로 보낼 보호자가 없었어요";
+  const outcomes = result?.items.map(item => ({ item, ...batchItemOutcome(item) })) ?? [];
+  const failedCount = outcomes.filter(outcome => outcome.failed).length;
+  const pendingCount = outcomes.filter(outcome => outcome.pending).length;
+  const sentCount = outcomes.filter(outcome => outcome.label === "안내 완료").length;
+  const resultTitle = !result ? "" : failedCount && !pendingCount && !sentCount ? "보내지 못했어요" : failedCount ? "일부 보호자에게 보내지 못했어요" : pendingCount ? "리포트 안내를 접수했어요" : sentCount ? "리포트 안내를 보냈어요" : "새로 보낼 보호자가 없었어요";
   return <Modal title={`${className} ${phaseLabel} 리포트 안내`} onClose={onClose} dismissible={!busy} initialFocusRef={cancel} className={styles.modal}>
     {result ? <div className={styles.result} ref={outcome} tabIndex={-1} role="status" aria-label="리포트 안내 결과">
       <strong>{resultTitle}</strong>
       <ul className={styles.counts}>
-        <li><span>접수</span><b>{result.queued}명</b></li>
+        <li><span>접수</span><b>{pendingCount + sentCount}명</b></li>
         <li><span>이미 안내</span><b>{result.alreadyNotified}명</b></li>
         <li><span>공개 전</span><b>{result.notPublished}명</b></li>
-        <li><span>보내지 못함</span><b>{result.failed}명</b></li>
+        <li><span>보내지 못함</span><b>{failedCount}명</b></li>
       </ul>
-      {result.queued > 0 && <p>접수한 안내는 차례로 발송돼요. 실제 발송 결과는 목록의 안내 상태와 학생별 보내기 창의 이력에서 확인해 주세요.</p>}
-      {failures.length > 0 && <ul className={styles.failures} aria-label="보내지 못한 학생">{failures.map(item => <li key={item.enrollmentId}><span className={styles.failureHead}><strong>{item.studentName}</strong><StatusBadge status="발송 실패" /></span><span>{batchFailureReason(item)}</span></li>)}</ul>}
+      {pendingCount > 0 && <p>발송 중인 안내는 차례로 보내져요. 실제 발송 결과는 목록의 안내 상태와 학생별 보내기 창의 이력에서 확인해 주세요.</p>}
+      {outcomes.length > 0 && <ul className={styles.failures} aria-label="학생별 결과">{outcomes.map(({ item, label, detail }) => <li key={item.enrollmentId}><span className={styles.failureHead}><strong>{item.studentName}</strong><StatusBadge status={label} /></span>{detail && <span>{detail}</span>}</li>)}</ul>}
       <div className={styles.actions}><button className="primary-button" type="button" onClick={onClose}>닫기</button></div>
     </div> : <div className={styles.body}>
       <dl className={styles.summary}>
         <div><dt>받는 보호자</dt><dd>{ready.length}명</dd></div>
-        <div><dt>이미 안내함</dt><dd>{notified}명 · 건너뜀</dd></div>
+        <div><dt>이미 안내</dt><dd>{notified}명 · 건너뜀</dd></div>
         <div><dt>공개 전</dt><dd>{unpublished}명 · 건너뜀</dd></div>
       </dl>
       {ready.length > 0 ? <p className={styles.recipients}><span>받는 학생</span>{names(ready)}</p> : <p role="status">새로 보낼 보호자가 없어요. 이미 안내했거나 아직 공개하지 않은 리포트예요.</p>}
