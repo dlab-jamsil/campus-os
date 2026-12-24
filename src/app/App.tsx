@@ -134,6 +134,7 @@ export function App() {
       ...Object.values(data.curriculum.commands),
     ].map((command) => command.error),
     testing: Object.values(data.testing.commands).map((command) => command.error),
+    settings: Object.values(data.reportTemplates.commands).map((command) => command.error),
   };
   const commandFeedback = useCommandFeedback();
   const activeCommandError = commandErrorsByPage[activePage]?.find((error): error is Error => isExceptionalApiError(error) || error instanceof WireContractError) ?? null;

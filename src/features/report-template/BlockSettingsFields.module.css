@@ -1,0 +1,18 @@
+.field { display: grid; gap: var(--space-2); min-width: 0; }
+.field > label,
+.choices legend { color: var(--ink); font-size: var(--text-body-sm); font-weight: 600; }
+.field input { width: 100%; }
+.field input.short { max-width: 120px; }
+.hint { margin: 0; color: var(--muted); font-size: var(--text-caption); line-height: 1.5; }
+.error { margin: 0; color: var(--error); font-size: var(--text-caption); font-weight: 600; line-height: 1.5; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.stack { display: grid; gap: var(--space-3); }
+.choices { display: grid; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
+.choiceRow { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); }
+.check { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-min-height); color: var(--ink); font-size: var(--text-body-sm); cursor: pointer; }
+.check input { width: 18px; height: 18px; margin: 0; flex: none; }
+.none { margin: 0; color: var(--muted); font-size: var(--text-body-sm); }
+
+@media (max-width: 640px) {
+  .grid { grid-template-columns: 1fr; }
+}

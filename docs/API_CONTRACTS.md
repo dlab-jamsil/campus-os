@@ -94,6 +94,27 @@ refresh token은 `sessionStorage`에 즉시 교체해 새로고침을 복원한�
 - 감사 이력은 stable audit/actor ID, 표시 이름 snapshot, revision, 변경 필드 코드와 ISO
   시각만 소비한다. 원문 변경값이나 발신번호를 추정하지 않는다.
 
+### 리포트 템플릿
+
+백엔드 `docs/REPORT_TEMPLATE_API.md`(dlab-jamsil-campus_backend#514)를 따른다. 화면은 관리자 전용
+`설정 → 리포트 템플릿`·`리포트 적용 범위` 탭이다(`/settings?tab=report-templates&template={id}`,
+`/settings?tab=report-bindings`).
+
+- `GET /v1/report-templates`, `GET /{id}`, `POST`, `PUT /{id}/draft`, `POST /{id}/publish`,
+  `GET·PUT /bindings`는 `ADMIN` 전용이다. 강사의 `GET /resolve`는 리포트 작성기(FE-7)가 소비한다.
+- 블록 종류는 10종(`TEXT` 등)으로 고정하고 종류마다 허용된 `config` 속성만 보낸다. 빈 도움말은
+  생략하고 `INTERNAL_NOTE`는 항상 `parentVisible: false`다. 블록 `key`는 종류 이름에서 만든
+  내부 식별자로 화면에 표시하지 않고, 저장 뒤에도 바꾸지 않는다. 앱이 모르는 블록 종류는 원본을
+  그대로 보존해 다시 보낸다.
+- 초안 저장·게시는 템플릿 `version`을, 적용 범위 저장은 캠퍼스 단위 `version`을 보낸다.
+  `409`이면 최신 상세(또는 적용 범위)를 다시 읽고 작성 중인 내용은 유지한다. 다시 저장하면
+  최신 version으로 보낸다. `400`의 `schema.sections[n].…` 경로는 보낸 n번째 블록의 입력칸
+  오류로 표시하고 경로 원문은 보여 주지 않는다.
+- 게시본과 이전 게시본은 읽기 전용이다. 게시본에서 `새 버전 만들기`는 게시본 schema로 초안을
+  저장해 다음 revision을 만든다. 적용 범위에는 게시본이 있는 같은 유형의 템플릿만 고를 수 있다.
+- 템플릿 세부 문구는 하드코딩하지 않는다. 예시 구성은 블록 종류 이름을 라벨로 넣은 구조만
+  제공한다. 로컬 검증은 `tests/e2e/support/report-template-fixture.ts` 모의 API를 사용한다.
+
 ### 시간표
 
 `GET /v1/academic/schedule`
