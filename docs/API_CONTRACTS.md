@@ -736,3 +736,13 @@ null, 미래의 알 수 없는 값은 UNKNOWN으로 처리한다. null/UNKNOWN�
 - GET은 미저장 상태에서도 200과 빈 목록을 준다. 이때 ID·버전·수정자·수정 시각은 null이고 이력 번호는 0이다. PUT은 조회한 버전과 순서대로 나열한 전체 항목을 받아 새 세트를 돌려준다. 기존 키는 유지하며 단계 수와 순번은 서버가 계산한다.
 - GET `/revisions?page=0&size=20`은 최신순 요약을 `content`로, GET `/revisions/{revision}`은 당시 전체 항목을 준다. 시각은 ISO 8601 문자열로 보존한다. 과정 전용 GET `/sources`는 과정 세트와 연결 순서대로 게시 전 교안까지 포함한 교안 세트를 준다.
 - 400·422는 항목 경로, 401·403은 세션과 권한, 404는 대상 없음, 409는 저장 충돌로 처리한다. 서버 오류는 원문을 노출하지 않는다. 충돌 시 자동으로 덮어쓰지 않는다.
+
+## 수업 학기 학습 목표
+
+백엔드 [수업 학습 목표 계약](https://github.com/dlab-jamsil/dlab-jamsil-campus_backend/blob/17e17d7/docs/CLASS_GOAL_PLAN_API.md)과 같은 커밋의 OpenAPI를 기준으로 한다.
+
+- 기본 경로는 `/v1/class-goal-plans/classes/{classId}/semesters/{semesterId}`다. 관리자와 담당 강사(FEEDBACK_WRITE)만 호출하고 직원·학생은 403, 담당 밖·없는 반·학기 불일치는 404 `CLASS_GOAL_CLASS_NOT_FOUND`다. 화면은 둘 다 권한 없음 상태로 보여 준다.
+- GET은 계획을, 아직 저장하지 않았으면 404 `CLASS_GOAL_PLAN_NOT_FOUND`를 준다. 저장소는 이 경우만 `null`로 바꾼다. `/candidates`는 과정 `/sources`와 같은 형식이고 지표가 없는 교안은 빈 세트다.
+- PUT은 `{version, intro, goals[]}` 전체 교체다. 후보 목표는 `goalKey`(기존 목표)와 `source{setId, objectiveKey}`만 보내고, 직접 추가 목표는 제목·설명·단계·가중치를 보낸다. 서버가 저장할 때마다 후보 내용과 세트 revision을 복사하므로 출처 세트가 바뀐 목표는 내용 변경 없이도 다시 저장할 수 있다.
+- POST `/confirm`은 `{expectedVersion}`으로 새 확정 차수를 남긴다. 확정 뒤 수정해 저장하면 `DRAFT`로 돌아가고 `confirmedRevision`은 마지막 확정본을 유지한다. GET `/confirmations`는 최신순 확정 이력이다.
+- 400·422의 `goals[n]` 경로는 해당 목표 행에 표시하고, 409는 입력을 보존한 채 최신 내용 불러오기를 안내한다. 리포트 양식 도달 기준보다 단계가 적은 목표는 422 `CLASS_GOAL_PASS_LEVEL_EXCEEDS_LEVELS`다.
