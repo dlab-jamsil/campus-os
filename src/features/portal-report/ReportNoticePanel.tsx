@@ -74,7 +74,7 @@ export function ReportNoticePanel({ access, semesterId, semesterName, phase, pha
           <span className={styles.action}>{row.published && <button className="ghost-button" type="button" aria-label={`${row.studentName} 리포트 안내 ${again ? "다시 보내기" : "보내기"}`} onClick={() => setSingle(row)}>{again ? "다시 보내기" : "보내기"}</button>}</span>
         </li>;
       })}</ul></div>}
-    {single && <ReportMessageDialog scope={{ enrollmentId: single.enrollmentId, semesterId, studentId: single.studentId }} studentName={single.studentName} access={messages} canIssue={canIssue} onClose={() => { setSingle(null); setReload(value => value + 1); }} />}
+    {single && <ReportMessageDialog scope={{ enrollmentId: single.enrollmentId, semesterId, studentId: single.studentId, phase }} studentName={single.studentName} access={messages} canIssue={canIssue} onClose={() => { setSingle(null); setReload(value => value + 1); }} />}
     {batchOpen && selectedClass !== "all" && <ReportNoticeBatchModal className={className} classId={selectedClass} semesterId={semesterId} semesterName={semesterName} phase={phase} phaseLabel={phaseLabel} rows={classRows} canIssue={canIssue} onSend={access.sendBatch} onSent={() => setReload(value => value + 1)} onClose={() => setBatchOpen(false)} />}
   </section>;
 }

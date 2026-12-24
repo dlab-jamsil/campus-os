@@ -1,4 +1,4 @@
-import { installPortalReportMock } from "./support/portal-report-fixture";
+import { installPortalReportMock, openLegacyReport } from "./support/portal-report-fixture";
 import { mkdir } from "node:fs/promises";
 import { expect, installAuthMock, loginAs, loginWithCredentials, test } from "./support/core-flow-fixture";
 
@@ -7,7 +7,7 @@ for (const width of [1280, 768, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
     const mock = await installPortalReportMock(page);
     await page.goto("/feedback"); await loginAs(page, "관리자");
-    await page.getByRole("tab", { name: "포털 리포트", exact: true }).click();
+    await page.getByRole("tab", { name: "포털 리포트", exact: true }).click(); await openLegacyReport(page);
     await expect(page.getByRole("button", { name: "리포트 저장", exact: true })).toBeDisabled();
     for (const label of ["학습", "성장", "다음 방향"]) await page.getByLabel(`${label} (필수)`, { exact: true }).fill(`${label}: 스스로 문제를 나누고 프로젝트를 완성했습니다.`);
     await page.getByRole("button", { name: "리포트 저장", exact: true }).click();
@@ -30,7 +30,7 @@ test("담당 강사는 승인 작품 20개와 출결 기간을 저장하고 바�
   const items = Array.from({ length: 22 }, (_, index) => ({ id: 900 + index, studentId: 4, studentName: "샘플학생01", courseId: 71, courseName: "Scratch", title: `작품 ${index + 1}`, description: "프로젝트", tool: "SCRATCH", sourceUrl: null, mediaType: "NONE", mediaUrl: null, mediaAltText: null, uploaderAccountId: 2, uploaderName: "Young", uploadedOnBehalf: true, reviewerAccountId: null, reviewerName: null, status: index === 21 ? "SUBMITTED" : "APPROVED", featured: false, reviewNote: null, publicComment: null, submittedAt: null, reviewedAt: null, publishedAt: null, createdAt: "2026-12-03T01:00:00Z", updatedAt: "2026-12-03T01:00:00Z", version: 1 }));
   await page.route("**/api/v1/portfolio/students/*/works?*", route => { const p = Number(new URL(route.request().url()).searchParams.get("page")); return route.fulfill({ json: { items: items.slice(p * 20, p * 20 + 20), total: 22, page: p, size: 20 } }); });
   await page.goto("/feedback"); await loginWithCredentials(page, "young");
-  await page.getByRole("tab", { name: "포털 리포트", exact: true }).click();
+  await page.getByRole("tab", { name: "포털 리포트", exact: true }).click(); await openLegacyReport(page);
   for (const label of ["학습", "성장", "다음 방향"]) await page.getByLabel(`${label} (필수)`, { exact: true }).fill(label);
   await expect(page.getByRole("checkbox", { name: "작품 22 Scratch", exact: true })).toHaveCount(0);
   for (let i = 1; i <= 20; i++) await page.getByRole("checkbox", { name: `작품 ${i} Scratch`, exact: true }).check();
@@ -50,7 +50,7 @@ test("담당 강사는 승인 작품 20개와 출결 기간을 저장하고 바�
 test("포털 리포트 불러오기 확인·미저장 보호·409 최신본 비교·422 재선택", async ({ page }) => {
   const mock = await installPortalReportMock(page);
   await page.goto("/feedback"); await loginAs(page, "관리자");
-  await page.getByRole("tab", { name: "포털 리포트", exact: true }).click();
+  await page.getByRole("tab", { name: "포털 리포트", exact: true }).click(); await openLegacyReport(page);
   const learning = page.getByLabel("학습 (필수)", { exact: true });
   await learning.fill("내가 작성한 학습 내용");
   await page.getByRole("button", { name: "피드백 불러오기", exact: true }).click();

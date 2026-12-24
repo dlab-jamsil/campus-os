@@ -3,7 +3,7 @@ import { getMessageTemplates } from "../../entities/messages/api/message-reposit
 import { useMemo } from "react";
 import type { AuthenticatedRequester } from "../../entities/schedule/api/schedule-repository";
 import type { PortalReportAccess } from "../../entities/portal-report/models";
-import { actOnReport, getFeedbackSources, getReport, saveReport } from "../../entities/portal-report/api";
+import { actOnReport, createReportDraft, getFeedbackSources, getReport, refreshReportMetrics, saveReport, saveReportBlocks } from "../../entities/portal-report/api";
 import { getPortfolio } from "../../entities/portfolio/api/portfolio-repository";
 
 export function usePortalReportState(requester: AuthenticatedRequester | null): PortalReportAccess {
@@ -14,6 +14,9 @@ export function usePortalReportState(requester: AuthenticatedRequester | null): 
       load: scope => getReport(authorized(), scope), sources: scope => getFeedbackSources(authorized(), scope),
       save: (scope, content, version) => saveReport(authorized(), scope, content, version),
       act: (scope, action, version) => actOnReport(authorized(), scope, action, version),
+      draft: scope => createReportDraft(authorized(), scope),
+      saveBlocks: (scope, blocks, version) => saveReportBlocks(authorized(), scope, blocks, version),
+      refreshMetrics: (scope, period, version) => refreshReportMetrics(authorized(), scope, period, version),
       works: async scope => {
         const r = authorized(), first = await getPortfolio(r, scope.studentId, 0);
         const items = [...first.items];

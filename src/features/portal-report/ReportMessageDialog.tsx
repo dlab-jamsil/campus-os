@@ -31,12 +31,12 @@ export function ReportMessageDialog({ scope, studentName, access, canIssue, onCl
   const [loaded, setLoaded] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
   const [revision, setRevision] = useState(0), [confirm, setConfirm] = useState(false);
   const sending = useRef(false), request = useRef<{ body: string; key: string } | null>(null);
-  const { enrollmentId, semesterId, studentId } = scope;
+  const { enrollmentId, semesterId, studentId, phase } = scope;
   useEffect(() => {
     let alive = true; setLoaded(false); setError("");
-    Promise.all([access.recipients({ enrollmentId, semesterId, studentId }), access.history({ enrollmentId, semesterId, studentId })]).then(([people, messages]) => { if (alive) { setRecipients(people); setHistory(messages); setRecipientId(current => people.some(person => person.guardianRelationId === current) ? current : (people.find(person => person.primary && person.receivable) ?? people.find(person => person.receivable))?.guardianRelationId ?? ""); setLoaded(true); } }).catch(cause => { if (alive) setError(errorMessage(cause)); });
+    Promise.all([access.recipients({ enrollmentId, semesterId, studentId, phase }), access.history({ enrollmentId, semesterId, studentId, phase })]).then(([people, messages]) => { if (alive) { setRecipients(people); setHistory(messages); setRecipientId(current => people.some(person => person.guardianRelationId === current) ? current : (people.find(person => person.primary && person.receivable) ?? people.find(person => person.receivable))?.guardianRelationId ?? ""); setLoaded(true); } }).catch(cause => { if (alive) setError(errorMessage(cause)); });
     return () => { alive = false; };
-  }, [access, enrollmentId, semesterId, studentId, revision]);
+  }, [access, enrollmentId, semesterId, studentId, phase, revision]);
   useEffect(() => {
     let alive = true;
     if (!canIssue) return;

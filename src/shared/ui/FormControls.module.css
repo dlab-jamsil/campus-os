@@ -21,6 +21,10 @@
   min-height: var(--control-min-height);
 }
 
+.control[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
 .textarea {
   min-height: 96px;
   resize: vertical;

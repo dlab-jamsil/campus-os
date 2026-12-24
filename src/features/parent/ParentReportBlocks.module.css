@@ -23,3 +23,8 @@
 .records { list-style: none; }
 .records li { display: grid; gap: var(--space-1); line-height: var(--leading-body); }
 .works { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: var(--space-4); }
+/* Paper: each goal, card and record stays on one page; callouts use a border instead of a background. */
+@media print {
+  .goals li, .items li, .records li, .note { break-inside: avoid; }
+  .note { background: none; border: 1px solid var(--line); }
+}

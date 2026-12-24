@@ -1,0 +1,33 @@
+/*
+ * Print-only rules for the parent report page (A4 paper, browser "PDF로 저장" included).
+ * The shell hides its header, tab bar and contact footer in ParentApp.module.css; this file keeps
+ * only the open report, prints each block whole, and drops controls and links.
+ * Colors and backgrounds are not relied on: browsers skip backgrounds by default.
+ */
+.owner { display: none; }
+
+@media print {
+  @page { size: A4; margin: 16mm 14mm; }
+  .page { display: block; }
+  .page > :not(.document) { display: none !important; }
+  /* The report picker is portaled to body, outside .page; drop it with its backdrop. */
+  :global(body > .schedule-modal-backdrop):has(.picker) { display: none !important; }
+  .document { padding: 0; border: 0; border-radius: 0; background: none; color: #000; }
+  .owner { display: block; margin: 0 0 var(--space-1); font-weight: 700; }
+  /*
+   * Metrics and three-section report parts move whole to the next page. Other blocks may continue
+   * on the next page, but each goal, card, attendance summary and record stays whole (rules in the
+   * owning modules) and a heading never ends a page. Attendance is not kept whole: with its records
+   * opened for print a full semester would push it off the first page and leave that page blank.
+   */
+  .document :global([data-block-type="METRICS"]), .document section:not([data-block-type]) { break-inside: avoid; }
+  .document :where(h3, h4, h5, h6) { break-after: avoid; }
+  .document :where(p, li) { orphans: 3; widows: 3; }
+  /* Links, buttons and players do nothing on paper; their URLs must not print either. */
+  .document :where(a, button, video, iframe) { display: none !important; }
+  /* Attendance details are opened on beforeprint (ParentReportPrintAction); the summary reads as a label. */
+  .document details > summary { text-decoration: none; font-weight: 600; min-height: 0; }
+  .document details > summary::after { content: none !important; }
+  .document :global(.status-badge) { border: 1px solid currentColor; }
+  .document img { max-height: 80mm; break-inside: avoid; }
+}

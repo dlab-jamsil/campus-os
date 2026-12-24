@@ -82,12 +82,11 @@ test("반 전체 결과의 접수 항목은 함께 온 안내 상태를 그대�
   expect(batchItemOutcome({ ...queued(null), result: "ALREADY_NOTIFIED" })).toMatchObject({ label: "이미 안내", kind: "skipped" });
 });
 
-test("학생 한 명에게 보내기는 유형이 있으면 유형별 경로를 쓴다", async () => {
+test("학생 한 명에게 보내기는 유형별 경로를 쓴다", async () => {
   const paths: string[] = [];
   const requester = { request: async <T>(path: string) => { paths.push(path); return response([]) as ApiResponse<T>; } };
   await getReportRecipients(requester, { enrollmentId: "11", semesterId: "1", studentId: "7", phase: "BEGINNING" });
-  await getReportRecipients(requester, { enrollmentId: "11", semesterId: "1", studentId: "7" });
-  expect(paths).toEqual(["/v1/portal-reports/enrollments/11/semesters/1/phases/BEGINNING/link-messages/recipients", "/v1/portal-reports/enrollments/11/semesters/1/link-messages/recipients"]);
+  expect(paths).toEqual(["/v1/portal-reports/enrollments/11/semesters/1/phases/BEGINNING/link-messages/recipients"]);
 });
 
 test("410 FEEDBACK_SMS_RETIRED는 리포트 안내로 바뀌었다는 안내로 바꾼다", () => {

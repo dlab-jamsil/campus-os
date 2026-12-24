@@ -16,3 +16,8 @@
 .link:focus-visible {
   transform: none;
 }
+
+/* A fixed skip link repeats on every printed page and overlaps the content. */
+@media print {
+  .link { display: none; }
+}

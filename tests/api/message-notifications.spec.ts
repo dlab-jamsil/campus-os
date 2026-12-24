@@ -25,15 +25,15 @@ test("상태 집계는 잘못된 숫자와 boolean을 0 또는 false로 바꾸�
   await expect(getMessageStatusSummary(mock({ ...summary, failedCount: -1 }).requester)).rejects.toThrow();
   await expect(getMessageStatusSummary(mock({ ...summary, practiceMode: "false" }).requester)).rejects.toThrow();
 });
-const scope = { enrollmentId: "51", semesterId: "101", studentId: "4" };
+const scope = { enrollmentId: "51", semesterId: "101", studentId: "4", phase: "BEGINNING" as const };
 const result = { id: 71, guardianName: null, guardianRelationship: null, phoneLast4: null, linkAction: "ISSUED", revokedOtherGuardianLink: true, status: "UNKNOWN", failureReason: null, retryable: false, createdAt: "2026-12-10T00:00:00Z", channel: "ALIMTALK", content: "안내", senderName: "관리자" };
 test("리포트 보내기는 scope와 멱등 키, 보호자·템플릿 numeric ID만 보낸다", async () => {
   const { calls, requester } = mock(result);
   const input = { idempotencyKey: "report-test", guardianRelationId: "31", templateId: "1202", channelPolicy: "ALIMTALK_FIRST" as const, reissueLink: true, linkExpiresAt: "2027-01-01T00:00:00Z" };
   await expect(sendReportMessage(requester, scope, input)).resolves.toMatchObject({ id: "71", channel: "ALIMTALK", status: "UNKNOWN", retryable: false });
   await retryReportMessage(requester, scope, "71");
-  expect(calls[0]).toEqual({ path: "/v1/portal-reports/enrollments/51/semesters/101/link-messages", method: "POST", body: { ...input, guardianRelationId: 31, templateId: 1202 } });
-  expect(calls[1].path).toBe("/v1/portal-reports/enrollments/51/semesters/101/link-messages/71/retry");
+  expect(calls[0]).toEqual({ path: "/v1/portal-reports/enrollments/51/semesters/101/phases/BEGINNING/link-messages", method: "POST", body: { ...input, guardianRelationId: 31, templateId: 1202 } });
+  expect(calls[1].path).toBe("/v1/portal-reports/enrollments/51/semesters/101/phases/BEGINNING/link-messages/71/retry");
 });
 test("리포트 수신 불가·이름 없는 보호자와 발송 이력을 그대로 읽는다", async () => {
   await expect(getReportMessages(mock([result]).requester, scope)).resolves.toHaveLength(1);
