@@ -8,3 +8,9 @@
 .content summary { cursor: pointer; min-height: 44px; text-decoration: underline; }
 .content :where(li) { line-height: 1.8; margin-bottom: 8px; }
 .works { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 16px; }
+/* Paper: the attendance period and counts stay together; the opened record list may continue on the next page line by line. */
+@media print {
+  .stats { break-inside: avoid; }
+  .content details summary { break-after: avoid; }
+  .content details li { break-inside: avoid; margin-bottom: 2px; line-height: 1.6; }
+}

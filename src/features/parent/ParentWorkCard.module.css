@@ -28,3 +28,10 @@
 .noticeActions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .textLink { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; font-size: 14px; font-weight: 600; min-height: 40px; display: inline-flex; align-items: center; }
 @media (max-width: 540px) { .textLink { min-height: 44px; } }
+/* Paper keeps the picture and text; players and links stay on screen. */
+@media print {
+  .card { break-inside: avoid; }
+  .video, .links { display: none; }
+  .card:has(.video) .content::after { content: "영상은 학부모 화면에서 볼 수 있어요."; color: var(--muted); font-size: 14px; }
+  .card > img { max-height: 80mm; }
+}
