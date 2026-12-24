@@ -1,3 +1,4 @@
+import type { AiSettings } from "./ai";
 export type CampusNotificationTiming =
   | "immediate"
   | "after-class"
@@ -42,6 +43,7 @@ export type CampusSettings = {
     makeup: CampusNotificationPolicy;
     feedback: CampusNotificationPolicy;
   };
+  aiAssist?: AiSettings;
   version: number;
   lastChange: CampusSettingAudit | null;
 };

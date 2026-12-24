@@ -60,6 +60,7 @@ export const mapCampusSettings = (settings: CampusSettingDto): CampusSettings =>
     makeup: mapPolicy(settings.notifications.makeup),
     feedback: mapPolicy(settings.notifications.feedback),
   },
+  aiAssist: settings.aiAssist,
   version: settings.version,
   lastChange: settings.lastChange ? mapCampusSettingAudit(settings.lastChange) : null,
 });

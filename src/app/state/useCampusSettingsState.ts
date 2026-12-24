@@ -1,3 +1,4 @@
+import { createAiQueries } from "../../entities/campus-settings/api/ai";
 import { createMessageIntegration } from "../../entities/campus-settings/api/message-integration";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CampusSettingAudit, CampusSettings } from "../../entities/campus-settings/models";
@@ -213,9 +214,10 @@ export function useCampusSettingsState(
     }
   }, [finishRequest, isCurrentScope, onNotify, reloadCanonical, requester, scopeKey, startRequest]);
 
+  const ai = useMemo(() => requester && scopeKey ? createAiQueries(requester) : null, [requester, scopeKey]);
   const integration = useMemo(() => requester && scopeKey ? createMessageIntegration(requester) : null, [requester, scopeKey]);
   return {
     query: { data, isLoading, error, reloadWarning, conflictUnresolved, retry },
-    commands: { integration, update: { execute: executeUpdate, isPending: isUpdatePending, error: updateError } },
+    commands: { ai, integration, update: { execute: executeUpdate, isPending: isUpdatePending, error: updateError } },
   };
 }
