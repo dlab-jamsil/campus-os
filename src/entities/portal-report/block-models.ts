@@ -1,5 +1,5 @@
 import type { ParentReportAttendance } from "../parent/models";
-import type { ReportMetric, ReportTemplateSchema } from "../report-template/models";
+import type { ReportMetric, ReportPhase, ReportTemplateSchema, ReportTemplateSection } from "../report-template/models";
 
 /**
  * Template-based report body (contentSchema 2, BE #529) as the instructor editor sees it.
@@ -67,3 +67,18 @@ export type ReportDocument = {
 
 /** Where a server validation message points, parsed from `blocks[2].value.items[0].remedy: ...`. */
 export type ReportFieldError = { blockIndex: number | null; field: string; message: string; scope: "block" | "period" | "report" };
+
+/**
+ * What the block editor hands to the per-block assistant slot. The page composes the assistant,
+ * so the editor never imports it; `apply` only changes the unsaved draft and saving stays explicit.
+ */
+export type ReportAssistSlot = {
+  block: EditorBlock;
+  section: ReportTemplateSection | undefined;
+  label: string;
+  scope: { enrollmentId: string; semesterId: string; phase: ReportPhase };
+  disabled: boolean;
+  /** Server version of the report. It changes only when a save, refresh, publish or conflict choice succeeds. */
+  version: number;
+  apply: (next: EditorBlock) => void;
+};

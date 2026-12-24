@@ -1,6 +1,8 @@
 import { PortalReportWorkspace } from "../../features/portal-report/PortalReportWorkspace";
 import { ReportNoticePanel } from "../../features/portal-report/ReportNoticePanel";
 import type { PortalReportAccess } from "../../entities/portal-report/models";
+import type { AiAssistAccess } from "../../entities/ai-assist/models";
+import { ReportDraftAssistant } from "../../features/ai-assist/ReportDraftAssistant";
 import type { ReportNoticeAccess, ReportNoticePhase } from "../../entities/portal-report/notice-models";
 import { FeedbackWorkflowDetail, type FeedbackWorkflowActions } from "../../features/feedback/FeedbackWorkflowDetail";
 import { FeedbackHistoryArticle } from "../../features/feedback/FeedbackHistoryArticle";
@@ -16,6 +18,8 @@ import styles from "./FeedbackPage.module.css";
 type Props = FeedbackWorkflowActions & {
   isWorkflowPending: boolean;
   portalReports: PortalReportAccess;
+  /** 리포트 서술형 블록의 초안 도우미. 없거나 꺼져 있으면 버튼을 그리지 않는다. */
+  reportAssist?: AiAssistAccess | null;
   reportNotices: ReportNoticeAccess;
   canReviewReports: boolean;
   canReadStudents: boolean;
@@ -74,7 +78,7 @@ export function FeedbackPage(props: Props) {
           {!filtered.length && <p role="status">조건에 맞는 피드백 대상이 없습니다.</p>}
         </aside>
         <div className={styles.workspace} data-testid="feedback-workspace">
-          {view === "report" && target && canWrite ? <PortalReportWorkspace key={`${target.enrollmentId}:${target.semester.id}:${phase}:${revision}`} target={target} phase={wirePhase[phase]} access={props.portalReports} canReview={props.canReviewReports} onPending={setReportPending} />
+          {view === "report" && target && canWrite ? <PortalReportWorkspace key={`${target.enrollmentId}:${target.semester.id}:${phase}:${revision}`} target={target} phase={wirePhase[phase]} access={props.portalReports} canReview={props.canReviewReports} onPending={setReportPending} renderAssist={props.reportAssist ? slot => <ReportDraftAssistant assist={props.reportAssist} slot={slot} /> : undefined} />
             : target && slot ? canWrite && workflowOpen(target) && !(slot.status === "sent" && !entry) ? <FeedbackWorkflowDetail isAdmin={props.isAdmin} onReadWorkflow={props.onReadWorkflow} onMutateWorkflow={props.onMutateWorkflow} canReadStudents={canReadStudents} key={`${target.semester.id}:${target.enrollmentId}:${phase}:${revision}`} target={target} phase={phase} entry={entry} />
               : <FeedbackHistoryArticle canReadStudents={canReadStudents} entry={entry} phase={phase} target={target} />
             : <article className="section-panel"><h2>학기 피드백</h2><p>학기와 검색 조건을 확인해 주세요.</p></article>}

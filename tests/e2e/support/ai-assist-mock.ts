@@ -6,11 +6,25 @@ export type AiAssistMockOptions = {
   statusFailure?: number;
   /** 초안 요청마다 순서대로 쓸 응답. 비어 있으면 성공 응답을 만든다. */
   draftResponses?: Array<{ status: number; code?: string; retryAfter?: number; delayMs?: number } | "abort">;
+  /** 리포트 초안 요청마다 순서대로 쓸 응답. 200이면 블록별 경고·누락만 바꾼다. 비어 있으면 성공 응답을 만든다. */
+  reportResponses?: Array<ReportMockResponse>;
+};
+export type ReportMockResponse =
+  | { status: 200; warnings?: string[]; omitted?: string[]; text?: string }
+  | { status: number; code?: string; retryAfter?: number; delayMs?: number };
+
+/** 리포트 블록 key별 초안 종류. 모의 양식의 key를 따른다. */
+const reportKind = (key: string) => key === "strengths" ? "STRENGTH" : key === "improvements" ? "IMPROVEMENT" : "TEXT";
+export const reportDraftText: Record<string, string> = {
+  TEXT: "한 학기 동안 반복문으로 그림을 그리는 과제를 끝까지 완성했어요. 막히는 부분은 스스로 오류를 찾아 고치는 모습이 늘었어요.",
+  STRENGTH: "반복되는 동작을 찾아 반복문으로 줄이는 방법을 스스로 떠올렸어요.",
+  IMPROVEMENT: "조건이 둘 이상일 때는 표로 경우를 먼저 정리한 뒤 코드를 쓰도록 지도할게요.",
 };
 
 export type AiAssistCalls = {
   acknowledgements: unknown[];
   drafts: Record<string, unknown>[];
+  reportDrafts: Record<string, unknown>[];
   outcomes: { id: string; body: unknown }[];
 };
 
@@ -20,9 +34,10 @@ const draftContent = [
 ];
 
 export async function installAiAssist(page: Page, options: AiAssistMockOptions = {}) {
-  const calls: AiAssistCalls = { acknowledgements: [], drafts: [], outcomes: [] };
+  const calls: AiAssistCalls = { acknowledgements: [], drafts: [], reportDrafts: [], outcomes: [] };
   const status = { enabled: true, providerReady: true, purposes: ["MESSAGE_DRAFT", "MESSAGE_REWRITE", "ALIMTALK_FALLBACK"], remainingToday: 27, campusBudgetState: "OK", noticeVersion: 1, noticeAcknowledged: false, ...options.status };
   const queue = [...(options.draftResponses ?? [])];
+  const reportQueue = [...(options.reportResponses ?? [])];
   let requestId = 9120;
   await page.route("**/api/v1/ai-assist/**", async (route: Route) => {
     const request = route.request();
@@ -58,6 +73,30 @@ export async function installAiAssist(page: Page, options: AiAssistMockOptions =
         requestId,
         drafts: contents.map((content, index) => ({ content, bytes: index === 0 ? 148 : 84, messageType: index === 0 ? "LMS" : "SMS", variables: ["guardian", "student"], warnings: index === 0 ? ["NUMBER_NOT_IN_SOURCE"] : [] })),
         warnings: ["INPUT_REDACTED"],
+        remainingToday: status.remainingToday,
+      } });
+    }
+    if (path.endsWith("/report-drafts")) {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      calls.reportDrafts.push(body);
+      const next = reportQueue.shift();
+      if (next && "delayMs" in next && next.delayMs) await new Promise(resolve => setTimeout(resolve, next.delayMs));
+      if (next && next.status !== 200) {
+        const failure = next as { status: number; code?: string; retryAfter?: number };
+        const headers: Record<string, string> = failure.retryAfter ? { "Retry-After": String(failure.retryAfter) } : {};
+        return route.fulfill({ status: failure.status, headers, json: { status: failure.status, code: failure.code ?? "", message: "", fieldErrors: {} } });
+      }
+      const success = (next ?? { status: 200 }) as { warnings?: string[]; omitted?: string[]; text?: string };
+      status.remainingToday = Math.max(0, status.remainingToday - 1);
+      requestId += 1;
+      const keys = body.blockKeys as string[];
+      const omitted = keys.filter(key => success.omitted?.includes(key));
+      return route.fulfill({ json: {
+        requestId,
+        blocks: keys.filter(key => !omitted.includes(key)).map(key => ({ key, kind: reportKind(key), text: success.text ?? reportDraftText[reportKind(key)], warnings: success.warnings ?? [] })),
+        omitted: omitted.map(key => ({ key, violations: ["BANNED_TERM"] })),
+        sourcesUsed: [...(body.sources as string[]).filter(source => source !== "ASSESSMENT"), ...(body.teacherNote ? ["TEACHER_NOTE"] : [])],
+        warnings: body.teacherNote ? ["INPUT_REDACTED"] : [],
         remainingToday: status.remainingToday,
       } });
     }

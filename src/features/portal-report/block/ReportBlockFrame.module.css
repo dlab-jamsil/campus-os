@@ -6,8 +6,10 @@
 .tags { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); }
 .tag { padding: 2px var(--space-2); border-radius: var(--radius-control); background: var(--soft); color: var(--muted); font-size: var(--text-caption); white-space: nowrap; }
 .tag[data-tone="internal"] { background: var(--status-warn-bg); color: var(--status-warn-ink); }
-.assist { margin-left: auto; }
+/* The assistant's children join the heading row: the entry button aligns right, panels take a full row. */
+.assist { display: contents; }
 .help { margin: 0; color: var(--muted); font-size: var(--text-body-sm); line-height: var(--leading-body); overflow-wrap: anywhere; }
+.masked { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--status-warn-bg); color: var(--status-warn-ink); font-size: var(--text-body-sm); line-height: var(--leading-body); overflow-wrap: anywhere; }
 .errors { display: grid; gap: var(--space-1); margin: 0; padding: var(--space-3) var(--space-4); list-style: none; border-radius: var(--radius-control); background: var(--error-soft); color: var(--error); font-size: var(--text-body-sm); line-height: var(--leading-body); overflow-wrap: anywhere; }
 .body { display: grid; gap: var(--space-4); min-width: 0; }
 .body[data-hidden] { opacity: 0.6; }

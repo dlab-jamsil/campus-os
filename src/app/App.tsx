@@ -100,6 +100,8 @@ export function App() {
       ? { requester: service, scopeKey: `${authenticated.id}:${authenticated.campusId}`, active: activePage === "lessons" } : null,
     messageSummary: sessionPhase === "authenticated" && session && (session.role === "admin" || session.role === "staff") ? { requester: service, scopeKey: `${session.id}:${session.campusId}` } : null,
     message: messageSession,
+    // 미리보기 역할로는 읽지 않는다(실제 계정 역할로만 서버가 허용한다).
+    reportAssist: feedbackRequester && authenticated && activePage === "feedback" && role === authenticated.role ? { requester: feedbackRequester, scopeKey: `${authenticated.id}:${authenticated.campusId}` } : null,
     operationRequester,
     schedule: scheduleSession,
     teacherRequester: authenticated?.role === "admin" && requirements.teachers ? service : null,
