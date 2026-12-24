@@ -20,8 +20,10 @@ const requestErrorMessage = (error: unknown) => {
   return "비밀번호 변경 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.";
 };
 
-export function PasswordChangePage({ displayName, onChangePassword, onLogout, required = true, onCancel }: {
+export function PasswordChangePage({ displayName, onChangePassword, onLogout, required = true, onCancel, keepLocation = false }: {
   displayName: string;
+  /** 현재 주소에 머문다. 연결 화면처럼 변경 후 다시 로그인해 같은 주소로 이어 가야 할 때 쓴다. */
+  keepLocation?: boolean;
   required?: boolean;
   onCancel?: () => void;
   onChangePassword: (input: ChangePasswordInput) => Promise<void>;
@@ -36,8 +38,8 @@ export function PasswordChangePage({ displayName, onChangePassword, onLogout, re
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (location.pathname !== "/change-password") navigate("/change-password", { replace: true });
-  }, [location.pathname, navigate]);
+    if (!keepLocation && location.pathname !== "/change-password") navigate("/change-password", { replace: true });
+  }, [keepLocation, location.pathname, navigate]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();

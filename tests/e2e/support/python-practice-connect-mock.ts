@@ -15,10 +15,12 @@ type Options = {
   /** 다음 발급 요청부터 차례로 적용한다. 다 쓰면 201로 응답한다. */
   authorizationFailures?: Failure[];
   authorizationDelayMs?: number;
+  /** 설정 조회 응답을 늦춘다. */
+  integrationDelayMs?: number;
   redirectOrigin?: string;
 };
 
-const accounts: Record<string, { id: number; role: string; displayName: string; studentId: number | null; temporaryPassword?: boolean }> = {
+const baseAccounts: Record<string, { id: number; role: string; displayName: string; studentId: number | null; temporaryPassword?: boolean }> = {
   admin: { id: 1, role: "ADMIN", displayName: "캠퍼스 관리자", studentId: null },
   young: { id: 2, role: "INSTRUCTOR", displayName: "Young", studentId: null },
   "sample-student": { id: 3, role: "STUDENT", displayName: "샘플학생01", studentId: 4 },
@@ -26,17 +28,20 @@ const accounts: Record<string, { id: number; role: string; displayName: string; 
 };
 
 export async function installPythonPracticeConnectMock(page: Page, options: Options = {}) {
+  const accounts = structuredClone(baseAccounts);
   let loginId = "sample-student";
   let sequence = 0;
   const failures = [...(options.authorizationFailures ?? [])];
   const authorizationRequests: { body: Record<string, unknown>; referer: string | undefined }[] = [];
   const integrationRequests: Request[] = [];
+  const apiRequests: string[] = [];
   const token = () => ({ accessToken: `access-${loginId}-${++sequence}`, refreshToken: `refresh-${loginId}-${sequence}`, tokenType: "Bearer", expiresIn: 3600, passwordChangeRequired: Boolean(accounts[loginId]?.temporaryPassword) });
 
   await page.route(`${practiceOrigin}/**`, (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Python 연습</title><h1>Python 연습 콜백</h1>" }));
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
+    apiRequests.push(`${request.method()} ${path}`);
     if (path.endsWith("/auth/login")) {
       loginId = (request.postDataJSON() as { loginId: string }).loginId;
       return route.fulfill({ json: token() });
@@ -46,12 +51,18 @@ export async function installPythonPracticeConnectMock(page: Page, options: Opti
       return route.fulfill({ json: token() });
     }
     if (path.endsWith("/auth/logout")) return route.fulfill({ status: 204, body: "" });
+    if (path.endsWith("/accounts/me/password")) {
+      const changed = accounts[loginId];
+      if (changed) changed.temporaryPassword = false;
+      return route.fulfill({ status: 204, body: "" });
+    }
     const account = accounts[loginId];
     if (path.endsWith("/accounts/me")) {
       return route.fulfill({ json: { ...account, campusId: 1, loginId, status: "ACTIVE", capabilities: account.role === "INSTRUCTOR" ? ["STUDENT_RECORDS"] : [], active: true, locked: false, temporaryPassword: Boolean(account.temporaryPassword) } });
     }
     if (path.endsWith("/integrations/python-practice") && request.method() === "GET") {
       integrationRequests.push(request);
+      if (options.integrationDelayMs) await new Promise((resolve) => setTimeout(resolve, options.integrationDelayMs));
       if (options.enabled === false) return route.fulfill({ json: { enabled: false, origin: null, allowed: false, reasonCode: "INTEGRATION_DISABLED" } });
       const allowed = account.role === "ADMIN" || account.role === "STUDENT";
       return route.fulfill({ json: allowed ? { enabled: true, origin: practiceOrigin, allowed: true } : { enabled: true, origin: practiceOrigin, allowed: false, reasonCode: "INTEGRATION_ROLE_NOT_ALLOWED" } });
@@ -68,5 +79,5 @@ export async function installPythonPracticeConnectMock(page: Page, options: Opti
     return route.fulfill({ status: 404, json: { status: 404, code: "NOT_FOUND", message: "없음" } });
   });
 
-  return { authorizationRequests, integrationRequests };
+  return { authorizationRequests, integrationRequests, apiRequests };
 }

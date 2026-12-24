@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { PythonPracticeRequester } from "../../entities/integration/api/python-practice-repository";
 import type { PythonPracticeAuthorizationRequest } from "../../entities/integration/models";
@@ -7,7 +7,7 @@ import { isApiError } from "../../shared/api/api-error";
 import { brandFullName } from "../../shared/config/brand";
 import { BrandMark } from "../../shared/ui/BrandMark";
 import { ErrorReportCopy } from "../../shared/ui/ErrorReportCopy";
-import { actionLabels, denialCopy, failedCopy, pausedCopy, progressCopy, type ConnectAction, type ConnectCopy } from "./python-practice-connect-copy";
+import { actionLabels, denialCopy, failedCopy, pausedCopy, progressCopy, untrustedRedirectCopy, type ConnectAction, type ConnectCopy } from "./python-practice-connect-copy";
 import styles from "./PythonPracticeConnectPage.module.css";
 
 type Props = {
@@ -29,25 +29,45 @@ const failureMessage = (error: Error) => {
   return "연결 정보를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.";
 };
 
-const copyFor = (request: PythonPracticeAuthorizationRequest | null, passwordChangeRequired: boolean, state: PythonPracticeConnectState): ConnectCopy => {
+const copyFor = (request: PythonPracticeAuthorizationRequest | null, passwordChangeRequired: boolean, state: PythonPracticeConnectState, remainingSeconds?: number): ConnectCopy => {
   if (!request) return denialCopy("invalid-request");
   if (passwordChangeRequired) return denialCopy("password-change-required");
   switch (state.status) {
-    case "denied": return denialCopy(state.reason, state.retryAfterSeconds);
-    case "failed": return failedCopy(failureMessage(state.error));
+    case "denied": return denialCopy(state.reason, remainingSeconds);
+    case "failed": return state.error instanceof UntrustedRedirectError ? untrustedRedirectCopy(state.error.message) : failedCopy(failureMessage(state.error));
     case "paused": return pausedCopy;
     default: return progressCopy;
   }
 };
 
+/** 429의 Retry-After 동안 남은 초. 기다릴 시간이 없거나 다른 상태면 undefined다. */
+function useRetryCountdown(state: PythonPracticeConnectState) {
+  const retryAfter = state.status === "denied" && state.reason === "rate-limited" ? state.retryAfterSeconds : undefined;
+  const [remaining, setRemaining] = useState(retryAfter);
+  useEffect(() => {
+    setRemaining(retryAfter);
+    if (!retryAfter) return;
+    const startedAt = Date.now();
+    const timer = window.setInterval(() => {
+      const next = Math.max(0, retryAfter - Math.floor((Date.now() - startedAt) / 1000));
+      setRemaining(next);
+      if (next === 0) window.clearInterval(timer);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [retryAfter, state]);
+  return retryAfter === undefined ? undefined : remaining;
+}
+
 export function PythonPracticeConnectPage({ request, displayName, passwordChangeRequired, requester, onChangePassword, onSwitchAccount, navigateAway }: Props) {
   const { state, retry, isPending } = usePythonPracticeConnect(passwordChangeRequired ? null : requester, request, navigateAway);
-  const copy = copyFor(request, passwordChangeRequired, state);
+  const remainingSeconds = useRetryCountdown(state);
+  const copy = copyFor(request, passwordChangeRequired, state, remainingSeconds);
+  const waiting = remainingSeconds !== undefined && remainingSeconds > 0;
   const busy = Boolean(request) && !passwordChangeRequired && (state.status === "idle" || isPending);
   const heading = useRef<HTMLHeadingElement>(null);
 
-  // 결과가 바뀌면 제목으로 초점을 옮겨 화면 낭독기가 새 안내를 읽게 한다.
-  useEffect(() => { if (!busy) heading.current?.focus(); }, [busy, copy.title]);
+  // 상태가 바뀌면 제목으로 초점을 옮긴다. 제목이 본문을 설명으로 참조하므로 live 영역 없이 한 번만 읽힌다.
+  useEffect(() => { heading.current?.focus(); }, [copy.title]);
 
   const renderAction = (action: ConnectAction, primary: boolean) => {
     const className = primary ? "primary-button" : "ghost-button";
@@ -55,20 +75,21 @@ export function PythonPracticeConnectPage({ request, displayName, passwordChange
     const onClick = action === "retry" || action === "resume" ? () => void retry()
       : action === "change-password" ? onChangePassword
       : onSwitchAccount;
-    return <button className={className} disabled={isPending} key={action} onClick={onClick} type="button">{actionLabels[action]}</button>;
+    const disabled = isPending || (action === "retry" && waiting);
+    return <button className={className} disabled={disabled} key={action} onClick={onClick} type="button">{actionLabels[action]}</button>;
   };
 
   return (
     <main className={styles.shell}>
-      <section aria-labelledby="python-practice-connect-title" className={styles.panel} data-state={busy ? "progress" : state.status === "failed" ? "failed" : "notice"}>
+      <section aria-busy={busy || undefined} aria-labelledby="python-practice-connect-title" className={styles.panel} data-state={busy ? "progress" : state.status === "failed" ? "failed" : "notice"}>
         <header className={styles.brand}>
           <BrandMark className={styles.logo} decorative />
           <span>{brandFullName}</span>
         </header>
-        <div aria-busy={busy || undefined} aria-live="polite" className={styles.message}>
+        <div className={styles.message}>
           {busy && <span aria-hidden="true" className={styles.spinner} />}
-          <h1 id="python-practice-connect-title" ref={heading} tabIndex={-1}>{copy.title}</h1>
-          <p>{copy.body}</p>
+          <h1 aria-describedby="python-practice-connect-body" id="python-practice-connect-title" ref={heading} tabIndex={-1}>{copy.title}</h1>
+          <p id="python-practice-connect-body">{copy.body}</p>
         </div>
         {!busy && (copy.primary || copy.secondary) && <div className={styles.actions}>
           {copy.primary && renderAction(copy.primary, true)}

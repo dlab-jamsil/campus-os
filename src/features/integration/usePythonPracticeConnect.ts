@@ -43,6 +43,8 @@ export function usePythonPracticeConnect(requester: PythonPracticeRequester | nu
       const integration = await getPythonPracticeIntegration(requester);
       if (!integration.enabled) return publish({ status: "denied", reason: "disabled" });
       if (!integration.allowed) return publish({ status: "denied", reason: pythonPracticeDenialFromCode(integration.reasonCode) ?? "role-not-allowed" });
+      // 설정 조회 중에 화면이 무효화(뒤로 가기 복귀·계정 변경·언마운트)됐으면 발급하지 않는다.
+      if (current !== generation.current) return;
       const authorization = await createPythonPracticeAuthorization(requester, request);
       if (!isTrustedPythonPracticeRedirect(authorization.redirectUrl, integration.origin)) throw new UntrustedRedirectError();
       if (current !== generation.current) return;
@@ -54,8 +56,8 @@ export function usePythonPracticeConnect(requester: PythonPracticeRequester | nu
       if (reason) return publish({ status: "denied", reason, retryAfterSeconds: isApiError(cause) ? cause.retryAfterSeconds : undefined });
       publish({ status: "failed", error: cause instanceof Error ? cause : new Error("Python 연습으로 이동하지 못했어요.") });
     } finally {
-      // 이동을 시작한 뒤에는 뒤로 가기 전까지 다시 발급하지 않는다.
-      if (!leaving) inFlight.current = false;
+      // 이동을 시작한 뒤에는 뒤로 가기 전까지 다시 발급하지 않는다. 무효화된 이전 요청은 새 요청의 잠금을 풀지 않는다.
+      if (!leaving && current === generation.current) inFlight.current = false;
     }
   }, [navigate, request, requester]);
 
@@ -68,6 +70,14 @@ export function usePythonPracticeConnect(requester: PythonPracticeRequester | nu
     inFlight.current = false;
     setState({ status: "idle" });
   }, [request, requester]);
+
+  // 언마운트하면 진행 중인 요청을 무효화한다. StrictMode의 재마운트에서는 idle로 돌아가 한 번 더 시작하며,
+  // 무효화된 첫 요청은 설정 조회 뒤 발급 전에 멈추므로 코드는 한 번만 발급된다.
+  useEffect(() => () => {
+    generation.current += 1;
+    inFlight.current = false;
+    setState({ status: "idle" });
+  }, []);
 
   useEffect(() => {
     if (state.status === "idle" && requester && request) void connect();

@@ -16,6 +16,14 @@ export const pausedCopy: ConnectCopy = {
   secondary: "campus",
 };
 
+/** 응답 주소가 등록된 PP 주소가 아니면 다시 시도해도 같은 결과라 캠퍼스로 돌아가기를 먼저 둔다. */
+export const untrustedRedirectCopy = (message: string): ConnectCopy => ({
+  title: "Python 연습으로 이동하지 못했어요",
+  body: message,
+  primary: "campus",
+  secondary: "retry",
+});
+
 export const failedCopy = (message: string): ConnectCopy => ({
   title: "Python 연습으로 이동하지 못했어요",
   body: message,
@@ -23,11 +31,12 @@ export const failedCopy = (message: string): ConnectCopy => ({
   secondary: "campus",
 });
 
-const retryWait = (seconds?: number) => seconds && seconds > 0
-  ? `${seconds}초 뒤에 다시 시도해 주세요.`
-  : "잠시 기다린 뒤 다시 시도해 주세요.";
+/** remainingSeconds는 화면이 1초마다 줄여 넘긴다. 0이면 지금 다시 시도할 수 있다. */
+const retryWait = (remainingSeconds?: number) => remainingSeconds === undefined
+  ? "잠시 기다린 뒤 다시 시도해 주세요."
+  : remainingSeconds > 0 ? `${remainingSeconds}초 뒤에 다시 시도할 수 있어요.` : "지금 다시 시도할 수 있어요.";
 
-export const denialCopy = (reason: PythonPracticeDenial, retryAfterSeconds?: number): ConnectCopy => {
+export const denialCopy = (reason: PythonPracticeDenial, remainingSeconds?: number): ConnectCopy => {
   switch (reason) {
     case "invalid-request": return {
       title: "연결 요청을 확인할 수 없어요",
@@ -53,12 +62,12 @@ export const denialCopy = (reason: PythonPracticeDenial, retryAfterSeconds?: num
     };
     case "disabled": return {
       title: "Python 연습 연결이 아직 열리지 않았어요",
-      body: "지금은 캠퍼스 계정으로 Python 연습에 들어갈 수 없어요. 연결이 열린 뒤 다시 시도해 주세요.",
+      body: "지금은 캠퍼스 계정으로 Python 연습에 들어갈 수 없어요. 연결이 열린 뒤 다시 시도하고, 궁금한 점은 담당 선생님이나 캠퍼스 관리자에게 문의해 주세요.",
       primary: "campus",
     };
     case "rate-limited": return {
       title: "요청이 많아 잠시 기다려야 해요",
-      body: retryWait(retryAfterSeconds),
+      body: retryWait(remainingSeconds),
       primary: "retry",
       secondary: "campus",
     };

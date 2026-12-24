@@ -2,21 +2,32 @@ import { PYTHON_PRACTICE_CLIENT_ID, type PythonPracticeAuthorizationRequest } fr
 
 const BASE64URL = /^[A-Za-z0-9_-]+$/;
 const ENCODED_OCTET = /%[0-9A-Fa-f]{2}/;
-const CONTROL_CHARACTER = /[\u0000-\u001F\u007F]/;
 const PROBE_ORIGIN = "https://return-path.invalid";
 
-/** PP 내부 절대 경로 규칙. 서버가 최종 검증하며 화면은 명백히 잘못된 요청을 발급 전에 거른다. */
+/** 백엔드 PythonPracticeReturnPath.isSafePath와 같은 규칙. 공백·제어문자·역슬래시, 경로 안의 //, 점 세그먼트를 거부한다. */
+const isSafePath = (path: string) => {
+  if (!path.startsWith("/") || path.startsWith("//")) return false;
+  for (const character of path) {
+    const code = character.codePointAt(0)!;
+    if (code <= 0x20 || code === 0x7f || character === "\\") return false;
+  }
+  const pathOnly = path.split(/[?#]/, 1)[0];
+  if (pathOnly.includes("//")) return false;
+  return pathOnly.split("/").every((segment) => segment !== "." && segment !== "..");
+};
+
+/** PP 내부 절대 경로 규칙(백엔드 PythonPracticeReturnPath). 서버가 최종 검증하며 화면은 같은 규칙으로 발급 전에 거른다. */
 export const isSafePythonPracticeReturnPath = (value: string) => {
   if (value.length < 1 || value.length > 200) return false;
   let decoded: string;
   try { decoded = decodeURIComponent(value); } catch { return false; }
   // 한 번 디코딩한 값에 인코딩이 다시 남아 있으면 중첩 인코딩이다.
   if (ENCODED_OCTET.test(decoded)) return false;
-  return [value, decoded].every((path) => {
-    if (!path.startsWith("/") || path.startsWith("//") || path.includes("\\") || CONTROL_CHARACTER.test(path)) return false;
-    if (path.split(/[?#]/, 1)[0].split("/").some((segment) => segment === "..")) return false;
-    try { return new URL(path, PROBE_ORIGIN).origin === PROBE_ORIGIN; } catch { return false; }
-  });
+  if (!isSafePath(value) || !isSafePath(decoded)) return false;
+  try {
+    const resolved = new URL(value, PROBE_ORIGIN);
+    return resolved.origin === PROBE_ORIGIN && !resolved.username && !resolved.password;
+  } catch { return false; }
 };
 
 const single = (params: URLSearchParams, name: string) => {
