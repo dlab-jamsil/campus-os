@@ -1,0 +1,119 @@
+.row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-3) var(--space-4);
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  border-inline-start: 3px solid transparent;
+}
+
+.row:focus-visible {
+  outline: var(--focus-width) solid var(--brand);
+  outline-offset: calc(var(--focus-width) * -1);
+}
+
+.row:first-child {
+  border-top: 0;
+}
+
+.row[data-invalid="true"] {
+  border-inline-start-color: var(--status-action-ink);
+  background: var(--status-action-bg);
+}
+
+.order {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: 700;
+}
+
+.body {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-heading);
+  overflow-wrap: anywhere;
+}
+
+.meta,
+.description {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  overflow-wrap: anywhere;
+}
+
+.rubric summary {
+  /* 펼침 표시(▶)를 유지하려고 list-item으로 두고 줄 높이로 터치 영역을 만든다. */
+  display: list-item;
+  width: fit-content;
+  min-height: var(--control-height);
+  line-height: var(--control-height);
+  color: var(--muted);
+  font-size: var(--text-caption);
+  cursor: pointer;
+}
+
+.rubric ol {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-caption);
+}
+
+.rubric li {
+  display: grid;
+  gap: 2px;
+}
+
+.rubric li span {
+  color: var(--muted);
+}
+
+.notice {
+  margin: 0;
+  color: var(--status-warn-ink);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+.row[data-invalid="true"] .notice {
+  color: var(--status-action-ink);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+@media (pointer: coarse), (max-width: 900px) {
+  .rubric summary {
+    min-height: var(--control-touch-height);
+    line-height: var(--control-touch-height);
+  }
+}
+
+@media (max-width: 640px) {
+  .row {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+
+  .actions {
+    grid-column: 2;
+    justify-content: flex-end;
+  }
+}

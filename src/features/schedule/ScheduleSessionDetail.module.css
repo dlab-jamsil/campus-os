@@ -47,6 +47,11 @@
   font-weight: 600;
 }
 
+.goalLink {
+  justify-self: start;
+  margin-bottom: 14px;
+}
+
 .roster h3,
 .roster p {
   margin: 0;

@@ -19,3 +19,4 @@
 
 .session { margin-bottom: 16px; display: grid; gap: 6px; min-width: 0; }
 .session select { width: 100%; min-width: 0; }
+.goalLink { margin-top: 16px; }

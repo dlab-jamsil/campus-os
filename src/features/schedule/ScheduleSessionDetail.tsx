@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import type { ScheduleSession } from "../../entities/schedule/api/schedule-mapper";
 import { Modal } from "../../shared/ui/Modal";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
+import { ClassGoalLink, useClassGoalSuspended } from "./ClassGoalLink";
 import styles from "./ScheduleSessionDetail.module.css";
 
 const formatDate = (date: string) => new Intl.DateTimeFormat("ko-KR", {
@@ -27,7 +28,10 @@ export function ScheduleSessionDetail({ children, onRename, pending = false, can
   session: ScheduleSession;
 }) {
   const { confirmDiscard } = useDiscardConfirmation();
+  const suspended = useClassGoalSuspended();
   const close = () => { if (!pending) confirmDiscard(onClose); };
+  // 학기 학습 목표 화면에 다녀오는 동안에는 창만 숨기고, 돌아오면 같은 회차 상세를 다시 연다.
+  if (suspended) return null;
   return <Modal ariaLabel="수업 회차 상세" eyebrow={session.typeLabel} onClose={close} title={<>{session.className}
     {onRename && session.type === "regular" && <IconButton label="수업 이름·단계 변경" type="button" disabled={pending}
       onClick={() => confirmDiscard(() => onRename(session.classId))}><Pencil aria-hidden="true" size={16} /></IconButton>}
@@ -40,6 +44,7 @@ export function ScheduleSessionDetail({ children, onRename, pending = false, can
       <div><dt>강사</dt><dd>{session.instructor ? <InstructorLink {...session.instructor}/> : "미배정"}</dd></div>
       <div><dt>강의실</dt><dd>{session.room || "미정"}</dd></div>
     </dl>
+    <ClassGoalLink session={session} className={`ghost-button ${styles.goalLink}`} />
     <section className={styles.roster}>
       <h3>수강생</h3>
       {!rosterVisible

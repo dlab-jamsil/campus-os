@@ -19,6 +19,7 @@ const ParentApp = React.lazy(() => import("./app/ParentApp").then(module => ({ d
 
 const App = React.lazy(() => import("./app/App").then(module => ({ default: module.App })));
 const KioskApp = React.lazy(() => import("./app/KioskApp").then(module => ({ default: module.KioskApp })));
+const PythonPracticeConnectApp = React.lazy(() => import("./app/PythonPracticeConnectApp").then(module => ({ default: module.PythonPracticeConnectApp })));
 const PublicCurriculumApp = React.lazy(() => import("./app/PublicCurriculumApp").then(module => ({ default: module.PublicCurriculumApp })));
 
 function RootRoutes() {
@@ -40,7 +41,7 @@ function RootRoutes() {
   const publicCurriculum = legacyCurriculum || /^\/public\/campuses\/[^/]+\/curriculum\/?$/.test(location.pathname);
   if (legacyCurriculum) return <LegacyCurriculumEntryPage />;
   if (isKioskModeActive() && location.pathname !== "/kiosk" && !publicCurriculum && !/^\/parent(?:\/|$)/.test(location.pathname)) return <Navigate replace to="/kiosk" />;
-  return <CommandFeedbackContext.Provider value={feedback}><React.Suspense fallback={<LoadingSkeleton variant="page" label="화면을 불러오는 중" />}><Routes><Route element={<><ParentApp service={parentService} /><PageLoadSuccess /></>} path="/parent/*" /><Route element={<><PublicCurriculumApp /><PageLoadSuccess /></>} path="/public/campuses/:campusId/curriculum" /><Route element={<><KioskApp /><PageLoadSuccess /></>} path="/kiosk" /><Route element={<App />} path="*" /></Routes></React.Suspense></CommandFeedbackContext.Provider>;
+  return <CommandFeedbackContext.Provider value={feedback}><React.Suspense fallback={<LoadingSkeleton variant="page" label="화면을 불러오는 중" />}><Routes><Route element={<><ParentApp service={parentService} /><PageLoadSuccess /></>} path="/parent/*" /><Route element={<><PublicCurriculumApp /><PageLoadSuccess /></>} path="/public/campuses/:campusId/curriculum" /><Route element={<><KioskApp /><PageLoadSuccess /></>} path="/kiosk" /><Route element={<><PythonPracticeConnectApp /><PageLoadSuccess /></>} path="/connect/python-practice" /><Route element={<App />} path="*" /></Routes></React.Suspense></CommandFeedbackContext.Provider>;
 }
 
 applyBrandTheme();

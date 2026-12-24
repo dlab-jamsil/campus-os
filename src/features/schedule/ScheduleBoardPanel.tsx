@@ -9,6 +9,7 @@ import { useDiscardConfirmation } from "../../shared/ui/useUnsavedChanges";
 import { RosterNames } from "./InlineRoster";
 import { ScheduleClassClosure } from "./ScheduleClassClosure";
 import { ScheduleInlineClass, type BoardEditorCommands, type SlotPreset } from "./ScheduleInlineClass";
+import { ClassGoalLink } from "./ClassGoalLink";
 import styles from "./ScheduleBoardPanel.module.css";
 
 export function ScheduleBoardPanel({ commands, preset, session: initialSession, sessions, onClose, assignment, assignmentMode, rosterVisible, onChange }: {
@@ -66,6 +67,7 @@ export function ScheduleBoardPanel({ commands, preset, session: initialSession, 
         <div><dt>강의실</dt><dd>{session.room || "미정"}</dd></div>
         <div><dt>강사</dt><dd>{session.instructor ? <InstructorLink {...session.instructor} /> : "미배정"}</dd></div>
       </dl>
+      <ClassGoalLink session={session} className={`ghost-button ${styles.goalLink}`} />
       {rosterVisible && <section className={styles.roster}>
         <header><h4>수강생 {roster.length}명</h4>
           {assignment && regular && <button className="ghost-button" type="button" disabled={pending} onClick={() => confirmDiscard(() => setManaging(true))}>학생 관리</button>}
