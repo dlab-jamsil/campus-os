@@ -45,13 +45,18 @@ export function LessonObjectives({ access, collectionId, chapters, onDirtyChange
   const [conflict, setConflict] = useState<{ latest: ObjectiveSet | null } | null>(null);
   const [viewingLatest, setViewingLatest] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  // 첫 오류 초점은 알림 초점 효과 뒤에 실행되도록 상태로 요청합니다.
+  const [focusRequest, setFocusRequest] = useState(0);
   const form = useRef<HTMLFormElement>(null);
   const notice = useRef<HTMLDivElement>(null);
   const summary = useRef<HTMLParagraphElement>(null);
   const confirm = useConfirmation();
   const { load, save: saveSet, error: describe, scopeKey } = access;
 
+  // 충돌 처리 세대. 초안이나 기준본을 바꾸면 올려서 그 전에 시작한 최신본 조회 응답을 버립니다.
+  const generation = useRef(0);
   const apply = (next: ObjectiveSet) => {
+    generation.current += 1;
     const rows = toDrafts(next.items);
     setSet(next); setSaved(rows); setDrafts(rows); setErrors(new Map()); setFormMessage(""); setConflict(null);
   };
@@ -72,16 +77,21 @@ export function LessonObjectives({ access, collectionId, chapters, onDirtyChange
 
   // 저장 버튼이 잠기면서 초점을 잃지 않도록 하단 바의 알림으로 초점을 옮깁니다.
   useEffect(() => { if (conflict || formMessage) notice.current?.focus(); }, [conflict, formMessage]);
+  useEffect(() => {
+    if (!focusRequest) return;
+    const target = form.current?.querySelector<HTMLElement>("[data-objective-error]");
+    if (!target) { notice.current?.focus(); return; }
+    const field = target.matches("input, textarea, select, h2") ? target : target.querySelector<HTMLElement>("input, select");
+    (field ?? target).focus(); target.scrollIntoView({ block: "center" });
+  }, [focusRequest]);
   const dirty = set !== null && !sameDrafts(drafts, saved);
   useEffect(() => { onDirtyChange(dirty); }, [dirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
   const { rememberField } = useUnsavedChanges(dirty, (from, to) => from.pathname !== to.pathname || from.search !== to.search);
 
-  const focusFirstError = () => requestAnimationFrame(() => {
-    const target = form.current?.querySelector<HTMLElement>("[data-objective-error]");
-    const field = target?.matches("input, textarea, select") ? target : target?.querySelector<HTMLElement>("input, select");
-    (field ?? target)?.focus(); target?.scrollIntoView({ block: "center" });
-  });
+  // 첫 오류 칸(행 오류면 지표 머리글)으로 초점과 화면을 옮깁니다. 대상이 없으면 저장 바 알림에 초점을 둡니다.
+  const focusFirstError = () => setFocusRequest(value => value + 1);
+
   const update = (index: number, next: ObjectiveDraft) => {
     setDrafts(current => current.map((row, i) => i === index ? next : row));
     if (errors.size) setErrors(current => new Map([...current].filter(([path]) => !path.startsWith(`items[${index}]`))));
@@ -118,10 +128,16 @@ export function LessonObjectives({ access, collectionId, chapters, onDirtyChange
     } catch (cause) {
       const info = describe(cause);
       if (info.conflict) {
+        const started = generation.current;
         const latest = await load(owner).catch(() => null);
+        if (started !== generation.current) return;
         setConflict({ latest }); setFormMessage(info.message);
       } else if (info.paths.length) {
-        setErrors(new Map(info.paths.map(path => [fieldPath(path), info.message]))); focusFirstError();
+        // 저장 바 알림에도 어느 지표인지 적어 화면 밖 행 오류를 놓치지 않게 합니다.
+        const rows = [...new Set(info.paths.map(path => Number(path.match(/^items\[(\d+)\]/)?.[1] ?? -1)).filter(row => row >= 0 && row < drafts.length))];
+        setErrors(new Map(info.paths.map(path => [fieldPath(path), info.message])));
+        setFormMessage(rows.length ? `지표 ${rows.map(row => row + 1).join(", ")} · ${info.message}` : info.message);
+        focusFirstError();
       } else if (info.status === 400 || info.status === 422) setFormMessage(info.message);
       else onError(`${info.message} 작성한 내용은 이 화면에 남아 있어요.`);
     } finally { setSaving(false); }
@@ -131,9 +147,18 @@ export function LessonObjectives({ access, collectionId, chapters, onDirtyChange
   const refetchLatest = async () => {
     if (refetching) return;
     setRefetching(true);
-    try { const latest = await load(owner); setConflict({ latest }); }
-    catch (cause) { onError(`${describe(cause).message} 작성한 내용은 이 화면에 남아 있어요.`); }
+    const started = generation.current;
+    try { const latest = await load(owner); if (started === generation.current) setConflict({ latest }); }
+    catch (cause) { if (started === generation.current) onError(`${describe(cause).message} 작성한 내용은 이 화면에 남아 있어요.`); }
     finally { setRefetching(false); }
+  };
+  // 최신본을 기준으로 삼아 내 초안을 다시 저장합니다. 실패해도 다음 저장은 최신 버전으로 보냅니다.
+  const saveOverLatest = (latest: ObjectiveSet) => {
+    // 바꾼 내용이 없으면 다른 사람의 저장을 덮어쓰지 않습니다.
+    if (!dirty || sameDrafts(drafts, toDrafts(latest.items))) { apply(latest); return; }
+    generation.current += 1;
+    setSet(latest); setSaved(toDrafts(latest.items)); setConflict(null);
+    void submit(latest.version);
   };
   const useLatest = async () => {
     const latest = conflict?.latest;
@@ -169,7 +194,7 @@ export function LessonObjectives({ access, collectionId, chapters, onDirtyChange
           {conflict.latest && <button className="ghost-button" type="button" onClick={() => setViewingLatest(true)}>최신 내용 보기</button>}
           {conflict.latest ? <button className="ghost-button" type="button" disabled={saving} onClick={() => void useLatest()}>최신 내용으로 바꾸기</button>
             : <button className="ghost-button" type="button" disabled={refetching} onClick={() => void refetchLatest()}>{refetching ? "불러오는 중…" : "최신 내용 다시 불러오기"}</button>}
-          {conflict.latest && <button className="ghost-button" type="button" disabled={saving} onClick={() => void submit(conflict.latest!.version)}>내 내용으로 저장</button>}
+          {conflict.latest && <button className="ghost-button" type="button" disabled={saving || !dirty} onClick={() => void saveOverLatest(conflict.latest!)}>내 내용으로 저장</button>}
         </div>
       </div>;
   return <section className={styles.panel} aria-label="평가지표">

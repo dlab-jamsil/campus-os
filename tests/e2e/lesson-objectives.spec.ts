@@ -161,7 +161,10 @@ test("충돌 직후 최신 내용 조회가 실패해도 초안을 지우지 않
   const alert = panel.getByRole("alert");
   await expect(alert).toContainText("다른 변경이 먼저 저장됐어요.");
   await expect(alert.getByRole("button", { name: "최신 내용 보기" })).toHaveCount(0);
+  const refetchFailed = page.waitForResponse(response => /\/lesson-collections\/601\/objectives$/.test(response.url()) && response.request().method() === "GET" && response.status() === 500);
   await alert.getByRole("button", { name: "최신 내용 다시 불러오기" }).click();
+  await refetchFailed;
+  await expect(alert.getByRole("button", { name: "최신 내용 다시 불러오기" })).toBeEnabled();
   await expect(row.getByLabel("제목")).toHaveValue("내가 고친 지표");
   failGet = false;
   await alert.getByRole("button", { name: "최신 내용 다시 불러오기" }).click();
@@ -212,7 +215,7 @@ test("교안 편집 권한이 없는 강사는 강의 홈에서 평가지표와 
   await panel.getByRole("button", { name: "평가지표 저장 이력" }).click();
   await expect(page.getByRole("dialog", { name: "평가지표 저장 이력" })).toContainText("예제를 따라 쓴다.");
   await page.getByRole("dialog", { name: "평가지표 저장 이력" }).getByRole("button", { name: "닫기" }).click();
-  await page.getByRole("button", { name: "강의 홈", exact: true }).first().click();
+  await page.getByRole("button", { name: "강의 홈으로" }).click();
   await expect(page.getByRole("button", { name: "평가지표 보기" })).toBeVisible();
   expect(requests.length).toBeGreaterThan(0);
   expect(requests.filter(method => method !== "GET")).toEqual([]);
@@ -264,4 +267,58 @@ test("입력한 단계를 줄이면 확인하고 다시 늘리면 되살리며 �
   await expect(row.getByLabel("4단계 이름")).toHaveValue("최고");
   await expect(row.getByLabel("1단계 이름")).toHaveValue("시작");
   await expect(row.getByLabel("5단계 이름")).toHaveValue("탁월");
+});
+
+test("재조회 중 변경을 취소하면 늦게 도착한 최신 내용이 충돌 안내와 덮어쓰기를 되살리지 않는다", async ({ page }) => {
+  const mock = await installObjectives(page);
+  const rubric = [{ level: 1, label: "시작" }, { level: 2, label: "도달" }];
+  mock.saveAsOther([{ title: "처음 지표", rubric }]);
+  const panel = await openObjectives(page);
+  const row = panel.getByRole("region", { name: "지표 1", exact: true });
+  await row.getByLabel("제목").fill("내가 고친 지표");
+  mock.saveAsOther([{ objectiveKey: "obj-1", title: "다른 사람이 고친 지표", rubric }]);
+  let mode: "fail" | "hold" | "pass" = "fail";
+  let release: () => void = () => undefined;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  await page.route(/\/v1\/lesson-collections\/601\/objectives$/, async route => {
+    if (route.request().method() !== "GET" || mode === "pass") return route.fallback();
+    if (mode === "fail") return route.fulfill({ status: 500, json: { status: 500, code: "INTERNAL" } });
+    await held; return route.fallback();
+  });
+  await panel.getByRole("button", { name: "평가지표 저장", exact: true }).click();
+  const alert = panel.getByRole("alert");
+  await expect(alert.getByRole("button", { name: "최신 내용 다시 불러오기" })).toBeVisible();
+  mode = "hold";
+  const arrived = page.waitForResponse(response => /\/lesson-collections\/601\/objectives$/.test(response.url()) && response.request().method() === "GET" && response.status() === 200);
+  await alert.getByRole("button", { name: "최신 내용 다시 불러오기" }).click();
+  await panel.getByRole("button", { name: "변경 취소" }).click();
+  await expect(row.getByLabel("제목")).toHaveValue("처음 지표");
+  await expect(panel.getByRole("alert")).toHaveCount(0);
+  release(); await arrived;
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await expect(panel.getByRole("alert")).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "내 내용으로 저장" })).toHaveCount(0);
+  expect(mock.saves).toHaveLength(1);
+});
+
+test("충돌 뒤 내 내용으로 저장이 지운 지표 때문에 실패하면 해당 지표로 초점을 옮기고 저장 바에 지표를 알린다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mock = await installObjectives(page);
+  const rubric = [1, 2, 3, 4].map(level => ({ level, label: `단계 ${level}`, descriptor: "기준 설명" }));
+  mock.saveAsOther(["A", "B", "C"].map(name => ({ title: `지표 ${name}`, description: "설명", lessonIds: [201], rubric })));
+  const panel = await openObjectives(page);
+  await panel.getByRole("region", { name: "지표 1", exact: true }).getByPlaceholder("예: 반복문으로 같은 동작을 줄인다").fill("내가 고친 지표 A");
+  mock.saveAsOther([{ objectiveKey: "obj-1", title: "지표 A", rubric }]);
+  await panel.getByRole("button", { name: "평가지표 저장", exact: true }).click();
+  await panel.getByRole("alert").getByRole("button", { name: "내 내용으로 저장" }).click();
+  const alert = panel.getByRole("alert").filter({ hasText: "작성한 내용은 이 화면에 남아 있어요." });
+  await expect(alert).toContainText("지표 2 · 삭제한 평가지표예요. 새 지표로 추가해 주세요.");
+  const heading = panel.getByRole("heading", { name: "지표 2", exact: true });
+  await expect(heading).toBeFocused();
+  await expect(heading).toHaveAccessibleDescription("삭제한 평가지표예요. 새 지표로 추가해 주세요.");
+  const message = panel.getByRole("region", { name: "지표 2", exact: true }).getByText("삭제한 평가지표예요. 새 지표로 추가해 주세요.");
+  const box = await message.boundingBox();
+  expect(box!.y).toBeGreaterThanOrEqual(0);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+  expect(mock.saves.at(-1)).toMatchObject({ version: 2 });
 });

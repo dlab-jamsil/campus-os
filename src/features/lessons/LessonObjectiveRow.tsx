@@ -43,7 +43,7 @@ export function LessonObjectiveRow({ draft, index, count, chapters, errors, disa
 
   return <section className={styles.row} aria-labelledby={id("heading")}>
     <div className={styles.rowHead}>
-      <h2 id={id("heading")}>지표 {index + 1}</h2>
+      <h2 id={id("heading")} {...(errors.has(base) ? { tabIndex: -1, "aria-describedby": id(base) + "-error", "data-objective-error": base } : {})}>지표 {index + 1}</h2>
       <div className={styles.rowActions}>
         <IconButton label={`${name} 위로 옮기기`} disabled={disabled || index === 0} onClick={() => onMove(-1)}><ArrowUp aria-hidden="true" size={18} /></IconButton>
         <IconButton label={`${name} 아래로 옮기기`} disabled={disabled || index === count - 1} onClick={() => onMove(1)}><ArrowDown aria-hidden="true" size={18} /></IconButton>
