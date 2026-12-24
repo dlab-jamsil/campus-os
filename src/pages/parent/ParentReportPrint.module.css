@@ -1,0 +1,23 @@
+/*
+ * Print-only rules for the parent report page (A4 paper, browser "PDF로 저장" included).
+ * The shell hides its header, tab bar and contact footer in ParentApp.module.css; this file keeps
+ * only the open report, prints each block whole, and drops controls and links.
+ * Colors and backgrounds are not relied on: browsers skip backgrounds by default.
+ */
+.owner { display: none; }
+
+@media print {
+  @page { size: A4; margin: 16mm 14mm; }
+  .page { display: block; }
+  .page > :not(.document) { display: none !important; }
+  .document { padding: 0; border: 0; border-radius: 0; background: none; color: #000; }
+  .owner { display: block; margin: 0 0 var(--space-1); font-weight: 700; }
+  /* A block moves to the next page instead of splitting; headings stay with what follows. */
+  .document :global([data-block-type]), .document section { break-inside: avoid; }
+  .document :where(h3, h4, h5, h6) { break-after: avoid; }
+  .document :where(p, li) { orphans: 3; widows: 3; }
+  /* Links, buttons, disclosures and players do nothing on paper; their URLs must not print either. */
+  .document :where(a, button, details, video, iframe) { display: none !important; }
+  .document :global(.status-badge) { border: 1px solid currentColor; }
+  .document img { max-height: 80mm; break-inside: avoid; }
+}
