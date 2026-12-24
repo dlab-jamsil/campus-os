@@ -7,6 +7,8 @@ import { emptyTargetConditions, hasTargetConditions, initialTargetSelection, mat
 import { MAX_MESSAGE_RECIPIENTS, PRIMARY_ONLY_NOTICE, recipientScopeLabels, type GuardianScope } from "../../entities/messages/message-guardian-recipients";
 import { needsReport, automaticVariableNames, templateVariableNames, templateVariablePattern, variableValue } from "../../entities/messages/message-template-variables";
 import { MessageTargetPicker } from "./MessageTargetPicker";
+import { MessageDraftAssistant } from "../../features/ai-assist/MessageDraftAssistant";
+import { LMS_MAX_BYTES, messageBytes, messageTypeOf } from "../../entities/messages/message-length";
 import { useGuardianRecipientPlan } from "./useGuardianRecipientPlan";
 import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
 import { useActionFeedback } from "../../shared/ui/useActionFeedback";
@@ -20,7 +22,9 @@ const previewNameLimit = 20;
 // randomUUID needs a secure context and a recent browser; an idempotency key only has to be unique per attempt.
 const randomPart = () => typeof globalThis.crypto?.randomUUID === "function" ? globalThis.crypto.randomUUID() : `${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
 const nextKey = () => `web-${Date.now()}-${randomPart()}`;
-export function MessageComposer({ templates, students, onLoadGuardians, studentsLoading, studentsError, onRetryStudents, classes, sessions, isPending, onSend, active, templateId, setTemplateId, onSent }: Pick<MessagesPageProps, "templates" | "students" | "studentsLoading" | "studentsError" | "onRetryStudents" | "onLoadGuardians" | "classes" | "sessions" | "isPending" | "onSend"> & { active: boolean; templateId: string; setTemplateId: (id: string) => void; onSent: () => void }) {
+// 글자 수 옆의 byte·단문/장문 판정. 서버와 같은 규칙의 근사치이며 발송 가능 여부는 서버가 정한다.
+const lengthLabel = (text: string) => { const bytes = messageBytes(text); if (!text) return "0 / 2,000자"; return `${text.length.toLocaleString("ko-KR")} / 2,000자 · ${bytes.toLocaleString("ko-KR")}byte · ${bytes > LMS_MAX_BYTES ? "장문 최대 2,000byte를 넘었어요" : messageTypeOf(bytes) === "SMS" ? "단문(SMS)" : "장문(LMS)"}`; };
+export function MessageComposer({ templates, students, onLoadGuardians, studentsLoading, studentsError, onRetryStudents, classes, sessions, isPending, onSend, assist, active, templateId, setTemplateId, onSent }: Pick<MessagesPageProps, "assist" | "templates" | "students" | "studentsLoading" | "studentsError" | "onRetryStudents" | "onLoadGuardians" | "classes" | "sessions" | "isPending" | "onSend"> & { active: boolean; templateId: string; setTemplateId: (id: string) => void; onSent: () => void }) {
   const feedback = useActionFeedback();
   const missingId = useId();
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -188,8 +192,11 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
         <label><span>제목</span><input maxLength={150} onChange={(event) => setTitle(event.target.value)} value={title} /></label>
       </div>
       {!templateId && <label className={styles.wideField}><span>발송 내용</span><textarea maxLength={2000} onChange={(event) => setContent(event.target.value)} rows={5} value={content} /></label>}
+      {/* 도우미 초안은 `본문에 넣기`로만 편집기에 들어간다. 발송은 아래 확인 단계를 그대로 거친다. */}
+      {!templateId && <MessageDraftAssistant assist={assist} disabled={isPending} text={content} onInsert={next => { setContent(next); setPreviewOpen(false); }}><span>{lengthLabel(content)}</span></MessageDraftAssistant>}
       {selectedTemplate && <div className={styles.templatePreview}><MessageSquareText size={18} /><p>{selectedTemplate?.content}</p></div>}
-      {!withCode && policy !== "ALIMTALK_ONLY" && selectedTemplate?.channel === "ALIMTALK" && <label className={styles.wideField}><span>대체 문자</span><textarea maxLength={2000} value={fallback} onChange={event => setFallback(event.target.value)} /><small>알림톡이 확정 실패했을 때 보낼 문자입니다. 문자만 선택해도 이 내용을 보냅니다.</small></label>}
+      {!withCode && policy !== "ALIMTALK_ONLY" && selectedTemplate?.channel === "ALIMTALK" && <><label className={styles.wideField}><span>대체 문자</span><textarea maxLength={2000} value={fallback} onChange={event => setFallback(event.target.value)} /><small>알림톡이 확정 실패했을 때 보낼 문자입니다. 문자만 선택해도 이 내용을 보냅니다.</small></label>
+        <MessageDraftAssistant key={selectedTemplate.id} assist={assist} disabled={isPending} target="대체 문자" templateId={selectedTemplate.id} text={fallback} onInsert={next => { setFallback(next); setPreviewOpen(false); }}><span>{lengthLabel(fallback)}</span></MessageDraftAssistant></>}
       {variableNames.length > 0 && <section className={styles.variableGroup} aria-label="직접 입력할 내용">
         <h4>직접 입력할 내용</h4>
         <div className={styles.formGrid}>{variableNames.map(name => <div className={styles.variableField} key={name}>
@@ -221,7 +228,7 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
           </fieldset>))}
       </section>}
       {requiresClassContext && !hasClassContext && <p role="alert">학기·수업 정보가 연결된 템플릿입니다. 수업 전체 또는 결석 학생 대상을 선택해 주세요.</p>}
-      <span className={styles.help}>{(templateId ? selectedTemplate?.content ?? "" : content).length} / 2,000자</span>
+      {templateId && <span className={styles.help}>{(selectedTemplate?.content ?? "").length} / 2,000자</span>}
       <fieldset className={styles.policies} aria-describedby={policyDescriptionId}>
         <legend>보내는 방법</legend>
         {(["ALIMTALK_FIRST", "ALIMTALK_ONLY", "SMS_ONLY"] as const).map(value => (

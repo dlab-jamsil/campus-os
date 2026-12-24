@@ -1,0 +1,45 @@
+/* 문자 작성 도우미: 본문 아래 펼침 패널. 모든 너비에서 본문 바로 아래에 열어 작성 흐름을 끊지 않는다. */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); min-width: 0; }
+.toolbar > span { min-width: 0; color: var(--muted); font-size: var(--text-body-sm); overflow-wrap: anywhere; }
+.entry { display: inline-flex; align-items: center; gap: var(--space-2); margin-left: auto; }
+.panel { position: relative; display: grid; gap: var(--space-3); min-width: 0; padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); }
+.panelHeading { display: flex; align-items: center; gap: var(--space-2) var(--space-3); min-width: 0; }
+.panelHeading h4 { margin: 0; font-size: var(--text-body); }
+.remaining { margin-left: auto; color: var(--muted); font-size: var(--text-body-sm); white-space: nowrap; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--space-3); min-width: 0; }
+.wide { grid-column: 1 / -1; }
+.field { display: grid; gap: 6px; min-width: 0; color: var(--ink); font-size: var(--text-body-sm); }
+.field select, .field textarea { width: 100%; min-width: 0; font: inherit; }
+.field textarea { font-size: var(--text-body); line-height: 1.6; resize: vertical; }
+.field small, .note, .hint { margin: 0; color: var(--muted); font-size: var(--text-body-sm); line-height: 1.6; overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-width: 0; }
+.hint { flex: 1 1 14em; }
+.linkButton { min-height: var(--control-min-height); padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: var(--text-body-sm); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.live:empty { display: none; }
+.live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.error { margin: 0; color: var(--error); font-size: var(--text-body-sm); line-height: 1.6; overflow-wrap: anywhere; }
+.warning { color: var(--status-warn-ink); }
+.results { display: grid; gap: var(--space-3); min-width: 0; }
+.resultsHeading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.resultsHeading h5 { margin: 0; font-size: var(--text-body-sm); }
+.draft { display: grid; gap: var(--space-2); min-width: 0; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel); }
+.draft > button { justify-self: start; }
+.draftMeta { display: grid; gap: 2px; color: var(--muted); font-size: var(--text-body-sm); line-height: 1.5; overflow-wrap: anywhere; }
+.inserted { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-width: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--status-done-bg); color: var(--status-done-ink); }
+.inserted p { flex: 1 1 16em; min-width: 0; margin: 0; font-size: var(--text-body-sm); line-height: 1.6; }
+.notice { max-width: 34rem; }
+.noticeList { display: grid; gap: var(--space-3); margin: 0; padding-left: 1.2em; line-height: 1.6; }
+.noticeList strong { display: block; }
+.noticeHint { margin: var(--space-3) 0 0; color: var(--muted); font-size: var(--text-body-sm); line-height: 1.6; }
+.noticeActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-4); }
+
+@media (pointer: coarse), (max-width: 900px) {
+  .entry, .linkButton, .field select, .draft > button, .inserted button, .resultsHeading button, .noticeActions button { min-height: var(--control-touch-height); }
+}
+@media (max-width: 600px) {
+  .panel { padding: var(--space-3); }
+  .entry { margin-left: 0; }
+  .draft > button { justify-self: stretch; }
+}
+/* 막힌 입구는 초점을 잃지 않도록 aria-disabled로 두고 disabled와 같은 모양으로 보여 준다. */
+.entry[aria-disabled="true"] { cursor: not-allowed; opacity: .55; }
