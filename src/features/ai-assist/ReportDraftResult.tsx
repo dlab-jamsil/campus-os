@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef } from "react";
 import type { ReportDraftBlock, ReportDraftSource } from "../../entities/ai-assist/models";
 import type { ReportTemplateSection } from "../../entities/report-template/models";
-import { applyProblem, draftLimit, kindNotes, maskTokenPattern, numbersIn, reportWarningLabels, sourceLabels, type ApplyMode, type DraftableBlock } from "./report-assist-copy";
+import { maskTokenPattern } from "../../entities/portal-report/block-content";
+import { applyProblem, draftLimit, kindNotes, numbersIn, reportWarningLabels, sourceLabels, type ApplyMode, type DraftableBlock } from "./report-assist-copy";
 import styles from "./ReportDraftAssistant.module.css";
 
 /**
@@ -28,7 +29,7 @@ export function ReportDraftResult({ block, section, label, draft, text, sourcesU
   useEffect(() => { heading.current?.focus(); }, []);
   const limit = draftLimit(block, section);
   const edited = text !== draft.text;
-  const numbers = draft.warnings.includes("NUMBER_NOT_IN_SOURCE") ? numbersIn(text) : [];
+  const numbers = draft.warnings.includes("NUMBER_NOT_IN_SOURCE") ? numbersIn(text) : { shown: [], more: 0 };
   const masked = draft.warnings.includes("MASK_TOKEN_REMAINING") && maskTokenPattern.test(text);
   const replaceProblem = applyProblem(block, section, text, "replace");
   const appendProblem = applyProblem(block, section, text, "append");
@@ -36,6 +37,7 @@ export function ReportDraftResult({ block, section, label, draft, text, sourcesU
   const note = kindNotes[draft.kind];
   return <section className={styles.result} aria-labelledby={`${id}-title`}>
     <h5 id={`${id}-title`} ref={heading} tabIndex={-1}>받은 초안</h5>
+    <p className={styles.review}>AI가 고른 자료로 쓴 초안이에요. 사실과 숫자를 확인한 뒤 넣고, 보호자에게 공개하기 전에 직접 확인해 주세요.</p>
     {sourcesUsed.length > 0 && <p className={styles.note}>사용한 자료: {sourcesUsed.map(source => sourceLabels[source]).join(", ")}</p>}
     {inputRedacted && <p className={styles.note}>메모에 있던 이름이나 연락처는 가린 뒤 보냈어요.</p>}
     <label className={styles.field}><span>{label} 초안{edited ? " (고침)" : ""}</span>
@@ -44,7 +46,7 @@ export function ReportDraftResult({ block, section, label, draft, text, sourcesU
     <div id={`${id}-meta`} className={styles.meta}>
       <span data-over={text.length > limit || undefined}>{text.length.toLocaleString("ko-KR")} / {limit.toLocaleString("ko-KR")}자</span>
       {note && <span>{note}</span>}
-      {numbers.length > 0 && <span className={styles.warning} data-warning="number">확인 필요 · {reportWarningLabels.NUMBER_NOT_IN_SOURCE} 확인할 숫자: {numbers.join(", ")}</span>}
+      {numbers.shown.length > 0 && <span className={styles.warning} data-warning="number">확인 필요 · 초안에 나온 숫자: {numbers.shown.join(", ")}{numbers.more ? ` 외 ${numbers.more}개` : ""}. {reportWarningLabels.NUMBER_NOT_IN_SOURCE}</span>}
       {masked && <span className={styles.warning}>확인 필요 · {reportWarningLabels.MASK_TOKEN_REMAINING}</span>}
       {problem && <span className={styles.error}>{problem}</span>}
     </div>

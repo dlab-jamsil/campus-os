@@ -13,9 +13,12 @@ export function useAiAssist(requester: AiAssistRequester | null, scopeKey: strin
   const [isLoading, setLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [revision, setRevision] = useState(0);
+  const [suspended, setSuspended] = useState<"disabled" | "forbidden" | null>(null);
+  // 권한 없음은 꺼짐보다 강하다(버튼 자체를 숨긴다).
+  const suspend = useCallback((reason: "disabled" | "forbidden") => setSuspended(current => current === "forbidden" ? current : reason), []);
   const retry = useCallback(() => setRevision(value => value + 1), []);
   useEffect(() => {
-    setData(null); setError(null); setLoading(false);
+    setData(null); setError(null); setLoading(false); setSuspended(null);
     if (!repository) return;
     const controller = new AbortController();
     setLoading(true);
@@ -51,6 +54,6 @@ export function useAiAssist(requester: AiAssistRequester | null, scopeKey: strin
   }, []);
 
   return useMemo(() => repository ? {
-    status: { data, isLoading, error, retry }, acknowledge, draftMessage, draftReport, recordOutcome, setRemainingToday,
-  } : null, [acknowledge, data, draftMessage, draftReport, error, isLoading, recordOutcome, repository, retry, setRemainingToday]);
+    status: { data, isLoading, error, retry }, acknowledge, draftMessage, draftReport, recordOutcome, setRemainingToday, suspended, suspend,
+  } : null, [acknowledge, data, draftMessage, draftReport, error, isLoading, recordOutcome, repository, retry, setRemainingToday, suspended, suspend]);
 }

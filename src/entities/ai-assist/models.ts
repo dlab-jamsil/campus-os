@@ -117,4 +117,10 @@ export type AiAssistAccess = {
   /** 사용 결과는 사용량 지표(삽입률)용이다. 실패해도 작성 흐름을 막지 않는다. */
   recordOutcome: (requestId: number, outcome: AiAssistOutcome) => Promise<void>;
   setRemainingToday: (remaining: number) => void;
+  /**
+   * 생성 응답이 기능 꺼짐(503 `AI_ASSIST_DISABLED`)이나 권한 없음(403)이면 같은 화면의 모든 도우미를 막는다.
+   * 상태를 다시 읽으면(`status.retry`) 풀린다.
+   */
+  suspended: "disabled" | "forbidden" | null;
+  suspend: (reason: "disabled" | "forbidden") => void;
 };

@@ -28,7 +28,7 @@ export const sourceHints: Record<ReportDraftSource, string> = {
 export const defaultSources: ReportDraftSource[] = ["CLASS_LOG", "STUDENT_NOTE", "ATTENDANCE", "GOAL_PROGRESS"];
 
 export const reportWarningLabels: Record<ReportDraftWarning, string> = {
-  NUMBER_NOT_IN_SOURCE: "보낸 자료에 없던 숫자가 있어요. 맞는지 확인해 주세요.",
+  NUMBER_NOT_IN_SOURCE: "이 중 보낸 자료에 없는 숫자가 있어요. 맞는지 확인해 주세요.",
   MASK_TOKEN_REMAINING: "[다른 학생] 같은 가림 표시가 남아 있어요. 넣은 뒤 고쳐 주세요.",
 };
 const violationLabels: Record<ReportDraftViolation, string> = {
@@ -73,9 +73,10 @@ const itemMax = (section: ReportTemplateSection | undefined) => Math.min(section
 /** 바꾸기 전에 확인할 이미 쓴 내용(주격 조사 포함). 항목 블록은 내용이 있는 항목 수로 센다. */
 export function writtenSummary(block: DraftableBlock): string | null {
   if (block.type === "TEXT") return block.value.text.trim() ? "지금 쓴 내용이" : null;
+  // 관련 목표만 고른 항목도 작성한 것으로 센다(바꾸면 목표 선택이 사라진다).
   const filled = block.type === "STRENGTHS"
-    ? block.value.items.filter(item => item.text.trim()).length
-    : block.value.items.filter(item => item.issue.trim() || item.remedy.trim()).length;
+    ? block.value.items.filter(item => item.text.trim() || item.goalKey).length
+    : block.value.items.filter(item => item.issue.trim() || item.remedy.trim() || item.goalKey).length;
   return filled ? `지금 적은 항목 ${filled}개가` : null;
 }
 
@@ -105,6 +106,9 @@ export function applyDraft(block: DraftableBlock, text: string, mode: ApplyMode)
   return { ...block, value: { items: mode === "append" ? [...block.value.items, item] : [item] } };
 }
 
-/** 숫자 경고가 있을 때 확인할 숫자. 같은 값은 한 번만 보여 준다. */
-export const numbersIn = (text: string) => [...new Set(text.match(/\d+(?:[.,]\d+)?/g) ?? [])].slice(0, 8);
-export const maskTokenPattern = /\[(?:다른 학생|이름|선생님|연락처|이메일|주민등록번호)\]|\{\{[^{}]*\}\}/;
+/** 숫자 경고가 있을 때 초안에 나온 숫자(서버는 어느 숫자인지 알려 주지 않는다). 같은 값은 한 번만 보여 준다. */
+const NUMBER_SHOWN = 8;
+export const numbersIn = (text: string) => {
+  const all = [...new Set(text.match(/\d+(?:[.,]\d+)?%?/g) ?? [])];
+  return { shown: all.slice(0, NUMBER_SHOWN), more: Math.max(0, all.length - NUMBER_SHOWN) };
+};

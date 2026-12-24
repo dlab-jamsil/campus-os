@@ -90,8 +90,8 @@ test("중간 리포트는 제안값과 다른 확정값에 사유를 요구하�
   const describedBy = await reasonInput.getAttribute("aria-describedby");
   await expect(page.locator(`[id="${describedBy}"]`)).toHaveText("자동 제안값과 다르게 정한 사유를 입력해 주세요.");
   await expect(page.getByLabel("보완할 점 1번 지도 방법")).toHaveAccessibleDescription("보완 방법을 입력해 주세요.");
-  const borders = await page.evaluate(() => { const invalid = document.querySelector("[aria-invalid='true']")!, valid = document.querySelector("textarea:not([aria-invalid])")!; return [getComputedStyle(invalid).borderColor, getComputedStyle(valid).borderColor]; });
-  expect(borders[0]).not.toBe(borders[1]);
+  // Inputs animate border-color (base.css), so wait for the transition instead of reading the first frame.
+  await expect.poll(() => page.evaluate(() => { const invalid = document.querySelector("[aria-invalid='true']")!, valid = document.querySelector("textarea:not([aria-invalid])")!; return getComputedStyle(invalid).borderColor !== getComputedStyle(valid).borderColor; })).toBe(true);
   expect(mock.calls.filter(call => call.method === "PUT")).toHaveLength(0);
   await scores.getByLabel("반복문으로 같은 동작을 줄인다 제안값과 다른 이유").fill("과제를 직접 확인했어요.");
   await page.getByLabel("보완할 점 1번 지도 방법").fill("조건을 표로 먼저 정리하게 합니다.");

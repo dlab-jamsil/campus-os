@@ -2,7 +2,7 @@ import { mkdir } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { expect, loginAs, test } from "./support/core-flow-fixture";
 import { installAiAssist, reportDraftText, type AiAssistMockOptions } from "./support/ai-assist-mock";
-import { installReportBlockMock } from "./support/report-block-fixture";
+import { demoTemplates, installReportBlockMock } from "./support/report-block-fixture";
 
 type Phase = "학기 초" | "학기 중" | "학기 마무리";
 const heights: Record<number, number> = { 1280: 720, 768: 1024, 390: 844 };
@@ -59,6 +59,13 @@ for (const width of [1280, 768, 390]) {
     await expect(result).toContainText("사용한 자료: 수업 기록 진도, 학생 메모, 출결, 학습 목표 진도, 선생님 메모");
     await expect(result).toContainText("메모에 있던 이름이나 연락처는 가린 뒤 보냈어요.");
     await expect(result).toContainText(`${reportDraftText.TEXT.length} / 1,000자`);
+    await expect(result).toContainText("AI가 고른 자료로 쓴 초안이에요. 사실과 숫자를 확인한 뒤 넣고, 보호자에게 공개하기 전에 직접 확인해 주세요.");
+    // 초안을 받으면 자료 선택은 접히고, 결과 바로 아래에 지금 쓴 내용이 보인다.
+    await expect(assist.getByRole("group", { name: "보낼 자료" })).toHaveCount(0);
+    await expect(assist.getByRole("button", { name: "자료 바꾸기" })).toHaveAttribute("aria-expanded", "false");
+    const resultBox = (await result.boundingBox())!, inputBox = (await summary.boundingBox())!;
+    expect(inputBox.y - (resultBox.y + resultBox.height)).toBeLessThanOrEqual(120);
+    expect(inputBox.y - (resultBox.y + resultBox.height)).toBeGreaterThan(0);
     await expect(assist.getByText("오늘 남은 횟수 26회")).toBeVisible();
     expect(calls.reportDrafts).toHaveLength(1);
     expect(calls.reportDrafts[0]).toMatchObject({ enrollmentId: 51, semesterId: 101, phase: "ENDING", from: null, through: null, sources: ["CLASS_LOG", "STUDENT_NOTE", "ATTENDANCE", "GOAL_PROGRESS"], teacherNote: "마지막 두 주 동안 스스로 디버깅했다.", blockKeys: ["summary"] });
@@ -92,7 +99,7 @@ for (const width of [1280, 768, 390]) {
     await page.getByRole("dialog", { name: "총평 내용을 초안으로 바꿀까요?" }).getByRole("button", { name: "바꾸기" }).click();
     await expect(summary).toHaveValue(reportDraftText.TEXT);
     await expect(assist).toBeHidden();
-    await expect(page.getByText("총평에 초안을 넣었어요. 내용을 확인한 뒤 리포트를 저장해 주세요.")).toBeFocused();
+    await expect(page.getByText("총평에 AI 초안을 넣었어요. 보호자에게 공개하기 전에 직접 확인해 주세요.")).toBeFocused();
     await expect.poll(() => calls.outcomes).toEqual([{ id: "9121", body: { outcome: "INSERTED" } }]);
 
     // 넣은 초안은 기존 저장 흐름으로만 서버에 간다.
@@ -113,12 +120,12 @@ test("강사는 잘한 점·보완할 점 초안을 항목으로 덧붙이고 �
   const strengths = panel(page, "잘한 점");
   await expect(strengths).toContainText("잘한 점 항목 하나로 넣어요.");
   const warning = strengths.locator("[data-warning='number']");
-  await expect(warning).toHaveText("확인 필요 · 보낸 자료에 없던 숫자가 있어요. 맞는지 확인해 주세요. 확인할 숫자: 4, 3");
-  await expect(strengths.getByRole("textbox", { name: "잘한 점 초안" })).toHaveAccessibleDescription(/확인할 숫자: 4, 3/);
+  await expect(warning).toHaveText("확인 필요 · 초안에 나온 숫자: 4, 3. 이 중 보낸 자료에 없는 숫자가 있어요. 맞는지 확인해 주세요.");
+  await expect(strengths.getByRole("textbox", { name: "잘한 점 초안" })).toHaveAccessibleDescription(/초안에 나온 숫자: 4, 3/);
   if (shotDir) { await mkdir(shotDir, { recursive: true }); await page.addStyleTag({ content: "[data-report-footer] { position: static !important; } [data-skip-link] { display: none !important; }" }); await frame(page, "잘한 점").screenshot({ path: `${shotDir}/227-report-assist-warning-1280.png` }); }
   await strengths.getByRole("button", { name: "잘한 점 아래에 초안 덧붙이기" }).click();
   await expect(page.getByLabel("잘한 점 1번 내용")).toHaveValue(text);
-  await expect(page.getByText("잘한 점에 초안을 넣었어요. 숫자가 자료와 맞는지 확인한 뒤 리포트를 저장해 주세요.")).toBeVisible();
+  await expect(page.getByText("잘한 점에 AI 초안을 넣었어요. 숫자가 보낸 자료와 맞는지 확인해 주세요. 보호자에게 공개하기 전에 직접 확인해 주세요.")).toBeVisible();
 
   await generate(page, "보완할 점");
   const improvements = panel(page, "보완할 점");
@@ -128,6 +135,7 @@ test("강사는 잘한 점·보완할 점 초안을 항목으로 덧붙이고 �
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByLabel("보완할 점 1번 지도 방법")).toHaveValue(reportDraftText.IMPROVEMENT);
   await expect(page.getByLabel("보완할 점 1번 보완할 점")).toHaveValue("");
+  await expect(page.getByText("보완할 점에 AI 초안을 넣었어요. 보완할 점은 직접 적어 주세요. 보호자에게 공개하기 전에 직접 확인해 주세요.")).toBeVisible();
   expect(calls.reportDrafts.map(body => body.blockKeys)).toEqual([["strengths"], ["improvements"]]);
   expect(calls.reportDrafts.map(body => body.phase)).toEqual(["MIDDLE", "MIDDLE"]);
 
@@ -164,8 +172,9 @@ test("검증에 걸린 초안은 넣지 않고 입력을 지키며, 버린 것�
   await assist.getByRole("button", { name: "초안 다시 만들기" }).click();
   await expect(assist.getByRole("region", { name: "받은 초안" })).toBeVisible();
   expect(calls.reportDrafts.at(-1)).toMatchObject({ sources: ["ASSESSMENT"], teacherNote: null });
-  // 닫으면 받은 초안은 버린 것으로 기록한다.
-  await assist.getByRole("button", { name: "총평 초안 받기 닫기" }).click();
+  // Esc로 닫아도 받은 초안은 버린 것으로 기록한다.
+  await assist.getByRole("textbox", { name: "총평 초안" }).press("Escape");
+  await expect(assist).toHaveCount(0);
   await expect(entry(page, "총평")).toBeFocused();
   await expect.poll(() => calls.outcomes.at(-1)).toEqual({ id: "9122", body: { outcome: "DISCARDED" } });
   expect(calls.reportDrafts).toHaveLength(4);
@@ -177,18 +186,103 @@ test("캠퍼스에서 기능을 꺼 두면 초안 받기 버튼을 그리지 않
   await expect(page.getByRole("button", { name: /초안 받기$/ })).toHaveCount(0);
 });
 
-test("요청 중 기능이 꺼지면 직접 작성하도록 안내하고, 권한이 없다는 응답에는 버튼을 숨긴다", async ({ page: other }) => {
-  const { calls } = await open(other, "학기 마무리", { reportResponses: [{ status: 503, code: "AI_ASSIST_DISABLED" }, { status: 403, code: "AI_ASSIST_FORBIDDEN" }] });
-  await generate(other, "총평");
-  const assist = panel(other, "총평");
-  await expect(assist.getByRole("alert")).toHaveText("지금은 작성 도우미를 사용할 수 없어요. 직접 작성해 주세요. 작성한 내용은 그대로 있어요.");
+test("요청 중 기능이 꺼지면 모든 블록의 초안 받기를 막고 직접 작성하도록 안내한다", async ({ page }) => {
+  const { calls } = await open(page, "학기 중", { reportResponses: [{ status: 503, code: "AI_ASSIST_DISABLED" }] });
+  await generate(page, "잘한 점");
+  const assist = panel(page, "잘한 점");
+  const message = "지금은 작성 도우미를 사용할 수 없어요. 직접 작성해 주세요. 작성한 내용은 그대로 있어요.";
+  await expect(assist.getByRole("alert")).toHaveText(message);
   await expect(assist.getByRole("button", { name: "초안 다시 만들기" })).toBeDisabled();
-  await assist.getByRole("button", { name: "총평 초안 받기 닫기" }).click();
-  await entry(other, "총평").click();
-  await assist.getByRole("button", { name: "초안 만들기" }).click();
-  await expect(entry(other, "총평")).toHaveCount(0);
-  await expect(other.getByRole("textbox", { name: "총평 내용", exact: true })).toBeEditable();
-  expect(calls.reportDrafts).toHaveLength(2);
+  await assist.getByRole("button", { name: "잘한 점 초안 받기 닫기" }).click();
+  // 닫았다 열어도 다시 요청하지 않고, 다른 블록도 같은 이유로 막힌다.
+  for (const label of ["잘한 점", "보완할 점"]) {
+    await expect(entry(page, label)).toHaveAttribute("aria-disabled", "true");
+    await expect(entry(page, label)).toHaveAccessibleDescription(message);
+    await entry(page, label).click({ force: true });
+    await expect(panel(page, label)).toHaveCount(0);
+  }
+  expect(calls.reportDrafts).toHaveLength(1);
+});
+
+test("권한이 없다는 응답을 받으면 작성기의 모든 초안 받기 버튼을 숨긴다", async ({ page }) => {
+  const { calls } = await open(page, "학기 중", { reportResponses: [{ status: 403, code: "AI_ASSIST_FORBIDDEN" }] }, "Young 강사");
+  await expect(page.getByRole("button", { name: /초안 받기$/ })).toHaveCount(2);
+  await generate(page, "보완할 점");
+  await expect(page.getByRole("button", { name: /초안 받기$/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "보완할 점 추가" })).toBeEnabled();
+  expect(calls.reportDrafts).toHaveLength(1);
+});
+
+test("되돌리기는 내용만 넣기 전으로 돌리고 보호자 숨김 설정은 유지하며, 저장한 뒤에는 사라진다", async ({ page }) => {
+  const summarySection = demoTemplates.ENDING.sections[0];
+  summarySection.required = false;
+  try {
+    const { report } = await open(page, "학기 마무리");
+    const summary = page.getByRole("textbox", { name: "총평 내용", exact: true });
+    await summary.fill("내가 먼저 쓴 총평");
+    await generate(page, "총평");
+    await panel(page, "총평").getByRole("button", { name: "총평 초안으로 바꾸기" }).click();
+    await page.getByRole("dialog", { name: "총평 내용을 초안으로 바꿀까요?" }).getByRole("button", { name: "바꾸기" }).click();
+    await expect(summary).toHaveValue(reportDraftText.TEXT);
+    const hide = frame(page, "총평").getByLabel("이 리포트에서는 보호자에게 숨기기");
+    await hide.check();
+    await frame(page, "총평").getByRole("button", { name: "되돌리기" }).click();
+    await expect(summary).toHaveValue("내가 먼저 쓴 총평");
+    await expect(hide).toBeChecked();
+    await page.getByRole("button", { name: "리포트 저장", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "리포트를 저장했어요" })).toBeVisible();
+    const put = report.calls.filter(call => call.method === "PUT").at(-1);
+    expect((put?.body?.blocks as { hidden: boolean; value: { text?: string } }[])[0]).toMatchObject({ hidden: true, value: { text: "내가 먼저 쓴 총평" } });
+
+    // 저장한 뒤에는 이전 되돌리기 상태가 남지 않는다.
+    await generate(page, "총평");
+    await panel(page, "총평").getByRole("button", { name: "총평 아래에 초안 덧붙이기" }).click();
+    await expect(frame(page, "총평").getByRole("button", { name: "되돌리기" })).toBeVisible();
+    await page.getByRole("button", { name: "리포트 저장", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "리포트를 저장했어요" })).toBeVisible();
+    await expect(frame(page, "총평").getByRole("button", { name: "되돌리기" })).toHaveCount(0);
+  } finally {
+    summarySection.required = true;
+  }
+});
+
+test("관련 목표만 고른 항목도 바꾸기 전에 확인하고, 취소하면 선택을 지킨다", async ({ page }) => {
+  await open(page, "학기 중");
+  await page.getByRole("button", { name: "잘한 점 추가" }).click();
+  await page.getByLabel("잘한 점 1번 관련 목표").selectOption("loop");
+  await generate(page, "잘한 점");
+  await panel(page, "잘한 점").getByRole("button", { name: "잘한 점 초안으로 바꾸기" }).click();
+  const confirm = page.getByRole("dialog", { name: "잘한 점 내용을 초안으로 바꿀까요?" });
+  await expect(confirm).toContainText("지금 적은 항목 1개가 받은 초안으로 바뀌어요.");
+  await confirm.getByRole("button", { name: "취소" }).click();
+  await expect(page.getByLabel("잘한 점 1번 관련 목표")).toHaveValue("loop");
+  await expect(page.getByLabel("잘한 점 1번 내용")).toHaveValue("");
+});
+
+test("가림 표시가 남은 초안을 넣으면 블록에 경고를 두고, 저장은 확인을 받으며 고치기 전에는 공개하지 않는다", async ({ page }) => {
+  const masked = "[다른 학생]과 함께 반복문 과제를 끝까지 완성했어요.";
+  const { report } = await open(page, "학기 마무리", { reportResponses: [{ status: 200, warnings: ["MASK_TOKEN_REMAINING"], text: masked }] });
+  await generate(page, "총평");
+  const assist = panel(page, "총평");
+  await expect(assist).toContainText("확인 필요 · [다른 학생] 같은 가림 표시가 남아 있어요.");
+  await assist.getByRole("button", { name: "총평 초안으로 바꾸기" }).click();
+  const warning = frame(page, "총평").locator("[data-masked-warning]");
+  await expect(warning).toHaveText("[다른 학생] 같은 가림 표시가 남아 있어요. 실제 표현으로 고친 뒤 저장해 주세요. 고치기 전에는 공개할 수 없어요.");
+
+  await page.getByRole("button", { name: "리포트 저장", exact: true }).click();
+  const confirm = page.getByRole("dialog", { name: "가림 표시가 남아 있어요" });
+  await expect(confirm).toContainText("총평에 [다른 학생] 같은 가림 표시가 있어요.");
+  await expect(confirm.getByRole("button", { name: "고치기" })).toBeFocused();
+  await confirm.getByRole("button", { name: "고치기" }).click();
+  expect(report.calls.filter(call => call.method === "PUT")).toHaveLength(0);
+  await page.getByRole("button", { name: "리포트 저장", exact: true }).click();
+  await page.getByRole("dialog", { name: "가림 표시가 남아 있어요" }).getByRole("button", { name: "그대로 저장" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "리포트를 저장했어요" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "포털에 공개", exact: true })).toBeDisabled();
+  await expect(page.locator("#report-footer-note")).toHaveText("총평에 [다른 학생] 같은 가림 표시가 남아 있어요. 고쳐서 저장한 뒤 공개할 수 있어요.");
+
+  await page.getByRole("textbox", { name: "총평 내용", exact: true }).fill("친구와 함께 반복문 과제를 끝까지 완성했어요.");
+  await expect(warning).toHaveCount(0);
 });
 
 test("오늘 횟수를 다 쓰면 버튼을 막고 이유를 보여 준다", async ({ page }) => {
@@ -226,7 +320,8 @@ test("저장 충돌 중에는 초안을 받을 수 없고, 넣은 초안도 기�
   await expect(compare).toContainText(reportDraftText.TEXT);
   await expect(compare).toContainText("다른 선생님이 저장한 총평");
   await expect(entry(page, "총평")).toHaveAttribute("aria-disabled", "true");
-  await expect(page.getByRole("button", { name: "되돌리기" })).toBeDisabled();
+  // 비교를 시작하면 넣기 전 값이 최신 기준이 아니므로 되돌리기를 거둔다.
+  await expect(page.getByRole("button", { name: "되돌리기" })).toHaveCount(0);
   await entry(page, "총평").click({ force: true });
   await expect(panel(page, "총평")).toHaveCount(0);
   await page.getByRole("button", { name: "내 입력으로 계속 작성" }).click();

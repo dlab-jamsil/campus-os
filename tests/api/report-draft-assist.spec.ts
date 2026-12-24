@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { aiAssistFailure, createAiAssistRepository, parseReportDraftResult } from "../../src/entities/ai-assist/api/ai-assist-repository";
+import { blockHasMaskToken } from "../../src/entities/portal-report/block-content";
 import type { BlockOf } from "../../src/entities/portal-report/block-models";
 import type { ReportTemplateSection } from "../../src/entities/report-template/models";
-import { applyDraft, applyProblem, isDraftable, writtenSummary } from "../../src/features/ai-assist/report-assist-copy";
+import { applyDraft, applyProblem, isDraftable, numbersIn, writtenSummary } from "../../src/features/ai-assist/report-assist-copy";
 import { ApiError } from "../../src/shared/api/api-error";
 
 const response = {
@@ -80,5 +81,23 @@ test("서술형 블록만 초안 대상이고, 바꾸기·덧붙이기는 길이
 
   const improvements: BlockOf<"IMPROVEMENTS"> = { key: "improvements", type: "IMPROVEMENTS", hidden: false, value: { items: [] } };
   expect(writtenSummary(improvements)).toBeNull();
+  // 관련 목표만 고른 항목도 작성한 내용이다.
+  expect(writtenSummary({ ...strengths, value: { items: [{ goalKey: "loop", text: "" }] } })).toBe("지금 적은 항목 1개가");
+  expect(writtenSummary({ ...improvements, value: { items: [{ goalKey: "branch", issue: "", remedy: "" }] } })).toBe("지금 적은 항목 1개가");
   expect(applyDraft(improvements, "지도 방법", "append").value).toEqual({ items: [{ goalKey: null, issue: "", remedy: "지도 방법" }] });
+});
+
+test("초안에 나온 숫자는 단위 %와 함께 여덟 개까지 보이고 나머지는 개수로 알린다", () => {
+  expect(numbersIn("2026년 2학기 4개 중 3개, 95% 달성")).toEqual({ shown: ["2026", "2", "4", "3", "95%"], more: 0 });
+  expect(numbersIn("1 2 3 4 5 6 7 8 9 10 1")).toEqual({ shown: ["1", "2", "3", "4", "5", "6", "7", "8"], more: 2 });
+});
+
+test("가림 표식은 보호자에게 보이는 서술형 블록에서만 찾는다", () => {
+  const text = (value: string, hidden = false) => ({ key: "s", type: "TEXT" as const, hidden, value: { text: value } });
+  expect(blockHasMaskToken(text("[다른 학생]과 함께"))).toBe(true);
+  expect(blockHasMaskToken(text("{{guardian}}님께"))).toBe(true);
+  expect(blockHasMaskToken(text("[다른 학생]과 함께", true))).toBe(false);
+  expect(blockHasMaskToken(text("[참고] 배열"))).toBe(false);
+  expect(blockHasMaskToken({ key: "i", type: "IMPROVEMENTS", hidden: false, value: { items: [{ goalKey: null, issue: "", remedy: "[연락처]로 알려 주세요" }] } })).toBe(true);
+  expect(blockHasMaskToken({ key: "m", type: "INTERNAL_NOTE", hidden: false, value: { text: "[이름]" } })).toBe(false);
 });

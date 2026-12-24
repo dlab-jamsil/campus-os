@@ -766,4 +766,5 @@ null, 미래의 알 수 없는 값은 UNKNOWN으로 처리한다. null/UNKNOWN�
 - `POST /v1/ai-assist/report-drafts`는 블록마다 따로 보낸다. `{requestKey, enrollmentId, semesterId, phase, from: null, through: null, sources, teacherNote, blockKeys: [블록 key]}`이며 기간은 비워 서버가 리포트 지표 기간을 쓰게 한다. 빈 메모는 null이다. 서버 별칭(`b1`…)은 서버 안에서만 쓰이고 응답은 원래 key로 온다.
 - 응답 `blocks[].kind`는 `TEXT`(본문), `STRENGTH`(잘한 점 항목 하나의 `text`), `IMPROVEMENT`(보완할 점 항목의 `remedy`)다. 블록 경고와 누락 사유의 모르는 값은 각각 버리거나 `OTHER`로 둔다. 요청한 블록이 `omitted`에 있으면 성공 응답이어도 넣을 초안이 없으므로 사유를 보여 주고 `DISCARDED`를 기록한다.
 - 바꾸기·덧붙이기는 작성기의 미저장 값만 바꾼다. 본문은 양식 `maxLength`(기본 3,000자), 항목은 1,000자와 양식 항목 수 상한을 UTF-16 길이로 다시 확인한다. 저장·공개·버전 충돌은 기존 리포트 API 흐름을 그대로 거친다.
+- 503 `AI_ASSIST_DISABLED`·403은 같은 화면의 도우미 상태(`suspended`)에 남겨 다른 블록도 막거나 숨긴다. `MASK_TOKEN_REMAINING`이 넣은 뒤에도 남는 경우를 위해 작성기는 가림 표식 패턴으로 블록을 검사해 경고하고 공개를 막는다(서버 저장 검증과 별개의 화면 안내).
 - 404 `AI_ASSIST_REPORT_NOT_FOUND`·422 `AI_ASSIST_BLOCK_NOT_DRAFTABLE`은 다시 만들기를 막고, 422 `AI_ASSIST_SOURCE_EMPTY`는 자료나 메모를 바꿔 다시 시도하게 한다. 그 밖의 코드는 문자 작성 도우미와 같다.

@@ -11,7 +11,9 @@
 .panelTitle { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-3); min-width: 0; }
 .panelTitle h4 { min-width: 0; margin: 0; font-size: var(--text-body); overflow-wrap: anywhere; }
 .remaining { color: var(--muted); font-size: var(--text-body-sm); overflow-wrap: anywhere; }
-.remaining[data-low] { color: var(--status-warn-ink); font-weight: 600; }
+.remaining [data-low] { color: var(--status-warn-ink); font-weight: 600; }
+.settings { display: grid; gap: var(--space-4); min-width: 0; }
+.review { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--soft); color: var(--ink); font-size: var(--text-body-sm); line-height: 1.6; overflow-wrap: anywhere; }
 .sources { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--space-2) var(--space-3); min-width: 0; margin: 0; padding: 0; border: 0; }
 .sources legend { margin-bottom: var(--space-2); padding: 0; font-size: var(--text-body-sm); font-weight: 600; }
 .choice { display: flex; align-items: flex-start; gap: var(--space-2); min-width: 0; min-height: var(--control-height); font-size: var(--text-body-sm); line-height: 1.5; cursor: pointer; }
@@ -36,10 +38,11 @@
 .meta { display: grid; gap: 2px; color: var(--muted); font-size: var(--text-body-sm); line-height: 1.5; overflow-wrap: anywhere; }
 .meta [data-over] { color: var(--error); }
 .applied { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--status-done-bg); color: var(--status-done-ink); }
+.applied[data-tone="warn"] { background: var(--status-warn-bg); color: var(--status-warn-ink); }
 .applied p { flex: 1 1 16em; min-width: 0; margin: 0; font-size: var(--text-body-sm); line-height: 1.6; }
 
 @media (pointer: coarse), (max-width: 900px) {
-  .entry, .linkButton, .choice, .resultActions button, .applied button { min-height: var(--control-touch-height); }
+  .entry, .linkButton, .choice, .actions button, .resultActions button, .applied button { min-height: var(--control-touch-height); }
 }
 @media (max-width: 600px) {
   .panel { padding: var(--space-3); }
