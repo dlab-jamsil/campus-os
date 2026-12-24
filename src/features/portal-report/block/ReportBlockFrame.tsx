@@ -40,7 +40,7 @@ export function ReportBlockFrame({ index, section, label, hidden, disabled, erro
       {assist && <div className={styles.assist}>{assist}</div>}
     </header>
     {section?.help && <p className={styles.help}>{section.help}</p>}
-    {masked && <p className={styles.masked} data-masked-warning>[다른 학생] 같은 가림 표시가 남아 있어요. 실제 표현으로 고친 뒤 저장해 주세요. 고치기 전에는 공개할 수 없어요.</p>}
+    {masked && <p className={styles.masked} data-masked-warning>[다른 학생] 같은 가림 표시가 남아 있어요. 그대로 저장할 수는 있지만, 실제 표현으로 고치기 전에는 공개할 수 없어요.</p>}
     {errors.length > 0 && <ul className={styles.errors} id={errorId}>{errors.map((error, i) => <li key={i}>{[fieldPlace(error.field), error.message].filter(Boolean).join(": ")}</li>)}</ul>}
     <div className={styles.body} data-hidden={hidden || undefined}>{children}</div>
     {parentVisible && !required && <label className={styles.hide}><input type="checkbox" checked={hidden} disabled={disabled} onChange={event => onHiddenChange(event.target.checked)} />이 리포트에서는 보호자에게 숨기기</label>}

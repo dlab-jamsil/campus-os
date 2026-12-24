@@ -78,5 +78,7 @@ export type ReportAssistSlot = {
   label: string;
   scope: { enrollmentId: string; semesterId: string; phase: ReportPhase };
   disabled: boolean;
+  /** Server version of the report. It changes only when a save, refresh, publish or conflict choice succeeds. */
+  version: number;
   apply: (next: EditorBlock) => void;
 };

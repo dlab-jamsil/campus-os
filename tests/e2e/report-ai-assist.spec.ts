@@ -246,6 +246,34 @@ test("되돌리기는 내용만 넣기 전으로 돌리고 보호자 숨김 설�
   }
 });
 
+test("저장이 거절되면 되돌리기 기록을 남겨 초안을 넣기 전 원문으로 돌아가고 보호자 숨김 설정은 유지한다", async ({ page }) => {
+  const summarySection = demoTemplates.ENDING.sections[0];
+  summarySection.required = false;
+  try {
+    const { report } = await open(page, "학기 마무리", { reportResponses: [{ status: 200, text: "보호자에게 보낼 수 없는 금지어가 들어간 초안이에요." }] });
+    const summary = page.getByRole("textbox", { name: "총평 내용", exact: true });
+    await summary.fill("내가 먼저 쓴 총평");
+    await generate(page, "총평");
+    await panel(page, "총평").getByRole("button", { name: "총평 초안으로 바꾸기" }).click();
+    await page.getByRole("dialog", { name: "총평 내용을 초안으로 바꿀까요?" }).getByRole("button", { name: "바꾸기" }).click();
+    const hide = frame(page, "총평").getByLabel("이 리포트에서는 보호자에게 숨기기");
+    await hide.check();
+    await page.getByRole("button", { name: "리포트 저장", exact: true }).click();
+    await expect(frame(page, "총평")).toContainText("보호자에게 보낼 수 없는 표현이 있어요.");
+    expect(report.calls.filter(call => call.method === "PUT")).toHaveLength(1);
+    const undo = frame(page, "총평").getByRole("button", { name: "되돌리기" });
+    await expect(undo).toBeEnabled();
+    await undo.click();
+    await expect(summary).toHaveValue("내가 먼저 쓴 총평");
+    await expect(hide).toBeChecked();
+    await page.getByRole("button", { name: "리포트 저장", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "리포트를 저장했어요" })).toBeVisible();
+    expect((report.calls.filter(call => call.method === "PUT").at(-1)?.body?.blocks as { hidden: boolean; value: { text?: string } }[])[0]).toMatchObject({ hidden: true, value: { text: "내가 먼저 쓴 총평" } });
+  } finally {
+    summarySection.required = true;
+  }
+});
+
 test("관련 목표만 고른 항목도 바꾸기 전에 확인하고, 취소하면 선택을 지킨다", async ({ page }) => {
   await open(page, "학기 중");
   await page.getByRole("button", { name: "잘한 점 추가" }).click();
@@ -267,7 +295,7 @@ test("가림 표시가 남은 초안을 넣으면 블록에 경고를 두고, �
   await expect(assist).toContainText("확인 필요 · [다른 학생] 같은 가림 표시가 남아 있어요.");
   await assist.getByRole("button", { name: "총평 초안으로 바꾸기" }).click();
   const warning = frame(page, "총평").locator("[data-masked-warning]");
-  await expect(warning).toHaveText("[다른 학생] 같은 가림 표시가 남아 있어요. 실제 표현으로 고친 뒤 저장해 주세요. 고치기 전에는 공개할 수 없어요.");
+  await expect(warning).toHaveText("[다른 학생] 같은 가림 표시가 남아 있어요. 그대로 저장할 수는 있지만, 실제 표현으로 고치기 전에는 공개할 수 없어요.");
 
   await page.getByRole("button", { name: "리포트 저장", exact: true }).click();
   const confirm = page.getByRole("dialog", { name: "가림 표시가 남아 있어요" });
@@ -320,12 +348,13 @@ test("저장 충돌 중에는 초안을 받을 수 없고, 넣은 초안도 기�
   await expect(compare).toContainText(reportDraftText.TEXT);
   await expect(compare).toContainText("다른 선생님이 저장한 총평");
   await expect(entry(page, "총평")).toHaveAttribute("aria-disabled", "true");
-  // 비교를 시작하면 넣기 전 값이 최신 기준이 아니므로 되돌리기를 거둔다.
-  await expect(page.getByRole("button", { name: "되돌리기" })).toHaveCount(0);
+  // 비교 중에는 되돌리기만 막고, 최신본 기준으로 계속 작성하기로 정하면 거둔다.
+  await expect(page.getByRole("button", { name: "되돌리기" })).toBeDisabled();
   await entry(page, "총평").click({ force: true });
   await expect(panel(page, "총평")).toHaveCount(0);
   await page.getByRole("button", { name: "내 입력으로 계속 작성" }).click();
   await expect(entry(page, "총평")).not.toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByRole("button", { name: "되돌리기" })).toHaveCount(0);
   await page.getByRole("button", { name: "리포트 저장", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "리포트를 저장했어요" })).toBeVisible();
   const last = report.calls.filter(call => call.method === "PUT").at(-1);

@@ -80,7 +80,7 @@ export function ReportBlockEditor({ target, phase, initialReport, access, canIss
     {fieldErrors.filter(item => item.scope === "report").map((item, i) => <p key={i} className={styles.fieldError}>{item.message}</p>)}
     <div className={styles.blocks}>{blocks.map((block, index) => {
       const section = sectionOf(block.key), errors = fieldErrors.filter(item => item.blockIndex === index);
-      return <ReportBlockFrame key={block.key} index={index} section={section} label={labelOf(block.key)} hidden={block.hidden} disabled={busy || !!conflict} errors={errors} masked={blockHasMaskToken(block)} assist={renderAssist?.({ block, section, label: labelOf(block.key), scope: { enrollmentId: scope.enrollmentId, semesterId: scope.semesterId, phase }, disabled: busy || !!conflict, apply: next => draft.update(index, next) })} onHiddenChange={hidden => draft.update(index, { ...block, hidden })}>
+      return <ReportBlockFrame key={block.key} index={index} section={section} label={labelOf(block.key)} hidden={block.hidden} disabled={busy || !!conflict} errors={errors} masked={blockHasMaskToken(block)} assist={renderAssist?.({ block, section, label: labelOf(block.key), scope: { enrollmentId: scope.enrollmentId, semesterId: scope.semesterId, phase }, disabled: busy || !!conflict, version: report.version, apply: next => draft.update(index, next) })} onHiddenChange={hidden => draft.update(index, { ...block, hidden })}>
         <ReportBlockInput block={block} section={section} document={document} label={labelOf(block.key)} disabled={busy || !!conflict} field={fieldFeedback(index, errors)} onChange={next => draft.update(index, next)} />
       </ReportBlockFrame>;
     })}</div>

@@ -27,7 +27,7 @@ const sameValue = (a: EditorBlock, b: EditorBlock) => JSON.stringify(a.value) ==
  * 입력과 초안은 화면 로그·오류 리포트에 남기지 않는다.
  */
 export function ReportDraftAssistant({ assist, slot }: { assist: AiAssistAccess | null | undefined; slot: ReportAssistSlot }) {
-  const { block, section, label, scope, disabled, apply } = slot;
+  const { block, section, label, scope, disabled, version, apply } = slot;
   const id = useId();
   const status = assist?.status.data ?? null;
   const suspended = assist?.suspended ?? null;
@@ -70,8 +70,11 @@ export function ReportDraftAssistant({ assist, slot }: { assist: AiAssistAccess 
     const timer = window.setTimeout(() => setWaitUntil(0), Math.max(0, waitUntil - Date.now()));
     return () => window.clearTimeout(timer);
   }, [waitUntil]);
-  // 저장·공개·재계산·충돌 비교가 시작되면 넣기 전 값이 더는 최신 기준이 아니므로 되돌리기를 거둔다.
-  useEffect(() => { if (disabled) { setApplied(null); setUndone(null); } }, [disabled]);
+  // 저장·공개·재계산이 성공하거나 충돌 선택을 마쳐 서버 버전이 바뀌면 넣기 전 값은 더는 기준이 아니므로 되돌리기를 거둔다.
+  // 요청 중이거나 실패하면(버전 그대로) 기록을 남겨 두고 버튼만 막는다.
+  const appliedVersion = useRef(version);
+  // 409는 최신 버전을 받아 두고 비교를 띄우므로, 비교를 끝내(작성기가 다시 열려) 확정될 때 거둔다.
+  useEffect(() => { if (!disabled && appliedVersion.current !== version) { appliedVersion.current = version; setApplied(null); setUndone(null); } }, [disabled, version]);
   useEffect(() => {
     if (!focusTarget) return;
     const element = refs[focusTarget].current;
