@@ -33,6 +33,7 @@ import type { AttendanceRequester } from "../../entities/attendance/api/attendan
 import type { StudentAccountRequester } from "../../entities/account/api/student-account-repository";
 import type { CampusSettingsRequester } from "../../entities/campus-settings/api/campus-settings-repository";
 import { useCampusSettingsState } from "./useCampusSettingsState";
+import { useReportTemplateState } from "./useReportTemplateState";
 import { useDashboardState } from "./useDashboardState";
 import type { AssessmentAccess } from "./useTestingState";
 import { useStudentContestRecordState } from "./useStudentContestRecordState";
@@ -154,6 +155,8 @@ export function useLmsData(
     counseling: useCounselingState(onNotify, counselingRequester),
     contests: useContestState(onNotify, contest?.requester ?? null, contest?.scopeKey ?? null, contest?.canReview ?? false, contest?.canReadRegistrations ?? false, contest?.canManageRegistrations ?? false),
     campusSettings: useCampusSettingsState(onNotify, campusSettings?.requester ?? null, campusSettings?.scopeKey ?? null),
+    // 리포트 템플릿은 캠퍼스 설정과 같은 관리자 전용 설정 화면에서만 연결한다.
+    reportTemplates: useReportTemplateState(onNotify, campusSettings?.requester ?? null, campusSettings?.scopeKey ?? null),
     curriculum,
     objectives: useObjectives(access.objective),
     courseLessonLinks: useCourseLessonLinks(!curriculumSession?.isStudent ? curriculumSession?.requester ?? null : null, curriculumSession?.scopeKey ?? null, curriculumSession?.canEditLinks ?? false,

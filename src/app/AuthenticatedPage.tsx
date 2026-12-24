@@ -191,7 +191,7 @@ export function AuthenticatedPage({ activePage, attendanceRoute, canEditCurricul
     {activePage === "typing" && <TypingPracticePage />}
     {activePage === "contests" && <ContestGuidePage commands={data.contests.commands} mode={role} query={data.contests.query} />}
     {activePage === "accounts" && <AccountsPage history={data.accountHistory} commands={data.studentAccounts.commands} query={data.studentAccounts.query} managed={data.managedAccounts} currentAccountId={session.id} onInstructors={() => onNavigate("instructors")} creation={data.studentAccountHandoff.creation} onOwnLoginIdChanged={onOwnLoginIdChanged} />}
-    {activePage === "settings" && role === "admin" && <SettingsPage commands={data.campusSettings.commands} onNavigate={onNavigate} query={data.campusSettings.query} />}
+    {activePage === "settings" && role === "admin" && <SettingsPage commands={data.campusSettings.commands} onNavigate={onNavigate} query={data.campusSettings.query} reportTemplates={data.reportTemplates} />}
     <PageLoadSuccess />
   </Suspense></PageErrorBoundary></DeletionContext.Provider></StudyLinks>;
 }

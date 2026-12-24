@@ -1,0 +1,18 @@
+.modal { width: min(520px, calc(100vw - 32px)); }
+.form { display: grid; gap: var(--space-4); }
+.field { display: grid; gap: var(--space-2); }
+.field label,
+.starts legend { color: var(--ink); font-size: var(--text-body-sm); font-weight: 600; }
+.field input,
+.field select { width: 100%; }
+.starts { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0; }
+.starts legend { margin-bottom: var(--space-2); }
+.option { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: start; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-control); cursor: pointer; }
+.option:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); }
+.option input { width: 18px; height: 18px; margin: 2px 0 0; }
+.option span { display: grid; gap: 2px; min-width: 0; }
+.option strong { color: var(--ink); font-size: var(--text-body-sm); font-weight: 600; }
+.option small { color: var(--muted); font-size: var(--text-caption); line-height: 1.5; }
+.note { margin: 0; color: var(--muted); font-size: var(--text-caption); line-height: 1.5; }
+.error { margin: 0; color: var(--error); font-size: var(--text-caption); font-weight: 600; }
+.actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
