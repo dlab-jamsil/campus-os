@@ -1,0 +1,10 @@
+.panel { display: grid; gap: 16px; min-width: 0; padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); }
+.heading h2 { margin: 0; font-size: 18px; }
+.heading p { color: var(--muted); margin: 8px 0 0; font-size: 13px; }
+.profileLink { color: var(--ink); text-decoration: underline; min-height: 40px; display: inline-flex; align-items: center; }
+.context { display: flex; flex-wrap: wrap; gap: 16px 32px; }
+.context div { display: grid; gap: 6px; font-size: 14px; }
+.context span { color: var(--muted); font-size: 12px; }
+.notice { margin: 0; line-height: 1.6; padding: 12px; background: var(--soft); border-radius: var(--radius-control); }
+.readBody { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; }
+@media (max-width: 600px) { .panel { padding: 16px; } }

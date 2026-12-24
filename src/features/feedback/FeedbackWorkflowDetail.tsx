@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { useEffect, useRef, useState } from "react";
 import { WorkflowConflictError, type WorkflowMutation, type WorkflowSnapshot, type WorkflowTarget } from "../../entities/feedback/api/feedback-workflow";
 import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
 import { useCommandFeedback } from "../../shared/lib/command-feedback";
-import { FeedbackEditor } from "./FeedbackEditor";
+import type { FeedbackPhase, FeedbackTarget, TermFeedback } from "../../entities/feedback/api/feedback-mapper";
+import { FeedbackHistoryArticle } from "./FeedbackHistoryArticle";
 import styles from "./FeedbackWorkflowDetail.module.css";
 
 export type FeedbackWorkflowActions = {
@@ -10,7 +11,7 @@ export type FeedbackWorkflowActions = {
   onReadWorkflow: (input: WorkflowTarget) => Promise<WorkflowSnapshot>;
   onMutateWorkflow: (input: WorkflowMutation) => Promise<WorkflowSnapshot>;
 };
-type Props = ComponentProps<typeof FeedbackEditor> & FeedbackWorkflowActions;
+type Props = FeedbackWorkflowActions & { canReadStudents: boolean; entry?: TermFeedback; phase: FeedbackPhase; target: FeedbackTarget };
 const timestamp = (value: string | null) => value ? new Date(value).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" }) : "";
 
 export function FeedbackWorkflowDetail(props: Props) {
@@ -21,7 +22,6 @@ export function FeedbackWorkflowDetail(props: Props) {
   const [conflict, setConflict] = useState(false);
   const [reason, setReason] = useState("");
   const [skipping, setSkipping] = useState(false);
-  const [editing, setEditing] = useState(false);
   const [pending, setPending] = useState(false);
   const [reload, setReload] = useState(0);
   useUnsavedChanges(skipping && !!reason.trim());
@@ -53,25 +53,19 @@ export function FeedbackWorkflowDetail(props: Props) {
   const skipped = workflow.skipReason !== null;
   const slot = snapshot.target.phases.find((item) => item.phase === phase);
   const scheduleSkipped = slot?.status === "skipped" && !skipped;
-  const deliveryLocked = props.delivery && ["pending", "unknown", "sent"].includes(props.delivery.status);
-  const locked = pending || editing || props.isSaving || props.isSending || conflict;
+  const locked = pending || conflict;
   const reviewMatches = entry?.status === "draft" && workflow.feedbackVersion === entry.version;
   return <div className={styles.detail}>
-    {skipped || scheduleSkipped ? <article className="section-panel"><h2>{target.student.name} · {slot?.phaseLabel}</h2><p>{target.semester.name} · {target.course.name}</p><p>{skipped ? "이 단계의 피드백을 제외했습니다." : "일정·수강 조건에 따라 작성 대상에서 제외된 단계입니다."}</p>{entry && <><p>작성 강사 {entry.author.name}</p><p className={styles.body}>{entry.body}</p></>}</article> : <FeedbackEditor {...props} entry={entry ?? undefined} onEditingChange={setEditing} onSend={async (entry) => { const result = await props.onSend(entry); setSnapshot((current) => current ? { ...current, entry: result.feedback } : current); return result; }} isSaving={props.isSaving || pending} onSaveDraft={async (input) => {
-      const saved = await props.onSaveDraft(input);
-      try { setSnapshot(await onReadWorkflow({ target, phase })); }
-      catch { setSnapshot(null); setError("본문은 저장됐지만 검토 상태를 확인하지 못했습니다. 상태를 다시 불러와 주세요."); }
-      return saved;
-    }} />}
+    {skipped || scheduleSkipped ? <article className="section-panel" aria-label="피드백 상세"><h2>{target.student.name} · {slot?.phaseLabel}</h2><p>{target.semester.name} · {target.course.name}</p><p>{skipped ? "이 단계의 피드백을 제외했습니다." : "일정·수강 조건에 따라 작성 대상에서 제외된 단계입니다."}</p>{entry && <><p>작성 강사 {entry.author.name}</p><p className={styles.body}>{entry.body}</p></>}</article> : <FeedbackHistoryArticle canReadStudents={props.canReadStudents} entry={entry} phase={phase} target={target} />}
     <section className={`section-panel ${styles.workflow}`} aria-label="제외와 검토">
       <h3>제외와 검토</h3>
       {error && <p role="alert">{error}</p>}
       {conflict && <div><p>최신 본문과 상태를 표시했습니다. 입력한 제외 사유는 유지했습니다.</p><button className="ghost-button" type="button" onClick={() => { setConflict(false); setError(""); }}>최신 상태 확인</button></div>}
       {skipped ? <><p className={styles.body}>제외 사유: {workflow.skipReason}</p><p>제외 시각 {timestamp(workflow.skippedAt)}</p><button className="ghost-button" type="button" disabled={locked} onClick={() => void mutate("restore")}>제외 복원</button></> : <>
         <p>{workflow.reviewStatus === "REVIEWED" ? `검토 완료 ${timestamp(workflow.reviewedAt)}` : "검토 전"}</p>
-        <p>검토는 내부 확인 기록이며 보호자 전송과 별개입니다. 본문을 수정하면 다시 검토해야 합니다.</p>
+        <p>검토는 지난 기록을 확인했다는 내부 표시예요. 보호자에게는 보내지 않아요.</p>
         <div className={styles.actions}>{isAdmin && entry?.status === "draft" && !scheduleSkipped && <button className="ghost-button" disabled={locked || !reviewMatches || workflow.reviewStatus === "REVIEWED"} type="button" onClick={() => void mutate("review")}>검토 완료</button>}
-          {!scheduleSkipped && slot?.status !== "sent" && entry?.status !== "sent" && !deliveryLocked && <button className="ghost-button" disabled={locked} type="button" onClick={() => setSkipping(true)}>피드백 제외</button>}
+          {!scheduleSkipped && slot?.status !== "sent" && entry?.status !== "sent" && <button className="ghost-button" disabled={locked} type="button" onClick={() => setSkipping(true)}>피드백 제외</button>}
         </div>
         {isAdmin && entry?.status === "draft" && !reviewMatches && <p role="status">본문이 변경되었습니다. 상태를 다시 불러온 뒤 검토해 주세요.</p>}
         {skipping && <div className={styles.skip}><label htmlFor="feedback-skip-reason">제외 사유</label><textarea id="feedback-skip-reason" maxLength={500} rows={3} value={reason} disabled={pending} onChange={(event) => setReason(event.target.value)} /><div className={styles.actions}><button className="primary-button" disabled={locked || !reason.trim()} type="button" onClick={() => void mutate("skip")}>제외 저장</button><button className="ghost-button" disabled={pending} type="button" onClick={() => setSkipping(false)}>제외 취소</button></div></div>}

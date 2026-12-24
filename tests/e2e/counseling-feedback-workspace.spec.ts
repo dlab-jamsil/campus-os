@@ -7,7 +7,7 @@ for (const width of [1280, 768, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
     const mock = await installPortalReportMock(page);
     await page.goto("/feedback"); await loginAs(page, "관리자");
-    await page.getByRole("button", { name: "포털 리포트", exact: true }).click();
+    await page.getByRole("tab", { name: "포털 리포트", exact: true }).click();
     await expect(page.getByRole("button", { name: "리포트 저장", exact: true })).toBeDisabled();
     for (const label of ["학습", "성장", "다음 방향"]) await page.getByLabel(`${label} (필수)`, { exact: true }).fill(`${label}: 스스로 문제를 나누고 프로젝트를 완성했습니다.`);
     await page.getByRole("button", { name: "리포트 저장", exact: true }).click();
@@ -30,7 +30,7 @@ test("담당 강사는 승인 작품 20개와 출결 기간을 저장하고 바�
   const items = Array.from({ length: 22 }, (_, index) => ({ id: 900 + index, studentId: 4, studentName: "샘플학생01", courseId: 71, courseName: "Scratch", title: `작품 ${index + 1}`, description: "프로젝트", tool: "SCRATCH", sourceUrl: null, mediaType: "NONE", mediaUrl: null, mediaAltText: null, uploaderAccountId: 2, uploaderName: "Young", uploadedOnBehalf: true, reviewerAccountId: null, reviewerName: null, status: index === 21 ? "SUBMITTED" : "APPROVED", featured: false, reviewNote: null, publicComment: null, submittedAt: null, reviewedAt: null, publishedAt: null, createdAt: "2026-12-03T01:00:00Z", updatedAt: "2026-12-03T01:00:00Z", version: 1 }));
   await page.route("**/api/v1/portfolio/students/*/works?*", route => { const p = Number(new URL(route.request().url()).searchParams.get("page")); return route.fulfill({ json: { items: items.slice(p * 20, p * 20 + 20), total: 22, page: p, size: 20 } }); });
   await page.goto("/feedback"); await loginWithCredentials(page, "young");
-  await page.getByRole("button", { name: "포털 리포트", exact: true }).click();
+  await page.getByRole("tab", { name: "포털 리포트", exact: true }).click();
   for (const label of ["학습", "성장", "다음 방향"]) await page.getByLabel(`${label} (필수)`, { exact: true }).fill(label);
   await expect(page.getByRole("checkbox", { name: "작품 22 Scratch", exact: true })).toHaveCount(0);
   for (let i = 1; i <= 20; i++) await page.getByRole("checkbox", { name: `작품 ${i} Scratch`, exact: true }).check();
@@ -50,7 +50,7 @@ test("담당 강사는 승인 작품 20개와 출결 기간을 저장하고 바�
 test("포털 리포트 불러오기 확인·미저장 보호·409 최신본 비교·422 재선택", async ({ page }) => {
   const mock = await installPortalReportMock(page);
   await page.goto("/feedback"); await loginAs(page, "관리자");
-  await page.getByRole("button", { name: "포털 리포트", exact: true }).click();
+  await page.getByRole("tab", { name: "포털 리포트", exact: true }).click();
   const learning = page.getByLabel("학습 (필수)", { exact: true });
   await learning.fill("내가 작성한 학습 내용");
   await page.getByRole("button", { name: "피드백 불러오기", exact: true }).click();
@@ -61,7 +61,7 @@ test("포털 리포트 불러오기 확인·미저장 보호·409 최신본 비�
   await page.getByRole("button", { name: "학기 초 불러오기" }).click();
   await page.getByRole("button", { name: "덮어쓰기", exact: true }).click();
   await expect(learning).toHaveValue("학기 초 적응 상태를 기록한 초안입니다.");
-  await page.getByRole("button", { name: "학기 피드백 · 문자", exact: true }).click();
+  await page.getByRole("tab", { name: "지난 학기 피드백", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "작성 중인 내용이 있어요" })).toBeVisible();
   await page.getByRole("button", { name: "계속 작성", exact: true }).click();
   await page.getByLabel("성장 (필수)", { exact: true }).fill("내 성장 기록");
@@ -84,7 +84,7 @@ test("포털 리포트 불러오기 확인·미저장 보호·409 최신본 비�
 });
 
 for (const width of [1280, 768, 390]) {
-  test(`${width}px 피드백 읽기·편집·저장과 상담 배치`, async ({ page }, info) => {
+  test(`${width}px 지난 피드백 읽기와 상담 배치`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
     await page.unroute("**/api/v1/**");
     const mock = await installAuthMock(page, { manyFeedbackTargets: true });
@@ -93,32 +93,21 @@ for (const width of [1280, 768, 390]) {
     const detail = page.getByRole("article", { name: "피드백 상세" });
     await expect(detail).toContainText("학기 초 적응 상태를 기록한 초안입니다.");
     await expect(page.getByLabel("피드백 내용", { exact: true })).toHaveCount(0);
-    await page.getByRole("button", { name: "피드백 편집" }).click();
-    const input = page.getByLabel("피드백 내용", { exact: true });
-    await expect(input).toBeFocused();
-    await input.fill("  긴 한국어 피드백: 프로젝트를 설명하고 오류를 스스로 해결하는 연습을 이어갑니다.  ");
-    await page.getByRole("button", { name: "임시저장", exact: true }).click();
-    await expect(detail).toContainText("긴 한국어 피드백:");
-    await expect(page.getByRole("button", { name: "피드백 편집", exact: true })).toBeVisible();
-    expect(mock.getFeedbackMutations()).toHaveLength(1);
     await page.getByRole("button", { name: "학기 중", exact: true }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(detail).toContainText("아직 작성한 피드백이 없습니다.");
+    await expect(detail).toContainText("이 단계에 남긴 피드백이 없어요.");
     await page.getByRole("button", { name: "학기 초", exact: true }).click();
-    await page.reload();
-    await expect(detail).toContainText("긴 한국어 피드백:");
     await page.getByLabel("피드백 대상 검색").fill("담당학생12");
     await expect(detail).toContainText("Python 프로젝트와 데이터 분석 심화 과정");
-    await page.getByRole("button", { name: "피드백 작성" }).click();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    const boxes = await detail.locator('textarea, button').evaluateAll(elements => elements.map(element => { const r = element.getBoundingClientRect(); return { left: r.left, right: r.right, width: r.width }; }));
+    const boxes = await detail.locator("a, p, strong").evaluateAll(elements => elements.map(element => { const r = element.getBoundingClientRect(); return { left: r.left, right: r.right, width: r.width }; }));
     expect(boxes.every(box => box.width > 0 && box.left >= 0 && box.right <= width)).toBe(true);
     const listBox = await page.getByRole("complementary", { name: "피드백 대상" }).boundingBox();
     const detailBox = await page.getByTestId("feedback-workspace").boundingBox();
     expect(listBox).not.toBeNull(); expect(detailBox).not.toBeNull();
     if (width === 1280) expect(Math.abs(listBox!.y - detailBox!.y)).toBeLessThanOrEqual(1);
     else expect(detailBox!.y).toBeGreaterThanOrEqual(listBox!.y + listBox!.height);
-    expect(await page.locator('.button-brand:visible').count()).toBeLessThanOrEqual(1);
+    expect(mock.getFeedbackMutations()).toHaveLength(0);
     await page.screenshot({ path: info.outputPath(`feedback-${width}.png`), fullPage: true });
     await page.goto("/counseling");
     if (width <= 900) await page.locator(".selected-row").first().click();
@@ -131,43 +120,16 @@ for (const width of [1280, 768, 390]) {
   });
 }
 
-test("피드백 미저장 보호·충돌·최신 내용 재저장", async ({ page }) => {
+test("지난 학기 이력은 종료된 수강의 보낸 피드백만 보여 준다", async ({ page }) => {
   await page.unroute("**/api/v1/**");
-  await installAuthMock(page, { feedbackConflictOnce: true, includeHistoricalFeedback: true });
+  await installAuthMock(page, { includeHistoricalFeedback: true });
   await page.goto("/feedback"); await loginAs(page, "관리자");
-  await page.getByRole("button", { name: "피드백 편집" }).click();
-  const input = page.getByLabel("피드백 내용", { exact: true });
-  await input.fill("내 미저장 내용");
-  await page.getByLabel("피드백 학기").selectOption("100");
-  await page.getByRole("button", { name: "계속 작성" }).click();
-  await expect(input).toHaveValue("내 미저장 내용");
-  await page.getByRole("button", { name: "임시저장", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("서버에 더 최신 내용");
-  await expect(input).toHaveValue("내 미저장 내용");
-  await page.getByRole("button", { name: "최신 내용 불러오기" }).click();
-  await expect(input).toHaveValue("다른 강사가 먼저 저장한 최신 내용입니다.");
-  await input.fill("충돌을 확인하고 저장한 내용");
-  await page.getByRole("button", { name: "임시저장", exact: true }).click();
-  await expect(page.getByRole("article", { name: "피드백 상세" })).toContainText("충돌을 확인하고 저장한 내용");
   await page.getByLabel("피드백 학기").selectOption("100");
   await expect(page.getByText("지난 학기 성장 기록입니다.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "피드백 편집" })).toHaveCount(0);
+  await expect(page.getByRole("article", { name: "피드백 상세" })).toContainText("보호자에게 보냈어요.");
+  await expect(page.getByRole("region", { name: "제외와 검토" })).toHaveCount(0);
   await page.getByRole("button", { name: "학기 중", exact: true }).click();
   await expect(page.getByText("조건에 맞는 피드백 대상이 없습니다.")).toBeVisible();
-});
-
-for (const status of ["SENT", "PENDING", "UNKNOWN", "FAILED"] as const) test(`mock 전송 ${status} 결과를 구분한다`, async ({ page }) => {
-  await page.unroute("**/api/v1/**");
-  const mock = await installAuthMock(page, { feedbackDeliveryStatus: status });
-  await page.goto("/feedback"); await loginAs(page, "관리자");
-  await page.getByRole("button", { name: "피드백 편집" }).click();
-  await page.getByRole("button", { name: "보호자에게 전송" }).click();
-  const detail = page.getByRole("article", { name: "피드백 상세" });
-  if (status === "SENT") { await expect(detail).toContainText("전송한 이력"); await expect(page.getByRole("button", { name: "피드백 편집" })).toHaveCount(0); }
-  if (status === "PENDING") { await expect(detail).toContainText("전송을 처리하고 있습니다"); await expect(page.getByRole("button", { name: "보호자에게 전송" })).toBeDisabled(); }
-  if (status === "UNKNOWN") { await expect(detail).toContainText("전송 결과를 확인할 수 없습니다"); await expect(page.getByRole("button", { name: "보호자에게 전송" })).toBeDisabled(); }
-  if (status === "FAILED") { await expect(detail).toContainText("다시 시도할 수 있습니다"); await expect(page.getByRole("button", { name: "전송 다시 시도" })).toBeEnabled(); }
-  expect(mock.getFeedbackMutations()).toHaveLength(1);
 });
 
 test("상담 편집 초안을 버릴 때만 다른 대상이 열린다", async ({ page }) => {
@@ -206,22 +168,19 @@ test("담당 강사는 피드백 메뉴에서 조회하고 빈 검색을 복구�
   await page.getByLabel("피드백 대상 검색").fill("없는 학생");
   await expect(page.getByText("조건에 맞는 피드백 대상이 없습니다.")).toBeVisible();
   await page.getByLabel("피드백 대상 검색").fill("");
-  await expect(page.getByRole("button", { name: "피드백 편집" })).toBeVisible();
+  await expect(page.getByRole("article", { name: "피드백 상세" })).toContainText("학기 초 적응 상태를 기록한 초안입니다.");
 });
 
-test("피드백 조회 오류 재시도와 저장 권한 오류는 성공으로 표시하지 않는다", async ({ page }) => {
+test("피드백 조회 오류는 다시 불러오기 전까지 이력을 보여 주지 않는다", async ({ page }) => {
   await page.unroute("**/api/v1/**");
-  await installAuthMock(page, { feedbackDraftFailureOnce: 403 });
+  await installAuthMock(page);
   await page.route("**/api/v1/feedback/semesters?*", route => route.fulfill({ status: 500, json: {} }));
   await page.goto("/feedback"); await loginAs(page, "관리자");
   await expect(page.getByRole("alert")).toContainText("피드백을 불러오지 못했습니다.");
+  await expect(page.getByRole("article", { name: "피드백 상세" })).toHaveCount(0);
   await page.unroute("**/api/v1/feedback/semesters?*");
   await page.getByRole("button", { name: "다시 불러오기" }).click();
-  await page.getByRole("button", { name: "피드백 편집" }).click();
-  await page.getByLabel("피드백 내용", { exact: true }).fill("권한 오류에도 보존할 초안");
-  await page.getByRole("button", { name: "임시저장", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("저장할 권한이 없습니다");
-  await expect(page.getByLabel("피드백 내용", { exact: true })).toHaveValue("권한 오류에도 보존할 초안");
+  await expect(page.getByRole("article", { name: "피드백 상세" })).toContainText("학기 초 적응 상태를 기록한 초안입니다.");
 });
 
 test("상담 다음 연락의 현지 시각을 instant로 저장한다", async ({ page }) => {
@@ -260,13 +219,12 @@ for (const clear of [true, false]) test(clear ? "늦은 상담 상세 응답이 
   else await expect(page.getByTestId("counseling-detail")).not.toContainText("늦게 도착한 상담");
 });
 
-test("피드백 200% 글자 크기와 reduced motion에서도 편집 가능", async ({ page }) => {
+test("피드백 200% 글자 크기와 reduced motion에서도 이력을 읽을 수 있다", async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/feedback"); await loginAs(page, "관리자");
   await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
-  await page.getByRole("button", { name: "피드백 편집" }).click();
-  await expect(page.getByLabel("피드백 내용", { exact: true })).toBeFocused();
+  await expect(page.getByRole("article", { name: "피드백 상세" })).toContainText("학기 초 적응 상태를 기록한 초안입니다.");
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await expect(page.getByRole("button", { name: "임시저장", exact: true })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "리포트 안내", exact: true })).toBeVisible();
 });

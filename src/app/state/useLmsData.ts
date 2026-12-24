@@ -3,6 +3,7 @@ import { useCurriculumQuery } from "./useCurriculumQuery";
 import { getPublishedCourseMap } from "../../entities/curriculum/api/curriculum-repository";
 import { useMessageNotifications } from "./useMessageNotifications";
 import { useStudentAssessmentSummary } from "./useStudentAssessmentSummary";
+import { useReportNoticeState } from "./useReportNoticeState";
 import { usePortalReportState } from "./usePortalReportState";
 import { useCourseLessonLinks } from "./useCourseLessonLinks";
 import { useObjectives, type ObjectiveAccess } from "./useObjectives";
@@ -171,6 +172,7 @@ export function useLmsData(
     dashboard: dashboardState,
     feedback: feedbackState,
     portalReports: usePortalReportState(feedbackRequester),
+    reportNotices: useReportNoticeState(feedbackRequester),
     lessons: { ...useLessonState({ requester: lessonSession?.requester ?? null, scopeKey: lessonSession?.scopeKey ?? null, canEdit: lessonSession?.canEdit ?? false }, curriculum.query.data.courses, curriculum.query.retry), runtimeQuery },
     messageNotifications: useMessageNotifications(access.messageSummary?.requester ?? null, access.messageSummary?.scopeKey ?? null, messageSession?.canManageBindings ? messageSession.requester : null),
     messages: useMessageState(onNotify, messageSession?.requester ?? null, messageSession?.scopeKey ?? null, messageSession?.canManageBindings ?? false),

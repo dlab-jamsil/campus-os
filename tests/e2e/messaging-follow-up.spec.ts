@@ -101,7 +101,7 @@ for (const width of [1280, 768, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
     await installMessages(page); const calls = await reportMock(page);
     await page.goto("/feedback"); await loginAs(page, "관리자");
-    await page.getByRole("button", { name: "포털 리포트", exact: true }).click();
+    await page.getByRole("tab", { name: "포털 리포트", exact: true }).click();
     await page.getByRole("button", { name: "리포트 보내기", exact: true }).click();
     await expect(page.getByLabel("수신 보호자")).toHaveValue("31");
     await expect(page.getByRole("button", { name: "리포트 발송 내용 확인" })).toBeDisabled();
@@ -122,7 +122,7 @@ test("강사는 템플릿 조회 없이 기존 링크 문자만 보내고 새 �
   const calls = await reportMock(page, true); const templateReads: string[] = [];
   page.on("request", request => { if (request.url().includes("/messages/templates")) templateReads.push(request.url()); });
   await page.goto("/feedback"); await loginWithCredentials(page, "young");
-  await page.getByRole("button", { name: "포털 리포트", exact: true }).click(); await page.getByRole("button", { name: "리포트 보내기", exact: true }).click();
+  await page.getByRole("tab", { name: "포털 리포트", exact: true }).click(); await page.getByRole("button", { name: "리포트 보내기", exact: true }).click();
   await expect(page.getByLabel("수신 보호자")).toHaveValue("31");
   await expect(page.getByLabel("리포트 안내 템플릿")).toHaveCount(0);
   await page.getByRole("button", { name: "리포트 발송 내용 확인" }).click(); await page.getByRole("button", { name: "리포트 발송 접수" }).click();
@@ -143,7 +143,7 @@ for (const field of ["link", "parentCode", "numbered"]) test(`관리자는 리�
     return route.fulfill({ status: 503, json: { message: "접수 상태를 확인하지 못했습니다." } });
   });
   await page.goto("/feedback"); await loginAs(page, "관리자");
-  await page.getByRole("button", { name: "포털 리포트", exact: true }).click(); await page.getByRole("button", { name: "리포트 보내기", exact: true }).click();
+  await page.getByRole("tab", { name: "포털 리포트", exact: true }).click(); await page.getByRole("button", { name: "리포트 보내기", exact: true }).click();
   await page.getByLabel("리포트 안내 템플릿").selectOption("1202");
   await page.getByRole("button", { name: "리포트 발송 내용 확인" }).click();
   await page.getByRole("button", { name: "리포트 발송 접수" }).click();

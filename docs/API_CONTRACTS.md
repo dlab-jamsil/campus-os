@@ -463,6 +463,13 @@ BE [#504](https://github.com/dlab-jamsil/dlab-jamsil-campus_backend/issues/504) 
 
 ### 학기 피드백
 
+- #223(BE #542)부터 피드백 본문 작성(`PUT .../draft`)과 문자 발송(`POST /v1/student-term-feedback/{id}/send`)은 권한 확인 뒤
+  `410 FEEDBACK_SMS_RETIRED`다. 피드백 화면은 이력만 읽고, 남은 작성 경로가 410을 받으면 repository 경계에서
+  `FeedbackSmsRetiredError`로 바꿔 리포트 안내로 바뀌었다고 알린다. 조회·발송 이력·외부 연락·제외·검토 API는 그대로다.
+- 보호자 안내는 `GET /v1/portal-reports?semesterId&phase&page&size`(최대 100, 모든 페이지 조회)의 `published`·`notified`·
+  `linkMessageStatus`·`linkMessagedAt`으로 상태를 보이고, 학생별은 `.../phases/{phase}/link-messages`, 반 단위는
+  `POST /v1/portal-reports/link-messages/batch {semesterId, phase, classId, idempotencyKey, linkExpiresAt}`를 쓴다.
+  일괄 응답은 항상 200이며 대상별 `QUEUED`·`ALREADY_NOTIFIED`·`NOT_PUBLISHED`·`FAILED`와 `errorCode`를 화면에 그대로 반영한다.
 - `/feedback`은 관리자와 `FEEDBACK_WRITE` capability가 있는 강사에게만 메뉴·직접 URL을 허용한다.
   기존 requester와 서버 담당 범위를 재사용하며 UI 가드는 서버 인증·권한 검사를 대체하지 않는다.
 - 학기·단계·상태·학생/과정/강사 검색으로 대상을 고르고 기본 읽기 상태에서 같은 자리의 편집으로 전환한다.

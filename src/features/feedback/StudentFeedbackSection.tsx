@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { MessageSquareText, Send } from "lucide-react";
 import { feedbackDeliveryKey, type FeedbackContact, type FeedbackContactChannel, type FeedbackDelivery, type FeedbackDeliveryState, type FeedbackPhase, type FeedbackSemester, type FeedbackTarget, type TermFeedback } from "../../entities/feedback/api/feedback-mapper";
 import type { FeedbackDeliveryHistory } from "../../entities/feedback/api/feedback-mapper";
+import { FeedbackSmsRetiredError } from "../../entities/feedback/feedback-retired";
 import { FeedbackVersionConflictError } from "../../entities/feedback/feedback-conflict";
 import type { StudentDetail } from "../../entities/student/api/student-directory-mapper";
 import { isApiError } from "../../shared/api/api-error";
@@ -18,6 +19,7 @@ type SendResult = { feedback: TermFeedback; delivery: FeedbackDelivery };
 type Guardian = StudentDetail["guardians"][number];
 
 const commandError = (cause: unknown, action: "저장" | "전송") => {
+  if (cause instanceof FeedbackSmsRetiredError) return cause.message;
   if (isApiError(cause)) {
     if (action === "전송" && cause.status === 422) {
       try { if (parseApiErrorDto(cause.details).code === "FEEDBACK_RECIPIENT_NOT_FOUND") return "대표 보호자 연락처가 없습니다. 보호자 정보를 확인해 주세요."; } catch { /* use the generic validation message */ }
