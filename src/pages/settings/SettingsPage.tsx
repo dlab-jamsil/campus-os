@@ -1,3 +1,4 @@
+import type { AiQueries } from "../../entities/campus-settings/api/ai";
 import { IconButton } from "../../shared/ui/IconButton";
 import { Settings2 } from "lucide-react";
 import type { MessageIntegration } from "../../entities/campus-settings/api/message-integration";
@@ -23,6 +24,8 @@ const settingsTabs: { value: SettingsTab; label: string }[] = [
 ];
 
 const changedFieldLabels: Record<string, string> = {
+  AI_ASSIST_ENABLED: "AI 작성 도우미 사용", AI_ASSIST_PURPOSES: "AI 허용 용도",
+  AI_ASSIST_DAILY_LIMIT_PER_ACCOUNT: "AI 계정별 한도", AI_ASSIST_MONTHLY_BUDGET_MICRO_USD: "AI 월 예산",
   TEMPORARY_PASSWORD_PREFIX: "임시 비밀번호 접두어", TEMPORARY_PASSWORD_DIGIT_COUNT: "임시 비밀번호 숫자 자리수",
   CAMPUS_NAME: "캠퍼스명", TIMEZONE: "시간대", DEFAULT_SEMESTER_WEEKS: "기본 학기 주수",
   SMS_SENDER_NUMBER: "문자 발신번호", ABSENCE_NOTIFICATION_POLICY: "결석 안내 정책",
@@ -80,7 +83,7 @@ export function SettingsPage({ reportTemplates, ...campus }: Parameters<typeof C
 }
 
 function CampusSettingsTab({ commands, onNavigate, query }: {
-  commands: { integration: MessageIntegration | null; update: { execute: (input: UpdateCampusSettingsInput) => Promise<unknown>; isPending: boolean; error: Error | null } };
+  commands: { ai: AiQueries | null; integration: MessageIntegration | null; update: { execute: (input: UpdateCampusSettingsInput) => Promise<unknown>; isPending: boolean; error: Error | null } };
   onNavigate: (page: PageId) => void;
   query: {
     data: { settings: CampusSettings | null; audits: CampusSettingAudit[] };
@@ -105,7 +108,7 @@ function CampusSettingsTab({ commands, onNavigate, query }: {
       <button className="ghost-button" onClick={query.retry} type="button">최신 설정 다시 불러오기</button>
     </div>}
     <div className={styles.layout}>
-      <CampusSettingsForm error={getErrorMessage(commands.update.error, "save")} isLocked={query.conflictUnresolved} isPending={commands.update.isPending} onSave={commands.update.execute} settings={settings} />
+      <CampusSettingsForm ai={commands.ai} error={getErrorMessage(commands.update.error, "save")} isLocked={query.conflictUnresolved} isPending={commands.update.isPending} onSave={commands.update.execute} settings={settings} />
       <aside className={styles.side}>
         {commands.integration && <MessageIntegrationPanel api={commands.integration} />}
         <AuditList audits={audits} />
