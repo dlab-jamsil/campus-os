@@ -1,0 +1,24 @@
+.modal { width: min(600px, calc(100vw - 32px)); }
+.form { display: grid; gap: var(--space-4); }
+.field { display: grid; gap: var(--space-2); }
+.field label,
+.levels legend { color: var(--ink); font-size: var(--text-body-sm); font-weight: 600; }
+.field input,
+.field textarea { width: 100%; }
+.levels { display: grid; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
+.levels legend { margin-bottom: var(--space-2); }
+.count { display: flex; align-items: center; gap: var(--space-3); color: var(--muted); font-size: var(--text-body-sm); }
+.count select { width: auto; }
+.levels ol { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.levels li { display: grid; grid-template-columns: 28px minmax(0, 0.8fr) minmax(0, 1.6fr); align-items: center; gap: var(--space-2); }
+.levels li input { width: 100%; min-width: 0; }
+.levels li input[aria-invalid="true"] { border-color: var(--status-action-ink); }
+.level { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--soft); color: var(--muted); font-size: var(--text-caption); font-weight: 700; }
+.note { margin: 0; color: var(--muted); font-size: var(--text-caption); line-height: 1.5; }
+.error { margin: 0; color: var(--error); font-size: var(--text-caption); font-weight: 600; }
+.actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+
+@media (max-width: 560px) {
+  .levels li { grid-template-columns: 28px minmax(0, 1fr); }
+  .levels li input + input { grid-column: 2; }
+}

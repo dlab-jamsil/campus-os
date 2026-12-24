@@ -32,10 +32,14 @@ import { StudentAssignmentDrawer, type StudentAssignmentCommands } from "../../f
 import type { ClassClosureImpact } from "../../features/schedule/ScheduleClassClosure";
 import { SemesterSettingsModal } from "../../features/schedule/SemesterSettingsModal";
 import { LoadingSkeleton } from "../../shared/ui/LoadingSkeleton";
+import { ClassGoalLinkContext } from "../../features/schedule/ClassGoalLink";
+import { classGoalSearch, ScheduleClassGoals, type ScheduleClassGoalAccess } from "./ScheduleClassGoals";
 import styles from "./SchedulePage.module.css";
 
-export function SchedulePage({ account, boardLanes, canManage, canSetDefault, commands, courses, defaultSemesterId, error, instructors, isLoading, mode, onRetry, onScopeChange, onSemesterChange, programs, roadmapGroups, scope, selectedSemester, selectedSemesterId, semesters, sessions, window }: {
+export function SchedulePage({ account, classGoals = null, boardLanes, canManage, canSetDefault, commands, courses, defaultSemesterId, error, instructors, isLoading, mode, onRetry, onScopeChange, onSemesterChange, programs, roadmapGroups, scope, selectedSemester, selectedSemesterId, semesters, sessions, window }: {
   account: { campusId: string; id: string; name: string };
+  /** 학기 학습 목표. 관리자와 강사에게만 전달한다. */
+  classGoals?: ScheduleClassGoalAccess | null;
   canManage: boolean;
   canSetDefault: boolean;
   commands: StudentAssignmentCommands & {
@@ -205,7 +209,14 @@ export function SchedulePage({ account, boardLanes, canManage, canSetDefault, co
       </div>
     </div>
   );
-  return <section className={styles.page}>
+  const canOpenGoal = classGoals?.canOpen;
+  const goalLink = useMemo(() => canOpenGoal && selectedSemesterId
+    ? (session: ScheduleSession) => canOpenGoal(session) ? `/schedule${classGoalSearch(session.classId, selectedSemesterId)}` : null
+    : null, [canOpenGoal, selectedSemesterId]);
+  if (params.has("goals")) return <section className={styles.page}>
+    <ScheduleClassGoals access={classGoals} sessions={sessions} semesters={semesters} selectedSemesterId={selectedSemesterId} />
+  </section>;
+  return <ClassGoalLinkContext.Provider value={goalLink}><section className={styles.page}>
     <div className={styles.toolbar} aria-label="학기 시간표 선택 및 편집">
       {compact ? <>
         <button ref={settingsTrigger} type="button" className={`ghost-button ${styles.settingsTrigger}`} aria-haspopup="dialog" onClick={() => setSheet("settings")}>
@@ -283,5 +294,5 @@ export function SchedulePage({ account, boardLanes, canManage, canSetDefault, co
       pending={saving} onSave={commands.updateClass.execute} onClose={() => setRenaming(null)} />}
     {editingClass && <ScheduleClassEditModal courses={courses} instructors={instructors} closure={{ load: commands.loadClassClosure.execute, close: commands.closeClass.execute }} isPending={commands.updateClass.isPending} onClose={() => setEditingClass(null)} onSave={commands.updateClass.execute} programs={programs} scheduleClass={editingClass} semesters={semesters} />}
     {assignmentClassId && <StudentAssignmentDrawer onChange={() => setRosterRevision((value) => value + 1)} classes={assignmentClasses} commands={commands} initialClassId={assignmentClassId} onClose={() => setAssignmentClassId(null)} />}
-  </section>;
+  </section></ClassGoalLinkContext.Provider>;
 }

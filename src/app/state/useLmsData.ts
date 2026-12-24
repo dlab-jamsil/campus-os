@@ -6,6 +6,7 @@ import { useStudentAssessmentSummary } from "./useStudentAssessmentSummary";
 import { usePortalReportState } from "./usePortalReportState";
 import { useCourseLessonLinks } from "./useCourseLessonLinks";
 import { useObjectives, type ObjectiveAccess } from "./useObjectives";
+import { useClassGoalPlanState, type ClassGoalPlanAccess } from "./useClassGoalPlanState";
 import { useStudentOperationState, useReturnAlerts } from "./useStudentOperationState";
 import { useParentLinksState } from "./useParentLinksState";
 import { useStudentParentLink } from "./useStudentParentLink";
@@ -79,6 +80,8 @@ export function useLmsData(
     feedbackRequester: AuthenticatedRequester | null;
     lessonRuntime: { requester: AuthenticatedRequester; scopeKey: string; active: boolean } | null;
     objective: ObjectiveAccess | null;
+    /** 관리자와 강사에게만 전달한다. 서버가 담당 반 여부를 다시 검증한다. */
+    classGoalPlan?: ClassGoalPlanAccess | null;
     lesson: { requester: AuthenticatedRequester; scopeKey: string; canEdit: boolean } | null;
     messageSummary: { requester: AuthenticatedRequester; scopeKey: string } | null;
     message: { requester: AuthenticatedRequester; scopeKey: string; canManageBindings: boolean } | null;
@@ -159,6 +162,7 @@ export function useLmsData(
     reportTemplates: useReportTemplateState(onNotify, campusSettings?.requester ?? null, campusSettings?.scopeKey ?? null),
     curriculum,
     objectives: useObjectives(access.objective),
+    classGoalPlans: useClassGoalPlanState(access.classGoalPlan ?? null),
     courseLessonLinks: useCourseLessonLinks(!curriculumSession?.isStudent ? curriculumSession?.requester ?? null : null, curriculumSession?.scopeKey ?? null, curriculumSession?.canEditLinks ?? false,
       [...new Map(scheduleState.query.data.defaultSessions.map(item => [item.classId, { id: item.classId, courseId: item.courseId, name: item.className, studentCount: item.roster.length, canOpen: Boolean(curriculumSession?.canEditLinks || schedule?.role === "teacher") }])).values()]),
     courseMap,

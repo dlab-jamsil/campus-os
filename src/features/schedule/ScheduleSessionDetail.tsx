@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import type { ScheduleSession } from "../../entities/schedule/api/schedule-mapper";
 import { Modal } from "../../shared/ui/Modal";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
+import { ClassGoalLink } from "./ClassGoalLink";
 import styles from "./ScheduleSessionDetail.module.css";
 
 const formatDate = (date: string) => new Intl.DateTimeFormat("ko-KR", {
@@ -40,6 +41,7 @@ export function ScheduleSessionDetail({ children, onRename, pending = false, can
       <div><dt>강사</dt><dd>{session.instructor ? <InstructorLink {...session.instructor}/> : "미배정"}</dd></div>
       <div><dt>강의실</dt><dd>{session.room || "미정"}</dd></div>
     </dl>
+    <ClassGoalLink session={session} className={`ghost-button ${styles.goalLink}`} />
     <section className={styles.roster}>
       <h3>수강생</h3>
       {!rosterVisible

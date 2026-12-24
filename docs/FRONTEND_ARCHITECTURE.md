@@ -163,3 +163,18 @@ its own 2–5 level maximum. The server computes levels and sequence. Use `objec
 for field paths and conflict detection. Preserve drafts on conflict and compare against a
 fresh load before retrying. The mock in `tests/api/fixtures/objectives.ts` also provides
 `installObjectiveMock` for future browser flows.
+
+## Class goal plans
+
+`useLmsData().classGoalPlans` is connected only on the schedule page for administrators and
+instructors (not role previews). The schedule panel and session detail show `학기 학습 목표` for
+regular classes the user can open (administrators: every class, instructors: their own classes) and
+link to `/schedule?goals=<classId>&semester=<semesterId>`. Other roles that open the URL return to
+the schedule without calling the API. The server repeats the assignment check; its 403 and
+out-of-scope 404 render the same no-access state.
+
+`open(target)` clears the previous class result in the same render and loads the plan, candidates
+and confirmation history. The editor keeps the draft locally, sends source goals by key only and
+custom goals with content, and enables confirmation only after the draft is saved. Conflicts keep
+the draft until the user chooses to reload. `tests/api/fixtures/class-goal-plans.ts` provides the
+handler for contract tests and `installClassGoalPlanMock` for browser flows.

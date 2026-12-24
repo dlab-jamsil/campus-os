@@ -94,6 +94,8 @@ export function App() {
       editCollection: authenticated.role === "admin" || accountPermissions.materialsEdit,
       editCourse: authenticated.role === "admin" || (authenticated.role === "staff" && accountPermissions.scheduleEdit),
     } : null,
+    classGoalPlan: authenticated && activePage === "schedule" && (authenticated.role === "admin" || authenticated.role === "teacher") && role === authenticated.role
+      ? { requester: service, scopeKey: `${authenticated.id}:${authenticated.campusId}` } : null,
     lessonRuntime: authenticated && (authenticated.role === "admin" || authenticated.role === "teacher" || authenticated.role === "student" || accountPermissions.materialsEdit)
       ? { requester: service, scopeKey: `${authenticated.id}:${authenticated.campusId}`, active: activePage === "lessons" } : null,
     messageSummary: sessionPhase === "authenticated" && session && (session.role === "admin" || session.role === "staff") ? { requester: service, scopeKey: `${session.id}:${session.campusId}` } : null,
