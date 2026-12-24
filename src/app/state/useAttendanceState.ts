@@ -253,21 +253,19 @@ export function useAttendanceState(onNotify: (message: string) => void, requeste
     setPendingKeys([...pendingKeysRef.current]);
     const mutationDate = dateRef.current;
     // 명단을 비우지 않고 다시 불러와 펼친 상세와 입력한 사유가 그대로 남게 한다.
+    // 재조회가 실패해도 표 전체를 오류로 바꾸지 않고, 저장 결과와 함께 다시 불러오기를 안내한다.
     const reload = async () => {
-      if (dateRef.current !== mutationDate) return;
-      const generation = ++requestGenerationRef.current;
+      if (dateRef.current !== mutationDate) return true;
       try {
-        await load(mutationDate, generation);
-      } catch (cause) {
-        if (dateRef.current === mutationDate && requestGenerationRef.current === generation) {
-          setAttendanceError(cause instanceof Error ? cause : new Error("최신 출결을 다시 불러오지 못했습니다."));
-        }
+        await load(mutationDate, ++requestGenerationRef.current);
+        return true;
+      } catch {
+        return false;
       }
     };
     try {
       const result = await mutate(requester);
-      await reload();
-      return result;
+      return { result, refreshed: await reload() };
     } catch (cause) {
       if (isPlannedAbsenceConflict(cause)) await reload();
       throw cause;

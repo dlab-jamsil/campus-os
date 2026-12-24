@@ -171,3 +171,68 @@ test("학생 운영 요약에 다가올 결석 예정을 함께 표시한다", a
     await capture(page, "student-summary");
   }
 });
+
+test("다가올 수업에 결석 예정이 이미 있으면 결석을 저장하지 않고 결석 예정 영역으로 초점을 옮긴다", async ({ page }) => {
+  const mock = await openAttendance(page, nextWeek, { plannedAbsences: [{ enrollmentId: 46008, sessionId: 46030, reason: "가족 여행" }] });
+  await page.getByRole("group", { name: "샘플학생01 출결 상태" }).getByRole("button", { name: "결석" }).click();
+  await expect(page.getByRole("region", { name: "샘플학생01 결석 예정" })).toBeFocused();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(mock.getAttendanceMutations()).toEqual([]);
+  expect(mock.getPlannedAbsences()[0]).toMatchObject({ status: "ACTIVE" });
+});
+
+test("다가올 수업이 이미 출석으로 기록돼 있으면 결석을 저장하지 않고 이유만 안내한다", async ({ page }) => {
+  const mock = await openAttendance(page, nextWeek);
+  await page.evaluate(async () => {
+    await fetch("/api/v1/attendance/enrollments/46008/sessions/46030", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ status: "PRESENT", expectedVersion: 0 }) });
+  });
+  const dateInput = page.getByLabel("출결 날짜");
+  await dateInput.fill(today);
+  await expect(page.getByRole("group", { name: "샘플학생01 출결 상태" }).getByRole("button", { name: "미도착" })).toHaveAttribute("aria-pressed", "true");
+  await dateInput.fill(nextWeek);
+  const status = page.getByRole("group", { name: "샘플학생01 출결 상태" });
+  await expect(status.getByRole("button", { name: "출석" })).toHaveAttribute("aria-pressed", "true");
+  const before = mock.getAttendanceMutations().length;
+  await status.getByRole("button", { name: "결석" }).click();
+  await expect(page.getByText("다가올 수업은 결석으로 저장하지 않아요. 이미 출석으로 기록된 수업이라 결석 예정도 등록할 수 없어요.")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(mock.getAttendanceMutations()).toHaveLength(before);
+  await expect(status.getByRole("button", { name: "출석" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("데스크톱에서 상세를 펼친 뒤 출석으로 바꾸면 빈 상세 행을 남기지 않는다", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await openAttendance(page, today);
+  const expand = page.getByRole("button", { name: "샘플학생01 출결 상세" });
+  await expand.click();
+  const detail = page.locator('[id="attendance-detail-46008:46009"]');
+  await expect(detail.getByRole("form", { name: "샘플학생01 결석 예정 등록" })).toBeVisible();
+  // 펼침 버튼은 이름 바로 옆에 둔다.
+  const name = await page.getByRole("link", { name: "샘플학생01" }).boundingBox();
+  const button = await expand.boundingBox();
+  expect(button!.x - (name!.x + name!.width)).toBeLessThan(48);
+
+  await page.getByRole("group", { name: "샘플학생01 출결 상태" }).getByRole("button", { name: "출석" }).click();
+  await expect(page.getByRole("group", { name: "샘플학생01 출결 상태" }).getByRole("button", { name: "출석" })).toHaveAttribute("aria-pressed", "true");
+  await expect(expand).toBeHidden();
+  await expect(detail).toBeHidden();
+  expect(await detail.boundingBox()).toBeNull();
+  const row = await page.getByRole("row", { name: /샘플학생01 선택/ }).boundingBox();
+  const table = await page.getByRole("table", { name: "오늘 수업 출결" }).boundingBox();
+  expect(table!.y + table!.height - (row!.y + row!.height)).toBeLessThanOrEqual(1);
+});
+
+test("390px에서 결석 예정 등록 직후 하단 안내가 취소 버튼을 가리지 않는다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openAttendance(page, nextWeek);
+  await page.getByRole("button", { name: "샘플학생01 출결 상세" }).click();
+  await page.getByRole("button", { name: "샘플학생01 결석 예정 등록" }).click();
+  const toast = page.getByText("샘플학생01 학생의 결석 예정을 등록했어요.");
+  await expect(toast).toBeVisible();
+  const panel = page.getByRole("region", { name: "샘플학생01 결석 예정" });
+  await expect(panel).toBeFocused();
+  const cancel = await panel.getByRole("button", { name: "샘플학생01 결석 예정 취소" }).boundingBox();
+  const toastBox = await toast.boundingBox();
+  expect(cancel!.y + cancel!.height).toBeLessThanOrEqual(toastBox!.y - 8);
+  await capture(page, "registered-viewport");
+});

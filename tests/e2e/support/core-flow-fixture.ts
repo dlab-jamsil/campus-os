@@ -1352,10 +1352,11 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
         const reason = typeof body?.reason === "string" ? body.reason.trim() : "";
         if (!enrollmentId || !sessionId || reason.length > 500) return route.fulfill({ status: 400, json: { code: "VALIDATION_ERROR", message: "요청을 확인해 주세요." } });
         if (enrollmentId !== 46008 || (sessionId !== 46009 && !sessionDates.has(sessionId))) return route.fulfill({ status: 404, json: { code: "NOT_FOUND", message: "대상을 찾을 수 없습니다." } });
+        // 서버와 같은 순서: 휴강 → 지난 회차 → 기존 ACTIVE(200) → 출결 기록됨
+        if (cancelledSessionIds.has(sessionId)) return conflict("PLANNED_ABSENCE_SESSION_CANCELLED");
+        if (sessionDateOf(sessionId) < plannedAbsenceToday) return conflict("PLANNED_ABSENCE_SESSION_PAST");
         const existing = activePlannedAbsence(enrollmentId, sessionId);
         if (existing) return route.fulfill({ status: 200, json: plannedAbsenceView(existing) });
-        if (sessionDateOf(sessionId) < plannedAbsenceToday) return conflict("PLANNED_ABSENCE_SESSION_PAST");
-        if (cancelledSessionIds.has(sessionId)) return conflict("PLANNED_ABSENCE_SESSION_CANCELLED");
         if (sessionStatusOf(sessionId) !== "NOT_ARRIVED") return conflict("PLANNED_ABSENCE_ATTENDANCE_RECORDED");
         const created: MockPlannedAbsence = { id: ++plannedAbsenceSequence, enrollmentId, sessionId, reason: reason || "보호자 사전 연락", status: "ACTIVE", createdByName: accountLoginId === "admin" ? "관리자" : "Young", createdAt: "2026-08-22T01:00:00Z", cancelledAt: null, closedAt: null, version: 0 };
         plannedAbsences = [...plannedAbsences, created];

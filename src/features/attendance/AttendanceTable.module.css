@@ -15,15 +15,17 @@
 .row:hover { background: var(--soft); }
 .row[data-selected] { background: var(--brand-soft); }
 .student { min-width: 118px; font-weight: 400; }
-.studentCell { display: flex; align-items: center; gap: 2px; }
+.studentCell { display: flex; align-items: center; gap: 4px; }
 .studentName { display: grid; gap: 4px; min-width: 0; }
 .studentDetail { word-break: keep-all; font-size: 12px; color: var(--muted); }
 .planned { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; }
 .planned > span:first-child { flex: none; }
 .plannedReason { min-width: 0; max-width: 220px; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
-.table .expand { display: none; flex: none; margin-left: auto; }
+.table .expand { display: none; flex: none; }
 .table .expand[data-detail-actions] { display: inline-flex; }
 .detailRow .detailFacts { display: none; }
+/* 데스크톱에서는 상세 전용 작업이 없어진 행(예: 펼친 뒤 출석으로 변경)의 빈 상세를 남기지 않는다. 펼침 버튼도 함께 숨는다. */
+.detailRow:not([data-detail-actions]) { display: none; }
 .expand[aria-expanded=true] svg { transform: rotate(180deg); }
 .detailRow > td { background: var(--soft); }
 .status { width: 1%; white-space: nowrap; }
@@ -45,7 +47,7 @@
   .row > td.select { grid-area: select; padding-left: 12px; }
   .row > td:nth-child(n+4) { display: none; }
   .table .student { grid-area: student; padding-top: 6px; padding-bottom: 6px; }
-  .table .expand { display: inline-flex; }
+  .table .expand { display: inline-flex; margin-left: auto; }
   .detailRow .detailFacts { display: revert; }
   .detailRow dl.detailFacts { display: grid; }
   .row > td.status { grid-area: status; width: auto; padding-top: 0; white-space: normal; }

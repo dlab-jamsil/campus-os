@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { AttendanceRow } from "../../entities/models";
 import { defaultPlannedAbsenceReason, plannedAbsenceReasonMaxLength } from "../../entities/attendance/planned-absence";
 import { TextInput } from "../../shared/ui/FormControls";
@@ -10,10 +10,16 @@ export type PlannedAbsenceActions = {
   cancel: (row: AttendanceRow) => Promise<boolean>;
 };
 
-export const plannedAbsenceReasonId = (row: AttendanceRow) => `planned-absence-reason-${row.enrollmentId && row.sessionId ? `${row.enrollmentId}-${row.sessionId}` : row.id}`;
+const rowToken = (row: AttendanceRow) => row.enrollmentId && row.sessionId ? `${row.enrollmentId}-${row.sessionId}` : row.id;
+export const plannedAbsenceReasonId = (row: AttendanceRow) => `planned-absence-reason-${rowToken(row)}`;
+const plannedAbsenceSectionId = (row: AttendanceRow) => `planned-absence-${rowToken(row)}`;
+/** 결석 예정이 있으면 그 영역, 없으면 사유 입력으로 초점을 옮긴다. */
+export const plannedAbsenceFocusId = (row: AttendanceRow) => row.plannedAbsence ? plannedAbsenceSectionId(row) : plannedAbsenceReasonId(row);
 
-export function PlannedAbsencePanel({ actions, canRegister, futureDate, pending, row, studentLabel }: {
+export function PlannedAbsencePanel({ actions, canRegister, futureDate, onErrorChange, pending, row, studentLabel }: {
   actions: PlannedAbsenceActions;
+  /** 상세에 남길 오류가 있는지 알린다. 데스크톱 표는 이 동안 상세 행을 숨기지 않는다. */
+  onErrorChange?: (hasError: boolean) => void;
   canRegister: boolean;
   futureDate: boolean;
   pending: boolean;
@@ -25,6 +31,16 @@ export function PlannedAbsencePanel({ actions, canRegister, futureDate, pending,
   const [saving, setSaving] = useState(false);
   const planned = row.plannedAbsence;
   const busy = pending || saving;
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => { onErrorChange?.(Boolean(error)); }, [error, onErrorChange]);
+  const [justRegistered, setJustRegistered] = useState(false);
+  // 등록 직후 결과 영역으로 초점을 옮기고 화면 가운데로 올려 하단 안내에 취소 버튼이 가리지 않게 한다.
+  useEffect(() => {
+    if (!justRegistered || !planned) return;
+    setJustRegistered(false);
+    section.current?.focus({ preventScroll: true });
+    section.current?.scrollIntoView({ block: "start" });
+  }, [justRegistered, planned]);
 
   const run = async (task: () => Promise<unknown>) => {
     setSaving(true);
@@ -43,6 +59,7 @@ export function PlannedAbsencePanel({ actions, canRegister, futureDate, pending,
     void run(async () => {
       await actions.register(row, reason);
       setReason("");
+      setJustRegistered(true);
     });
   };
 
@@ -50,7 +67,7 @@ export function PlannedAbsencePanel({ actions, canRegister, futureDate, pending,
   if (!planned && !canRegister) return error ? <p className={styles.error} role="alert">{error}</p> : null;
 
   if (planned) {
-    return <section className={styles.panel} aria-label={`${studentLabel} 결석 예정`}>
+    return <section className={styles.panel} aria-label={`${studentLabel} 결석 예정`} id={plannedAbsenceSectionId(row)} ref={section} tabIndex={-1}>
       <dl className={styles.facts}>
         <div><dt>결석 예정 사유</dt><dd>{planned.reason}</dd></div>
         <div><dt>등록</dt><dd>{planned.createdByName}</dd></div>
@@ -66,7 +83,7 @@ export function PlannedAbsencePanel({ actions, canRegister, futureDate, pending,
 
   return <form className={styles.panel} aria-label={`${studentLabel} 결석 예정 등록`} onSubmit={submit}>
     {futureDate && <p className={styles.hint}>다가올 수업은 결석 대신 결석 예정으로 기록해요. 보강과 결석 알림은 당일 결석을 기록할 때 생겨요.</p>}
-    <label className={styles.field} htmlFor={plannedAbsenceReasonId(row)}>결석 예정 사유 <small>선택</small></label>
+    <label className={styles.field} htmlFor={plannedAbsenceReasonId(row)}>결석 예정 사유 <small>(선택)</small></label>
     <div className={styles.actions}>
       <TextInput className={styles.input} readOnly={busy} id={plannedAbsenceReasonId(row)} maxLength={plannedAbsenceReasonMaxLength}
         onChange={(event) => setReason(event.target.value)} placeholder={defaultPlannedAbsenceReason} type="text" value={reason} />
