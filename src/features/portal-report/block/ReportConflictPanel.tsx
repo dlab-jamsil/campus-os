@@ -10,7 +10,13 @@ type Props = { mine: EditorBlock[]; minePeriod: ReportPeriod | null; latest: Rep
 export function ReportConflictPanel({ mine, minePeriod, latest, labelOf, disabled, onResolve }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   // Save sits in the sticky bar far below, so bring the comparison into view and move focus to it.
-  useEffect(() => { heading.current?.scrollIntoView?.({ block: "start" }); heading.current?.focus({ preventScroll: true }); }, []);
+  // scroll-margin-top keeps the error message right above the panel visible too.
+  useEffect(() => {
+    const title = heading.current, section = title?.parentElement, alert = section?.previousElementSibling;
+    if (!title || !section) return;
+    if (alert?.getAttribute("role") === "alert") title.style.scrollMarginTop = `${section.getBoundingClientRect().top - alert.getBoundingClientRect().top + title.offsetTop - section.offsetTop + 16}px`;
+    title.scrollIntoView?.({ block: "start" }); title.focus({ preventScroll: true });
+  }, []);
   const wire = (blocks: EditorBlock[]) => new Map(serializeReportBlocks(blocks).map(item => [item.key, JSON.stringify(item)]));
   const minePlain = wire(mine), latestPlain = wire(latest.blocks);
   const changed = latest.blocks.filter(block => minePlain.get(block.key) !== latestPlain.get(block.key));

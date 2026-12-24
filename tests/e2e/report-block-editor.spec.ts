@@ -161,6 +161,7 @@ test("다른 곳에서 먼저 저장하면 최신본과 비교하고, 재계산�
   await page.getByRole("button", { name: "리포트 저장", exact: true }).click();
   await expect(page.getByRole("heading", { name: "최신 작성본과 비교" })).toBeFocused();
   await expect(page.getByRole("heading", { name: "최신 작성본과 비교" })).toBeInViewport();
+  await expect(page.getByRole("alert").filter({ hasText: "다른 곳에서 먼저 저장한" })).toBeInViewport({ ratio: 1 });
   await expect(page.locator("#report-footer-note")).toHaveText("최신 작성본과 비교한 뒤 계속할 수 있어요.");
   await expect(page.getByRole("alert")).toContainText("입력한 내용은 그대로 있어요");
   const compare = page.getByRole("region", { name: "최신 작성본과 비교" });
@@ -277,4 +278,27 @@ test("세 칸 리포트도 반려 사유와 검토 필수 조건을 보여 주�
   await page.getByRole("button", { name: "포털에 공개", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("관리자 검토를 마친 뒤 공개할 수 있어요");
   await expect(page.getByRole("heading", { name: "최신 작성본 확인" })).toHaveCount(0);
+});
+
+test("적용된 기간이 없는 초안도 처음 날짜와 달라지면 다시 계산하기 전까지 공개하지 않는다", async ({ page }) => {
+  const mock = await installReportBlockMock(page, { withoutPeriod: ["BEGINNING"] });
+  await openReport(page, "학기 초"); await start(page);
+  await page.getByRole("textbox", { name: "수업 소개 내용", exact: true }).fill("이번 학기에는 반복문을 배워요.");
+  await page.getByRole("button", { name: "리포트 저장", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "리포트를 저장했어요" })).toBeVisible();
+  const applied = page.getByTestId("report-applied-period"), publish = page.getByRole("button", { name: "포털에 공개", exact: true });
+  await expect(applied).toHaveText("아직 적용된 기간이 없어요.");
+  const start0 = await page.getByLabel("집계 시작일").inputValue();
+  await expect(publish).toBeEnabled();
+  await page.getByLabel("집계 시작일").fill("2026-09-15");
+  await expect(applied).toHaveText("아직 적용된 기간이 없어요. · 바꾼 날짜는 다시 계산해야 적용돼요.");
+  await expect(publish).toBeDisabled();
+  await expect(page.locator("#report-footer-note")).toContainText("집계 기간을 바꿨어요");
+  await page.getByLabel("집계 시작일").fill(start0);
+  await expect(publish).toBeEnabled();
+  await page.getByLabel("집계 시작일").fill("2026-09-15");
+  await page.getByRole("button", { name: "자동 제안값 다시 계산" }).click();
+  await expect(applied).toContainText("적용된 기간 2026-09-15 ~");
+  await expect(publish).toBeEnabled();
+  expect(mock.calls.some(call => call.path.endsWith("/publish"))).toBe(false);
 });

@@ -44,7 +44,9 @@ export function ReportBlockEditor({ target, phase, initialReport, access, canIss
   const sectionOf = (key: string) => sections.find(section => section.key === key);
   const labelOf = (key: string) => { const section = sectionOf(key); return section?.label || (section?.type ? reportBlockTypeInfo[section.type].label : key); };
   const applied = document.period;
-  const periodPending = !!applied && (draft.period.from !== applied.from || draft.period.through !== applied.through);
+  // Without an applied period the server uses the default one, so compare against what the inputs started with.
+  const baseline = applied ?? defaultPeriod;
+  const periodPending = draft.period.from !== baseline.from || draft.period.through !== baseline.through;
   const publishBlock = publishBlockReason(report, { dirty, periodPending });
 
   return <article className={`section-panel ${styles.editor}`} aria-busy={busy} aria-labelledby="report-editor-title">
@@ -61,7 +63,7 @@ export function ReportBlockEditor({ target, phase, initialReport, access, canIss
     {draft.error && <p className={styles.alert} role="alert">{draft.error}</p>}
     {draft.notice && <p className={styles.status} role="status">{draft.notice}</p>}
     {conflict && <ReportConflictPanel mine={conflict.mine} minePeriod={conflict.period} latest={document} labelOf={labelOf} disabled={busy} onResolve={draft.resolveConflict} />}
-    <ReportPeriodPanel period={draft.period} applied={applied} min={target.semester.startDate} max={lastDate} computedAt={document.metrics?.computedAt ?? null} error={fieldErrors.find(item => item.scope === "period")} disabled={busy || !!conflict} onChange={draft.setPeriod} onRefresh={draft.refresh} />
+    <ReportPeriodPanel period={draft.period} applied={applied} pending={periodPending} min={target.semester.startDate} max={lastDate} computedAt={document.metrics?.computedAt ?? null} error={fieldErrors.find(item => item.scope === "period")} disabled={busy || !!conflict} onChange={draft.setPeriod} onRefresh={draft.refresh} />
     {fieldErrors.filter(item => item.scope === "report").map((item, i) => <p key={i} className={styles.fieldError}>{item.message}</p>)}
     <div className={styles.blocks}>{blocks.map((block, index) => {
       const section = sectionOf(block.key), errors = fieldErrors.filter(item => item.blockIndex === index);

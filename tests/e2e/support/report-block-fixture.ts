@@ -38,7 +38,7 @@ export const demoTemplates: Record<Phase, { id: number; versionId: number; name:
 };
 const intro = "블록 코딩으로 시작해 파이썬 기초 문법까지 다루는 수업이에요.";
 
-export async function installReportBlockMock(page: Page, options: { missingTemplate?: Phase[]; existing?: Partial<Record<Phase, "legacy">> } = {}) {
+export async function installReportBlockMock(page: Page, options: { missingTemplate?: Phase[]; withoutPeriod?: Phase[]; existing?: Partial<Record<Phase, "legacy">> } = {}) {
   const state = {
     reports: {} as Partial<Record<Phase, Record<string, unknown>>>,
     goalRatio: { numerator: 9, denominator: 12 },
@@ -104,7 +104,7 @@ export async function installReportBlockMock(page: Page, options: { missingTempl
     return decorate(phase, {
       id: 950 + Object.keys(state.reports).length, enrollmentId: 51, semesterId: 101, phase, status: "DRAFT", version: 0, authorName: "Young", reviewedAt: null, published: false, publishedAt: null,
       contentSchema: 2, content: null, submittedAt: null, reviewComment: state.reviewComment[phase] ?? null, reviewRequired: false,
-      document: { templateId: template.id, templateVersionId: template.versionId, templateName: template.name, templateRevision: 2, templateSchema: { schemaVersion: 1, sections: template.sections }, goalPlanRevision: 1, goalPlanIntro: intro, goals: demoGoals, period: { from: "2026-08-01", through: "2026-10-16" }, metrics: metrics("2026-08-01", "2026-10-16"), blocks: template.sections.map(section => ({ key: section.key, type: section.type, hidden: false, value: initialValue(section) })) },
+      document: { templateId: template.id, templateVersionId: template.versionId, templateName: template.name, templateRevision: 2, templateSchema: { schemaVersion: 1, sections: template.sections }, goalPlanRevision: 1, goalPlanIntro: intro, goals: demoGoals, period: options.withoutPeriod?.includes(phase) ? null : { from: "2026-08-01", through: "2026-10-16" }, metrics: options.withoutPeriod?.includes(phase) ? null : metrics("2026-08-01", "2026-10-16"), blocks: template.sections.map(section => ({ key: section.key, type: section.type, hidden: false, value: initialValue(section) })) },
     });
   };
   if (options.existing) for (const [phase, kind] of Object.entries(options.existing)) if (kind === "legacy") state.reports[phase as Phase] = { id: 940, enrollmentId: 51, semesterId: 101, phase, status: "DRAFT", version: 1, authorName: "Young", reviewedAt: null, published: false, publishedAt: null, contentSchema: 1, document: null, content: { sections: { learning: "기존 형식 학습", growth: "기존 형식 성장", nextGoal: "기존 형식 방향" }, attendanceReference: null, approvedWorkIds: [] } };
