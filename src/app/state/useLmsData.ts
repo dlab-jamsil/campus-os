@@ -86,6 +86,8 @@ export function useLmsData(
     lesson: { requester: AuthenticatedRequester; scopeKey: string; canEdit: boolean } | null;
     messageSummary: { requester: AuthenticatedRequester; scopeKey: string } | null;
     message: { requester: AuthenticatedRequester; scopeKey: string; canManageBindings: boolean } | null;
+    /** 리포트 초안 도우미. 피드백 화면의 ADMIN·피드백 작성 강사에게만 전달한다. 서버가 담당 범위를 다시 확인한다. */
+    reportAssist?: { requester: AuthenticatedRequester; scopeKey: string } | null;
     operationRequester: AuthenticatedRequester | null;
     schedule: { requester: AuthenticatedRequester; role: UserRole; canEdit: boolean } | null;
     teacherRequester: AuthenticatedRequester | null;
@@ -177,6 +179,7 @@ export function useLmsData(
     messageTargets: useMessageTargetRoster(messageSession?.requester ?? null, messageSession?.scopeKey ?? null),
     // 작성 도우미는 문자 화면(ADMIN·STAFF)에서만 상태를 읽는다. 서버가 역할·캠퍼스 설정을 다시 확인한다.
     messageAssist: useAiAssist(messageSession?.requester ?? null, messageSession?.scopeKey ?? null),
+    reportAssist: useAiAssist(access.reportAssist?.requester ?? null, access.reportAssist?.scopeKey ?? null),
     operations,
     schedule: scheduleState,
     studentAccounts,

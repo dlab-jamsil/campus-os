@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createAiAssistRepository, type AiAssistRequester } from "../../entities/ai-assist/api/ai-assist-repository";
-import type { AiAssistAccess, AiAssistOutcome, AiAssistStatus, MessageDraftInput } from "../../entities/ai-assist/models";
+import type { AiAssistAccess, AiAssistOutcome, AiAssistStatus, MessageDraftInput, ReportDraftInput } from "../../entities/ai-assist/models";
 import { isApiError } from "../../shared/api/api-error";
 
 /**
- * 문자 화면의 작성 도우미 상태. ADMIN·STAFF가 문자 화면을 열었을 때만 상태를 읽는다.
+ * 작성 도우미 상태. 문자 화면(ADMIN·STAFF)과 리포트 작성(ADMIN·피드백 작성 강사)에서 각각 만든다.
  * 오류 객체에는 서버 메시지·입력 원문을 담지 않으며(저장소가 버린다), 화면 로그도 남기지 않는다.
  */
 export function useAiAssist(requester: AiAssistRequester | null, scopeKey: string | null): AiAssistAccess | null {
@@ -38,6 +38,10 @@ export function useAiAssist(requester: AiAssistRequester | null, scopeKey: strin
     if (!repository) return Promise.reject(new Error("작성 도우미를 사용할 수 없어요."));
     return repository.draftMessage(input, signal);
   }, [repository]);
+  const draftReport = useCallback((input: ReportDraftInput, signal?: AbortSignal) => {
+    if (!repository) return Promise.reject(new Error("작성 도우미를 사용할 수 없어요."));
+    return repository.draftReport(input, signal);
+  }, [repository]);
   const recordOutcome = useCallback(async (requestId: number, outcome: AiAssistOutcome) => {
     if (!repository) return;
     await repository.recordOutcome(requestId, outcome).catch(() => undefined);
@@ -47,6 +51,6 @@ export function useAiAssist(requester: AiAssistRequester | null, scopeKey: strin
   }, []);
 
   return useMemo(() => repository ? {
-    status: { data, isLoading, error, retry }, acknowledge, draftMessage, recordOutcome, setRemainingToday,
-  } : null, [acknowledge, data, draftMessage, error, isLoading, recordOutcome, repository, retry, setRemainingToday]);
+    status: { data, isLoading, error, retry }, acknowledge, draftMessage, draftReport, recordOutcome, setRemainingToday,
+  } : null, [acknowledge, data, draftMessage, draftReport, error, isLoading, recordOutcome, repository, retry, setRemainingToday]);
 }

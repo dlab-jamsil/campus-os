@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from "react";
 import type { FeedbackTarget } from "../../../entities/feedback/api/feedback-mapper";
-import type { EditorBlock, ReportPeriod } from "../../../entities/portal-report/block-models";
+import type { ReportAssistSlot, ReportPeriod } from "../../../entities/portal-report/block-models";
 import { portalReportPhaseLabels, portalReportStatusLabels, type BlockReport, type PortalReportAccess, type PortalReportStatus } from "../../../entities/portal-report/models";
 import { reportBlockTypeInfo } from "../../../entities/report-template/config";
-import type { ReportPhase, ReportTemplateSection } from "../../../entities/report-template/models";
+import type { ReportPhase } from "../../../entities/report-template/models";
 import { StatusBadge, type StatusTone } from "../../../shared/ui/StatusBadge";
 import { ReportMessageDialog } from "../ReportMessageDialog";
 import { publishBlockReason } from "../report-publish-rules";
@@ -26,8 +26,8 @@ type Props = {
   canIssueLinks: boolean;
   onPending: (pending: boolean) => void;
   onSchemaChanged: () => void;
-  /** Slot for the block-level draft assistant (P2). Omitted, so no button renders yet. */
-  renderAssist?: (block: EditorBlock, section: ReportTemplateSection | undefined) => ReactNode;
+  /** Block-level draft assistant composed by the page. Omitted, so no assistant renders. */
+  renderAssist?: (slot: ReportAssistSlot) => ReactNode;
 };
 
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -67,7 +67,7 @@ export function ReportBlockEditor({ target, phase, initialReport, access, canIss
     {fieldErrors.filter(item => item.scope === "report").map((item, i) => <p key={i} className={styles.fieldError}>{item.message}</p>)}
     <div className={styles.blocks}>{blocks.map((block, index) => {
       const section = sectionOf(block.key), errors = fieldErrors.filter(item => item.blockIndex === index);
-      return <ReportBlockFrame key={block.key} index={index} section={section} label={labelOf(block.key)} hidden={block.hidden} disabled={busy || !!conflict} errors={errors} assist={renderAssist?.(block, section)} onHiddenChange={hidden => draft.update(index, { ...block, hidden })}>
+      return <ReportBlockFrame key={block.key} index={index} section={section} label={labelOf(block.key)} hidden={block.hidden} disabled={busy || !!conflict} errors={errors} assist={renderAssist?.({ block, section, label: labelOf(block.key), scope: { enrollmentId: scope.enrollmentId, semesterId: scope.semesterId, phase }, disabled: busy || !!conflict, apply: next => draft.update(index, next) })} onHiddenChange={hidden => draft.update(index, { ...block, hidden })}>
         <ReportBlockInput block={block} section={section} document={document} label={labelOf(block.key)} disabled={busy || !!conflict} field={fieldFeedback(index, errors)} onChange={next => draft.update(index, next)} />
       </ReportBlockFrame>;
     })}</div>

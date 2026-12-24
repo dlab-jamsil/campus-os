@@ -756,3 +756,14 @@ null, 미래의 알 수 없는 값은 UNKNOWN으로 처리한다. null/UNKNOWN�
 - `POST /v1/ai-assist/message-drafts`는 시도마다 새 `requestKey`(`assist-<시각>-<UUID>`, 본문 미포함)를 만든다. `DRAFT`는 `keyPoints`, `REWRITE`·`SHORTEN`은 `existingText`, `ALIMTALK_FALLBACK`은 `templateId`만 채우고 나머지는 null이다. 자유 문자의 `allowedVariables`는 `["student","guardian"]`, 대체 문자는 `[]`다. 응답 `drafts[].warnings`의 모르는 값은 버린다.
 - 초안은 편집할 수 있는 제안으로만 보여 주고 `본문에 넣기`를 눌렀을 때 `INSERTED`, 넣지 않고 버리거나 닫거나 다시 만들면 `DISCARDED`를 `POST /v1/ai-assist/requests/{id}/outcome`로 한 번 기록한다. 계약에 `수정 후 채택` 값이 없어 고친 뒤 넣어도 `INSERTED`다. 기록 실패는 작성 흐름을 막지 않는다.
 - 오류는 코드로만 안내하고 서버 메시지·입력 원문은 화면·오류 정보에 쓰지 않는다. 422 `AI_ASSIST_OUTPUT_REJECTED`·503 `AI_ASSIST_UNAVAILABLE`·`AI_ASSIST_TIMEOUT`·409 `AI_ASSIST_REQUEST_KEY_REUSED`·네트워크 실패는 새 키로 다시 시도할 수 있고, 503 `AI_ASSIST_DISABLED`·422 `AI_ASSIST_INVALID_GLOBAL_BUDGET`·429 `AI_ASSIST_DAILY_LIMIT`·`AI_ASSIST_BUDGET_EXHAUSTED`는 버튼을 막는다. 429 `AI_ASSIST_RATE_LIMITED`는 `Retry-After` 동안만 막는다.
+
+## 리포트 초안 도우미
+
+백엔드 [작성 도우미 계약](https://github.com/dlab-jamsil/dlab-jamsil-campus_backend/blob/8d564b6/docs/AI_ASSIST_API.md#post-v1ai-assistreport-drafts)(BE #546)과 같은 커밋의 OpenAPI를 기준으로 한다. 저장소와 오류 정규화는 문자 작성 도우미와 같은 파일을 쓴다.
+
+- 피드백 화면에서 관리자와 피드백 작성 권한이 있는 강사만 `GET /v1/ai-assist/status`를 읽는다(직원·미리보기 역할은 읽지 않음). 용도 `REPORT_DRAFT`가 없거나 캠퍼스에서 끈 상태면 버튼을 그리지 않고, 공급자 미준비·하루 한도·월 예산 소진은 버튼을 `aria-disabled`로 막고 이유를 보여 준다.
+- 버튼은 템플릿 리포트(contentSchema 2)의 `TEXT`·`STRENGTHS`·`IMPROVEMENTS` 블록에만 둔다. 수업 소개·내부 메모·목표·채점·지표·성과·출결과 기존 세 칸 리포트에는 두지 않는다.
+- `POST /v1/ai-assist/report-drafts`는 블록마다 따로 보낸다. `{requestKey, enrollmentId, semesterId, phase, from: null, through: null, sources, teacherNote, blockKeys: [블록 key]}`이며 기간은 비워 서버가 리포트 지표 기간을 쓰게 한다. 빈 메모는 null이다. 서버 별칭(`b1`…)은 서버 안에서만 쓰이고 응답은 원래 key로 온다.
+- 응답 `blocks[].kind`는 `TEXT`(본문), `STRENGTH`(잘한 점 항목 하나의 `text`), `IMPROVEMENT`(보완할 점 항목의 `remedy`)다. 블록 경고와 누락 사유의 모르는 값은 각각 버리거나 `OTHER`로 둔다. 요청한 블록이 `omitted`에 있으면 성공 응답이어도 넣을 초안이 없으므로 사유를 보여 주고 `DISCARDED`를 기록한다.
+- 바꾸기·덧붙이기는 작성기의 미저장 값만 바꾼다. 본문은 양식 `maxLength`(기본 3,000자), 항목은 1,000자와 양식 항목 수 상한을 UTF-16 길이로 다시 확인한다. 저장·공개·버전 충돌은 기존 리포트 API 흐름을 그대로 거친다.
+- 404 `AI_ASSIST_REPORT_NOT_FOUND`·422 `AI_ASSIST_BLOCK_NOT_DRAFTABLE`은 다시 만들기를 막고, 422 `AI_ASSIST_SOURCE_EMPTY`는 자료나 메모를 바꿔 다시 시도하게 한다. 그 밖의 코드는 문자 작성 도우미와 같다.

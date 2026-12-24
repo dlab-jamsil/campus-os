@@ -19,7 +19,7 @@ type Props = {
   disabled: boolean;
   errors: ReportFieldError[];
   onHiddenChange: (hidden: boolean) => void;
-  /** Reserved for the block-level draft assistant (P2). Nothing renders until a page passes it. */
+  /** Block-level draft assistant. Its entry button sits at the end of the heading row; its panel wraps to a full row. */
   assist?: ReactNode;
   children: ReactNode;
 };
@@ -35,7 +35,7 @@ export function ReportBlockFrame({ index, section, label, hidden, disabled, erro
         <span className={styles.tag}>{required ? "필수" : "선택"}</span>
         {!parentVisible && <span className={styles.tag} data-tone="internal">보호자에게 보이지 않음</span>}
       </span>
-      {assist && <span className={styles.assist}>{assist}</span>}
+      {assist && <div className={styles.assist}>{assist}</div>}
     </header>
     {section?.help && <p className={styles.help}>{section.help}</p>}
     {errors.length > 0 && <ul className={styles.errors} id={errorId}>{errors.map((error, i) => <li key={i}>{[fieldPlace(error.field), error.message].filter(Boolean).join(": ")}</li>)}</ul>}
