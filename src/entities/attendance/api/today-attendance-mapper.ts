@@ -38,6 +38,7 @@ export type TodayAttendance = {
   smsStatus: AttendanceSmsStatus;
   smsStatusLabel: string;
   contactTask: ContactTask | null;
+  plannedAbsence: TodayAttendanceItemDto["plannedAbsence"];
 };
 
 export type TodayAttendancePage = {
@@ -109,6 +110,7 @@ const mapAttendanceItem = (dto: TodayAttendanceItemDto): TodayAttendance => ({
   smsStatus: smsStatusMap[dto.smsStatus].value,
   smsStatusLabel: smsStatusMap[dto.smsStatus].label,
   contactTask: dto.contactTask,
+  plannedAbsence: dto.plannedAbsence,
 });
 
 export const mapTodayAttendancePage = (dto: TodayAttendancePageDto): TodayAttendancePage => ({

@@ -5,6 +5,7 @@ import { getKoreaDateTimeParts } from "../../shared/lib/korea-date";
 import { retryMessageDelivery } from "../../entities/messages/api/message-repository";
 import { checkoutAttendance, isAttendanceConflict, changeAttendance, changeAttendanceBatch, getTodayAttendance, type AttendanceBatchResult, type AttendanceRequester, type TodayAttendanceResult } from "../../entities/attendance/api/attendance-repository";
 import { completeMakeup, getMakeups, requestMakeupNotice, scheduleMakeup, skipMakeup } from "../../entities/attendance/api/makeup-repository";
+import { cancelPlannedAbsence, createPlannedAbsence, isPlannedAbsenceConflict } from "../../entities/attendance/api/planned-absence-repository";
 import { getPrimaryGuardianPhone } from "../../entities/student/api/student-directory-repository";
 import { isApiError } from "../../shared/api/api-error";
 import { useAsyncCommand } from "./async-command";
@@ -242,6 +243,44 @@ export function useAttendanceState(onNotify: (message: string) => void, requeste
       setPendingKeys([...pendingKeysRef.current]);
     }
   });
+  // 결석 예정은 출결 상태를 바꾸지 않는다. 저장 뒤 같은 날짜 명단을 다시 불러와 서버가 붙인 결석 예정을 그대로 보여 준다.
+  const runPlannedAbsence = async <T,>(row: AttendanceRow, mutate: (requester: AttendanceRequester) => Promise<T>) => {
+    if (!requester) throw new Error("출결 API에 연결된 계정에서만 결석 예정을 저장할 수 있습니다.");
+    if (!row.enrollmentId || !row.sessionId) throw new Error("결석 예정 대상 수업을 확인할 수 없습니다.");
+    const key = `${row.enrollmentId}:${row.sessionId}`;
+    if (pendingKeysRef.current.has(key)) throw new Error("이 학생의 출결을 저장하고 있습니다.");
+    pendingKeysRef.current.add(key);
+    setPendingKeys([...pendingKeysRef.current]);
+    const mutationDate = dateRef.current;
+    // 명단을 비우지 않고 다시 불러와 펼친 상세와 입력한 사유가 그대로 남게 한다.
+    // 재조회가 실패해도 표 전체를 오류로 바꾸지 않고, 저장 결과와 함께 다시 불러오기를 안내한다.
+    const reload = async () => {
+      if (dateRef.current !== mutationDate) return true;
+      try {
+        await load(mutationDate, ++requestGenerationRef.current);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    try {
+      const result = await mutate(requester);
+      return { result, refreshed: await reload() };
+    } catch (cause) {
+      if (isPlannedAbsenceConflict(cause)) await reload();
+      throw cause;
+    } finally {
+      pendingKeysRef.current.delete(key);
+      setPendingKeys([...pendingKeysRef.current]);
+    }
+  };
+  const planAbsence = useAsyncCommand(({ row, reason }: { row: AttendanceRow; reason: string }) =>
+    runPlannedAbsence(row, (r) => createPlannedAbsence(r, { enrollmentId: row.enrollmentId!, sessionId: row.sessionId!, reason })));
+  const cancelAbsencePlan = useAsyncCommand((row: AttendanceRow) =>
+    runPlannedAbsence(row, (r) => {
+      if (!row.plannedAbsence) throw new Error("취소할 결석 예정이 없습니다.");
+      return cancelPlannedAbsence(r, row.plannedAbsence);
+    }));
   const saveMakeup = useAsyncCommand(async (updated: MakeupRow) => {
     if (requester) {
       const current = makeupRows.find((row) => row.id === updated.id);
@@ -278,7 +317,7 @@ export function useAttendanceState(onNotify: (message: string) => void, requeste
       retry: () => setRetryKey((key) => key + 1),
       setDate: selectDate,
     },
-    commands: { processNotice, setAttendanceBatch, setClassAttendance, saveMakeup },
+    commands: { processNotice, setAttendanceBatch, setClassAttendance, saveMakeup, planAbsence, cancelAbsencePlan },
     revealGuardianPhone,
   };
 }

@@ -48,4 +48,6 @@
   .toolbar select { width: 100%; }
   .toolbar > span { align-self: end; line-height: var(--control-touch-height); }
   .toolbar > button { flex-basis: 100%; }
+  /* 하단 안내(토스트)가 마지막 행의 상세 작업을 가리지 않도록 스크롤 여유를 둔다. */
+  .page { padding-bottom: 96px; }
 }

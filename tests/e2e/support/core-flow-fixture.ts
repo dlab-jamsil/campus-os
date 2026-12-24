@@ -10,6 +10,12 @@ export type AuthMockOptions = {
   assessmentSubmitDelayMs?: number;
   dashboardDelayMs?: number;
   attendanceMutationStatus?: number;
+  /** 결석 예정 모의 서버의 오늘(캠퍼스 날짜). 기본 2026-08-22. */
+  plannedAbsenceToday?: string;
+  /** 다음 결석 예정 요청 한 번을 이 상태로 실패시킨다. "network"는 연결 실패다. */
+  plannedAbsenceFailureOnce?: 403 | 500 | "network";
+  /** 처음부터 둘 결석 예정 */
+  plannedAbsences?: { enrollmentId: number; sessionId: number; reason: string; status?: "ACTIVE" | "APPLIED" | "CANCELLED" | "ATTENDED" }[];
   attendanceMutationDelayMs?: number;
   attendanceMutationNetworkError?: boolean;
   delayedAttendanceDate?: string;
@@ -131,6 +137,32 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
   let studentListCalls = 0;
   let operationStudentCandidateCalls = 0;
   const attendanceMutations: { enrollmentId: string; sessionId: string; status: string }[] = [];
+  // 결석 예정 모의 서버(BE #504). 2026-08-29은 샘플학생01의 다음 주 토요 수업 회차 46030이다.
+  const plannedAbsenceToday = options.plannedAbsenceToday ?? "2026-08-22";
+  const futureSessions: Record<string, number> = { "2026-08-29": 46030 };
+  const sessionDates = new Map<number, string>([[46030, "2026-08-29"]]);
+  const cancelledSessionIds = new Set([46010]);
+  const futureSessionStatus = new Map<number, string>();
+  const futureSessionVersion = new Map<number, number>();
+  let plannedAbsenceFailure = options.plannedAbsenceFailureOnce;
+  let plannedAbsenceSequence = 9000;
+  type MockPlannedAbsence = { id: number; enrollmentId: number; sessionId: number; reason: string; status: "ACTIVE" | "APPLIED" | "CANCELLED" | "ATTENDED"; createdByName: string; createdAt: string; cancelledAt: string | null; closedAt: string | null; version: number };
+  let plannedAbsences: MockPlannedAbsence[] = (options.plannedAbsences ?? []).map((item) => ({ id: ++plannedAbsenceSequence, status: "ACTIVE", createdByName: "데스크", createdAt: "2026-08-21T01:00:00Z", cancelledAt: null, closedAt: null, version: 0, ...item }));
+  const plannedAbsenceMutations: { method: string; path: string; body: Record<string, unknown> | null }[] = [];
+  const sessionStatusOf = (sessionId: number) => sessionId === 46009 ? attendanceStatus : futureSessionStatus.get(sessionId) ?? "NOT_ARRIVED";
+  const sessionDateOf = (sessionId: number) => sessionDates.get(sessionId) ?? plannedAbsenceToday;
+  const plannedAbsenceView = (item: MockPlannedAbsence) => ({
+    ...item, studentId: 4, studentName: "샘플학생01", source: "SCREEN",
+    session: { date: sessionDateOf(item.sessionId), startsAt: "10:00:00", endsAt: "12:00:00", courseId: 46001, courseName: "Python C1" },
+  });
+  const activePlannedAbsence = (enrollmentId: number, sessionId: number) => plannedAbsences.find((item) => item.enrollmentId === enrollmentId && item.sessionId === sessionId && item.status === "ACTIVE");
+  // 출결 저장이 결석 예정을 닫는다: ABSENT는 APPLIED, PRESENT·LATE는 ATTENDED. 닫힌 예정은 서로만 오가고 ACTIVE로 다시 열리지 않는다.
+  const closePlannedAbsence = (enrollmentId: number, sessionId: number, status: string) => {
+    const next = status === "ABSENT" ? "APPLIED" : status === "PRESENT" || status === "LATE" ? "ATTENDED" : null;
+    if (!next) return;
+    plannedAbsences = plannedAbsences.map((item) => item.enrollmentId === enrollmentId && item.sessionId === sessionId && ["ACTIVE", "APPLIED", "ATTENDED"].includes(item.status) && item.status !== next
+      ? { ...item, status: next, closedAt: "2026-08-22T01:05:00Z", version: item.version + 1 } : item);
+  };
   const attendanceDates: string[] = [];
   const attendanceCompletions: string[] = [];
   const attendanceRequestCounts = new Map<string, number>();
@@ -1290,7 +1322,56 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
     if (path.endsWith("/attendance/kiosk/candidates/11111111-1111-4111-8111-111111111111/check-in") && request.method() === "POST") {
       attendanceStatus = "PRESENT"; attendanceSmsStatus = "FAILED";
       attendanceVersion += 1; attendanceInputSource = "KIOSK";
+      closePlannedAbsence(46008, 46009, "PRESENT");
       return route.fulfill({ json: { id: 46010, enrollmentId: 46008, classSessionId: 46009, status: "PRESENT", checkedAt: "2026-08-22T01:01:00Z", modifiedByName: "Young", version: attendanceVersion, inputSource: attendanceInputSource } });
+    }
+    if (path.match(/\/attendance\/planned-absences(\/\d+)?$/)) {
+      const method = request.method();
+      const body = method === "GET" ? null : request.postDataJSON() as Record<string, unknown>;
+      if (method !== "GET") plannedAbsenceMutations.push({ method, path, body });
+      if (plannedAbsenceFailure) {
+        const failure = plannedAbsenceFailure;
+        plannedAbsenceFailure = undefined;
+        if (failure === "network") return route.abort("connectionfailed");
+        return route.fulfill({ status: failure, json: { code: failure === 403 ? "FORBIDDEN" : "INTERNAL_ERROR", message: "요청을 처리하지 못했습니다." } });
+      }
+      const canManage = accountLoginId === "admin" || accountCapabilities.includes("ATTENDANCE_MANAGE");
+      if (!canManage) return route.fulfill({ status: 403, json: { code: "FORBIDDEN", message: "권한이 없습니다." } });
+      const conflict = (code: string) => route.fulfill({ status: 409, json: { code, message: code } });
+      const idMatch = path.match(/\/planned-absences\/(\d+)$/);
+      if (method === "GET" && !idMatch) {
+        const params = new URL(request.url()).searchParams;
+        const from = params.get("from"), to = params.get("to");
+        if (!from || !to || to < from || (Date.parse(to) - Date.parse(from)) / 86_400_000 > 92) return route.fulfill({ status: 400, json: { code: "VALIDATION_ERROR", message: "기간을 확인해 주세요." } });
+        const studentId = params.get("studentId"), status = params.get("status");
+        return route.fulfill({ json: plannedAbsences.map(plannedAbsenceView)
+          .filter((item) => item.session.date >= from && item.session.date <= to && (!studentId || String(item.studentId) === studentId) && (!status || item.status === status)) });
+      }
+      if (method === "POST" && !idMatch) {
+        const enrollmentId = Number(body?.enrollmentId), sessionId = Number(body?.sessionId);
+        const reason = typeof body?.reason === "string" ? body.reason.trim() : "";
+        if (!enrollmentId || !sessionId || reason.length > 500) return route.fulfill({ status: 400, json: { code: "VALIDATION_ERROR", message: "요청을 확인해 주세요." } });
+        if (enrollmentId !== 46008 || (sessionId !== 46009 && !sessionDates.has(sessionId))) return route.fulfill({ status: 404, json: { code: "NOT_FOUND", message: "대상을 찾을 수 없습니다." } });
+        // 서버와 같은 순서: 휴강 → 지난 회차 → 기존 ACTIVE(200) → 출결 기록됨
+        if (cancelledSessionIds.has(sessionId)) return conflict("PLANNED_ABSENCE_SESSION_CANCELLED");
+        if (sessionDateOf(sessionId) < plannedAbsenceToday) return conflict("PLANNED_ABSENCE_SESSION_PAST");
+        const existing = activePlannedAbsence(enrollmentId, sessionId);
+        if (existing) return route.fulfill({ status: 200, json: plannedAbsenceView(existing) });
+        if (sessionStatusOf(sessionId) !== "NOT_ARRIVED") return conflict("PLANNED_ABSENCE_ATTENDANCE_RECORDED");
+        const created: MockPlannedAbsence = { id: ++plannedAbsenceSequence, enrollmentId, sessionId, reason: reason || "보호자 사전 연락", status: "ACTIVE", createdByName: accountLoginId === "admin" ? "관리자" : "Young", createdAt: "2026-08-22T01:00:00Z", cancelledAt: null, closedAt: null, version: 0 };
+        plannedAbsences = [...plannedAbsences, created];
+        return route.fulfill({ status: 201, json: plannedAbsenceView(created) });
+      }
+      if (method === "DELETE" && idMatch) {
+        const current = plannedAbsences.find((item) => item.id === Number(idMatch[1]));
+        if (!current) return route.fulfill({ status: 404, json: { code: "NOT_FOUND", message: "결석 예정을 찾을 수 없습니다." } });
+        if (Number(body?.version) !== current.version) return conflict("PLANNED_ABSENCE_VERSION_CONFLICT");
+        if (current.status !== "ACTIVE") return conflict("PLANNED_ABSENCE_NOT_ACTIVE");
+        const cancelled = { ...current, status: "CANCELLED" as const, cancelledAt: "2026-08-22T01:10:00Z", closedAt: "2026-08-22T01:10:00Z", version: current.version + 1 };
+        plannedAbsences = plannedAbsences.map((item) => item.id === cancelled.id ? cancelled : item);
+        return route.fulfill({ json: plannedAbsenceView(cancelled) });
+      }
+      return route.fulfill({ status: 405, json: {} });
     }
     if (path.endsWith("/attendance/today")) {
       const date = new URL(request.url()).searchParams.get("date") ?? "2026-08-22";
@@ -1301,14 +1382,18 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
         await new Promise((resolve) => setTimeout(resolve, options.attendanceRefetchDelayMs));
       }
       const alternateDate = date === "2026-08-15";
+      const rowSessionId = alternateDate ? 48009 : futureSessions[date] ?? 46009;
+      const rowStatus = alternateDate ? attendanceStatus : sessionStatusOf(rowSessionId);
+      const planned = alternateDate ? undefined : activePlannedAbsence(46008, rowSessionId);
       attendanceCompletions.push(date);
       return route.fulfill({ json: {
         date,
         items: [{
-          version: attendanceVersion, inputSource: attendanceInputSource,
-          attendanceId: attendanceStatus === "NOT_ARRIVED" ? null : 46010,
+          version: rowSessionId === 46009 || alternateDate ? attendanceVersion : futureSessionVersion.get(rowSessionId) ?? 0, inputSource: rowSessionId === 46009 || alternateDate ? attendanceInputSource : futureSessionStatus.has(rowSessionId) ? "OPERATOR" : null,
+          attendanceId: rowStatus === "NOT_ARRIVED" ? null : 46010,
           enrollmentId: alternateDate ? 48008 : 46008,
-          sessionId: alternateDate ? 48009 : 46009,
+          sessionId: rowSessionId,
+          plannedAbsence: planned ? { id: planned.id, reason: planned.reason, createdByName: planned.createdByName, version: planned.version } : null,
           studentId: alternateDate ? 48 : 4,
           studentName: alternateDate ? "날짜 B 학생" : "샘플학생01",
           grade: "초5",
@@ -1317,8 +1402,8 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
           instructorId: 2,
           instructorName: "Young",
           scheduledAt: "10:00:00",
-          checkedAt: attendanceStatus === "NOT_ARRIVED" ? null : "2026-08-22T01:01:00Z",
-          status: attendanceStatus,
+          checkedAt: rowStatus === "NOT_ARRIVED" ? null : "2026-08-22T01:01:00Z",
+          status: rowStatus,
           guardianRelationship: "MOTHER",
           guardianName: "김보호",
           guardianPhone: "010-****-5678",
@@ -1326,10 +1411,10 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
         }],
         summary: {
           totalCount: 1,
-          checkedCount: attendanceStatus === "PRESENT" || attendanceStatus === "LATE" ? 1 : 0,
-          lateCount: attendanceStatus === "LATE" ? 1 : 0,
-          notArrivedCount: attendanceStatus === "NOT_ARRIVED" ? 1 : 0,
-          absentCount: attendanceStatus === "ABSENT" ? 1 : 0,
+          checkedCount: rowStatus === "PRESENT" || rowStatus === "LATE" ? 1 : 0,
+          lateCount: rowStatus === "LATE" ? 1 : 0,
+          notArrivedCount: rowStatus === "NOT_ARRIVED" ? 1 : 0,
+          absentCount: rowStatus === "ABSENT" ? 1 : 0,
           smsAttentionCount: attendanceSmsStatus === "FAILED" ? 1 : 0,
         },
         page: 0,
@@ -1358,6 +1443,13 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
       if (options.attendanceMutationStatus) return route.fulfill({ status: options.attendanceMutationStatus, json: {} });
       const body = request.postDataJSON() as { status: string };
       attendanceMutations.push({ enrollmentId: attendanceMatch[1], sessionId: attendanceMatch[2], status: body.status });
+      closePlannedAbsence(Number(attendanceMatch[1]), Number(attendanceMatch[2]), body.status);
+      if (sessionDates.has(Number(attendanceMatch[2]))) {
+        const sessionId = Number(attendanceMatch[2]);
+        futureSessionStatus.set(sessionId, body.status);
+        futureSessionVersion.set(sessionId, (futureSessionVersion.get(sessionId) ?? 0) + 1);
+        return route.fulfill({ json: { id: 46031, enrollmentId: Number(attendanceMatch[1]), classSessionId: sessionId, status: body.status, checkedAt: "2026-08-22T01:01:00Z", modifiedByAccountId: 2, modifiedByName: "Young", version: futureSessionVersion.get(sessionId), inputSource: "OPERATOR" } });
+      }
       attendanceVersion += 1; attendanceInputSource = "OPERATOR";
       attendanceStatus = body.status;
       attendanceSmsStatus = body.status === "PRESENT" ? "FAILED" : "NOT_SENT";
@@ -1486,6 +1578,8 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
     getScheduleCalls: () => scheduleCalls,
     getScheduleUrls: () => scheduleUrls,
     getAttendanceMutations: () => attendanceMutations,
+    getPlannedAbsenceMutations: () => plannedAbsenceMutations,
+    getPlannedAbsences: () => plannedAbsences,
     getAttendanceDates: () => attendanceDates,
     getAttendanceRequestCount: (date: string) => attendanceRequestCounts.get(date) ?? 0,
     getAttendanceCompletionCount: (date: string) => attendanceCompletions.filter((item) => item === date).length,

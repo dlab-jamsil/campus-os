@@ -335,6 +335,16 @@ refresh token은 `sessionStorage`에 즉시 교체해 새로고침을 복원한�
   403/404는 current를 노출하지 않으며 기존 capability/담당 범위 권한을 유지한다.
 - BE #393 배포가 선행되어야 한다. 실제 서버/DB 경합 검증은 FE mock 브라우저 검증과 별개다.
 
+### 결석 예정 (#199)
+
+BE [#504](https://github.com/dlab-jamsil/dlab-jamsil-campus_backend/issues/504) `docs/ATTENDANCE_PLANNED_ABSENCE_API.md`를 기준으로 `entities/attendance/api/planned-absence-repository.ts`에서 연결한다.
+
+- `GET /v1/attendance/today` 각 항목의 `plannedAbsence {id, reason, createdByName, version}`은 그 회차의 ACTIVE 결석 예정이며 없거나 필드가 없으면 null로 해석한다. 목록 건수와 요약 집계에는 영향이 없다.
+- `POST /v1/attendance/planned-absences` body `{enrollmentId, sessionId, reason?}`. 공백 사유는 보내지 않는다(서버 기본값 `보호자 사전 연락`). 201은 새 등록, 200은 같은 수강·회차의 기존 ACTIVE 결석 예정이며 사유를 바꾸지 않는다.
+- `DELETE /v1/attendance/planned-absences/{id}` body `{version}`은 조회한 version을 그대로 보낸다.
+- `GET /v1/attendance/planned-absences?from&to&studentId&status`는 학생 운영 요약에서 `status=ACTIVE`, 오늘부터 92일 뒤까지(양 끝 포함 93일 상한) 조회한다.
+- 409 `PLANNED_ABSENCE_SESSION_PAST`·`_SESSION_CANCELLED`·`_ATTENDANCE_RECORDED`·`_VERSION_CONFLICT`·`_NOT_ACTIVE`와 404(다른 캠퍼스·없는 대상)는 코드별 안내 후 같은 날짜 명단을 다시 불러온다. 403은 권한 안내만 한다. 등록·취소 성공 뒤에도 같은 날짜 명단을 다시 불러와 서버가 붙인 결석 예정을 표시한다.
+
 ### 학생·보호자
 
 - `GET /v1/students`는 `keyword`, `status`, `grade`, `instructorId`, `stageId`, `page`, `size`, `sort`를 사용하며 서버가 반환한 page와 `totalElements`를 그대로 표시한다. 강사는 서버가 요청의 `instructorId`를 무시하고 현재 계정의 담당 범위를 적용한다.

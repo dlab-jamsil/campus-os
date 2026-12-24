@@ -83,6 +83,7 @@ export function App() {
     },
     directoryRequester,
     studentSummaryRequester: activePage === "students" ? directoryRequester : null,
+    plannedAbsenceRequester: activePage === "students" && directoryRequester && accountPermissions.attendanceManage ? directoryRequester : null,
     returnAlertRequester: authenticated && activePage === "dashboard" && canRequestStudentDirectory(authenticated) ? service : null,
     canManageStudentLifecycle: authenticated?.role === "admin" || (authenticated?.role === "staff" && accountPermissions.studentRecords && accountPermissions.scheduleEdit),
     externalAccounts: authenticated && requirements.externalAccounts ? { requester: service, canManage: authenticated.role === "admin" || authenticated.role === "staff" } : null,
@@ -116,7 +117,8 @@ export function App() {
   }, [menuKey, resetDirectory, resetAccounts, resetCandidates, resetOperations]);
   const commandErrorsByPage: Partial<Record<PageId, Array<Error | null>>> = {
     accounts: Object.values(data.studentAccounts.commands).map((command) => command.error),
-    attendance: Object.values(data.attendance.commands).map((command) => command.error),
+    // 결석 예정 등록·취소 실패는 행 상세에서 입력과 함께 안내하므로 전역 안내에서 빼 같은 문구가 겹치지 않게 한다.
+    attendance: Object.entries(data.attendance.commands).filter(([name]) => name !== "planAbsence" && name !== "cancelAbsencePlan").map(([, command]) => command.error),
     certifications: Object.values(data.studentCertifications.commands).map((command) => command.error),
     contests: Object.values(data.contests.commands).map((command) => "error" in command ? command.error : null),
     counseling: Object.values(data.counseling.commands).map((command) => command.error),

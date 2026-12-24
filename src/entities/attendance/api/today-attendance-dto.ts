@@ -1,5 +1,7 @@
 import { parseAttendanceInputSource, type AttendanceInputSource } from "../input-source";
 import { parseOptionalContactTask, type ContactTask } from "../../contact-task/contact-task";
+import type { AttendancePlannedAbsence } from "../planned-absence";
+import { parseAttendancePlannedAbsence } from "./planned-absence-repository";
 import {
   asArray,
   asEnum,
@@ -70,6 +72,7 @@ export type TodayAttendanceItemDto = {
   guardianPhone: string | null;
   smsStatus: AttendanceSmsStatusDto;
   contactTask: ContactTask | null;
+  plannedAbsence: AttendancePlannedAbsence | null;
 };
 
 export type TodayAttendanceSummaryDto = {
@@ -115,6 +118,7 @@ const parseAttendanceItem = (value: unknown, path: string): TodayAttendanceItemD
     guardianPhone: asNullableString(record.guardianPhone, `${path}.guardianPhone`),
     smsStatus: asEnum(record.smsStatus, attendanceSmsStatusDtoValues, `${path}.smsStatus`),
     contactTask: parseOptionalContactTask(record.contactTask, `${path}.contactTask`),
+    plannedAbsence: parseAttendancePlannedAbsence(record.plannedAbsence, `${path}.plannedAbsence`),
   };
 };
 
