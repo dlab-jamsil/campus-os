@@ -6,9 +6,10 @@ import { installMessages } from "./support/messaging-follow-up-fixture";
 const KEY_POINTS = "12월 31일 수업은 휴강, 보강은 1월 3일 토요일 10시";
 const shotDir = process.env.AI_ASSIST_SHOT_DIR;
 
-async function open(page: Page, options: AiAssistMockOptions = {}) {
+async function open(page: Page, options: AiAssistMockOptions = {}, extraRoutes?: () => Promise<void>) {
   const mutations = await installMessages(page);
   const calls = await installAiAssist(page, options);
+  await extraRoutes?.();
   await page.goto("/messages");
   await loginAs(page, "관리자");
   await expect(page.getByRole("textbox", { name: "발송 내용" })).toBeVisible();
@@ -78,21 +79,28 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 
     await drafts.getByRole("button", { name: "초안 1 본문에 넣기" }).click();
     await expect(body(page)).toHaveValue("{{guardian}}님, 12월 31일은 휴강이고 1월 3일 10시에 보강합니다.");
     await expect.poll(() => calls.outcomes).toEqual([{ id: "9121", body: { outcome: "INSERTED" } }]);
-    const inserted = panel(page).getByText("본문에 초안을 넣었어요. 보내기 전에 내용을 확인해 주세요.");
+    // 넣으면 패널을 접어 바뀐 본문과 되돌리기를 한 화면에 둔다.
+    await expect(panel(page)).toHaveCount(0);
+    const inserted = page.getByText("본문에 초안을 넣었어요. 보내기 전에 내용을 확인해 주세요.");
     await expect(inserted).toBeFocused();
-    await panel(page).getByRole("button", { name: "되돌리기" }).click();
+    await expect(inserted).toBeInViewport();
+    await expect(body(page)).toBeInViewport();
+    await page.getByRole("button", { name: "되돌리기" }).click();
     await expect(body(page)).toHaveValue("기존 안내");
-    await expect(panel(page).getByRole("button", { name: "되돌리기" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "되돌리기" })).toHaveCount(0);
     // 도우미는 저장·발송 API를 부르지 않는다.
     expect(mutations).toHaveLength(0);
 
-    // 키보드만으로 닫으면 초점이 남은 조작으로 돌아간다.
-    await panel(page).getByRole("button", { name: "작성 도우미 닫기" }).press("Enter");
-    await expect(panel(page)).toHaveCount(0);
-    await expect(entry(page)).toHaveAttribute("aria-expanded", "false");
     // 확인한 계정에는 안내가 다시 나오지 않는다.
     await entry(page).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(panel(page)).toBeVisible();
+    // 키보드로 닫으면 초점이 패널을 연 버튼으로 돌아간다.
+    await panel(page).getByRole("button", { name: "작성 도우미 닫기" }).press("Enter");
+    await expect(panel(page)).toHaveCount(0);
+    await expect(entry(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(entry(page)).toBeFocused();
+    await entry(page).click();
     await expect(panel(page)).toBeVisible();
   });
 }
@@ -128,6 +136,9 @@ test("실패하면 입력을 그대로 두고 상황에 맞는 다음 행동을 
       { status: 503, code: "AI_ASSIST_DISABLED" },
     ],
   });
+  const logs: string[] = [];
+  page.on("console", message => logs.push(message.text()));
+  page.on("pageerror", error => logs.push(error.message));
   await body(page).fill("작성 중인 본문");
   await entry(page).click();
   const points = panel(page).getByRole("textbox", { name: "꼭 들어갈 내용" });
@@ -145,16 +156,22 @@ test("실패하면 입력을 그대로 두고 상황에 맞는 다음 행동을 
   await generate.click();
   await expect(alert).toHaveText(/요청이 많아요. 2초 뒤에 다시 시도해 주세요./);
   await expect(generate).toBeDisabled();
+  // 막힌 버튼 대신 실패 안내로 초점을 옮긴다.
+  await expect(alert).toBeFocused();
   await expect(generate).toBeEnabled({ timeout: 5000 });
   await generate.click();
   await expect(alert).toHaveText(/지금은 작성 도우미를 사용할 수 없어요. 직접 작성해 주세요./);
   await expect(generate).toBeDisabled();
+  await expect(alert).toBeFocused();
   // 시도마다 새 요청 키를 쓰고, 입력과 본문은 지우지 않는다.
   expect(new Set(calls.drafts.map(item => item.requestKey)).size).toBe(6);
   await expect(points).toHaveValue(KEY_POINTS);
   await expect(body(page)).toHaveValue("작성 중인 본문");
   expect(calls.outcomes).toEqual([]);
   expect(mutations).toHaveLength(0);
+  // 입력과 본문은 콘솔·오류 정보에 남기지 않는다.
+  expect(logs.filter(text => text.includes("12월 31일") || text.includes("작성 중인 본문"))).toEqual([]);
+  await expect(page.getByRole("button", { name: "오류 정보 복사" })).toHaveCount(0);
 });
 
 test("안내를 확인하지 않은 요청은 안내 창으로 돌아가고 하루 한도는 이유를 보여 준다", async ({ page }) => {
@@ -168,6 +185,7 @@ test("안내를 확인하지 않은 요청은 안내 창으로 돌아가고 하�
   await panel(page).getByRole("textbox", { name: "꼭 들어갈 내용" }).fill(KEY_POINTS);
   await panel(page).getByRole("button", { name: "초안 만들기" }).click();
   await expect(panel(page).getByRole("alert")).toHaveText("오늘 쓸 수 있는 횟수를 모두 썼어요. 약 2시간 뒤에 다시 쓸 수 있어요. 직접 작성해 주세요.");
+  await expect(panel(page).getByRole("alert")).toBeFocused();
   await expect(panel(page).getByText("오늘 남은 횟수 0회")).toBeVisible();
   await panel(page).getByRole("button", { name: "보내는 내용 안내" }).click();
   const review = page.getByRole("dialog", { name: "작성 도우미를 쓰기 전에 확인해 주세요" });
@@ -210,4 +228,48 @@ test("알림톡 템플릿의 대체 문자는 템플릿 기준으로 만들고 �
   await expect(fallback).toHaveValue("#{학생이름} 학생 수업 안내 문자입니다.");
   expect(calls.drafts[0]).toMatchObject({ mode: "ALIMTALK_FALLBACK", templateId: 1202, keyPoints: null, existingText: null, allowedVariables: [] });
   expect(mutations).toHaveLength(0);
+});
+
+test("마지막 남은 횟수로 받은 초안은 넣고 되돌릴 수 있지만 새로 만들 수는 없다", async ({ page }) => {
+  const { calls } = await open(page, { status: { noticeAcknowledged: true, remainingToday: 1 } });
+  await body(page).fill("기존 안내");
+  await entry(page).click();
+  await panel(page).getByRole("textbox", { name: "꼭 들어갈 내용" }).fill(KEY_POINTS);
+  await panel(page).getByRole("button", { name: "초안 만들기" }).click();
+  await expect(panel(page).getByText("오늘 남은 횟수 0회")).toBeVisible();
+  const again = panel(page).getByRole("button", { name: "초안 다시 만들기" });
+  await expect(again).toBeDisabled();
+  await expect(again).toHaveAccessibleDescription("오늘 쓸 수 있는 횟수를 모두 썼어요. 직접 작성해 주세요.");
+  await panel(page).getByRole("button", { name: "초안 2 본문에 넣기" }).click();
+  await expect(body(page)).toHaveValue(/1월 3일\(토\) 10시에 보강합니다/);
+  await expect(entry(page)).toBeDisabled();
+  await page.getByRole("button", { name: "되돌리기" }).click();
+  await expect(body(page)).toHaveValue("기존 안내");
+  expect(calls.drafts).toHaveLength(1);
+  await expect.poll(() => calls.outcomes).toEqual([{ id: "9121", body: { outcome: "INSERTED" } }]);
+});
+
+test("대체 문자 생성 중 템플릿을 바꾸면 늦게 온 이전 템플릿 초안을 버린다", async ({ page }) => {
+  const { calls } = await open(page, { status: { noticeAcknowledged: true }, draftResponses: [{ status: 200, delayMs: 1500 }] }, async () => {
+    await page.route("**/api/v1/messages/templates*", async route => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const template = { id: 1202, code: "NOTICE", name: "수업 알림", content: "#{학생이름} 학생 수업 안내", channel: "ALIMTALK", fallbackContent: "#{학생이름} 학생 대체 안내", defaultChannelPolicy: "ALIMTALK_FIRST", purpose: "INFORMATIONAL", variables: ["학생이름"], alimtalkSendable: false, active: true, version: 1,
+        providerBinding: { id: 2201, provider: "PPURIO", channel: "ALIMTALK", providerTemplateId: null, status: "UNLINKED", revision: 1, providerRevision: null, lastSyncedAt: null, failureCode: null, version: 0 } };
+      return route.fulfill({ json: [template, { ...template, id: 1203, code: "NOTICE_B", name: "보강 알림", fallbackContent: "#{학생이름} 학생 보강 대체 안내" }] });
+    });
+  });
+  const templates = page.getByRole("combobox", { name: "템플릿", exact: true });
+  await templates.selectOption("1202");
+  await page.getByRole("button", { name: "대체 문자 작성 도우미" }).click();
+  await page.getByRole("region", { name: "대체 문자 작성 도우미" }).getByRole("button", { name: "초안 만들기" }).click();
+  await expect.poll(() => calls.drafts.length).toBe(1);
+  await templates.selectOption("1203");
+  const fallback = page.getByRole("textbox", { name: "대체 문자" });
+  await expect(fallback).toHaveValue("#{학생이름} 학생 보강 대체 안내");
+  await page.waitForTimeout(2000);
+  await expect(page.getByRole("region", { name: /초안 \d개/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /대체 문자에 넣기/ })).toHaveCount(0);
+  await expect(fallback).toHaveValue("#{학생이름} 학생 보강 대체 안내");
+  expect(calls.drafts[0]).toMatchObject({ templateId: 1202 });
+  expect(calls.outcomes).toEqual([]);
 });

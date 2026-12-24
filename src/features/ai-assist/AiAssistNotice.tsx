@@ -20,7 +20,7 @@ export function AiAssistNotice({ onAcknowledge, onClose }: { onAcknowledge?: () 
   return <Modal className={styles.notice} title="작성 도우미를 쓰기 전에 확인해 주세요" onClose={onClose} dismissible={!pending} initialFocusRef={onAcknowledge ? confirm : close}>
     <ul className={styles.noticeList}>
       <li><strong>보내는 내용</strong> 꼭 들어갈 내용, 다듬을 본문, 알림톡 템플릿 문구를 국외 AI 서비스로 보내 초안을 만들어요.</li>
-      <li><strong>보내지 않는 정보</strong> 학생·보호자·직원 이름, 전화번호, 이메일은 서버가 가린 뒤 보내요. 받는 사람 목록과 상담 기록은 보내지 않아요.</li>
+      <li><strong>보내지 않는 정보</strong> 학생·보호자·직원 이름, 전화번호, 이메일은 자동으로 가린 뒤 보내요. 받는 사람 목록과 상담 기록은 보내지 않아요.</li>
       <li><strong>쓸 때 주의</strong> 꼭 들어갈 내용에 실명이나 연락처를 쓰지 마세요. 받는 분 이름은 발송할 때 자동으로 들어가요.</li>
       <li><strong>검토 책임</strong> 초안은 본문에 넣기 전까지 저장되거나 발송되지 않아요. 보내기 전에 내용을 확인하는 것은 작성한 분의 몫이에요.</li>
     </ul>

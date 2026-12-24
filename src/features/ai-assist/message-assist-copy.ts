@@ -63,7 +63,8 @@ export type AssistAvailability = { state: "hidden" } | { state: "ready" } | { st
  */
 export function assistAvailability(status: AiAssistStatus | null, purposes: AiAssistPurpose[]): AssistAvailability {
   if (!status || !purposes.some(purpose => status.purposes.includes(purpose))) return { state: "hidden" };
-  if (status.enabled) return { state: "ready" };
+  // 마지막 성공 직후에는 상태가 아직 enabled여도 남은 횟수가 0이면 새로 만들 수 없다.
+  if (status.enabled && status.remainingToday > 0) return { state: "ready" };
   if (!status.providerReady) return { state: "blocked", reason: "작성 도우미가 아직 준비되지 않았어요. 직접 작성해 주세요." };
   if (status.remainingToday === 0) return { state: "blocked", reason: "오늘 쓸 수 있는 횟수를 모두 썼어요. 직접 작성해 주세요." };
   if (status.budget === "EXHAUSTED") return { state: "blocked", reason: "이번 달 캠퍼스 사용 한도를 모두 썼어요. 직접 작성해 주세요." };

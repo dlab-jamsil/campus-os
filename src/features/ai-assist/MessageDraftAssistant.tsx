@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
-import { WandSparkles, X } from "lucide-react";
+import { PenLine, X } from "lucide-react";
 import { aiAssistFailure } from "../../entities/ai-assist/api/ai-assist-repository";
 import {
   messagePurposeHints, type AiAssistAccess, type AiAssistFailure, type MessageDraftLength, type MessageDraftMode,
@@ -56,6 +56,10 @@ export function MessageDraftAssistant({ assist, text, onInsert, templateId = nul
   const [inserted, setInserted] = useState<Inserted | null>(null);
   const [waitUntil, setWaitUntil] = useState(0);
   const controller = useRef<AbortController | null>(null);
+  const entryButton = useRef<HTMLButtonElement>(null);
+  const failureNotice = useRef<HTMLParagraphElement>(null);
+  // 패널을 닫으면 연 버튼으로, 실패로 만들기 버튼이 막히면 실패 안내로 초점을 옮긴다(초점이 body로 사라지지 않게).
+  const [focusTarget, setFocusTarget] = useState<"entry" | "failure" | null>(null);
   const insertedNotice = useRef<HTMLParagraphElement>(null);
   const resultRef = useRef<MessageDraftResult | null>(null);
   resultRef.current = result;
@@ -76,12 +80,21 @@ export function MessageDraftAssistant({ assist, text, onInsert, templateId = nul
     return () => window.clearTimeout(timer);
   }, [waitUntil]);
   useEffect(() => { if (inserted) insertedNotice.current?.focus(); }, [inserted]);
+  useEffect(() => {
+    if (!focusTarget) return;
+    (focusTarget === "entry" ? entryButton : failureNotice).current?.focus();
+    setFocusTarget(null);
+  }, [focusTarget]);
   // 템플릿을 바꾸면 이전 템플릿의 초안은 쓰지 않는다.
-  useEffect(() => { discard(); setFailure(null); setInserted(null); }, [discard, templateId]);
+  // 진행 중인 요청도 취소해 늦게 온 이전 템플릿 응답이 새 템플릿에 들어가지 않게 한다(화면도 템플릿마다 새로 그린다).
+  useEffect(() => {
+    controller.current?.abort(); controller.current = null;
+    discard(); setFailure(null); setInserted(null); setPending(false);
+  }, [discard, templateId]);
 
   if (!assist || hidden || availability.state === "hidden") return <div className={styles.toolbar}>{children}</div>;
 
-  const close = () => { controller.current?.abort(); discard(); setFailure(null); setOpen(false); };
+  const close = () => { controller.current?.abort(); discard(); setFailure(null); setOpen(false); setFocusTarget("entry"); };
   const start = () => {
     if (open) return close();
     if (status && !status.noticeAcknowledged) return setNotice("first");
@@ -106,6 +119,7 @@ export function MessageDraftAssistant({ assist, text, onInsert, templateId = nul
       if ((next.kind === "rate-limited" || next.kind === "daily-limit") && next.retryAfterSeconds) setWaitUntil(Date.now() + next.retryAfterSeconds * 1000);
       if (next.kind === "daily-limit") assist.setRemainingToday(0);
       setFailure(next);
+      if (blocksRetry(next) || ((next.kind === "rate-limited" || next.kind === "daily-limit") && next.retryAfterSeconds)) setFocusTarget("failure");
     } finally {
       if (controller.current === request) { controller.current = null; setPending(false); }
     }
@@ -118,6 +132,8 @@ export function MessageDraftAssistant({ assist, text, onInsert, templateId = nul
     resultRef.current = null;
     setResult(null); setEdits([]);
     setInserted({ text: next, previous: text });
+    // 넣은 뒤 패널을 접어 바뀐 본문과 되돌리기를 한 화면에서 보게 한다.
+    setOpen(false); setFailure(null);
     onInsert(next);
   };
   const undo = () => {
@@ -133,18 +149,20 @@ export function MessageDraftAssistant({ assist, text, onInsert, templateId = nul
       : needsText && unsupportedVariable(text) ? "학생 이름·보호자 이름 말고 다른 변수가 있으면 다듬을 수 없어요." : null;
   const waiting = waitUntil > Date.now();
   const canGenerate = !pending && !blocked && !inputProblem && !waiting && !disabled;
+  // 한도가 막혀도 이미 받은 초안의 넣기·되돌리기는 계속 쓸 수 있게 패널을 닫지 않는다.
+  const generateHint = blocked && !failure ? blocked : inputProblem;
   const insertedVisible = inserted && inserted.text === text;
   const panelId = `${id}-panel`;
 
   return <>
     <div className={styles.toolbar}>
       {children}
-      <button aria-controls={open ? panelId : undefined} aria-describedby={availability.state === "blocked" ? `${id}-blocked` : undefined} aria-expanded={open}
-        className={`ghost-button ${styles.entry}`} disabled={disabled || availability.state === "blocked"} onClick={start} type="button">
-        <WandSparkles aria-hidden="true" size={16} />{fallback ? "대체 문자 작성 도우미" : "작성 도우미"}
+      <button ref={entryButton} aria-controls={open ? panelId : undefined} aria-describedby={availability.state === "blocked" ? `${id}-blocked` : undefined} aria-expanded={open}
+        className={`ghost-button ${styles.entry}`} disabled={disabled || (availability.state === "blocked" && !open)} onClick={start} type="button">
+        <PenLine aria-hidden="true" size={16} />{fallback ? "대체 문자 작성 도우미" : "작성 도우미"}
       </button>
     </div>
-    {availability.state === "blocked" && <p className={styles.note} id={`${id}-blocked`}>{availability.reason}</p>}
+    {availability.state === "blocked" && !open && <p className={styles.note} id={`${id}-blocked`}>{availability.reason}</p>}
     {insertedVisible && !open && <InsertedNotice ref={insertedNotice} onUndo={undo} target={target} />}
     {open && <section className={styles.panel} id={panelId} aria-labelledby={`${id}-title`} aria-busy={pending}>
       <div className={styles.panelHeading}>
@@ -181,18 +199,17 @@ export function MessageDraftAssistant({ assist, text, onInsert, templateId = nul
         </label>
       </div>
       <div className={styles.actions}>
-        <button aria-describedby={inputProblem ? `${id}-problem` : undefined} aria-disabled={pending || undefined} className="primary-button" disabled={!canGenerate && !pending} onClick={() => void generate()} type="button">
+        <button aria-describedby={generateHint && !pending ? `${id}-problem` : undefined} aria-disabled={pending || undefined} className="primary-button" disabled={!canGenerate && !pending} onClick={() => void generate()} type="button">
           {pending ? "초안 만드는 중…" : result || failure ? "초안 다시 만들기" : "초안 만들기"}
         </button>
         <button className={styles.linkButton} onClick={() => setNotice("review")} type="button">보내는 내용 안내</button>
-        {inputProblem && !pending && <p className={styles.hint} id={`${id}-problem`}>{inputProblem}</p>}
+        {generateHint && !pending && <p className={styles.hint} id={`${id}-problem`}>{generateHint}</p>}
       </div>
       <p className={styles.note}>초안은 {target}에 넣기 전까지 저장되거나 발송되지 않아요.</p>
       <div role="status" className={styles.live}>{pending ? "초안을 만들고 있어요." : result ? `초안 ${result.drafts.length}개를 만들었어요.` : ""}</div>
-      {failure && <p className={styles.error} role="alert">{failureMessage(failure)}</p>}
+      {failure && <p ref={failureNotice} tabIndex={-1} className={styles.error} role="alert">{failureMessage(failure)}</p>}
       {result && <MessageDraftResults drafts={result.drafts} edits={edits} inputRedacted={result.inputRedacted} target={target}
         onDiscard={discard} onEdit={(index, value) => setEdits(current => current.map((item, at) => at === index ? value : item))} onInsert={insert} />}
-      {insertedVisible && <InsertedNotice ref={insertedNotice} onUndo={undo} target={target} />}
     </section>}
     {notice && <AiAssistNotice onClose={() => setNotice(null)} onAcknowledge={notice === "first" ? async () => {
       await assist.acknowledge();

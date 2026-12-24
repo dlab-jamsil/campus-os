@@ -5,7 +5,7 @@ export type AiAssistMockOptions = {
   status?: Partial<{ enabled: boolean; providerReady: boolean; purposes: string[]; remainingToday: number; campusBudgetState: string; noticeAcknowledged: boolean }>;
   statusFailure?: number;
   /** 초안 요청마다 순서대로 쓸 응답. 비어 있으면 성공 응답을 만든다. */
-  draftResponses?: Array<{ status: number; code?: string; retryAfter?: number } | "abort">;
+  draftResponses?: Array<{ status: number; code?: string; retryAfter?: number; delayMs?: number } | "abort">;
 };
 
 export type AiAssistCalls = {
@@ -46,7 +46,8 @@ export async function installAiAssist(page: Page, options: AiAssistMockOptions =
       calls.drafts.push(body);
       const next = queue.shift();
       if (next === "abort") return route.abort("internetdisconnected");
-      if (next) {
+      if (next?.delayMs) await new Promise(resolve => setTimeout(resolve, next.delayMs));
+      if (next && next.status !== 200) {
         const headers: Record<string, string> = next.retryAfter ? { "Retry-After": String(next.retryAfter) } : {};
         return route.fulfill({ status: next.status, headers, json: { status: next.status, code: next.code ?? "", message: "", fieldErrors: {} } });
       }

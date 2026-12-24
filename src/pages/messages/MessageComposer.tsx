@@ -23,7 +23,7 @@ const previewNameLimit = 20;
 const randomPart = () => typeof globalThis.crypto?.randomUUID === "function" ? globalThis.crypto.randomUUID() : `${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
 const nextKey = () => `web-${Date.now()}-${randomPart()}`;
 // 글자 수 옆의 byte·단문/장문 판정. 서버와 같은 규칙의 근사치이며 발송 가능 여부는 서버가 정한다.
-const lengthLabel = (text: string) => { const bytes = messageBytes(text); return `${text.length.toLocaleString("ko-KR")} / 2,000자 · ${bytes.toLocaleString("ko-KR")}byte · ${bytes > LMS_MAX_BYTES ? "장문 최대 2,000byte를 넘었어요" : messageTypeOf(bytes) === "SMS" ? "단문(SMS)" : "장문(LMS)"}`; };
+const lengthLabel = (text: string) => { const bytes = messageBytes(text); if (!text) return "0 / 2,000자"; return `${text.length.toLocaleString("ko-KR")} / 2,000자 · ${bytes.toLocaleString("ko-KR")}byte · ${bytes > LMS_MAX_BYTES ? "장문 최대 2,000byte를 넘었어요" : messageTypeOf(bytes) === "SMS" ? "단문(SMS)" : "장문(LMS)"}`; };
 export function MessageComposer({ templates, students, onLoadGuardians, studentsLoading, studentsError, onRetryStudents, classes, sessions, isPending, onSend, assist, active, templateId, setTemplateId, onSent }: Pick<MessagesPageProps, "assist" | "templates" | "students" | "studentsLoading" | "studentsError" | "onRetryStudents" | "onLoadGuardians" | "classes" | "sessions" | "isPending" | "onSend"> & { active: boolean; templateId: string; setTemplateId: (id: string) => void; onSent: () => void }) {
   const feedback = useActionFeedback();
   const missingId = useId();
@@ -196,7 +196,7 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
       {!templateId && <MessageDraftAssistant assist={assist} disabled={isPending} text={content} onInsert={next => { setContent(next); setPreviewOpen(false); }}><span>{lengthLabel(content)}</span></MessageDraftAssistant>}
       {selectedTemplate && <div className={styles.templatePreview}><MessageSquareText size={18} /><p>{selectedTemplate?.content}</p></div>}
       {!withCode && policy !== "ALIMTALK_ONLY" && selectedTemplate?.channel === "ALIMTALK" && <><label className={styles.wideField}><span>대체 문자</span><textarea maxLength={2000} value={fallback} onChange={event => setFallback(event.target.value)} /><small>알림톡이 확정 실패했을 때 보낼 문자입니다. 문자만 선택해도 이 내용을 보냅니다.</small></label>
-        <MessageDraftAssistant assist={assist} disabled={isPending} target="대체 문자" templateId={selectedTemplate.id} text={fallback} onInsert={next => { setFallback(next); setPreviewOpen(false); }}><span>{lengthLabel(fallback)}</span></MessageDraftAssistant></>}
+        <MessageDraftAssistant key={selectedTemplate.id} assist={assist} disabled={isPending} target="대체 문자" templateId={selectedTemplate.id} text={fallback} onInsert={next => { setFallback(next); setPreviewOpen(false); }}><span>{lengthLabel(fallback)}</span></MessageDraftAssistant></>}
       {variableNames.length > 0 && <section className={styles.variableGroup} aria-label="직접 입력할 내용">
         <h4>직접 입력할 내용</h4>
         <div className={styles.formGrid}>{variableNames.map(name => <div className={styles.variableField} key={name}>

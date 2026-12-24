@@ -751,7 +751,7 @@ null, 미래의 알 수 없는 값은 UNKNOWN으로 처리한다. null/UNKNOWN�
 
 백엔드 [작성 도우미 계약](https://github.com/dlab-jamsil/dlab-jamsil-campus_backend/blob/4de4e5b/docs/AI_ASSIST_API.md)과 같은 커밋의 OpenAPI를 기준으로 한다. 저장소는 `src/entities/ai-assist/api/ai-assist-repository.ts`다.
 
-- 문자 화면(관리자·직원)에서만 `GET /v1/ai-assist/status`를 읽는다. 조회 실패·403·문자 용도 미허용이면 도우미를 숨긴다. 상태 응답에는 캠퍼스 스위치가 따로 없으므로 공급자 준비·하루 한도·월 예산이 모두 남았는데 `enabled=false`이면 캠퍼스에서 끈 것으로 보고 숨기며, 그 밖의 `enabled=false`는 이유를 보여 주고 버튼을 막는다.
+- 문자 화면(관리자·직원)에서만 `GET /v1/ai-assist/status`를 읽는다. 조회 실패·403·문자 용도 미허용이면 도우미를 숨긴다. 상태 응답에는 캠퍼스 스위치가 따로 없으므로 공급자 준비·하루 한도·월 예산이 모두 남았는데 `enabled=false`이면 캠퍼스에서 끈 것으로 보고 숨기며, 그 밖의 `enabled=false`와, `enabled=true`라도 `remainingToday=0`(생성 응답의 값 포함)이면 이유를 보여 주고 생성을 막는다.
 - `noticeAcknowledged=false`면 첫 사용 안내를 띄우고 `PUT /v1/ai-assist/acknowledgement` `{noticeVersion}`으로 계정별 확인을 남긴다. 생성 중 409 `AI_ASSIST_NOTICE_REQUIRED`도 안내 창으로 돌아간다.
 - `POST /v1/ai-assist/message-drafts`는 시도마다 새 `requestKey`(`assist-<시각>-<UUID>`, 본문 미포함)를 만든다. `DRAFT`는 `keyPoints`, `REWRITE`·`SHORTEN`은 `existingText`, `ALIMTALK_FALLBACK`은 `templateId`만 채우고 나머지는 null이다. 자유 문자의 `allowedVariables`는 `["student","guardian"]`, 대체 문자는 `[]`다. 응답 `drafts[].warnings`의 모르는 값은 버린다.
 - 초안은 편집할 수 있는 제안으로만 보여 주고 `본문에 넣기`를 눌렀을 때 `INSERTED`, 넣지 않고 버리거나 닫거나 다시 만들면 `DISCARDED`를 `POST /v1/ai-assist/requests/{id}/outcome`로 한 번 기록한다. 계약에 `수정 후 채택` 값이 없어 고친 뒤 넣어도 `INSERTED`다. 기록 실패는 작성 흐름을 막지 않는다.
