@@ -59,7 +59,12 @@ export function MessageDraftAssistant({ assist, text, onInsert, templateId = nul
   const entryButton = useRef<HTMLButtonElement>(null);
   const failureNotice = useRef<HTMLParagraphElement>(null);
   // 패널을 닫으면 연 버튼으로, 실패로 만들기 버튼이 막히면 실패 안내로 초점을 옮긴다(초점이 body로 사라지지 않게).
-  const [focusTarget, setFocusTarget] = useState<"entry" | "failure" | null>(null);
+  const generateButton = useRef<HTMLButtonElement>(null);
+  const panelHeading = useRef<HTMLHeadingElement>(null);
+  const undoneNotice = useRef<HTMLParagraphElement>(null);
+  // 초점이 있던 요소가 사라지거나 막히는 모든 경로(닫기·실패·버리기·되돌리기·안내 확인)에서 다음 초점을 정한다.
+  const [focusTarget, setFocusTarget] = useState<"entry" | "failure" | "generate" | "panel" | "undone" | null>(null);
+  const [undone, setUndone] = useState<string | null>(null);
   const insertedNotice = useRef<HTMLParagraphElement>(null);
   const resultRef = useRef<MessageDraftResult | null>(null);
   resultRef.current = result;
@@ -82,7 +87,10 @@ export function MessageDraftAssistant({ assist, text, onInsert, templateId = nul
   useEffect(() => { if (inserted) insertedNotice.current?.focus(); }, [inserted]);
   useEffect(() => {
     if (!focusTarget) return;
-    (focusTarget === "entry" ? entryButton : failureNotice).current?.focus();
+    const targets = { entry: entryButton, failure: failureNotice, generate: generateButton, panel: panelHeading, undone: undoneNotice };
+    const element = targets[focusTarget].current;
+    // 만들기 버튼이 막혀 있으면 패널 제목으로 옮긴다.
+    (element instanceof HTMLButtonElement && element.disabled ? panelHeading.current : element)?.focus();
     setFocusTarget(null);
   }, [focusTarget]);
   // 템플릿을 바꾸면 이전 템플릿의 초안은 쓰지 않는다.
@@ -97,12 +105,14 @@ export function MessageDraftAssistant({ assist, text, onInsert, templateId = nul
   const close = () => { controller.current?.abort(); discard(); setFailure(null); setOpen(false); setFocusTarget("entry"); };
   const start = () => {
     if (open) return close();
+    // 막힌 입구는 disabled 대신 aria-disabled라 초점을 잃지 않는다. 누르면 아무 일도 하지 않는다.
+    if (availability.state === "blocked") return;
     if (status && !status.noticeAcknowledged) return setNotice("first");
     setOpen(true);
   };
   const generate = async () => {
     if (pending) return;
-    discard(); setInserted(null); setFailure(null); setPending(true);
+    discard(); setInserted(null); setUndone(null); setFailure(null); setPending(true);
     const request = new AbortController();
     controller.current = request;
     try {
@@ -131,7 +141,7 @@ export function MessageDraftAssistant({ assist, text, onInsert, templateId = nul
     void assist.recordOutcome(current.requestId, "INSERTED");
     resultRef.current = null;
     setResult(null); setEdits([]);
-    setInserted({ text: next, previous: text });
+    setInserted({ text: next, previous: text }); setUndone(null);
     // 넣은 뒤 패널을 접어 바뀐 본문과 되돌리기를 한 화면에서 보게 한다.
     setOpen(false); setFailure(null);
     onInsert(next);
@@ -139,7 +149,7 @@ export function MessageDraftAssistant({ assist, text, onInsert, templateId = nul
   const undo = () => {
     if (!inserted) return;
     onInsert(inserted.previous);
-    setInserted(null);
+    setInserted(null); setUndone(inserted.previous); setFocusTarget("undone");
   };
 
   const blocked = availability.state === "blocked" ? availability.reason : failure && blocksRetry(failure) ? failureMessage(failure) : null;
@@ -158,15 +168,16 @@ export function MessageDraftAssistant({ assist, text, onInsert, templateId = nul
     <div className={styles.toolbar}>
       {children}
       <button ref={entryButton} aria-controls={open ? panelId : undefined} aria-describedby={availability.state === "blocked" ? `${id}-blocked` : undefined} aria-expanded={open}
-        className={`ghost-button ${styles.entry}`} disabled={disabled || (availability.state === "blocked" && !open)} onClick={start} type="button">
+        aria-disabled={availability.state === "blocked" && !open ? true : undefined} className={`ghost-button ${styles.entry}`} disabled={disabled} onClick={start} type="button">
         <PenLine aria-hidden="true" size={16} />{fallback ? "대체 문자 작성 도우미" : "작성 도우미"}
       </button>
     </div>
     {availability.state === "blocked" && !open && <p className={styles.note} id={`${id}-blocked`}>{availability.reason}</p>}
     {insertedVisible && !open && <InsertedNotice ref={insertedNotice} onUndo={undo} target={target} />}
+    {undone !== null && undone === text && !inserted && !open && <p className={styles.note} ref={undoneNotice} tabIndex={-1}>되돌렸어요. 초안을 넣기 전 {target} 내용이에요.</p>}
     {open && <section className={styles.panel} id={panelId} aria-labelledby={`${id}-title`} aria-busy={pending}>
       <div className={styles.panelHeading}>
-        <h4 id={`${id}-title`}>{fallback ? "대체 문자 작성 도우미" : "작성 도우미"}</h4>
+        <h4 id={`${id}-title`} ref={panelHeading} tabIndex={-1}>{fallback ? "대체 문자 작성 도우미" : "작성 도우미"}</h4>
         <span className={styles.remaining}>오늘 남은 횟수 {status?.remainingToday ?? 0}회</span>
         <IconButton label="작성 도우미 닫기" onClick={close}><X aria-hidden="true" size={18} /></IconButton>
       </div>
@@ -199,7 +210,7 @@ export function MessageDraftAssistant({ assist, text, onInsert, templateId = nul
         </label>
       </div>
       <div className={styles.actions}>
-        <button aria-describedby={generateHint && !pending ? `${id}-problem` : undefined} aria-disabled={pending || undefined} className="primary-button" disabled={!canGenerate && !pending} onClick={() => void generate()} type="button">
+        <button ref={generateButton} aria-describedby={generateHint && !pending ? `${id}-problem` : undefined} aria-disabled={pending || undefined} className="primary-button" disabled={!canGenerate && !pending} onClick={() => void generate()} type="button">
           {pending ? "초안 만드는 중…" : result || failure ? "초안 다시 만들기" : "초안 만들기"}
         </button>
         <button className={styles.linkButton} onClick={() => setNotice("review")} type="button">보내는 내용 안내</button>
@@ -209,11 +220,11 @@ export function MessageDraftAssistant({ assist, text, onInsert, templateId = nul
       <div role="status" className={styles.live}>{pending ? "초안을 만들고 있어요." : result ? `초안 ${result.drafts.length}개를 만들었어요.` : ""}</div>
       {failure && <p ref={failureNotice} tabIndex={-1} className={styles.error} role="alert">{failureMessage(failure)}</p>}
       {result && <MessageDraftResults drafts={result.drafts} edits={edits} inputRedacted={result.inputRedacted} target={target}
-        onDiscard={discard} onEdit={(index, value) => setEdits(current => current.map((item, at) => at === index ? value : item))} onInsert={insert} />}
+        onDiscard={() => { discard(); setFocusTarget("generate"); }} onEdit={(index, value) => setEdits(current => current.map((item, at) => at === index ? value : item))} onInsert={insert} />}
     </section>}
-    {notice && <AiAssistNotice onClose={() => setNotice(null)} onAcknowledge={notice === "first" ? async () => {
+    {notice && <AiAssistNotice onClose={() => { setNotice(null); setFocusTarget(open ? "generate" : "entry"); }} onAcknowledge={notice === "first" ? async () => {
       await assist.acknowledge();
-      setNotice(null); setOpen(true);
+      setNotice(null); setOpen(true); setFocusTarget("panel");
     } : undefined} />}
   </>;
 }

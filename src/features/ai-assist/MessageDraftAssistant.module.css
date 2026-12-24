@@ -41,3 +41,5 @@
   .entry { margin-left: 0; }
   .draft > button { justify-self: stretch; }
 }
+/* 막힌 입구는 초점을 잃지 않도록 aria-disabled로 두고 disabled와 같은 모양으로 보여 준다. */
+.entry[aria-disabled="true"] { cursor: not-allowed; opacity: .55; }

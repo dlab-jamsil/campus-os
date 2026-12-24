@@ -29,6 +29,8 @@ async function acknowledgeAndOpen(page: Page, shot?: string) {
   await notice.getByRole("button", { name: "확인했어요" }).click();
   await expect(notice).toBeHidden();
   await expect(panel(page)).toBeVisible();
+  // 안내를 확인하면 열린 패널 제목으로 초점이 간다.
+  await expect(panel(page).getByRole("heading", { name: "작성 도우미" })).toBeFocused();
 }
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1280, height: 720 }]) {
@@ -88,6 +90,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 
     await page.getByRole("button", { name: "되돌리기" }).click();
     await expect(body(page)).toHaveValue("기존 안내");
     await expect(page.getByRole("button", { name: "되돌리기" })).toHaveCount(0);
+    // 사라진 되돌리기 대신 결과 안내로 초점을 옮긴다.
+    await expect(page.getByText("되돌렸어요. 초안을 넣기 전 본문 내용이에요.")).toBeFocused();
     // 도우미는 저장·발송 API를 부르지 않는다.
     expect(mutations).toHaveLength(0);
 
@@ -120,6 +124,7 @@ test("다듬기·줄이기는 본문을 보내고 넣지 않은 초안은 버린
   expect(calls.drafts[0]).toMatchObject({ mode: "SHORTEN", keyPoints: null, length: "SMS", existingText: expect.stringContaining("보강 수업") });
   await panel(page).getByRole("button", { name: "초안 버리기" }).click();
   await expect(panel(page).getByRole("region", { name: /초안 \d개/ })).toHaveCount(0);
+  await expect(panel(page).getByRole("button", { name: "초안 만들기" })).toBeFocused();
   await expect.poll(() => calls.outcomes).toEqual([{ id: "9121", body: { outcome: "DISCARDED" } }]);
   await expect(body(page)).toHaveValue(/보강 수업을 진행합니다/);
 });
@@ -192,6 +197,8 @@ test("안내를 확인하지 않은 요청은 안내 창으로 돌아가고 하�
   await expect(review.getByRole("button", { name: "확인했어요" })).toHaveCount(0);
   await review.getByRole("button", { name: "닫기" }).first().click();
   await expect(review).toBeHidden();
+  // 만들기 버튼이 막혀 있으면 패널 제목으로 초점을 돌린다.
+  await expect(panel(page).getByRole("heading", { name: "작성 도우미" })).toBeFocused();
 });
 
 const unavailable: Array<[string, AiAssistMockOptions, string | null]> = [
@@ -210,8 +217,14 @@ for (const [label, options, reason] of unavailable) {
       await expect(entry(page)).toHaveCount(0);
       return;
     }
-    await expect(entry(page)).toBeDisabled();
+    // disabled 대신 aria-disabled라 키보드로 닿고 이유를 읽을 수 있으며, 눌러도 열리지 않는다.
+    await expect(entry(page)).toHaveAttribute("aria-disabled", "true");
     await expect(entry(page)).toHaveAccessibleDescription(reason);
+    expect(await entry(page).evaluate(element => getComputedStyle(element).opacity)).toBe("0.55");
+    await entry(page).focus();
+    await entry(page).press("Enter");
+    await expect(panel(page)).toHaveCount(0);
+    await expect(entry(page)).toBeFocused();
   });
 }
 
@@ -242,9 +255,11 @@ test("마지막 남은 횟수로 받은 초안은 넣고 되돌릴 수 있지만
   await expect(again).toHaveAccessibleDescription("오늘 쓸 수 있는 횟수를 모두 썼어요. 직접 작성해 주세요.");
   await panel(page).getByRole("button", { name: "초안 2 본문에 넣기" }).click();
   await expect(body(page)).toHaveValue(/1월 3일\(토\) 10시에 보강합니다/);
-  await expect(entry(page)).toBeDisabled();
+  await expect(entry(page)).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByText("본문에 초안을 넣었어요. 보내기 전에 내용을 확인해 주세요.")).toBeFocused();
   await page.getByRole("button", { name: "되돌리기" }).click();
   await expect(body(page)).toHaveValue("기존 안내");
+  await expect(page.getByText("되돌렸어요. 초안을 넣기 전 본문 내용이에요.")).toBeFocused();
   expect(calls.drafts).toHaveLength(1);
   await expect.poll(() => calls.outcomes).toEqual([{ id: "9121", body: { outcome: "INSERTED" } }]);
 });
@@ -272,4 +287,20 @@ test("대체 문자 생성 중 템플릿을 바꾸면 늦게 온 이전 템플�
   await expect(fallback).toHaveValue("#{학생이름} 학생 보강 대체 안내");
   expect(calls.drafts[0]).toMatchObject({ templateId: 1202 });
   expect(calls.outcomes).toEqual([]);
+});
+
+test("남은 횟수 0에서 패널을 닫으면 막힌 입구 버튼에 초점이 남는다", async ({ page }) => {
+  await open(page, { status: { noticeAcknowledged: true, remainingToday: 1 } });
+  await entry(page).click();
+  await panel(page).getByRole("textbox", { name: "꼭 들어갈 내용" }).fill(KEY_POINTS);
+  await panel(page).getByRole("button", { name: "초안 만들기" }).click();
+  await expect(panel(page).getByRole("heading", { name: "초안 2개" })).toBeFocused();
+  await panel(page).getByRole("button", { name: "작성 도우미 닫기" }).press("Enter");
+  await expect(panel(page)).toHaveCount(0);
+  await expect(entry(page)).toBeFocused();
+  await expect(entry(page)).toHaveAttribute("aria-disabled", "true");
+  await expect(entry(page)).toHaveAccessibleDescription("오늘 쓸 수 있는 횟수를 모두 썼어요. 직접 작성해 주세요.");
+  await entry(page).press("Enter");
+  await expect(panel(page)).toHaveCount(0);
+  await expect(entry(page)).toBeFocused();
 });
