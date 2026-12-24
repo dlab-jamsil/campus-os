@@ -11,7 +11,10 @@ test("문서에서 글자 크기·정렬·표·구분선과 빈 문제를 함께
   await expect(document).toBeVisible();
   // 정렬·수평선은 ⋯(서식 더 보기) 뒤에 접혀 있습니다.
   await page.getByRole("button", { name: "서식 더 보기", exact: true }).click();
-  const paragraph = document.locator("p").first(); await paragraph.click(); await paragraph.selectText();
+  // DOM 선택만 바꾸는 selectText는 편집기가 selectionchange를 처리하기 전에 다음 입력으로 넘어갈 수 있다.
+  // 세 번 클릭은 편집기가 직접 문단 전체를 선택하므로 서식이 항상 선택한 글자에 적용된다.
+  const paragraph = document.locator("p").first(); await paragraph.click({ clickCount: 3 });
+  await expect.poll(() => paragraph.evaluate(element => getSelection()?.toString().trim() === element.textContent?.trim())).toBe(true);
   await page.getByRole("spinbutton", { name: "글자 크기", exact: true }).fill("23");
   await page.getByRole("button", { name: "글자 크기 적용", exact: true }).click();
   await page.getByRole("button", { name: "가운데 정렬", exact: true }).click();

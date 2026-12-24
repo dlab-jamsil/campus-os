@@ -107,6 +107,9 @@ src/
 - 로그인 결과는 역할 문자열이 아니라 사용자 ID와 담당 범위를 가진 세션 객체로 전달한다.
 - 핵심 업무 흐름은 `tests/e2e`에 Playwright 테스트를 추가한다.
 - 변경 완료 전 `npm run verify`를 통과시킨다.
+- 브라우저 테스트는 고정 대기나 시간 제한 늘리기 대신 화면 상태(본문 표시, `data-media-state`, 이미지 `complete` 등)를 단계별로 기다린다. 교안 이미지는 `tests/e2e/support/lesson-media.ts`의 `expectLessonImageLoaded`를 사용한다.
+- 불안정한 테스트는 CI와 같은 `--workers 2`로 `--repeat-each 10` 이상 돌려 재현과 수정을 확인한다. CI 설정의 `retries: 0`은 유지한다.
+- 워커(`new Worker(new URL(...))`)에서만 쓰는 패키지는 `vite.config.ts`의 `optimizeDeps.include`에 넣는다. 빠지면 개발 서버가 테스트 도중 의존성을 다시 묶는다.
 
 ## 10. 데이터 방향
 

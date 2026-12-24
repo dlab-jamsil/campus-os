@@ -88,3 +88,29 @@ for (const [width, height] of [[1280,720], [768,1024], [390,844]]) {
     await expect(page.getByLabel("실행할 JavaScript 코드")).toContainText("console.log");
   });
 }
+
+test("교안에서 실습으로 전환한 변화가 한 번에 전달돼도 웹 실습을 시작한다", async ({ page }) => {
+  // 부하가 크면 숨김→표시 변화가 IntersectionObserver 콜백 하나에 함께 쌓인다. 마지막 항목이 현재 상태다.
+  await page.addInitScript(() => {
+    const Native = window.IntersectionObserver;
+    window.IntersectionObserver = class extends Native {
+      constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+        super((entries, observer) => callback(entries.length === 1 && entries[0].isIntersecting
+          ? [{ ...entries[0], isIntersecting: false } as IntersectionObserverEntry, entries[0]] : entries, observer), options);
+      }
+    };
+  });
+  await page.setViewportSize({ width: 768, height: 1024 });
+  const mock = await installDocumentLesson(page);
+  mock.getLesson().units[0].contentBlocks = [
+    { id: "web", type: "code", purpose: "example", language: "html", code: calculator },
+    { id: "coding", type: "code", purpose: "practice", language: "javascript", code: "console.log(9/3)" }
+  ];
+  mock.getLesson().units[0].answerRules = [];
+  await page.goto("/lessons?collection=601&chapter=201&page=401");
+  await loginWithCredentials(page, "admin");
+  await showReaderPane(page);
+  const screen = page.getByRole("region", { name: "웹 화면" });
+  await screen.scrollIntoViewIfNeeded();
+  await expect(screen.getByLabel("a", { exact: true })).toHaveValue("9");
+});
