@@ -10,7 +10,8 @@ export default function WebLab({ example, active }: { example: WebExample; activ
   const lab = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    // 한 번의 콜백에 같은 대상의 변화가 여러 건 쌓이면 마지막 항목이 현재 상태다.
+    const observer = new IntersectionObserver(entries => setVisible(entries[entries.length - 1].isIntersecting));
     observer.observe(lab.current!);
     return () => observer.disconnect();
   }, []);

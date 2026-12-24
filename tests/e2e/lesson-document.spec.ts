@@ -11,7 +11,10 @@ test("문서에서 글자 크기·정렬·표·구분선과 빈 문제를 함께
   await expect(document).toBeVisible();
   // 정렬·수평선은 ⋯(서식 더 보기) 뒤에 접혀 있습니다.
   await page.getByRole("button", { name: "서식 더 보기", exact: true }).click();
-  const paragraph = document.locator("p").first(); await paragraph.click(); await paragraph.selectText();
+  // DOM 선택만 바꾸는 selectText는 편집기가 selectionchange를 처리하기 전에 다음 입력으로 넘어갈 수 있다.
+  // 세 번 클릭은 편집기가 직접 문단 전체를 선택하므로 서식이 항상 선택한 글자에 적용된다.
+  const paragraph = document.locator("p").first(); await paragraph.click({ clickCount: 3 });
+  await expect.poll(() => paragraph.evaluate(element => getSelection()?.toString().trim() === element.textContent?.trim())).toBe(true);
   await page.getByRole("spinbutton", { name: "글자 크기", exact: true }).fill("23");
   await page.getByRole("button", { name: "글자 크기 적용", exact: true }).click();
   await page.getByRole("button", { name: "가운데 정렬", exact: true }).click();
@@ -56,10 +59,12 @@ test("선택을 끝으로 접은 직후 Enter를 눌러도 기존 본문을 보�
   await page.getByRole("button", { name: "서식 더 보기", exact: true }).click();
   const paragraph = editor.locator('p[data-id="body"]');
   const original = await paragraph.innerText();
-  await paragraph.click();
-  await paragraph.selectText();
-  // Synchronize the synthetic range before toolbar commands read editor selection.
-  await page.evaluate(() => document.dispatchEvent(new Event("selectionchange")));
+  // 편집기가 직접 처리하는 세 번 클릭으로 선택해야 도구 막대 명령이 같은 선택을 읽는다.
+  const selectParagraph = async () => {
+    await paragraph.click({ clickCount: 3 });
+    await expect.poll(() => paragraph.evaluate(element => getSelection()?.toString().trim() === element.textContent?.trim())).toBe(true);
+  };
+  await selectParagraph();
   await page.getByRole("button", { name: "가운데 정렬", exact: true }).click();
   await expect(paragraph).toHaveCSS("text-align", "center");
   // Deliver Enter before Chromium dispatches selectionchange for the collapsed caret.
@@ -71,9 +76,7 @@ test("선택을 끝으로 접은 직후 Enter를 눌러도 기존 본문을 보�
   });
   await expect(paragraph).toHaveText(original);
   await expect(paragraph.locator("xpath=following-sibling::*[1]")).toHaveJSProperty("tagName", "P");
-  await paragraph.selectText();
-  // Synchronize the synthetic range before toolbar commands read editor selection.
-  await page.evaluate(() => document.dispatchEvent(new Event("selectionchange")));
+  await selectParagraph();
   await page.getByRole("button", { name: "왼쪽 정렬", exact: true }).click();
   await expect(paragraph).toHaveCSS("text-align", "left");
   await editor.press("Enter");
@@ -224,10 +227,10 @@ test("문서 커서에 설명 없이 이미지를 넣고 저장한 위치를 다
   await page.getByRole("button", { name: "챕터 편집", exact: true }).click();
   const editor = page.getByRole("textbox", { name: "교안 문서" });
   const paragraph = editor.locator("p").first();
-  await paragraph.click();
-  // Let the editor process a keyboard selection change, including wrapped lines
-  // and inline marks, instead of changing only the DOM selection.
-  await paragraph.selectText();
+  // selectText는 DOM 선택만 바꿔 편집기가 반영하기 전에 ArrowRight가 처리될 수 있다.
+  // 편집기가 직접 처리하는 세 번 클릭으로 문단을 선택한 뒤 키보드로 끝에 커서를 둔다.
+  await paragraph.click({ clickCount: 3 });
+  await expect.poll(() => paragraph.evaluate(element => getSelection()?.toString().trim() === element.textContent?.trim())).toBe(true);
   await editor.press("ArrowRight");
   await expect(editor).toBeFocused();
   await expect(page.getByRole("combobox", { name: "문단 형식" })).toHaveValue("p");

@@ -1,5 +1,6 @@
 import { addLessonQuestion, openExerciseSettings, openPaper } from "./support/lesson-authoring";
 import { expect, installAuthMock, loginAs, test } from "./support/core-flow-fixture";
+import { expectLessonImageLoaded } from "./support/lesson-media";
 
 type SavedUnit = { contentBlocks: { id: string; type: string; text?: string; code?: string; alt?: string }[]; gradingRules: unknown[] | null; answerRules: unknown[] | null };
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=", "base64");
@@ -72,13 +73,15 @@ for (const width of [1280, 768, 390]) {
     await dialog.getByLabel("자료명").fill("객체 관계 그림");
     await dialog.getByLabel("파일 선택").setInputFiles({ name: "diagram.png", mimeType: "image/png", buffer: png });
     await dialog.getByRole("button", { name: "추가", exact: true }).click(); await expect(dialog).toHaveCount(0);
-    const picture = editor.getByRole("img", { name: "객체 관계 그림", exact: true });
-    await expect.poll(() => picture.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBeTruthy();
+    await expectLessonImageLoaded(editor.getByRole("figure", { name: "객체 관계 그림", exact: true }), "객체 관계 그림");
     await page.getByRole("button", { name: "저장", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "챕터를 저장했습니다." })).toBeVisible();
     expect((mock.getLessonMutations().at(-1)!.units as SavedUnit[])[0].contentBlocks[2]).toMatchObject({ type: "media", alt: "객체 관계 그림" });
     await page.reload();
-    await expect.poll(() => page.getByRole("region", { name: "교안 설명" }).getByRole("img", { name: "객체 관계 그림", exact: true }).evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBeTruthy();
+    const reading = page.getByRole("region", { name: "교안 설명" });
+    // 새로고침 뒤 세션 복원과 교안 조회가 끝나 본문이 그려진 다음 이미지 단계를 기다린다.
+    await expect(reading.getByText("class는 객체를 만들기 위한 설계도입니다.", { exact: true })).toBeVisible();
+    await expectLessonImageLoaded(reading.getByRole("figure", { name: "객체 관계 그림", exact: true }), "객체 관계 그림");
   });
 }
 
