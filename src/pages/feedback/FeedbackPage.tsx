@@ -1,4 +1,4 @@
-import { PortalReportEditor } from "../../features/portal-report/PortalReportEditor";
+import { PortalReportWorkspace } from "../../features/portal-report/PortalReportWorkspace";
 import type { PortalReportAccess } from "../../entities/portal-report/models";
 import { FeedbackWorkflowDetail, type FeedbackWorkflowActions } from "../../features/feedback/FeedbackWorkflowDetail";
 import { Link } from "react-router-dom";
@@ -26,6 +26,7 @@ type Props = FeedbackWorkflowActions & Pick<ComponentProps<typeof FeedbackEditor
   onRetry: () => void;
 };
 const phases: Array<[FeedbackPhase, string]> = [["beginning", "학기 초"], ["middle", "학기 중"], ["ending", "학기 마무리"]];
+const reportPhases = { beginning: "BEGINNING", middle: "MIDDLE", ending: "ENDING" } as const;
 const writable = (target: FeedbackTarget) => target.enrollmentStatus === "enrolled" || target.enrollmentStatus === "paused";
 const statuses = [["all", "전체"], ["required", "작성 필요"], ["draft", "작성 중"], ["sent", "연락 완료"], ["skipped", "제외"]] as const;
 
@@ -54,7 +55,7 @@ export function FeedbackPage(props: Props) {
   return <section className={styles.page} data-testid="feedback-page" aria-busy={pending || isLoading}>
     <div className={styles.toolbar}>
       <FormField label="학기"><SelectControl aria-label="피드백 학기" disabled={pending} value={semesterId ?? ""} onChange={(event) => change(() => { setSemester(event.target.value); setSelected(null); })}>{semesters.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</SelectControl></FormField>
-      {view === "feedback" && <div className={styles.phases} aria-label="피드백 단계">{phases.map(([value, label]) => <button key={value} disabled={pending} aria-pressed={phase === value} onClick={() => change(() => { setPhase(value); setSelected(null); })} type="button">{label}</button>)}</div>}
+      <div className={styles.phases} role="group" aria-label={view === "report" ? "리포트 유형" : "피드백 단계"}>{phases.map(([value, label]) => <button key={value} disabled={pending} aria-pressed={phase === value} onClick={() => change(() => { setPhase(value); if (view === "feedback") setSelected(null); })} type="button">{label}</button>)}</div>
     </div>
     <div className={styles.layout}>
       <aside className={`section-panel ${styles.list}`} aria-label="피드백 대상">
@@ -64,7 +65,7 @@ export function FeedbackPage(props: Props) {
         {!filtered.length && <p role="status">조건에 맞는 피드백 대상이 없습니다.</p>}
       </aside>
       <div className={styles.workspace} data-testid="feedback-workspace">{canWrite && <div className={styles.tabs} aria-label="작성 종류"><button type="button" disabled={pending} aria-pressed={view === "feedback"} onClick={() => change(() => setView("feedback"))}>학기 피드백 · 문자</button><button type="button" disabled={pending} aria-pressed={view === "report"} onClick={() => change(() => setView("report"))}>포털 리포트</button></div>}
-      {view === "report" && target && canWrite ? <PortalReportEditor key={`${target.enrollmentId}:${target.semester.id}:${revision}`} target={target} access={props.portalReports} canReview={props.canReviewReports} onPending={setReportPending} /> : target && slot ? slot.status === "sent" && !entry ? <article className="section-panel"><h2>{canReadStudents ? <Link className={styles.profileLink} to={`/students?student=${encodeURIComponent(target.student.id)}&view=profile`}>{target.student.name}</Link> : target.student.name} · {slot.phaseLabel}</h2><p>{target.semester.name} · {target.course.name}</p><p>연락 완료로 기록된 대상입니다. 저장된 피드백 본문은 없습니다.</p></article> : canWrite && writable(target) ? <FeedbackWorkflowDetail isAdmin={props.isAdmin} onReadWorkflow={props.onReadWorkflow} onMutateWorkflow={props.onMutateWorkflow} canReadStudents={canReadStudents} key={`${target.semester.id}:${target.enrollmentId}:${phase}:${revision}`} target={target} phase={phase} entry={entry} delivery={entry ? deliveries[feedbackDeliveryKey(entry.id, entry.version)] : undefined} isSaving={props.isSaving} isSending={props.isSending} onSaveDraft={props.onSaveDraft} onSend={props.onSend} /> : <article className="section-panel"><h2>{canReadStudents ? <Link className={styles.profileLink} to={`/students?student=${encodeURIComponent(target.student.id)}&view=profile`}>{target.student.name}</Link> : target.student.name} · {slot.phaseLabel}</h2><p>{target.semester.name} · {target.course.name} · 작성 강사 {entry?.author.name ?? "미등록"}</p><p>{target.enrollmentStatusLabel} 수강의 저장 이력입니다.</p><p>{entry?.body ?? "저장된 본문을 불러오지 못했습니다."}</p></article> : <article className="section-panel"><h2>학기 피드백</h2><p>학기와 검색 조건을 확인해 주세요.</p></article>}
+      {view === "report" && target && canWrite ? <PortalReportWorkspace key={`${target.enrollmentId}:${target.semester.id}:${phase}:${revision}`} target={target} phase={reportPhases[phase]} access={props.portalReports} canReview={props.canReviewReports} onPending={setReportPending} /> : target && slot ? slot.status === "sent" && !entry ? <article className="section-panel"><h2>{canReadStudents ? <Link className={styles.profileLink} to={`/students?student=${encodeURIComponent(target.student.id)}&view=profile`}>{target.student.name}</Link> : target.student.name} · {slot.phaseLabel}</h2><p>{target.semester.name} · {target.course.name}</p><p>연락 완료로 기록된 대상입니다. 저장된 피드백 본문은 없습니다.</p></article> : canWrite && writable(target) ? <FeedbackWorkflowDetail isAdmin={props.isAdmin} onReadWorkflow={props.onReadWorkflow} onMutateWorkflow={props.onMutateWorkflow} canReadStudents={canReadStudents} key={`${target.semester.id}:${target.enrollmentId}:${phase}:${revision}`} target={target} phase={phase} entry={entry} delivery={entry ? deliveries[feedbackDeliveryKey(entry.id, entry.version)] : undefined} isSaving={props.isSaving} isSending={props.isSending} onSaveDraft={props.onSaveDraft} onSend={props.onSend} /> : <article className="section-panel"><h2>{canReadStudents ? <Link className={styles.profileLink} to={`/students?student=${encodeURIComponent(target.student.id)}&view=profile`}>{target.student.name}</Link> : target.student.name} · {slot.phaseLabel}</h2><p>{target.semester.name} · {target.course.name} · 작성 강사 {entry?.author.name ?? "미등록"}</p><p>{target.enrollmentStatusLabel} 수강의 저장 이력입니다.</p><p>{entry?.body ?? "저장된 본문을 불러오지 못했습니다."}</p></article> : <article className="section-panel"><h2>학기 피드백</h2><p>학기와 검색 조건을 확인해 주세요.</p></article>}
       </div>
     </div>
   </section>;

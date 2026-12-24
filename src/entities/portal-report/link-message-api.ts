@@ -1,8 +1,9 @@
 import { asArray, asBoolean, asEnum, asId, asIsoInstant, asNullableString, asRecord, asString } from "../../shared/api/wire-contract";
 import type { AuthenticatedRequester } from "../schedule/api/schedule-repository";
 import type { ReportScope } from "./models";
+import { portalReportPath } from "./api";
 import type { ReportLinkMessage, ReportLinkMessageInput, ReportRecipient } from "./link-message-models";
-const path = (s: ReportScope) => `/v1/portal-reports/enrollments/${asId(Number(s.enrollmentId), "enrollmentId")}/semesters/${asId(Number(s.semesterId), "semesterId")}/link-messages`;
+const path = (s: ReportScope) => `${portalReportPath(s)}/link-messages`;
 export function parseReportRecipient(value: unknown): ReportRecipient {
   const row = asRecord(value);
   return { guardianRelationId: String(asId(row.guardianRelationId, "guardianRelationId")), guardianName: asNullableString(row.guardianName, "guardianName"), guardianRelationship: asNullableString(row.guardianRelationship, "guardianRelationship"), phoneLast4: asNullableString(row.phoneLast4, "phoneLast4"), primary: asBoolean(row.primary, "primary"), receivable: asBoolean(row.receivable, "receivable"), existingLinkUsable: asBoolean(row.existingLinkUsable, "existingLinkUsable") };

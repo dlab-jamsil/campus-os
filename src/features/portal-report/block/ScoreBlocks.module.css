@@ -1,0 +1,23 @@
+.meta { margin: 0; color: var(--muted); font-size: var(--text-body-sm); line-height: var(--leading-body); }
+.meta[data-invalid] { color: var(--error); }
+.summary { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--soft); font-weight: 600; font-variant-numeric: tabular-nums; }
+.rows { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+/* Desktop: title | suggestion | confirmed value on one line; reason and comment span the row below. */
+.row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-3) var(--space-4); align-items: start; padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-panel); }
+.title { display: grid; gap: var(--space-1); min-width: 0; }
+.title strong { overflow-wrap: anywhere; }
+.title p { margin: 0; color: var(--muted); font-size: var(--text-body-sm); line-height: var(--leading-body); overflow-wrap: anywhere; }
+.auto { display: grid; gap: var(--space-1); min-width: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--soft); }
+.auto strong { font-variant-numeric: tabular-nums; }
+.auto small { color: var(--muted); font-size: var(--text-caption); line-height: var(--leading-body); overflow-wrap: anywhere; }
+.caption { color: var(--muted); font-size: var(--text-caption); }
+.confirm { display: grid; gap: var(--space-2); min-width: 0; }
+.confirm > *, .confirm select, .confirm input { min-width: 0; width: 100%; }
+.wide { display: grid; gap: var(--space-1); grid-column: 1 / -1; min-width: 0; }
+@media (max-width: 899px) {
+  .row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .title { grid-column: 1 / -1; }
+}
+@media (max-width: 599px) {
+  .row { grid-template-columns: minmax(0, 1fr); padding: var(--space-3); }
+}
