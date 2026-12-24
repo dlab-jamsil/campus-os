@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
-import { objectiveLimits, rubricRow, type ObjectiveDraft } from "./lesson-objective-draft";
+import { useConfirmation } from "../../shared/ui/useConfirmation";
+import { objectiveLimits, resizeRubric, type ObjectiveDraft } from "./lesson-objective-draft";
 import styles from "./LessonObjectives.module.css";
 
 type Props = {
@@ -24,12 +25,19 @@ export function LessonObjectiveRow({ draft, index, count, chapters, errors, disa
   const invalid = (path: string) => errors.has(path) ? { "aria-invalid": true, "aria-describedby": id(path) + "-error", "data-objective-error": path } : {};
   const message = (path: string) => errors.has(path) && <p className={styles.error} id={id(path) + "-error"}>{errors.get(path)}</p>;
   const name = draft.title.trim() || `지표 ${index + 1}`;
-  const setLevels = (levels: number) => onChange({
-    ...draft,
-    rubric: levels > draft.rubric.length ? [...draft.rubric, ...Array.from({ length: levels - draft.rubric.length }, () => rubricRow())] : draft.rubric.slice(0, levels),
-  });
+  const confirm = useConfirmation();
+  // 입력한 단계가 빠질 때만 확인합니다. 빠진 단계는 다시 늘리면 되살아납니다.
+  const setLevels = async (levels: number) => {
+    const { next, lost } = resizeRubric(draft, levels);
+    if (lost.length && !await confirm({
+      title: "단계 수를 줄일까요?",
+      description: `${lost.join("·")}단계에 적은 내용이 목록에서 빠져요. 저장하기 전에 단계 수를 다시 늘리면 되살아나요.`,
+      confirmLabel: "단계 줄이기",
+    })) return;
+    onChange(next);
+  };
   const setRubric = (level: number, field: "label" | "descriptor", value: string) =>
-    onChange({ ...draft, rubric: draft.rubric.map((row, i) => i === level ? { ...row, [field]: value } : row) });
+    onChange({ ...draft, rubric: draft.rubric.map((row, i) => i === level ? { ...row, [field]: value, edited: true } : row) });
   const toggleChapter = (chapterId: string, checked: boolean) =>
     onChange({ ...draft, lessonIds: checked ? chapters.map(item => item.id).filter(value => value === chapterId || draft.lessonIds.includes(value)) : draft.lessonIds.filter(value => value !== chapterId) });
 
@@ -54,24 +62,29 @@ export function LessonObjectiveRow({ draft, index, count, chapters, errors, disa
     <fieldset className={styles.rubric} disabled={disabled} {...invalid(`${base}.rubric`)}>
       <legend>채점 단계</legend>
       <div className={styles.rubricHead}>
-        <label>단계 수<select value={draft.rubric.length} onChange={event => setLevels(Number(event.target.value))}>
+        <label>단계 수<select value={draft.rubric.length} onChange={event => void setLevels(Number(event.target.value))}>
           {levelOptions.map(value => <option key={value} value={value}>{value}단계</option>)}
         </select></label>
         <p>1단계가 가장 낮고 숫자가 클수록 목표에 가까워요.</p>
       </div>
       {message(`${base}.rubric`)}
+      <div className={styles.levelColumns} aria-hidden="true"><span>단계 이름</span><span>채점 기준</span></div>
       <ol>
         {draft.rubric.map((row, level) => {
           const path = `${base}.rubric[${level}].label`;
+          const descriptorPath = `${base}.rubric[${level}].descriptor`;
           return <li key={row.id}>
             <span className={styles.level} aria-hidden="true">{level + 1}</span>
             <div className={styles.levelFields}>
-              <input aria-label={`${level + 1}단계 이름`} required maxLength={objectiveLimits.label} value={row.label} placeholder="이름" {...invalid(path)}
-                onChange={event => setRubric(level, "label", event.target.value)} />
-              <input aria-label={`${level + 1}단계 기준`} maxLength={objectiveLimits.descriptor} value={row.descriptor} placeholder="이 단계에서 학생이 할 수 있는 일"
-                onChange={event => setRubric(level, "descriptor", event.target.value)} />
+              <label><span className={styles.levelLabel} aria-hidden="true">단계 이름</span>
+                <input aria-label={`${level + 1}단계 이름`} required maxLength={objectiveLimits.label} value={row.label} placeholder="예: 능숙" {...invalid(path)}
+                  onChange={event => setRubric(level, "label", event.target.value)} /></label>
+              <label><span className={styles.levelLabel} aria-hidden="true">채점 기준</span>
+                <input aria-label={`${level + 1}단계 기준`} maxLength={objectiveLimits.descriptor} value={row.descriptor} placeholder="예: 반복 횟수를 스스로 바꿔 쓴다" {...invalid(descriptorPath)}
+                  onChange={event => setRubric(level, "descriptor", event.target.value)} /></label>
             </div>
             {message(path)}
+            {message(descriptorPath)}
           </li>;
         })}
       </ol>
@@ -79,9 +92,10 @@ export function LessonObjectiveRow({ draft, index, count, chapters, errors, disa
     {chapters.length > 0 && <fieldset className={styles.chapters} disabled={disabled} {...invalid(`${base}.lessonIds`)}>
       <legend>관련 챕터</legend>
       <div>{chapters.map(chapter => <label key={chapter.id}>
-        <input type="checkbox" checked={draft.lessonIds.includes(chapter.id)} onChange={event => toggleChapter(chapter.id, event.target.checked)} />
+        <input type="checkbox" checked={draft.lessonIds.includes(chapter.id)} disabled={!draft.lessonIds.includes(chapter.id) && draft.lessonIds.length >= objectiveLimits.lessons} onChange={event => toggleChapter(chapter.id, event.target.checked)} />
         <span>{chapter.title}</span>
       </label>)}</div>
+      {draft.lessonIds.length >= objectiveLimits.lessons && <p className={styles.hint}>관련 챕터는 지표마다 {objectiveLimits.lessons}개까지 고를 수 있어요.</p>}
       {message(`${base}.lessonIds`)}
     </fieldset>}
   </section>;

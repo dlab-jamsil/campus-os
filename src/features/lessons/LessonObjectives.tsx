@@ -46,6 +46,8 @@ export function LessonObjectives({ access, collectionId, chapters, onDirtyChange
   const [viewingLatest, setViewingLatest] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const form = useRef<HTMLFormElement>(null);
+  const notice = useRef<HTMLDivElement>(null);
+  const summary = useRef<HTMLParagraphElement>(null);
   const confirm = useConfirmation();
   const { load, save: saveSet, error: describe, scopeKey } = access;
 
@@ -59,10 +61,17 @@ export function LessonObjectives({ access, collectionId, chapters, onDirtyChange
     load(owner, controller.signal).then(result => {
       if (controller.signal.aborted) return;
       apply(result); setLoadState({ loading: false, error: null });
-    }).catch(cause => { if (!controller.signal.aborted) setLoadState({ loading: false, error: new Error(describe(cause).message) }); });
+    }).catch(cause => {
+      if (controller.signal.aborted) return;
+      const info = describe(cause);
+      // 조회 실패에 공용 저장 문구(처리하지 못했어요)가 나오지 않게 합니다.
+      setLoadState({ loading: false, error: new Error(info.status === 401 || info.status === 403 || info.status === 404 ? info.message : "평가지표를 불러오지 못했어요. 다시 시도해 주세요.") });
+    });
     return () => controller.abort();
   }, [load, describe, owner, scopeKey, reload]);
 
+  // 저장 버튼이 잠기면서 초점을 잃지 않도록 하단 바의 알림으로 초점을 옮깁니다.
+  useEffect(() => { if (conflict || formMessage) notice.current?.focus(); }, [conflict, formMessage]);
   const dirty = set !== null && !sameDrafts(drafts, saved);
   useEffect(() => { onDirtyChange(dirty); }, [dirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
@@ -85,7 +94,7 @@ export function LessonObjectives({ access, collectionId, chapters, onDirtyChange
     const target = drafts[index];
     if (target.objectiveKey && !await confirm({
       title: "평가지표를 삭제할까요?",
-      description: `‘${target.title.trim() || `지표 ${index + 1}`}’을 목록에서 뺍니다. 저장한 뒤에는 같은 지표를 되살릴 수 없고 새로 추가해야 해요.`,
+      description: `‘${target.title.trim() || `지표 ${index + 1}`}’ 지표를 목록에서 뺍니다. 저장한 뒤에는 같은 지표를 되살릴 수 없고 새로 추가해야 해요.`,
       confirmLabel: "삭제", destructive: true,
     })) return;
     setDrafts(current => current.filter(row => row.id !== target.id)); setErrors(new Map());
@@ -105,6 +114,7 @@ export function LessonObjectives({ access, collectionId, chapters, onDirtyChange
     try {
       apply(await saveSet(owner, toInput(version, drafts)));
       onNotify("평가지표를 저장했습니다.");
+      requestAnimationFrame(() => summary.current?.focus());
     } catch (cause) {
       const info = describe(cause);
       if (info.conflict) {
@@ -116,12 +126,22 @@ export function LessonObjectives({ access, collectionId, chapters, onDirtyChange
       else onError(`${info.message} 작성한 내용은 이 화면에 남아 있어요.`);
     } finally { setSaving(false); }
   };
+  // 최신본 재조회는 비교 대상만 갱신합니다. 작성 중인 초안은 사용자가 바꾸기를 확인할 때만 교체합니다.
+  const [refetching, setRefetching] = useState(false);
+  const refetchLatest = async () => {
+    if (refetching) return;
+    setRefetching(true);
+    try { const latest = await load(owner); setConflict({ latest }); }
+    catch (cause) { onError(`${describe(cause).message} 작성한 내용은 이 화면에 남아 있어요.`); }
+    finally { setRefetching(false); }
+  };
   const useLatest = async () => {
     const latest = conflict?.latest;
-    if (!latest) { setReload(value => value + 1); return; }
+    if (!latest) return;
     if (!await confirm({ title: "최신 내용으로 바꿀까요?", description: "지금 작성한 평가지표 변경은 사라지고 먼저 저장된 내용을 불러와요.", confirmLabel: "최신 내용으로 바꾸기", destructive: true })) return;
     apply(latest);
   };
+
 
   if (loadState.loading || loadState.error) return <section className={styles.panel} aria-label="평가지표">
     <AsyncStateNotice error={loadState.error} isLoading={loadState.loading} isPending={false} onRetry={() => setReload(value => value + 1)} />
@@ -130,7 +150,7 @@ export function LessonObjectives({ access, collectionId, chapters, onDirtyChange
 
   const meta = savedBy(set);
   const header = <div className={styles.header}>
-    <div><p>{set.items.length ? `지표 ${set.items.length}개${meta ? ` · ${meta} 저장` : ""}` : "학생이 이 교안에서 도달할 목표와 단계별 채점 기준을 정해요."}</p></div>
+    <div><p ref={summary} tabIndex={-1} className={styles.summary}>{set.items.length ? `지표 ${set.items.length}개${meta ? ` · ${meta} 저장` : ""}` : "학생이 이 교안에서 도달할 목표와 단계별 채점 기준을 정해요."}</p></div>
     {set.revision > 0 && <IconButton label="평가지표 저장 이력" onClick={() => setHistoryOpen(true)}><History aria-hidden="true" size={18} /></IconButton>}
   </div>;
   const history = historyOpen && <LessonObjectiveHistory access={access} owner={owner} chapters={chapters} onClose={() => setHistoryOpen(false)} />;
@@ -143,11 +163,12 @@ export function LessonObjectives({ access, collectionId, chapters, onDirtyChange
   </section>;
 
   const full = drafts.length >= objectiveLimits.items;
-  const conflictBox = conflict && <div className={styles.conflict} role="alert">
+  const conflictBox = conflict && <div className={styles.conflict} role="alert" ref={notice} tabIndex={-1}>
         <div><p>{formMessage}</p><p>{conflict.latest?.updatedByName ? `${conflict.latest.updatedByName}님이 ${formatKoreaShortDateTime(conflict.latest.updatedAt) ?? "조금 전"}에 저장했어요. ` : ""}작성한 내용은 이 화면에 남아 있어요.</p></div>
         <div className={styles.conflictActions}>
           {conflict.latest && <button className="ghost-button" type="button" onClick={() => setViewingLatest(true)}>최신 내용 보기</button>}
-          <button className="ghost-button" type="button" disabled={saving} onClick={() => void useLatest()}>{conflict.latest ? "최신 내용으로 바꾸기" : "최신 내용 불러오기"}</button>
+          {conflict.latest ? <button className="ghost-button" type="button" disabled={saving} onClick={() => void useLatest()}>최신 내용으로 바꾸기</button>
+            : <button className="ghost-button" type="button" disabled={refetching} onClick={() => void refetchLatest()}>{refetching ? "불러오는 중…" : "최신 내용 다시 불러오기"}</button>}
           {conflict.latest && <button className="ghost-button" type="button" disabled={saving} onClick={() => void submit(conflict.latest!.version)}>내 내용으로 저장</button>}
         </div>
       </div>;
@@ -166,9 +187,9 @@ export function LessonObjectives({ access, collectionId, chapters, onDirtyChange
         <button className="ghost-button" type="button" disabled={saving || full} onClick={add}><Plus aria-hidden="true" size={16} />지표 추가</button>
         {full && <span className={styles.limit}>평가지표는 {objectiveLimits.items}개까지 저장할 수 있어요.</span>}
       </div>
-      {conflictBox}
-      {!conflict && formMessage && <p className={styles.formError} role="alert">{formMessage} 작성한 내용은 이 화면에 남아 있어요.</p>}
       <div className={styles.actions}>
+        {conflictBox}
+        {!conflict && formMessage && <div className={styles.formError} role="alert" ref={notice} tabIndex={-1}>{formMessage} 작성한 내용은 이 화면에 남아 있어요.</div>}
         <div className={styles.saveActions}>
           <button className="ghost-button" type="button" disabled={saving || !dirty} onClick={() => apply(set)}>변경 취소</button>
           <button className="primary-button" type="submit" disabled={saving || !dirty || Boolean(conflict)}>{saving ? "저장 중…" : "평가지표 저장"}</button>

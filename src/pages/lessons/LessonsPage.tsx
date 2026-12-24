@@ -12,6 +12,7 @@ import { UnavailableLesson, type LessonLibraryLoadState } from "./LessonLibraryN
 import { lessonPageNeighbors } from "../../entities/lesson/page-neighbors";
 import { ClassroomCurriculum } from "../../features/lessons/ClassroomCurriculum";
 import { useCurriculumEditor } from "./useCurriculumEditor";
+import { useCollectionTab } from "./useCollectionTab";
 import type { MoveLessonPage } from "../../entities/lesson/api/lesson-management-repository";
 import { lazy, Suspense } from "react";
 import { studioTabs, type StudioApi, type StudioTab } from "../../entities/lesson/classroom-studio";
@@ -25,6 +26,7 @@ import type { DeleteLessonChapterInput, DeleteLessonCollectionInput } from "../.
 import { LessonMarkdownExport } from "../../features/lessons/LessonMarkdownExport";
 import type { LessonAttachmentDownloader } from "../../entities/lesson/markdown-download";
 import { ManagedClassroomHome } from "../../features/lessons/ManagedClassroomHome";
+import { ClassroomObjectives, type LessonObjectiveAccess } from "../../features/lessons/ClassroomObjectives";
 import { LessonMarkdownImport } from "../../features/lessons/LessonMarkdownImport";
 import { useLessonProgressOverview } from "../../features/lessons/useLessonProgressOverview";
 import { ClassroomPaneProvider, InitialExercise } from "../../features/lessons/ClassroomPanes";
@@ -41,7 +43,6 @@ import { ExternalLessonModal, LessonChapterModal, LessonCollectionModal } from "
 import { StudentLessonPreview } from "../../features/lessons/LessonPreviews";
 import { ExternalLessonDetail, StudentExternalLessonView } from "../../features/lessons/ExternalLessonViews";
 import type { LessonCourseLinkAccess } from "../../features/lessons/LessonCourseLinks";
-import type { LessonObjectiveAccess } from "../../features/lessons/lesson-objective-draft";
 import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
 import { Modal } from "../../shared/ui/Modal";
 import { IconButton } from "../../shared/ui/IconButton";
@@ -53,7 +54,6 @@ type LessonsPageProps = PageProps & {
   onMovePage: (input: MoveLessonPage) => Promise<void>;
   studioFor: (id: string) => StudioApi | null; canEditStudio: boolean;
   courseLinks?: LessonCourseLinkAccess;
-  /** 교안 평가지표 탭. 학생에게는 넘기지 않습니다. */
   objectives?: LessonObjectiveAccess;
   /** 관리자·강사 교안 목록. 학생에게는 넘기지 않습니다. */
   library?: { access: LessonLibraryAccess; showMineFilter: boolean; tracks: RoadmapGroup[] };
@@ -99,6 +99,7 @@ const subscribeReaderWidth = (notify: () => void) => {
 
 export function LessonsPage({ courseLinks, objectives, library, onLoadProgressSummary, onLoadMyLearning, onMovePage, studioFor, canEditStudio: studioPermission, onLoadSavedLesson, draftStore, onSaveDraft, onDownloadAttachment, onDeleteExternal, onDeleteChapter, onDeleteCollection, collections, isPending, lessonRows, loadState, mode = "staff", onAddChapter, onCompleteUnit, onExitStudentLesson, onLoadProgress, onRunCode, onSetPublication, onSaveCollection, onSaveLesson, onSubmitCode, onUploadAttachment, onNotify, query, runtimeQuery, tutoring }: LessonsPageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { tab, setTab } = useCollectionTab(!!objectives);
   const location = useLocation();
   const collectionId = searchParams.get("collection");
   const chapterId = searchParams.get("chapter");
@@ -194,7 +195,7 @@ export function LessonsPage({ courseLinks, objectives, library, onLoadProgressSu
     setLocation({ collection: selectedCollection.id, view: area === "classroom" ? undefined : area });
   };
   const classroom = (area: ClassroomArea, content: React.ReactNode) => <ClassroomFrame student={isStudentMode} studio={studio} canEdit={canEditStudio} area={area} onArea={destination => {
-    if (area === "classroom" && destination === "classroom") return;
+    if (area === "classroom" && destination === "classroom") { if (tab === "objectives") setTab(); return; }
     if (area === "reader" && destination === "reader") setTocOpen(open => !open);
     else openArea(destination);
   }} onLibrary={() => setLocation({})}>{content}</ClassroomFrame>;
@@ -214,16 +215,16 @@ export function LessonsPage({ courseLinks, objectives, library, onLoadProgressSu
     }
     const home = { collection: selectedCollection, chapters, student: isStudentMode, progress: progressByChapter,
       onOpen: openChapterPage, onResume: () => openArea("reader"), onLibrary: () => setLocation({}), onMyClasses: onExitStudentLesson };
-    const requestedTab = searchParams.get("tab");
-    const tab = requestedTab === "settings" || requestedTab === "learning" || (requestedTab === "objectives" && objectives) ? requestedTab : "contents";
     if (canManage) return <><ManagedClassroomHome key={id} {...home} courseLinks={courseLinks} objectives={objectives} tab={tab}
-          onTab={value => { const next = new URLSearchParams(searchParams); next.set("tab", value); setSearchParams(next); }}
+          onTab={setTab}
           onOpenLearningPage={(chapter, page, student) => setLocation({ collection: id, chapter, page, student })}
           isPending={isPending} onAddChapter={() => setCreateChapterOpen(true)}
           onExport={() => setLocation({ collection: id, view: "export" })} onImport={() => setLocation({ collection: id, view: "import" })}
           onSetPublication={onSetPublication} onSaveCollection={onSaveCollection} onSaveLesson={onSaveLesson}
           onDeleteChapter={onDeleteChapter} onDeleteCollection={onDeleteCollection} onNotify={onNotify}/>{chapterModal}</>;
-    return classroom("classroom", <ClassroomHome key={id} {...home}/>);
+    const read = isStudentMode ? undefined : objectives;
+    if (read && tab === "objectives") return classroom("classroom", <ClassroomObjectives key={id} access={read} collection={selectedCollection} chapters={chapters} onNotify={onNotify}/>);
+    return classroom("classroom", <ClassroomHome key={id} {...home} onObjectives={read && (() => setTab("objectives"))}/>);
   }
   if (selectedCollection && classroomView === "activities") return classroom("activities", <ClassroomActivities chapters={chapters} onOpen={openChapterPage} />);
 

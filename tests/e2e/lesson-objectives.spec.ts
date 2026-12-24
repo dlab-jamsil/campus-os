@@ -146,3 +146,122 @@ for (const width of [390, 768, 1280]) test(`평가지표 탭은 ${width}px에서
   expect(save!.height).toBeGreaterThanOrEqual(minimum - 0.5);
   expect(Math.abs(save!.y - cancel!.y)).toBeLessThanOrEqual(1);
 });
+
+test("충돌 직후 최신 내용 조회가 실패해도 초안을 지우지 않고 다시 불러온 뒤 확인을 받아야 바꾼다", async ({ page }) => {
+  const mock = await installObjectives(page);
+  mock.saveAsOther([{ title: "처음 지표", rubric: [{ level: 1, label: "시작" }, { level: 2, label: "도달" }] }]);
+  const panel = await openObjectives(page);
+  const row = panel.getByRole("region", { name: "지표 1", exact: true });
+  await row.getByLabel("제목").fill("내가 고친 지표");
+  mock.saveAsOther([{ objectiveKey: "obj-1", title: "다른 사람이 고친 지표", rubric: [{ level: 1, label: "시작" }, { level: 2, label: "도달" }] }]);
+  let failGet = true;
+  await page.route(/\/v1\/lesson-collections\/601\/objectives$/, route => route.request().method() === "GET" && failGet
+    ? route.fulfill({ status: 500, json: { status: 500, code: "INTERNAL" } }) : route.fallback());
+  await panel.getByRole("button", { name: "평가지표 저장", exact: true }).click();
+  const alert = panel.getByRole("alert");
+  await expect(alert).toContainText("다른 변경이 먼저 저장됐어요.");
+  await expect(alert.getByRole("button", { name: "최신 내용 보기" })).toHaveCount(0);
+  await alert.getByRole("button", { name: "최신 내용 다시 불러오기" }).click();
+  await expect(row.getByLabel("제목")).toHaveValue("내가 고친 지표");
+  failGet = false;
+  await alert.getByRole("button", { name: "최신 내용 다시 불러오기" }).click();
+  await expect(alert.getByRole("button", { name: "최신 내용 보기" })).toBeVisible();
+  await expect(row.getByLabel("제목")).toHaveValue("내가 고친 지표");
+  await alert.getByRole("button", { name: "최신 내용으로 바꾸기" }).click();
+  const confirm = page.getByRole("dialog", { name: "최신 내용으로 바꿀까요?" });
+  await confirm.getByRole("button", { name: "취소" }).click();
+  await expect(row.getByLabel("제목")).toHaveValue("내가 고친 지표");
+  await alert.getByRole("button", { name: "최신 내용으로 바꾸기" }).click();
+  await confirm.getByRole("button", { name: "최신 내용으로 바꾸기" }).click();
+  await expect(row.getByLabel("제목")).toHaveValue("다른 사람이 고친 지표");
+});
+
+test("서버의 단계 기준 오류는 해당 기준 칸에 연결한다", async ({ page }) => {
+  await installObjectives(page);
+  const panel = await openObjectives(page);
+  await page.route(/\/v1\/lesson-collections\/601\/objectives$/, route => route.request().method() === "PUT"
+    ? route.fulfill({ status: 400, json: { status: 400, code: "VALIDATION_FAILED", message: "", fieldErrors: { "items[0].rubric[1].descriptor": "500자 이하" } } }) : route.fallback());
+  await panel.getByRole("button", { name: "지표 추가" }).click();
+  const row = panel.getByRole("region", { name: "지표 1", exact: true });
+  await row.getByLabel("제목").fill("반복문");
+  await row.getByLabel("2단계 기준").fill("너무 긴 기준");
+  await panel.getByRole("button", { name: "평가지표 저장", exact: true }).click();
+  await expect(row.getByLabel("2단계 기준")).toHaveAttribute("aria-invalid", "true");
+  await expect(row.getByLabel("2단계 기준")).toHaveAccessibleDescription("평가지표 입력 내용을 확인해 주세요.");
+  await expect(row.getByLabel("2단계 기준")).toBeFocused();
+  await expect(row.getByLabel("2단계 이름")).not.toHaveAttribute("aria-invalid", "true");
+});
+
+test("교안 편집 권한이 없는 강사는 강의 홈에서 평가지표와 이력을 읽기만 한다", async ({ page }) => {
+  await page.unroute("**/api/v1/**");
+  await installAuthMock(page, { capabilities: [], courseLessonLinks: [{ collectionId: 601, studentDefault: false }] });
+  const mock = await installObjectives(page);
+  mock.saveAsOther([{ title: "반복문으로 같은 동작을 줄인다", lessonIds: [201], rubric: [{ level: 1, label: "시작", descriptor: "예제를 따라 쓴다." }, { level: 2, label: "도달" }] }]);
+  const requests: string[] = [];
+  page.on("request", request => { if (/\/objectives/.test(request.url())) requests.push(request.method()); });
+  await page.goto("/lessons?collection=601"); await loginAs(page, "Young 강사");
+  await page.getByRole("button", { name: "평가지표 보기" }).click();
+  await expect(page).toHaveURL(/tab=objectives/);
+  const panel = page.getByRole("region", { name: "평가지표", exact: true });
+  await expect(panel).toContainText("평가지표는 교안 편집 권한이 있어야 바꿀 수 있어요.");
+  const list = panel.getByRole("list", { name: "평가지표 목록" });
+  await expect(list).toContainText("반복문으로 같은 동작을 줄인다");
+  await expect(list).toContainText("관련 챕터 · 객체지향: class와 object");
+  await expect(panel.getByRole("textbox")).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "평가지표 저장", exact: true })).toHaveCount(0);
+  await panel.getByRole("button", { name: "평가지표 저장 이력" }).click();
+  await expect(page.getByRole("dialog", { name: "평가지표 저장 이력" })).toContainText("예제를 따라 쓴다.");
+  await page.getByRole("dialog", { name: "평가지표 저장 이력" }).getByRole("button", { name: "닫기" }).click();
+  await page.getByRole("button", { name: "강의 홈", exact: true }).first().click();
+  await expect(page.getByRole("button", { name: "평가지표 보기" })).toBeVisible();
+  expect(requests.length).toBeGreaterThan(0);
+  expect(requests.filter(method => method !== "GET")).toEqual([]);
+  expect(mock.saves).toHaveLength(0);
+});
+
+test("지표가 여러 개일 때 저장 충돌 알림이 화면 안에 보이고 초점을 받는다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mock = await installObjectives(page);
+  const rubric = [1, 2, 3, 4].map(level => ({ level, label: `단계 ${level}`, descriptor: "기준 설명" }));
+  mock.saveAsOther([1, 2, 3].map(n => ({ title: `지표 제목 ${n}`, description: "설명", lessonIds: [201], rubric })));
+  const panel = await openObjectives(page);
+  await panel.getByRole("region", { name: "지표 1", exact: true }).getByPlaceholder("예: 반복문으로 같은 동작을 줄인다").fill("내가 고친 지표");
+  mock.saveAsOther([{ objectiveKey: "obj-1", title: "다른 사람이 고친 지표", rubric }]);
+  await panel.getByRole("button", { name: "평가지표 저장", exact: true }).click();
+  const alert = panel.getByRole("alert");
+  await expect(alert).toBeFocused();
+  const box = await alert.boundingBox();
+  expect(box!.y).toBeGreaterThanOrEqual(0);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+  const save = await panel.getByRole("button", { name: "평가지표 저장", exact: true }).boundingBox();
+  expect(save!.y + save!.height).toBeLessThanOrEqual(844);
+});
+
+test("입력한 단계를 줄이면 확인하고 다시 늘리면 되살리며 기본 문구는 새 척도로 바꾼다", async ({ page }) => {
+  await installObjectives(page);
+  const panel = await openObjectives(page);
+  await panel.getByRole("button", { name: "지표 추가" }).click();
+  const row = panel.getByRole("region", { name: "지표 1", exact: true });
+  await row.getByLabel("단계 수").selectOption("2");
+  await expect(page.getByRole("dialog", { name: "단계 수를 줄일까요?" })).toHaveCount(0);
+  await expect(row.getByLabel("1단계 이름")).toHaveValue("도달 전");
+  await expect(row.getByLabel("2단계 이름")).toHaveValue("도달");
+  await row.getByLabel("단계 수").selectOption("4");
+  await expect(row.getByLabel("4단계 이름")).toHaveValue("탁월");
+  await row.getByLabel("3단계 기준").fill("중첩 반복을 설계한다.");
+  await row.getByLabel("4단계 이름").fill("최고");
+  await row.getByLabel("단계 수").selectOption("2");
+  const confirm = page.getByRole("dialog", { name: "단계 수를 줄일까요?" });
+  await expect(confirm).toContainText("3·4단계에 적은 내용이 목록에서 빠져요.");
+  await confirm.getByRole("button", { name: "취소" }).click();
+  await expect(row.getByLabel("단계 수")).toHaveValue("4");
+  await expect(row.getByLabel("4단계 이름")).toHaveValue("최고");
+  await row.getByLabel("단계 수").selectOption("2");
+  await confirm.getByRole("button", { name: "단계 줄이기" }).click();
+  await expect(row.getByLabel("3단계 이름")).toHaveCount(0);
+  await row.getByLabel("단계 수").selectOption("5");
+  await expect(row.getByLabel("3단계 기준")).toHaveValue("중첩 반복을 설계한다.");
+  await expect(row.getByLabel("4단계 이름")).toHaveValue("최고");
+  await expect(row.getByLabel("1단계 이름")).toHaveValue("시작");
+  await expect(row.getByLabel("5단계 이름")).toHaveValue("탁월");
+});

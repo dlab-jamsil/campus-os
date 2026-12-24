@@ -13,6 +13,7 @@
 .row input:not([type="checkbox"]), .row textarea, .row select { width: 100%; min-width: 0; }
 .row textarea { resize: vertical; }
 .row [aria-invalid="true"] { border-color: var(--error); }
+.hint { margin: var(--space-1) 0 0; color: var(--muted); font-size: var(--text-body-sm); }
 .error { margin: 0; color: var(--error); font-size: var(--text-body-sm); line-height: 1.5; }
 .rubric, .chapters { margin: var(--space-3) 0 0; padding: var(--space-4) 0 0; border: 0; border-top: 1px solid var(--line); min-width: 0; }
 .rubric legend, .chapters legend { float: left; width: 100%; margin-bottom: var(--space-3); padding: 0; font-size: var(--text-body-sm); font-weight: 600; }
@@ -24,18 +25,21 @@
 .rubric li { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: var(--space-3); row-gap: var(--space-1); align-items: start; }
 .rubric li .error { grid-column: 2; }
 .level { display: inline-flex; align-items: center; justify-content: center; width: 32px; min-height: var(--control-min-height); border-radius: var(--radius-control); background: var(--soft); color: var(--ink); font-size: var(--text-body-sm); font-weight: 600; }
-.levelFields { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(0, 2.4fr); gap: var(--space-2); }
+.levelFields, .levelColumns { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(0, 2.4fr); gap: var(--space-2); }
+.levelFields label { display: grid; gap: var(--space-1); min-width: 0; }
+.levelColumns { margin: 0 0 var(--space-1) calc(32px + var(--space-3)); color: var(--muted); font-size: var(--text-caption); font-weight: 600; }
+.levelLabel { display: none; color: var(--muted); font-size: var(--text-caption); line-height: 18px; font-weight: 600; }
 .chapters > div { clear: both; display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
 .chapters label { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-min-height); font-size: var(--text-body-sm); cursor: pointer; }
 .chapters input { width: 18px; height: 18px; margin: 0; accent-color: var(--brand-strong); }
-.empty { padding: var(--space-6); border: 1px dashed var(--line-strong); border-radius: var(--radius-panel); color: var(--muted); font-size: var(--text-body-sm); line-height: 1.6; }
+.empty { word-break: keep-all; padding: var(--space-6); border: 1px dashed var(--line-strong); border-radius: var(--radius-panel); color: var(--muted); font-size: var(--text-body-sm); line-height: 1.6; }
 .empty p { margin: 0; }
-.conflict { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--status-warn-ink); border-radius: var(--radius-panel); background: var(--status-warn-bg); color: var(--status-warn-ink); }
+.conflict { flex: 1 1 100%; max-height: 50vh; overflow: auto; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--status-warn-ink); border-radius: var(--radius-panel); background: var(--status-warn-bg); color: var(--status-warn-ink); }
 .conflict > div:first-child { flex: 1 1 320px; }
 .conflict p { margin: 0; line-height: 1.6; font-size: var(--text-body-sm); }
 .conflict p:first-child { font-weight: 600; }
 .conflictActions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.formError { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-panel); background: var(--error-soft); color: var(--error); font-size: var(--text-body-sm); line-height: 1.6; }
+.formError { flex: 1 1 100%; margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-panel); background: var(--error-soft); color: var(--error); font-size: var(--text-body-sm); line-height: 1.6; }
 .actions { position: sticky; bottom: 0; z-index: 1; display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); padding: var(--space-3) 0; background: var(--canvas); border-top: 1px solid var(--line); }
 .add { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
 .add :global(.ghost-button) { gap: var(--space-1); }
@@ -44,7 +48,13 @@
 @media (max-width: 700px) {
   .row { padding: var(--space-4); }
   .levelFields { grid-template-columns: minmax(0, 1fr); }
+  .levelColumns { display: none; }
+  .levelLabel { display: block; }
+  /* 좁은 화면에서는 칸 위 레이블 높이만큼 번호를 내려 단계 이름 칸과 맞춥니다. */
+  .level { margin-top: calc(18px + var(--space-1)); }
   .actions { padding-bottom: var(--space-3); }
   .saveActions { width: 100%; }
   .saveActions > button { flex: 1; }
 }
+.summary:focus { outline: none; }
+.summary:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); }
