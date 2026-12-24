@@ -1,0 +1,67 @@
+import type { Page, Route } from "@playwright/test";
+
+/** 작성 도우미 모의 API. 실제 공급자·발송 없이 상태·초안·사용 결과를 흉내 낸다. */
+export type AiAssistMockOptions = {
+  status?: Partial<{ enabled: boolean; providerReady: boolean; purposes: string[]; remainingToday: number; campusBudgetState: string; noticeAcknowledged: boolean }>;
+  statusFailure?: number;
+  /** 초안 요청마다 순서대로 쓸 응답. 비어 있으면 성공 응답을 만든다. */
+  draftResponses?: Array<{ status: number; code?: string; retryAfter?: number; delayMs?: number } | "abort">;
+};
+
+export type AiAssistCalls = {
+  acknowledgements: unknown[];
+  drafts: Record<string, unknown>[];
+  outcomes: { id: string; body: unknown }[];
+};
+
+const draftContent = [
+  "{{guardian}}님, {{student}} 학생의 12월 31일 수업은 휴강입니다. 보강은 1월 3일 토요일 10시에 진행합니다.",
+  "{{guardian}}님, 12월 31일 수업은 쉬고 1월 3일(토) 10시에 보강합니다.",
+];
+
+export async function installAiAssist(page: Page, options: AiAssistMockOptions = {}) {
+  const calls: AiAssistCalls = { acknowledgements: [], drafts: [], outcomes: [] };
+  const status = { enabled: true, providerReady: true, purposes: ["MESSAGE_DRAFT", "MESSAGE_REWRITE", "ALIMTALK_FALLBACK"], remainingToday: 27, campusBudgetState: "OK", noticeVersion: 1, noticeAcknowledged: false, ...options.status };
+  const queue = [...(options.draftResponses ?? [])];
+  let requestId = 9120;
+  await page.route("**/api/v1/ai-assist/**", async (route: Route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith("/status")) {
+      if (options.statusFailure) return route.fulfill({ status: options.statusFailure, json: {} });
+      return route.fulfill({ json: status });
+    }
+    if (path.endsWith("/acknowledgement")) {
+      calls.acknowledgements.push(request.postDataJSON());
+      status.noticeAcknowledged = true;
+      return route.fulfill({ status: 204, body: "" });
+    }
+    const outcome = path.match(/\/requests\/(\d+)\/outcome$/);
+    if (outcome) {
+      calls.outcomes.push({ id: outcome[1], body: request.postDataJSON() });
+      return route.fulfill({ status: 204, body: "" });
+    }
+    if (path.endsWith("/message-drafts")) {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      calls.drafts.push(body);
+      const next = queue.shift();
+      if (next === "abort") return route.abort("internetdisconnected");
+      if (next?.delayMs) await new Promise(resolve => setTimeout(resolve, next.delayMs));
+      if (next && next.status !== 200) {
+        const headers: Record<string, string> = next.retryAfter ? { "Retry-After": String(next.retryAfter) } : {};
+        return route.fulfill({ status: next.status, headers, json: { status: next.status, code: next.code ?? "", message: "", fieldErrors: {} } });
+      }
+      status.remainingToday = Math.max(0, status.remainingToday - 1);
+      requestId += 1;
+      const contents = body.mode === "ALIMTALK_FALLBACK" ? ["#{학생이름} 학생 수업 안내 문자입니다."] : body.mode === "SHORTEN" ? [draftContent[1]] : draftContent;
+      return route.fulfill({ json: {
+        requestId,
+        drafts: contents.map((content, index) => ({ content, bytes: index === 0 ? 148 : 84, messageType: index === 0 ? "LMS" : "SMS", variables: ["guardian", "student"], warnings: index === 0 ? ["NUMBER_NOT_IN_SOURCE"] : [] })),
+        warnings: ["INPUT_REDACTED"],
+        remainingToday: status.remainingToday,
+      } });
+    }
+    return route.fulfill({ status: 404, json: {} });
+  });
+  return calls;
+}

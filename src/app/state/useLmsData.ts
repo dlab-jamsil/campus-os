@@ -41,6 +41,7 @@ import { useStudentContestRecordState } from "./useStudentContestRecordState";
 import { useStudentCertificationState } from "./useStudentCertificationState";
 import { useMessageState } from "./useMessageState";
 import { useMessageTargetRoster } from "./useMessageTargetRoster";
+import { useAiAssist } from "./useAiAssist";
 import { useContestState } from "./useContestState";
 import { useStudentExternalAccountState } from "./useStudentExternalAccountState";
 import { useTeacherHomeState, type TeacherHomeAccess } from "./useTeacherHomeState";
@@ -174,6 +175,8 @@ export function useLmsData(
     messageNotifications: useMessageNotifications(access.messageSummary?.requester ?? null, access.messageSummary?.scopeKey ?? null, messageSession?.canManageBindings ? messageSession.requester : null),
     messages: useMessageState(onNotify, messageSession?.requester ?? null, messageSession?.scopeKey ?? null, messageSession?.canManageBindings ?? false),
     messageTargets: useMessageTargetRoster(messageSession?.requester ?? null, messageSession?.scopeKey ?? null),
+    // 작성 도우미는 문자 화면(ADMIN·STAFF)에서만 상태를 읽는다. 서버가 역할·캠퍼스 설정을 다시 확인한다.
+    messageAssist: useAiAssist(messageSession?.requester ?? null, messageSession?.scopeKey ?? null),
     operations,
     schedule: scheduleState,
     studentAccounts,

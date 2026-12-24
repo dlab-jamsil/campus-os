@@ -1,4 +1,5 @@
 import type { AttendanceNotificationAccess, MessageStatusSummary } from "../../entities/messages/notification-models";
+import type { AiAssistAccess } from "../../entities/ai-assist/models";
 import type { LoadGuardians } from "./useGuardianRecipientPlan";
 import type { MessageTargetStudent } from "../../entities/messages/message-target-filter";
 import type { MessageCampaign, MessageTemplate, SendMessageCampaignInput, MessageTemplateInput, UpdateMessageTemplateInput, TemplateBindingInput, ImportAlimtalkInput, MessageBindingEvent, ReconcileMessageInput } from "../../entities/messages/message-models";
@@ -26,5 +27,7 @@ export type MessagesPageProps = {
   onDeleteTemplate: (input: { id: string }) => Promise<unknown>;
   /** Whether this account may open 재원생 목록, so failed recipients can link to the guardian. */
   canOpenStudents: boolean;
+  /** 작성 도우미. 상태를 읽지 못했거나 쓸 수 없으면 화면에서 숨긴다. */
+  assist?: AiAssistAccess | null;
 };
 
