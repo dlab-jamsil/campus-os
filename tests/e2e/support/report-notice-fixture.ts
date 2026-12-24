@@ -7,7 +7,7 @@ const row = (enrollmentId: number, studentName: string, classId: number, extra: 
 });
 
 /** 리포트 안내(#542) 모의 API. 작성 현황·반 전체 보내기·유형별 학생 보내기만 다루며 실제 발송은 하지 않는다. */
-export async function installReportNoticeMock(page: Page, options: { batchNetworkFailureOnce?: boolean; batchLostAfterProcessingOnce?: boolean; total?: number; singleRejectCode?: string; batchStatus?: number; templates?: unknown[] } = {}) {
+export async function installReportNoticeMock(page: Page, options: { batchNetworkFailureOnce?: boolean; batchLostAfterProcessingOnce?: boolean | "FAILED" | "UNKNOWN"; resentFailure?: boolean; total?: number; singleRejectCode?: string; batchStatus?: number; templates?: unknown[] } = {}) {
   const rows: Row[] = [
     row(51, "샘플학생01", 3, {}),
     row(52, "샘플학생02", 3, { notified: true, linkMessageStatus: "SENT", linkMessagedAt: "2026-12-20T01:10:00Z" }),
@@ -17,6 +17,8 @@ export async function installReportNoticeMock(page: Page, options: { batchNetwor
     row(55, "샘플학생05", 4, { status: "NOT_STARTED", published: false, reportId: null }),
     row(56, "샘플학생06", 4, {}),
   ];
+  // 첫 안내는 성공했지만 같은 공개본으로 다시 보낸 안내가 실패한 수강. 서버는 notified=true와 최신 FAILED를 함께 준다.
+  if (options.resentFailure) Object.assign(rows[1], { notified: true, linkMessageStatus: "FAILED", linkMessagedAt: "2026-12-21T01:10:00Z" });
   const calls: { method: string; path: string; query: string; body: Record<string, unknown> | null }[] = [];
   let failNetwork = options.batchNetworkFailureOnce ?? false;
   let loseResponse = options.batchLostAfterProcessingOnce ?? false;
@@ -51,10 +53,11 @@ export async function installReportNoticeMock(page: Page, options: { batchNetwor
       })() }));
       processed.set(key, entries);
       if (loseResponse) {
-        // 서버는 처리했지만 응답이 오는 길에 끊긴 상황. 그 사이 샘플학생01 안내는 발송 실패로 끝난다.
+        // 서버는 처리했지만 응답이 오는 길에 끊긴 상황. 그 사이 샘플학생01 안내는 발송 실패(기본)나 결과 불명으로 끝난다.
+        const status = loseResponse === "UNKNOWN" ? "UNKNOWN" : "FAILED";
         loseResponse = false;
         const first = rows.find(item => item.enrollmentId === 51);
-        if (first) Object.assign(first, { notified: false, linkMessageStatus: "FAILED" });
+        if (first) Object.assign(first, { notified: status === "UNKNOWN", linkMessageStatus: status });
         return route.abort("internetdisconnected");
       }
       const items = entries.map(entry => entry.result);

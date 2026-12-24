@@ -17,7 +17,7 @@
 .error { margin: 0; color: var(--error); line-height: 1.5; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .actions button { min-height: 40px; }
-.counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .counts li { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-control); min-width: 0; }
 .counts span { color: var(--muted); font-size: 13px; }
 .counts b { font-variant-numeric: tabular-nums; }

@@ -157,6 +157,50 @@ test("서버가 처리한 뒤 응답이 끊긴 반 전체 보내기는 같은 �
   expect(keys).toHaveLength(2); expect(keys[0]).toBe(keys[1]);
 });
 
+for (const width of [1280, 390]) test(`${width}px 응답이 끊긴 뒤 결과를 알 수 없는 안내는 실패로 세지 않고 다시 보내지 말라고 안내한다`, async ({ page }) => {
+  await page.setViewportSize({ width, height: heights[width] });
+  await installReportNoticeMock(page, { batchLostAfterProcessingOnce: "UNKNOWN" });
+  await page.goto("/feedback"); await loginAs(page, "관리자");
+  const panel = await openNotices(page);
+  await panel.getByLabel("리포트 안내 반").selectOption({ label: "토요 파이썬 10:00" });
+  await panel.getByRole("button", { name: "반 전체에 안내 보내기" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "3명에게 보내기" }).click();
+  await dialog.getByRole("button", { name: "다시 보내기" }).click();
+  const result = dialog.getByRole("status", { name: "리포트 안내 결과" });
+  const first = result.getByRole("list", { name: "학생별 결과" }).getByRole("listitem").filter({ hasText: "샘플학생01" });
+  await expect(first).toContainText("확인 필요");
+  await expect(first).toContainText("다시 보내지 말고");
+  // 04·07은 확정 실패, 01은 확인 필요. 실패 수에 01을 넣지 않고 제목도 혼합 결과로 쓴다.
+  await expect(result).toContainText("일부 보호자에게 보내지 못했어요");
+  await expect(result).toContainText("보내지 못함2명");
+  await expect(result).toContainText("확인 필요1명");
+  await expect(result).toContainText("접수0명");
+  const counts = await result.getByRole("listitem").filter({ hasText: /^(접수|이미 안내|공개 전|보내지 못함|확인 필요)/ }).evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().right));
+  expect(counts.every(right => right <= width)).toBe(true);
+  expect(await noOverflow(page)).toBe(true);
+  await capture(page, `223-notice-unknown-${width}`);
+});
+
+test("다시 보낸 안내가 실패한 학생은 발송 실패 필터에 나오고 반 전체 보내기에서는 건너뛴다", async ({ page }) => {
+  const mock = await installReportNoticeMock(page, { resentFailure: true });
+  await page.goto("/feedback"); await loginAs(page, "관리자");
+  const panel = await openNotices(page);
+  await panel.getByLabel("리포트 안내 반").selectOption({ label: "토요 파이썬 10:00" });
+  await panel.getByRole("group", { name: "안내 상태" }).getByRole("button", { name: /발송 실패/ }).click();
+  await expect(panel.getByRole("listitem")).toHaveCount(2);
+  await expect(panel.getByRole("listitem").filter({ hasText: "샘플학생02" })).toContainText("발송 실패");
+  await expect(panel.getByRole("listitem").filter({ hasText: "샘플학생04" })).toContainText("발송 실패");
+  await panel.getByRole("button", { name: "반 전체에 안내 보내기" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("받는 보호자3명");
+  await expect(dialog).toContainText("이미 안내1명 · 건너뜀");
+  await expect(dialog).not.toContainText("샘플학생02");
+  await dialog.getByRole("button", { name: "3명에게 보내기" }).click();
+  await expect(dialog.getByRole("list", { name: "학생별 결과" }).getByRole("listitem").filter({ hasText: "샘플학생02" })).toContainText("이미 안내");
+  expect(mock.calls.filter(call => call.path.endsWith("/link-messages/batch"))).toHaveLength(1);
+});
+
 test("목록을 끝까지 읽지 못하면 반 전체 보내기를 막고 이유를 알린다", async ({ page }) => {
   const mock = await installReportNoticeMock(page, { total: 250 });
   await page.goto("/feedback"); await loginAs(page, "관리자");

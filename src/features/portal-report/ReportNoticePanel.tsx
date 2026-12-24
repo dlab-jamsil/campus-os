@@ -16,7 +16,8 @@ type NoticeFilter = "all" | "ready" | "failed" | "notified" | "unpublished";
 const filters: readonly [NoticeFilter, string, (row: ReportNoticeRow) => boolean][] = [
   ["all", "전체", () => true],
   ["ready", "안내 전", isNoticeReady],
-  ["failed", "발송 실패", row => row.published && !row.notified && row.noticeStatus === "FAILED"],
+  // 최신 안내 상태로 판정한다. 첫 안내 성공 뒤 다시 보내기가 실패하면 notified=true와 FAILED가 함께 온다.
+  ["failed", "발송 실패", row => row.published && row.noticeStatus === "FAILED"],
   ["notified", "안내함", row => row.published && row.notified],
   ["unpublished", "공개 전", row => !row.published],
 ];

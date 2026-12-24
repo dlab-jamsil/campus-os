@@ -71,13 +71,15 @@ test("반 전체 보내기는 숫자 ID와 요청 키를 보내고 대상별 결
   expect(result.items[0].linkMessage).toEqual({ status: "PENDING", failureReason: null });
 });
 
-test("반 전체 결과의 접수 항목은 함께 온 안내 상태를 그대로 따른다", () => {
+test("반 전체 결과의 접수 항목은 함께 온 안내 상태를 그대로 따르고 확인 필요는 실패와 따로 센다", () => {
   const queued = (linkMessage: unknown) => ({ enrollmentId: "1", studentName: "학생", result: "QUEUED" as const, errorCode: null, errorMessage: null, linkMessage: linkMessage as never });
-  expect(batchItemOutcome(queued({ status: "PENDING", failureReason: null }))).toMatchObject({ label: "발송 중", pending: true, failed: false });
-  expect(batchItemOutcome(queued({ status: "SENT", failureReason: null }))).toMatchObject({ label: "안내 완료", pending: false, failed: false });
-  expect(batchItemOutcome(queued({ status: "FAILED", failureReason: "수신 거부" }))).toMatchObject({ label: "발송 실패", detail: "수신 거부", failed: true });
-  expect(batchItemOutcome(queued({ status: "UNKNOWN", failureReason: null }))).toMatchObject({ label: "확인 필요", failed: true });
-  expect(batchItemOutcome({ ...queued(null), result: "ALREADY_NOTIFIED" })).toMatchObject({ label: "이미 안내", failed: false, pending: false });
+  expect(batchItemOutcome(queued({ status: "PENDING", failureReason: null }))).toMatchObject({ label: "발송 중", kind: "pending" });
+  expect(batchItemOutcome(queued({ status: "SENT", failureReason: null }))).toMatchObject({ label: "안내 완료", kind: "sent" });
+  expect(batchItemOutcome(queued({ status: "FAILED", failureReason: "수신 거부" }))).toMatchObject({ label: "발송 실패", detail: "수신 거부", kind: "failed" });
+  const unknown = batchItemOutcome(queued({ status: "UNKNOWN", failureReason: null }));
+  expect(unknown).toMatchObject({ label: "확인 필요", kind: "unknown" });
+  expect(unknown.detail).toContain("다시 보내지 말고");
+  expect(batchItemOutcome({ ...queued(null), result: "ALREADY_NOTIFIED" })).toMatchObject({ label: "이미 안내", kind: "skipped" });
 });
 
 test("학생 한 명에게 보내기는 유형이 있으면 유형별 경로를 쓴다", async () => {
