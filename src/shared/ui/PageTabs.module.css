@@ -6,6 +6,16 @@
   overflow-x: auto;
   scrollbar-width: none;
   box-shadow: inset 0 -1px var(--line);
+  --page-tab-fade: 32px;
+  --fade-start: 0px;
+  --fade-end: 0px;
+}
+
+/* 넘치는 쪽만 흐리게 해 가로로 더 있는 탭을 알린다(스크롤바는 숨김). */
+.tabs[data-more-start] { --fade-start: var(--page-tab-fade); }
+.tabs[data-more-end] { --fade-end: var(--page-tab-fade); }
+.tabs[data-more-start], .tabs[data-more-end] {
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
 }
 
 .tabs button {

@@ -12,6 +12,7 @@ import { StudentEditPanel } from "./StudentEditPanel";
 import type { StudentEditControl } from "./student-edit-model";
 import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
 import { IconButton } from "../../shared/ui/IconButton";
+import { PageTabs } from "../../shared/ui/PageTabs";
 import { useDiscardConfirmation } from "../../shared/ui/useUnsavedChanges";
 import styles from "./StudentFullProfile.module.css";
 import { StudentRegistrationStatusAction } from "./StudentRegistrationStatusAction";
@@ -28,13 +29,17 @@ type Props = {
   guardianConsent?: GuardianConsentControl; focusGuardianId?: string | null;
 };
 
+type ProfileTab = "overview" | "portfolio" | "attendance" | "feedback" | "records";
+const profileTabs: readonly { value: ProfileTab; label: string }[] = [
+  { value: "overview", label: "개요" }, { value: "portfolio", label: "포트폴리오" }, { value: "attendance", label: "출결" }, { value: "feedback", label: "피드백" }, { value: "records", label: "기록·상담" },
+];
+
 export function StudentFullProfile({ summaryPanel, editControl, lifecycleActions, prominentAccount, canManageStatus, lifecyclePanel, attendancePanel, portfolioPanel, notesPanel, historyPanel, parentLinkPanel, student, canManage, accountPanel, certificationPanel, contestPanel, externalAccountPanel, error, feedbackPanel, operationPanel, progressPanel, isLoading, profilePending, guardiansPending, onBack, onRetry, onSaveProfile, onSaveGuardians, guardianConsent, focusGuardianId }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   const focused = useRef(false);
   const [params, setParams] = useSearchParams();
-  const tabs = [["overview", "개요"], ["portfolio", "포트폴리오"], ["attendance", "출결"], ["feedback", "피드백"], ["records", "기록·상담"]] as const;
-  const tab = tabs.some(([id]) => id === params.get("tab")) ? params.get("tab") : "overview";
-  const setTab = (id: string) => { const next = new URLSearchParams(params); next.set("tab", id); setParams(next); };
+  const tab = profileTabs.find(option => option.value === params.get("tab"))?.value ?? "overview";
+  const setTab = (id: ProfileTab) => { const next = new URLSearchParams(params); next.set("tab", id); setParams(next); };
   const [editing, setEditing] = useState<"profile" | "guardians" | null>(null);
   const { confirmDiscard } = useDiscardConfirmation();
   const scrollPosition = useRef(0);
@@ -61,8 +66,8 @@ export function StudentFullProfile({ summaryPanel, editControl, lifecycleActions
       <header className={styles.header}><div><div className={styles.title}><h2 ref={heading} tabIndex={-1}>{student.name}</h2><StatusBadge status={student.statusLabel} /></div><span>{student.grade ?? "학년 미등록"} · {studentNumber(student.id)} · {student.schoolName ?? "학교 미등록"} · 담당 {Array.from(new Set(student.enrollments.map(item => item.instructor?.name).filter(Boolean))).join(", ") || "미배정"}</span></div><div className={styles.headerActions}>{canManage && !editing && <IconButton tone="primary" label="편집" type="button" onClick={() => startEditing("profile")}><Pencil aria-hidden="true" size={18} /></IconButton>}{!editing && lifecycleActions}</div>{!canManage && <p>담당 학생의 연락처는 마스킹되며 기본정보는 읽기만 가능합니다.</p>}</header>
       {!editing && prominentAccount && accountPanel}
       {!editing && canManage && (student.status === "temporary" || (canManageStatus && student.status === "waiting")) && <StudentRegistrationStatusAction student={student} pending={profilePending} onSave={onSaveProfile} />}
-      {!editing && <nav className={styles.tabs} aria-label="학생 프로필 탭">{tabs.map(([id, label]) => <button aria-pressed={tab === id} key={id} onClick={() => confirmDiscard(() => setTab(id))} type="button">{label}</button>)}</nav>}
-      <div className={styles.layout} data-editing={Boolean(editing)}><div className={styles.content}>
+      {!editing && <PageTabs id="student-profile" value={tab} options={profileTabs} controls="student-profile-panel" className={styles.tabs} ariaLabel="학생 프로필 탭" onChange={next => confirmDiscard(() => setTab(next))} />}
+      <div className={styles.layout} data-editing={Boolean(editing)}><div className={styles.content} id={editing ? undefined : "student-profile-panel"} role={editing ? undefined : "tabpanel"} aria-labelledby={editing ? undefined : `student-profile-${tab}-tab`}>
       {editing ? <StudentEditPanel student={student} control={editControl} onClose={stopEditing} onSaveProfile={onSaveProfile} onSaveGuardians={onSaveGuardians} /> : <>
         {tab === "overview" && <>{summaryPanel}      <StudentEnrollments student={student}/>
 {lifecyclePanel}{!prominentAccount && accountPanel}</>}

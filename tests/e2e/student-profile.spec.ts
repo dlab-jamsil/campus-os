@@ -29,7 +29,7 @@ test("출결 페이지를 이동해도 학생이 바뀌면 첫 페이지로 돌�
   await page.getByRole("button", { name: "학생 목록", exact: true }).click();
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   await page.getByRole("link", { name: "프로필", exact: true }).click();
-  await page.getByRole("button", { name: "출결", exact: true }).click();
+  await page.getByRole("tab", { name: "출결", exact: true }).click();
   await expect(records).toContainText("2026-12-05");
   expect(pages).toContain(1);
   await expect(records.getByRole("button", { name: "이전 페이지" })).toBeDisabled();
@@ -50,14 +50,14 @@ test("프로필 탭은 URL에 유지되고 출결·수업노트와 관리자 링
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   await page.getByRole("link", { name: "프로필", exact: true }).click();
   await expect(page.getByLabel("보호자 링크")).toContainText("사용 가능");
-  await page.getByRole("button", { name: "출결", exact: true }).click();
+  await page.getByRole("tab", { name: "출결", exact: true }).click();
   await expect(page.getByRole("region", { name: "출결 기록", exact: true })).toContainText("출석");
   await expect(page).toHaveURL(/tab=attendance/);
   await page.reload();
-  await expect(page.getByRole("button", { name: "출결", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "기록·상담", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "출결", exact: true })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("tab", { name: "기록·상담", exact: true }).click();
   await expect(page.getByRole("region", { name: "수업노트", exact: true })).toContainText("종료 조건");
-  await page.getByRole("button", { name: "포트폴리오", exact: true }).click();
+  await page.getByRole("tab", { name: "포트폴리오", exact: true }).click();
   await expect(page.getByRole("button", { name: "대리 등록", exact: true })).toBeVisible();
 });
 
@@ -73,7 +73,7 @@ test("출결 실패는 재시도로 복구하고 강사에게 보호자 링크�
   await loginAs(page, "Young 강사");
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   await page.getByRole("link", { name: "프로필", exact: true }).click();
-  await page.getByRole("button", { name: "출결", exact: true }).click();
+  await page.getByRole("tab", { name: "출결", exact: true }).click();
   const attendance = page.getByRole("region", { name: "출결 기록", exact: true });
   await attendance.getByRole("button", { name: "다시 불러오기" }).click();
   await expect(attendance).toContainText("등록된 출결 기록이 없습니다.");
@@ -88,9 +88,9 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     await loginAs(page, "관리자");
     await page.getByRole("row", { name: /샘플학생01/ }).click();
     await page.getByRole("link", { name: "프로필", exact: true }).click();
-    const tabs = page.getByRole("navigation", { name: "학생 프로필 탭" });
-    await expect(tabs.getByRole("button")).toHaveCount(5);
-    const boxes = await tabs.getByRole("button").evaluateAll(elements => elements.map(element => ({ top: element.getBoundingClientRect().top, height: element.getBoundingClientRect().height })));
+    const tabs = page.getByRole("tablist", { name: "학생 프로필 탭" });
+    await expect(tabs.getByRole("tab")).toHaveCount(5);
+    const boxes = await tabs.getByRole("tab").evaluateAll(elements => elements.map(element => ({ top: element.getBoundingClientRect().top, height: element.getBoundingClientRect().height })));
     expect(new Set(boxes.map(box => box.top)).size).toBe(1);
     expect(boxes.every(box => box.height >= 40)).toBe(true);
     await expect(page.getByLabel("학생 프로필 요약")).toBeVisible();
@@ -112,7 +112,7 @@ for (const hasGuardian of [false, true]) {
     await loginAs(page, "관리자");
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
     await expect(page.getByLabel("학생 프로필 요약")).toContainText(hasGuardian ? "연락처 미등록" : "보호자 미연결");
-    await page.getByRole("button", { name: "기록·상담", exact: true }).click();
+    await page.getByRole("tab", { name: "기록·상담", exact: true }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }
@@ -126,7 +126,7 @@ test("목록 선택은 읽기 패널을 열고 프로필에서 뒤로 가면 선
   const panel = page.getByRole("complementary", { name: "학생 읽기 패널" });
   await expect(panel).toBeVisible();
   await expect(page.getByRole("table", { name: "학생 목록", exact: true })).toBeVisible();
-  await expect(panel.getByRole("navigation", { name: "학생 상세 영역" })).toBeVisible();
+  await expect(panel.getByRole("tablist", { name: "학생 상세 영역" })).toBeVisible();
   const link = panel.getByRole("link", { name: "프로필", exact: true });
   await expect(link).toHaveCSS("text-decoration-line", "none");
   await expect(link).toHaveCSS("border-top-style", "solid");
@@ -134,14 +134,14 @@ test("목록 선택은 읽기 패널을 열고 프로필에서 뒤로 가면 선
   await link.click();
   await expect(page).toHaveURL(/student=4&view=profile/);
   await expect(panel).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "학생 프로필 탭" })).toBeVisible();
+  await expect(page.getByRole("tablist", { name: "학생 프로필 탭" })).toBeVisible();
   await page.goBack();
   await expect(panel).toBeVisible();
   await expect(page.getByRole("row", { name: /샘플학생01/ })).toHaveAttribute("aria-selected", "true");
   await link.click();
   // 읽기 패널에도 같은 이름의 버튼이 있으므로 프로필 전환 완료를 기다린다.
   await expect(panel).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "학생 프로필 탭" })).toBeVisible();
+  await expect(page.getByRole("tablist", { name: "학생 프로필 탭" })).toBeVisible();
   await page.getByRole("button", { name: "학생 목록", exact: true }).click();
   await expect(panel).toBeVisible();
   await expect(page).toHaveURL(/students\?student=4$/);
@@ -153,7 +153,7 @@ for (const path of ["/attendance", "/feedback"]) {
     await loginAs(page, "관리자");
     await page.getByRole("link", { name: "샘플학생01", exact: true }).first().click();
     await expect(page).toHaveURL(/student=4&view=profile/);
-    await expect(page.getByRole("navigation", { name: "학생 프로필 탭" })).toBeVisible();
+    await expect(page.getByRole("tablist", { name: "학생 프로필 탭" })).toBeVisible();
   });
 }
 

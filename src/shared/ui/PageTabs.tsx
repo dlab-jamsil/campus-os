@@ -1,6 +1,9 @@
 import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import styles from "./PageTabs.module.css";
 
+/** PageTabs.module.css의 --page-tab-fade와 같은 값. */
+const EDGE_FADE = 32;
+
 type Tabs<Value extends string> = {
   id: string;
   value: Value;
@@ -20,16 +23,25 @@ export function PageTabs<Value extends string>({ id, options, value, ariaLabel, 
     const active = row?.querySelector<HTMLButtonElement>('[aria-selected="true"]');
     if (!row || !active) return;
     if (row.contains(document.activeElement)) active.focus({ preventScroll: true });
+    // 넘치는 쪽 가장자리를 흐리게 해 더 있는 탭을 알려 준다. 흐린 폭만큼 활성 탭을 안쪽으로 둔다.
+    const markEdges = () => {
+      const max = row.scrollWidth - row.clientWidth;
+      row.toggleAttribute("data-more-start", max > 1 && row.scrollLeft > 1);
+      row.toggleAttribute("data-more-end", max > 1 && row.scrollLeft < max - 1);
+    };
     const reveal = () => {
+      const inset = row.scrollWidth > row.clientWidth + 1 ? EDGE_FADE : 0;
       const bounds = row.getBoundingClientRect();
       const tab = active.getBoundingClientRect();
-      row.scrollLeft += Math.min(0, tab.left - bounds.left) + Math.max(0, tab.right - bounds.right);
+      row.scrollLeft += Math.min(0, tab.left - bounds.left - inset) + Math.max(0, tab.right - bounds.right + inset);
+      markEdges();
     };
     reveal();
     const observer = new ResizeObserver(reveal);
     observer.observe(row);
     for (const tab of row.children) observer.observe(tab);
-    return () => observer.disconnect();
+    row.addEventListener("scroll", markEdges, { passive: true });
+    return () => { observer.disconnect(); row.removeEventListener("scroll", markEdges); };
   }, [value]);
 
   function move(event: KeyboardEvent<HTMLButtonElement>) {

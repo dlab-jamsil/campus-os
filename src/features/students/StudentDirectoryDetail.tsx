@@ -12,9 +12,15 @@ import { StudentEditPanel } from "./StudentEditPanel";
 import type { StudentEditControl } from "./student-edit-model";
 import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
 import { IconButton } from "../../shared/ui/IconButton";
+import { PageTabs } from "../../shared/ui/PageTabs";
 import { useDiscardConfirmation } from "../../shared/ui/useUnsavedChanges";
 import styles from "./StudentDirectoryDetail.module.css";
 import { StudentRegistrationStatusAction } from "./StudentRegistrationStatusAction";
+
+type DetailTab = "records" | "learning" | "contacts" | "info";
+const detailTabs: readonly { value: DetailTab; label: string }[] = [
+  { value: "records", label: "수업·기록" }, { value: "contacts", label: "보호자 연락" }, { value: "learning", label: "학습" }, { value: "info", label: "기본정보" },
+];
 
 type Props = {
   editControl: StudentEditControl; lifecycleActions?: ReactNode;
@@ -32,7 +38,7 @@ export function StudentDirectoryDetail({ editControl, lifecycleActions, prominen
   profileParams.delete("tab");
   const heading = useRef<HTMLHeadingElement>(null);
   const focused = useRef(false);
-  const [tab, setTab] = useState<"records" | "learning" | "contacts" | "info">(focusGuardianId ? "contacts" : "records");
+  const [tab, setTab] = useState<DetailTab>(focusGuardianId ? "contacts" : "records");
   const [editing, setEditing] = useState<"profile" | "guardians" | null>(null);
   const { confirmDiscard } = useDiscardConfirmation();
   const scrollPosition = useRef(0);
@@ -77,8 +83,8 @@ export function StudentDirectoryDetail({ editControl, lifecycleActions, prominen
         <div className={styles.guardianHeading}><div><small>대표 연락처</small><strong>{primaryGuardian ? guardianRole(primaryGuardian) : "대표 보호자를 등록해 주세요"}</strong></div></div>
         {primaryGuardian && <div className={styles.guardianContacts}><span><Phone aria-hidden="true" size={15} /> {primaryGuardian.phone}</span>{primaryGuardian.contactMemo && <p>{primaryGuardian.contactMemo}</p>}</div>}
       </section>}
-      {!editing && <nav className={styles.tabs} aria-label="학생 상세 영역">{([ ["records", "수업·기록"], ["contacts", "보호자 연락"], ["learning", "학습"], ["info", "기본정보"] ] as const).map(([id, label]) => <button aria-pressed={tab === id} key={id} onClick={() => confirmDiscard(() => setTab(id))} type="button">{label}</button>)}</nav>}
-      {editing ? <StudentEditPanel student={student} control={editControl} onClose={stopEditing} onSaveProfile={onSaveProfile} onSaveGuardians={onSaveGuardians} /> : <>
+      {!editing && <PageTabs id="student-detail" value={tab} options={detailTabs} controls="student-detail-panel" className={styles.tabs} ariaLabel="학생 상세 영역" onChange={next => confirmDiscard(() => setTab(next))} />}
+      {editing ? <StudentEditPanel student={student} control={editControl} onClose={stopEditing} onSaveProfile={onSaveProfile} onSaveGuardians={onSaveGuardians} /> : <div className={styles.tabPanel} id="student-detail-panel" role="tabpanel" aria-labelledby={`student-detail-${tab}-tab`}>
         {tab === "records" && <>      <StudentEnrollments student={student}/>
 {lifecyclePanel}{operationPanel}</>}
         {tab === "learning" && <>{progressPanel}{externalAccountPanel}{certificationPanel}{contestPanel}</>}
@@ -90,7 +96,7 @@ export function StudentDirectoryDetail({ editControl, lifecycleActions, prominen
         {tab === "info" && <article className={styles.panel}><div className="section-heading"><h3>학생 기본정보</h3>{canManage && <IconButton label="기본정보 수정" onClick={() => startEditing("profile")}><Pencil aria-hidden="true" size={17} /></IconButton>}</div>
           <dl className={styles.readGrid}>{[["이름", student.name], ["상태", student.statusLabel], ["학교", student.schoolName], ["학년", student.grade], ["생년월일", student.birthDate], ["학생 연락처", student.phone], ["이메일", student.email], ["주소", student.address], ["내부 메모", student.memo]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "—"}</dd></div>)}</dl>
         </article>}
-      </>}
+      </div>}
     </>}
     {!editing && !prominentAccount && student && accountPanel}
     {!editing && student && <footer className={styles.deleteRow}>
