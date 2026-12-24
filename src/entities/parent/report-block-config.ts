@@ -15,14 +15,16 @@ export const percent = (rate: number) => `${Math.round(rate * 100)}%`;
 export const parentReportMetricValue = (metric: ParentReportMetric, value: number) => metric === "WORK_COUNT" ? `${value}개` : `${value}%`;
 
 /** Sentence that carries the attainment meaning so colour and bar length are never the only signal. */
-export function attainmentSentence(a: ParentReportAttainment): string {
+export function attainmentSentence(a: ParentReportAttainment, { withRate = true }: { withRate?: boolean } = {}): string {
   if (a.totalGoals === 0) return "평가한 목표가 아직 없어요.";
   const pending = a.scoredGoals < a.totalGoals ? ` 나머지 ${a.totalGoals - a.scoredGoals}개는 평가 전이에요.` : "";
   if (a.scale === "RUBRIC" && a.passedGoals !== null) {
     if (a.scoredGoals < a.totalGoals) return `목표 ${a.totalGoals}개 중 ${a.scoredGoals}개를 평가했고 ${a.passedGoals}개에 도달했어요.${pending}`;
     return `목표 ${a.totalGoals}개 중 ${a.passedGoals}개에 도달했어요.`;
   }
-  return a.scoredGoals < a.totalGoals ? `목표 ${a.totalGoals}개 중 ${a.scoredGoals}개를 평가했어요.${pending}` : `목표 ${a.totalGoals}개를 모두 평가했어요.`;
+  if (a.scoredGoals < a.totalGoals) return `목표 ${a.totalGoals}개 중 ${a.scoredGoals}개를 평가했어요.${pending}`;
+  // PERCENT has no pass count; the server's weighted average is the meaning parents need.
+  return a.rate === null || !withRate ? `목표 ${a.totalGoals}개를 모두 평가했어요.` : `목표 ${a.totalGoals}개를 모두 평가했고 평균 도달률은 ${percent(a.rate)}예요.`;
 }
 
 /** Compact attainment for the report picker. */

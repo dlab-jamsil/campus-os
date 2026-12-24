@@ -85,6 +85,26 @@ for (const viewport of viewports) {
   });
 }
 
+test("PERCENT 목표를 모두 평가하면 홈과 리포트에 평균 도달률과 평가 수를 보여 준다", async ({ page }) => {
+  const attainment = { scale: "PERCENT", passLevel: null, passedGoals: null, scoredGoals: 2, totalGoals: 2, rate: 0.815 };
+  const scores = { key: "goalScores", type: "GOAL_SCORES", label: "목표 평가", value: { attainment, items: [
+    { goalKey: "loop", title: "반복문으로 같은 동작을 줄일 수 있다", levels: 4, value: 80, levelLabel: null, comment: "", rate: 0.8, passed: null },
+    { goalKey: "if", title: "조건에 따라 다른 결과를 만들 수 있다", levels: 4, value: 83, levelLabel: null, comment: "", rate: 0.83, passed: null },
+  ] } };
+  const percentReport = { ...middleBlockReport, id: 42, attainment, blocks: [scores] };
+  await installParentMock(page, { latestReport: percentReport });
+  await page.route("**/api/v1/parent/reports?*", route => route.fulfill({ json: { items: [percentReport], total: 1, page: 0, size: 20 } }));
+  await enterParent(page, "/parent/home");
+  const home = page.locator("section").filter({ hasText: "이 리포트 읽기" });
+  await expect(home).toContainText("목표 2개를 모두 평가했고 평균 도달률은 82%예요.");
+  await page.getByRole("link", { name: "이 리포트 읽기" }).click();
+  const block = page.locator('[data-block-type="GOAL_SCORES"]');
+  await expect(block).toContainText("평균 도달률82%");
+  await expect(block).toContainText("목표 2개를 모두 평가했어요.");
+  await expect(block.getByText("82%")).toHaveCount(1);
+  await expect(block.locator("li").first()).toContainText("80%");
+});
+
 test("블록이 모두 모르는 유형이면 공유 본문으로 보여 준다", async ({ page }) => {
   await installParentMock(page);
   const unknownOnly = { ...blockReport, id: 41, blocks: [{ key: "future", type: "PORTFOLIO_TIMELINE", label: "새 유형", value: {} }] };

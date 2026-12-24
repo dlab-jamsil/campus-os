@@ -5,11 +5,11 @@ import styles from "./ParentReportGoalScores.module.css";
 
 const tones = { passed: "done", progress: "progress", pending: "neutral", neutral: "neutral" } as const;
 
-/** Overall attainment as a number plus a sentence; bar length is decorative. */
+/** Overall attainment as a number plus a sentence; bar length is decorative. The rate is shown once, as the number. */
 export function ParentReportAttainmentSummary({ attainment: a }: { attainment: ParentReportAttainment }) {
   return <div className={styles.summary} data-scale={a.scale}>
     {a.rate !== null && <p className={styles.rate}><span>{a.scale === "RUBRIC" ? "목표 도달률" : "평균 도달률"}</span><strong>{percent(a.rate)}</strong></p>}
-    <p className={styles.sentence}>{attainmentSentence(a)}</p>
+    <p className={styles.sentence}>{attainmentSentence(a, { withRate: false })}</p>
   </div>;
 }
 

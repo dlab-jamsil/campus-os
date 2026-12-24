@@ -49,9 +49,24 @@ test("도달률 문장은 RUBRIC 통과 개수와 PERCENT 평균을 구분한다
   expect(attainmentShort(rubric)).toBe("목표 3개 중 2개 도달");
   expect(attainmentSentence({ ...rubric, scoredGoals: 2, rate: null })).toBe("목표 3개 중 2개를 평가했고 2개에 도달했어요. 나머지 1개는 평가 전이에요.");
   const percent = { scale: "PERCENT", passLevel: null, passedGoals: null, scoredGoals: 2, totalGoals: 2, rate: 0.815 } as const;
-  expect(attainmentSentence(percent)).toBe("목표 2개를 모두 평가했어요.");
+  expect(attainmentSentence(percent)).toBe("목표 2개를 모두 평가했고 평균 도달률은 82%예요.");
+  expect(attainmentSentence({ ...percent, rate: null })).toBe("목표 2개를 모두 평가했어요.");
   expect(attainmentShort(percent)).toBe("평균 도달률 82%");
   const goal = { goalKey: "a", title: "목표", levels: 4, value: 2, levelLabel: "도움 받아 해결", comment: "", rate: 0.5, passed: false };
   expect(goalScoreStatus(goal, "RUBRIC")).toEqual({ tone: "progress", label: "연습 중", detail: "도움 받아 해결 · 4단계 중 2단계" });
   expect(goalScoreStatus({ ...goal, value: 4, passed: true, levelLabel: null }, "RUBRIC")).toEqual({ tone: "passed", label: "도달", detail: "4단계 중 4단계" });
+});
+
+test("척도를 벗어난 점수·백분율 블록은 빼고 나머지를 읽는다", () => {
+  const scores = blockReport.blocks.find(block => block.type === "GOAL_SCORES")!;
+  const metrics = blockReport.blocks.find(block => block.type === "METRICS")!;
+  const over = (value: number) => ({ ...scores, value: { ...scores.value, items: [{ ...(scores.value as { items: object[] }).items[0], value }] } });
+  const keys = (blocks: unknown[]) => parseParentReport({ ...blockReport, blocks }).blockContent!.blocks.map(block => block.key);
+  expect(keys([over(5), metrics])).toEqual(["metrics"]);
+  expect(keys([over(0)])).toEqual([]);
+  expect(keys([over(4)])).toEqual(["goalScores"]);
+  const percentBlock = { ...scores, value: { attainment: { scale: "PERCENT", passLevel: null, passedGoals: null, scoredGoals: 1, totalGoals: 1, rate: 1 }, items: [{ goalKey: "a", title: "목표", levels: 4, value: 101, levelLabel: null, comment: "", rate: 1, passed: null }] } };
+  expect(keys([percentBlock])).toEqual([]);
+  expect(keys([{ ...metrics, value: { items: [{ metric: "LESSON_PROGRESS", value: 120 }] } }])).toEqual([]);
+  expect(keys([{ ...metrics, value: { items: [{ metric: "WORK_COUNT", value: 120 }] } }])).toEqual(["metrics"]);
 });
