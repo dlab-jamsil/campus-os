@@ -26,8 +26,9 @@ export function CustomGoalModal({ initial, onClose, onSubmit }: {
     const labels = rubric.flatMap((row, i) => row.label.trim() ? [] : [i]);
     const next = { title: title.trim() ? undefined : "목표 제목을 입력해 주세요.", labels };
     setErrors(next);
-    if (next.title) { titleRef.current?.focus(); return; }
-    if (labels.length) { document.getElementById(`${id}-label-${labels[0]}`)?.focus(); return; }
+    // 모달 제목에 레이블이 가리지 않도록 오류 입력을 가운데로 스크롤한다.
+    const invalid = next.title ? titleRef.current : labels.length ? document.getElementById(`${id}-label-${labels[0]}`) : null;
+    if (invalid) { invalid.focus({ preventScroll: true }); invalid.scrollIntoView({ block: "center" }); return; }
     onSubmit({ title: title.trim(), description: description.trim(), rubric: rubric.map(row => ({ ...row, label: row.label.trim(), descriptor: row.descriptor.trim() })) });
   };
   return <DraftModal draft={{ title, description, rubric }} onClose={onClose} title={initial ? "직접 추가한 목표 수정" : "목표 직접 추가"} className={styles.modal}>

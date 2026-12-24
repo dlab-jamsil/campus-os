@@ -15,8 +15,13 @@ export type ScheduleClassGoalAccess = {
   commands: { save: ClassGoalPlanViewProps["save"]; confirm: ClassGoalPlanViewProps["confirm"] };
 };
 
-export const classGoalSearch = (classId: string, semesterId: string) =>
-  `?goals=${encodeURIComponent(classId)}&semester=${encodeURIComponent(semesterId)}`;
+/** 보던 시간표 보기(`view`, `columns` 등)를 그대로 두고 목표 대상만 더한다. 돌아갈 때는 대상만 지운다. */
+export function classGoalSearch(classId: string, semesterId: string, current?: URLSearchParams) {
+  const next = new URLSearchParams(current);
+  next.set("goals", classId);
+  next.set("semester", semesterId);
+  return `?${next.toString()}`;
+}
 
 /** `/schedule?goals=<반>&semester=<학기>`. 권한이 없는 역할은 시간표로 되돌린다. */
 export function ScheduleClassGoals({ access, sessions, semesters, selectedSemesterId }: {

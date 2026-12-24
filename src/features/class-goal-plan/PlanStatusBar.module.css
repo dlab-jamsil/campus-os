@@ -24,6 +24,21 @@
   overflow-wrap: anywhere;
 }
 
+.state .notice {
+  flex-basis: 100%;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.state .notice:empty {
+  display: none;
+}
+
+.bar:focus-visible {
+  outline: var(--focus-width) solid var(--brand);
+  outline-offset: var(--focus-offset);
+}
+
 .state .hint {
   flex-basis: 100%;
   color: var(--status-warn-ink);

@@ -30,11 +30,19 @@ const defaultLabels: Record<number, string[]> = {
   5: ["시작", "기초", "보통", "능숙", "탁월"],
 };
 
-/** 단계 수를 바꿀 때 입력한 문구는 앞에서부터 유지하고 빈 칸은 기본 이름으로 채운다. */
+/**
+ * 단계 수를 바꾼다. 사용자가 입력한 단계 이름과 설명만 같은 자리에 남기고,
+ * 손대지 않은 기본 이름이나 빈 칸은 새 단계 수의 기본 이름으로 다시 채운다.
+ * (예: 기본 4단계를 5단계로 바꾸면 4·5단계가 모두 '탁월'이 되지 않는다.)
+ */
 export function resizeRubric(rubric: RubricDraft[], levels: number): RubricDraft[] {
-  return Array.from({ length: levels }, (_, i) => ({
-    level: i + 1, label: rubric[i]?.label ?? defaultLabels[levels][i], descriptor: rubric[i]?.descriptor ?? "",
-  }));
+  const previous = defaultLabels[rubric.length] ?? [];
+  return Array.from({ length: levels }, (_, i) => {
+    const row = rubric[i];
+    const label = row?.label.trim();
+    const edited = Boolean(label) && label !== previous[i];
+    return { level: i + 1, label: edited ? row!.label : defaultLabels[levels][i], descriptor: row?.descriptor ?? "" };
+  });
 }
 
 export function draftFromPlan(plan: ClassGoalPlan | null): PlanDraft {

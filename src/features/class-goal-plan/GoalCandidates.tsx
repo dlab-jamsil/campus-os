@@ -24,7 +24,7 @@ export function GoalCandidates({ groups, selected, full, disabled, onPick, onCus
         {group.set.items.length === 0
           ? <div className={styles.pending}>
             <p>교안 지표 준비 중이에요. 필요한 목표는 직접 추가해 주세요.</p>
-            <button type="button" className="ghost-button" disabled={disabled || full} onClick={onCustom}>직접 추가</button>
+            <button type="button" className="ghost-button" aria-label={`${group.title} 대신 목표 직접 추가`} disabled={disabled || full} onClick={onCustom}>직접 추가</button>
           </div>
           : <ul>{group.set.items.map(item => {
             const picked = group.set.id !== null && selected.has(sourceKey({ setId: group.set.id, objectiveKey: item.objectiveKey }));

@@ -210,13 +210,23 @@ export function SchedulePage({ account, classGoals = null, boardLanes, canManage
     </div>
   );
   const canOpenGoal = classGoals?.canOpen;
-  const goalLink = useMemo(() => canOpenGoal && selectedSemesterId
-    ? (session: ScheduleSession) => canOpenGoal(session) ? `/schedule${classGoalSearch(session.classId, selectedSemesterId)}` : null
-    : null, [canOpenGoal, selectedSemesterId]);
-  if (params.has("goals")) return <section className={styles.page}>
+  const goalClassId = params.get("goals");
+  const goalLink = useMemo(() => ({
+    href: (session: ScheduleSession) => canOpenGoal && selectedSemesterId && canOpenGoal(session)
+      ? `/schedule${classGoalSearch(session.classId, selectedSemesterId, params)}` : null,
+    suspended: goalClassId !== null,
+  }), [canOpenGoal, goalClassId, params, selectedSemesterId]);
+  // 목표 화면에서 돌아오면 숨겨 두었던 시간표(보기·열린 패널·회차 상세)가 그대로 보이고 진입 링크로 초점을 돌린다.
+  const returnFocus = useRef<string | null>(null);
+  useEffect(() => {
+    if (goalClassId !== null) { returnFocus.current = goalClassId; return; }
+    const classId = returnFocus.current;
+    returnFocus.current = null;
+    if (classId) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-class-goal-link="${CSS.escape(classId)}"]`)?.focus());
+  }, [goalClassId]);
+  return <ClassGoalLinkContext.Provider value={goalLink}>{goalClassId !== null && <section className={styles.page}>
     <ScheduleClassGoals access={classGoals} sessions={sessions} semesters={semesters} selectedSemesterId={selectedSemesterId} />
-  </section>;
-  return <ClassGoalLinkContext.Provider value={goalLink}><section className={styles.page}>
+  </section>}<div hidden={goalClassId !== null}><section className={styles.page}>
     <div className={styles.toolbar} aria-label="학기 시간표 선택 및 편집">
       {compact ? <>
         <button ref={settingsTrigger} type="button" className={`ghost-button ${styles.settingsTrigger}`} aria-haspopup="dialog" onClick={() => setSheet("settings")}>
@@ -294,5 +304,5 @@ export function SchedulePage({ account, classGoals = null, boardLanes, canManage
       pending={saving} onSave={commands.updateClass.execute} onClose={() => setRenaming(null)} />}
     {editingClass && <ScheduleClassEditModal courses={courses} instructors={instructors} closure={{ load: commands.loadClassClosure.execute, close: commands.closeClass.execute }} isPending={commands.updateClass.isPending} onClose={() => setEditingClass(null)} onSave={commands.updateClass.execute} programs={programs} scheduleClass={editingClass} semesters={semesters} />}
     {assignmentClassId && <StudentAssignmentDrawer onChange={() => setRosterRevision((value) => value + 1)} classes={assignmentClasses} commands={commands} initialClassId={assignmentClassId} onClose={() => setAssignmentClassId(null)} />}
-  </section></ClassGoalLinkContext.Provider>;
+  </section></div></ClassGoalLinkContext.Provider>;
 }

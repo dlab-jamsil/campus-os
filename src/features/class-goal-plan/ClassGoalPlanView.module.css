@@ -29,15 +29,6 @@
   font-size: var(--text-body-sm);
 }
 
-.notice {
-  margin: 0;
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-panel);
-  background: var(--soft);
-  font-size: var(--text-body-sm);
-  font-weight: 600;
-}
-
 .blocked {
   display: grid;
   gap: var(--space-2);
@@ -55,6 +46,10 @@
 }
 
 .history summary {
+  /* 펼침 표시(▶)를 유지하려고 list-item으로 두고 줄 높이로 터치 영역을 만든다. */
+  display: list-item;
+  min-height: var(--control-height);
+  line-height: var(--control-height);
   width: fit-content;
   color: var(--muted);
   font-size: var(--text-body-sm);
@@ -78,4 +73,11 @@
 
 .history li span {
   color: var(--muted);
+}
+
+@media (pointer: coarse), (max-width: 900px) {
+  .history summary {
+    min-height: var(--control-touch-height);
+    line-height: var(--control-touch-height);
+  }
 }

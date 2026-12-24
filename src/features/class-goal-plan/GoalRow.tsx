@@ -22,7 +22,8 @@ export function GoalRow({ goal, index, count, origin, error, disabled, onMove, o
 }) {
   const name = goal.title || `목표 ${index + 1}`;
   const notice = error ?? (origin ? originText[origin.state] : "");
-  return <li className={styles.row} data-invalid={error ? "true" : undefined} data-origin={origin?.state}>
+  return <li className={styles.row} data-goal-id={goal.id} tabIndex={-1}
+    data-invalid={error ? "true" : undefined} data-origin={origin?.state}>
     <span className={styles.order} aria-hidden="true">{index + 1}</span>
     <div className={styles.body}>
       <strong className={styles.title}>{goal.title}</strong>
@@ -32,7 +33,7 @@ export function GoalRow({ goal, index, count, origin, error, disabled, onMove, o
         <summary>채점 단계 보기</summary>
         <ol>{goal.rubric.map(row => <li key={row.level}><b>{row.level}. {row.label}</b>{row.descriptor && <span>{row.descriptor}</span>}</li>)}</ol>
       </details>
-      {notice && <p className={styles.notice} role={error ? "alert" : undefined}>{notice}</p>}
+      {notice && <p className={styles.notice}>{notice}</p>}
     </div>
     <div className={styles.actions}>
       <IconButton label={`${name} 위로 옮기기`} disabled={disabled || index === 0} onClick={() => onMove(-1)}><ArrowUp aria-hidden="true" size={16} /></IconButton>

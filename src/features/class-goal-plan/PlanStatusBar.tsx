@@ -13,11 +13,13 @@ function describe(plan: ClassGoalPlan | null, dirty: boolean) {
   return { badge: "확정 전", tone: "warn" as const, text: "목표를 정해 저장한 뒤 확정하면 학기 리포트의 기준이 돼요." };
 }
 
-export function PlanStatusBar({ plan, dirty, refreshable, goalCount, saving, confirming, onSave, onConfirm }: {
+export function PlanStatusBar({ plan, dirty, refreshable, goalCount, notice, saving, confirming, onSave, onConfirm }: {
   plan: ClassGoalPlan | null;
   dirty: boolean;
   refreshable: boolean;
   goalCount: number;
+  /** 방금 끝난 저장·확정 결과. 다음 편집이나 실패 때 비운다. */
+  notice: string | null;
   saving: boolean;
   confirming: boolean;
   onSave: () => void;
@@ -32,8 +34,9 @@ export function PlanStatusBar({ plan, dirty, refreshable, goalCount, saving, con
     : settled ? "고쳐서 저장하면 다음 차수로 다시 확정할 수 있어요."
     : plan?.status === "DRAFT" && goalCount === 0 ? "목표를 하나 이상 넣어야 확정할 수 있어요." : "";
   const nextRevision = (plan?.confirmedRevision ?? 0) + 1;
-  return <div className={styles.bar}>
+  return <div className={styles.bar} id="class-goal-status" tabIndex={-1} role="group" aria-label="학습 목표 상태">
     <div className={styles.state}>
+      <p className={styles.notice} role="status">{notice}</p>
       <StatusBadge status={status.badge} tone={status.tone} />
       <p>{status.text}</p>
       {hint && <p className={styles.hint} id="class-goal-confirm-hint" data-tone={settled && !refreshable ? "quiet" : undefined}>{hint}</p>}

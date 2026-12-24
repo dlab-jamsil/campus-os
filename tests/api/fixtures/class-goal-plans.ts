@@ -88,7 +88,8 @@ export function classGoalPlanHandler(options: ClassGoalMockOptions = {}) {
       }
     }
     const intro = body.intro?.trim() ?? "";
-    const comparable = (rows: Goal[]) => JSON.stringify(rows.map(({ goalKey: _key, ...rest }) => rest));
+    // 서버처럼 키까지 비교한다. 같은 지표를 빼고 새 목표로 다시 넣으면(키 없음) 새 키를 받는 변경이다.
+    const comparable = (rows: Goal[]) => JSON.stringify(rows);
     if (plan && plan.intro === intro && comparable(plan.goals) === comparable(goals)) return { status: 200, json: plan };
     for (const goal of goals) if (!goal.goalKey) goal.goalKey = `goal-${++keySequence}`;
     plan = {
