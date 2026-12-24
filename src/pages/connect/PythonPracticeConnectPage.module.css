@@ -1,0 +1,136 @@
+.shell {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  place-items: center;
+  padding: var(--space-8) var(--space-4);
+  background: var(--canvas);
+}
+
+.panel {
+  display: grid;
+  width: min(100%, 480px);
+  gap: var(--space-5);
+  padding: var(--space-8) var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--panel);
+}
+
+.brand {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+}
+
+.brand span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.logo {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-control);
+}
+
+.message {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.message h1 {
+  margin: 0;
+  font-size: var(--text-title-sm);
+  line-height: var(--leading-heading);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.message h1:focus {
+  outline: none;
+}
+
+.message h1:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.message p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.spinner {
+  width: 24px;
+  height: 24px;
+  margin-bottom: var(--space-2);
+  border: 3px solid var(--line);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: spin 900ms linear infinite;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.actions > * {
+  min-height: var(--control-touch-height);
+}
+
+.report {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.account {
+  margin: 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--text-body-sm);
+  overflow-wrap: anywhere;
+}
+
+.account span {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2400ms;
+  }
+}
+
+@media (max-width: 600px) {
+  .shell {
+    place-items: start stretch;
+    padding: var(--space-6) var(--space-4);
+  }
+
+  .panel {
+    width: 100%;
+    padding: var(--space-6) var(--space-5);
+  }
+
+  .actions {
+    display: grid;
+  }
+}

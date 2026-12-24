@@ -9,11 +9,13 @@ import { BrandMark } from "../../shared/ui/BrandMark";
 const SAVED_LOGIN_ID_KEY = "campus-os.login.saved-id";
 
 type LoginPageProps = {
+  /** 제목 아래 안내. 다른 서비스로 이어지는 로그인처럼 다음 화면을 알려야 할 때만 바꾼다. */
+  description?: string;
   notice?: string;
   onLogin: (credentials: LoginRequestDto) => Promise<void>;
 };
 
-export function LoginPage({ notice, onLogin }: LoginPageProps) {
+export function LoginPage({ description = "등록된 계정으로 접속하세요.", notice, onLogin }: LoginPageProps) {
   const savedLoginId = window.localStorage.getItem(SAVED_LOGIN_ID_KEY) ?? "";
   const [loginId, setLoginId] = useState(savedLoginId);
   const [password, setPassword] = useState("");
@@ -65,7 +67,7 @@ export function LoginPage({ notice, onLogin }: LoginPageProps) {
       </section>
       <section className={styles.formPanel}>
         <form className={styles.form} onSubmit={submit}>
-          <header><h1>로그인</h1><p>등록된 계정으로 접속하세요.</p></header>
+          <header><h1>로그인</h1><p>{description}</p></header>
           <label><span>아이디</span><input autoCapitalize="none" autoComplete="username" autoFocus disabled={isSubmitting} onChange={(event) => setLoginId(event.target.value)} placeholder="아이디" spellCheck={false} value={loginId} /></label>
           <label><span>비밀번호</span><input autoComplete="current-password" disabled={isSubmitting} onChange={(event) => setPassword(event.target.value)} placeholder="비밀번호" type="password" value={password} /></label>
           <label className={styles.remember}><input checked={remember} onChange={(event) => setRemember(event.target.checked)} type="checkbox" /><span>아이디 저장</span></label>
