@@ -29,6 +29,8 @@ const baseAccounts: Record<string, { id: number; role: string; displayName: stri
 
 export async function installPythonPracticeConnectMock(page: Page, options: Options = {}) {
   const accounts = structuredClone(baseAccounts);
+  // 모든 계정의 처음 비밀번호는 개발용 계정과 같은 demo다. 비밀번호를 바꾸면 새 비밀번호로만 로그인된다.
+  const passwords = new Map(Object.keys(accounts).map((id) => [id, "demo"]));
   let loginId = "sample-student";
   let sequence = 0;
   const failures = [...(options.authorizationFailures ?? [])];
@@ -43,7 +45,9 @@ export async function installPythonPracticeConnectMock(page: Page, options: Opti
     const path = new URL(request.url()).pathname;
     apiRequests.push(`${request.method()} ${path}`);
     if (path.endsWith("/auth/login")) {
-      loginId = (request.postDataJSON() as { loginId: string }).loginId;
+      const credentials = request.postDataJSON() as { loginId: string; password: string };
+      if (!accounts[credentials.loginId] || passwords.get(credentials.loginId) !== credentials.password) return route.fulfill({ status: 401, json: { status: 401, code: "INVALID_CREDENTIALS", message: "로그인 실패" } });
+      loginId = credentials.loginId;
       return route.fulfill({ json: token() });
     }
     if (path.endsWith("/auth/refresh")) {
@@ -53,7 +57,9 @@ export async function installPythonPracticeConnectMock(page: Page, options: Opti
     if (path.endsWith("/auth/logout")) return route.fulfill({ status: 204, body: "" });
     if (path.endsWith("/accounts/me/password")) {
       const changed = accounts[loginId];
+      const { newPassword } = request.postDataJSON() as { newPassword: string };
       if (changed) changed.temporaryPassword = false;
+      passwords.set(loginId, newPassword);
       return route.fulfill({ status: 204, body: "" });
     }
     const account = accounts[loginId];

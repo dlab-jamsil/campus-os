@@ -5,10 +5,11 @@ const login = async (page: Page, label: string) => {
   await page.getByRole("button", { name: label, exact: true }).click();
   await page.getByRole("button", { name: "로그인", exact: true }).click();
 };
-const loginWith = async (page: Page, loginId: string) => {
+const loginWith = async (page: Page, loginId: string, password = "demo") => {
   await page.getByLabel("아이디", { exact: true }).fill(loginId);
-  await page.getByLabel("비밀번호", { exact: true }).fill("demo");
-  await page.getByRole("button", { name: "로그인", exact: true }).click();
+  await page.getByLabel("비밀번호", { exact: true }).fill(password);
+  // 로그인에 실패하면 버튼 이름이 '다시 로그인'으로 바뀐다.
+  await page.getByRole("button", { name: /^(다시 )?로그인$/ }).click();
 };
 const expectNoSecretsOnScreen = async (page: Page) => {
   const text = await page.locator("body").innerText();
@@ -76,7 +77,11 @@ test("임시 비밀번호 계정은 같은 연결 주소에서 비밀번호를 �
 
   await expect(page.getByRole("heading", { name: "로그인" })).toBeVisible();
   await expect(page).toHaveURL(/\/connect\/python-practice\?/);
+  // 이전 임시 비밀번호로는 로그인되지 않고, 새 비밀번호로 로그인하면 이어서 이동한다.
   await loginWith(page, "temp-student");
+  await expect(page.getByRole("alert")).toHaveText("아이디 또는 비밀번호를 확인해 주세요.");
+  expect(mock.authorizationRequests).toHaveLength(0);
+  await loginWith(page, "temp-student", "new-pass1");
   await page.waitForURL(`${practiceOrigin}/sso/campus/callback?**`);
   expect(mock.authorizationRequests).toHaveLength(1);
 });
@@ -197,6 +202,8 @@ for (const [name, url] of [
   ["인코딩한 /", connectUrl({ return: "/a/%2Fb" })],
   ["점 세그먼트", connectUrl({ return: "/a/./b" })],
   ["인코딩한 공백", connectUrl({ return: "/a%20b" })],
+  ["URI에 쓸 수 없는 대괄호", connectUrl({ return: "/a[1]" })],
+  ["URI에 쓸 수 없는 세로선", connectUrl({ return: "/a|b" })],
 ] as const) {
   test(`잘못된 연결 쿼리(${name})는 로그인 전에 거부한다`, async ({ page }) => {
     const mock = await installPythonPracticeConnectMock(page);
@@ -207,6 +214,14 @@ for (const [name, url] of [
     expect(mock.apiRequests).toEqual([]);
   });
 }
+
+test("인코딩한 대괄호가 든 돌아갈 경로는 그대로 발급 요청에 보낸다", async ({ page }) => {
+  const mock = await installPythonPracticeConnectMock(page);
+  await page.goto(connectUrl({ return: "/a%5B1%5D" }));
+  await login(page, "샘플학생01");
+  await page.waitForURL(`${practiceOrigin}/sso/campus/callback?**`);
+  expect(mock.authorizationRequests[0].body.returnPath).toBe("/a%5B1%5D");
+});
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1280, height: 720 }]) {
   test(`${viewport.width}px에서 안내와 버튼이 화면 안에 있고 터치 높이를 지킨다`, async ({ page }) => {

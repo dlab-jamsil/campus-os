@@ -32,9 +32,9 @@ test("누락·중복·형식이 틀린 연결 쿼리는 발급 전에 거부한�
 });
 
 test("PP 내부 절대 경로만 돌아갈 경로로 허용한다", () => {
-  for (const path of ["/", "/problems/1?tab=hint", "/learn/%ED%95%9C", "/a/b/", "/a?next=//x", "/a.b/..c"]) expect(isSafePythonPracticeReturnPath(path), path).toBe(true);
+  for (const path of ["/", "/problems/1?tab=hint", "/learn/%ED%95%9C", "/a/b/", "/a?next=//x", "/a.b/..c", "/a%5B1%5D", "/a:b@c!$&'()*+,;=~", "/a?x=1#frag"]) expect(isSafePythonPracticeReturnPath(path), path).toBe(true);
   for (const path of ["", "problems", "//evil.example", "/\\evil", "/%2F%2Fevil.example", "/a/../admin", "/%2e%2e/admin", "/%252e%252e/admin", "/a\u0000", "https://evil.example/", "/%E0%A4%A", `/${"a".repeat(200)}`,
-    "/a//b", "/a/%2Fb", "/a/./b", "/a/.", "/.", "/a%20b", "/a b", "/a\tb", "/a%09b", "/a%7Fb", "/a%5Cb", "/a?next=x y"]) {
+    "/a//b", "/a/%2Fb", "/a/./b", "/a/.", "/.", "/a%20b", "/a b", "/a\tb", "/a%09b", "/a%7Fb", "/a%5Cb", "/a?next=x y", "/a[1]", "/a|b", "/a{b}", "/a^b", "/a`b", "/a\"b", "/a<b>", "/a#b#c", "/한글"]) {
     expect(isSafePythonPracticeReturnPath(path), JSON.stringify(path)).toBe(false);
   }
 });

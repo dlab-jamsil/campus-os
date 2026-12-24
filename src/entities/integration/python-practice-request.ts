@@ -3,6 +3,9 @@ import { PYTHON_PRACTICE_CLIENT_ID, type PythonPracticeAuthorizationRequest } fr
 const BASE64URL = /^[A-Za-z0-9_-]+$/;
 const ENCODED_OCTET = /%[0-9A-Fa-f]{2}/;
 const PROBE_ORIGIN = "https://return-path.invalid";
+// RFC 3986 경로 문자(unreserved, pct-encoded, sub-delims, ':', '@', '/')와 쿼리·fragment 구분자.
+// 백엔드가 원문을 java.net.URI로 해석하므로 '[', ']', '|', '{', '}', '^', '`', '"', '<', '>' 같은 문자는 원문에 둘 수 없다.
+const RFC3986_REFERENCE = /^(?:[A-Za-z0-9\-._~!$&'()*+,;=:@/?]|%[0-9A-Fa-f]{2})*(?:#(?:[A-Za-z0-9\-._~!$&'()*+,;=:@/?]|%[0-9A-Fa-f]{2})*)?$/;
 
 /** 백엔드 PythonPracticeReturnPath.isSafePath와 같은 규칙. 공백·제어문자·역슬래시, 경로 안의 //, 점 세그먼트를 거부한다. */
 const isSafePath = (path: string) => {
@@ -19,6 +22,8 @@ const isSafePath = (path: string) => {
 /** PP 내부 절대 경로 규칙(백엔드 PythonPracticeReturnPath). 서버가 최종 검증하며 화면은 같은 규칙으로 발급 전에 거른다. */
 export const isSafePythonPracticeReturnPath = (value: string) => {
   if (value.length < 1 || value.length > 200) return false;
+  // 원문만 URI 문자로 제한한다. 디코딩한 값의 '['(%5B) 같은 문자는 아래 경로 규칙으로 검사한다.
+  if (!RFC3986_REFERENCE.test(value)) return false;
   let decoded: string;
   try { decoded = decodeURIComponent(value); } catch { return false; }
   // 한 번 디코딩한 값에 인코딩이 다시 남아 있으면 중첩 인코딩이다.
