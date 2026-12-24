@@ -41,6 +41,7 @@ import { ExternalLessonModal, LessonChapterModal, LessonCollectionModal } from "
 import { StudentLessonPreview } from "../../features/lessons/LessonPreviews";
 import { ExternalLessonDetail, StudentExternalLessonView } from "../../features/lessons/ExternalLessonViews";
 import type { LessonCourseLinkAccess } from "../../features/lessons/LessonCourseLinks";
+import type { LessonObjectiveAccess } from "../../features/lessons/lesson-objective-draft";
 import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
 import { Modal } from "../../shared/ui/Modal";
 import { IconButton } from "../../shared/ui/IconButton";
@@ -52,6 +53,8 @@ type LessonsPageProps = PageProps & {
   onMovePage: (input: MoveLessonPage) => Promise<void>;
   studioFor: (id: string) => StudioApi | null; canEditStudio: boolean;
   courseLinks?: LessonCourseLinkAccess;
+  /** 교안 평가지표 탭. 학생에게는 넘기지 않습니다. */
+  objectives?: LessonObjectiveAccess;
   /** 관리자·강사 교안 목록. 학생에게는 넘기지 않습니다. */
   library?: { access: LessonLibraryAccess; showMineFilter: boolean; tracks: RoadmapGroup[] };
   draftStore: LessonDraftStore;
@@ -94,7 +97,7 @@ const subscribeReaderWidth = (notify: () => void) => {
   return () => media.removeEventListener("change", notify);
 };
 
-export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoadMyLearning, onMovePage, studioFor, canEditStudio: studioPermission, onLoadSavedLesson, draftStore, onSaveDraft, onDownloadAttachment, onDeleteExternal, onDeleteChapter, onDeleteCollection, collections, isPending, lessonRows, loadState, mode = "staff", onAddChapter, onCompleteUnit, onExitStudentLesson, onLoadProgress, onRunCode, onSetPublication, onSaveCollection, onSaveLesson, onSubmitCode, onUploadAttachment, onNotify, query, runtimeQuery, tutoring }: LessonsPageProps) {
+export function LessonsPage({ courseLinks, objectives, library, onLoadProgressSummary, onLoadMyLearning, onMovePage, studioFor, canEditStudio: studioPermission, onLoadSavedLesson, draftStore, onSaveDraft, onDownloadAttachment, onDeleteExternal, onDeleteChapter, onDeleteCollection, collections, isPending, lessonRows, loadState, mode = "staff", onAddChapter, onCompleteUnit, onExitStudentLesson, onLoadProgress, onRunCode, onSetPublication, onSaveCollection, onSaveLesson, onSubmitCode, onUploadAttachment, onNotify, query, runtimeQuery, tutoring }: LessonsPageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const collectionId = searchParams.get("collection");
@@ -211,8 +214,9 @@ export function LessonsPage({ courseLinks, library, onLoadProgressSummary, onLoa
     }
     const home = { collection: selectedCollection, chapters, student: isStudentMode, progress: progressByChapter,
       onOpen: openChapterPage, onResume: () => openArea("reader"), onLibrary: () => setLocation({}), onMyClasses: onExitStudentLesson };
-    const tab = searchParams.get("tab") === "settings" ? "settings" : searchParams.get("tab") === "learning" ? "learning" : "contents";
-    if (canManage) return <><ManagedClassroomHome key={id} {...home} courseLinks={courseLinks} tab={tab}
+    const requestedTab = searchParams.get("tab");
+    const tab = requestedTab === "settings" || requestedTab === "learning" || (requestedTab === "objectives" && objectives) ? requestedTab : "contents";
+    if (canManage) return <><ManagedClassroomHome key={id} {...home} courseLinks={courseLinks} objectives={objectives} tab={tab}
           onTab={value => { const next = new URLSearchParams(searchParams); next.set("tab", value); setSearchParams(next); }}
           onOpenLearningPage={(chapter, page, student) => setLocation({ collection: id, chapter, page, student })}
           isPending={isPending} onAddChapter={() => setCreateChapterOpen(true)}

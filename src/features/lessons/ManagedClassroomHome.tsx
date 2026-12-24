@@ -20,9 +20,13 @@ import { collectionLinkSummary, useCollectionLinks } from "./useCollectionLinks"
 import { useChapterLearningStats } from "./useChapterLearningStats";
 import shell from "./LessonManagementShell.module.css";
 import { LessonCourseLinks, type LessonCourseLinkAccess } from "./LessonCourseLinks";
+import { LessonObjectives } from "./LessonObjectives";
+import type { LessonObjectiveAccess } from "./lesson-objective-draft";
+
+export type ManagedCollectionTab = "contents" | "settings" | "objectives" | "learning";
 
 type Props = ClassroomHomeProps & {
-  tab: "contents" | "settings" | "learning"; onTab: (tab: "contents" | "settings" | "learning") => void;
+  tab: ManagedCollectionTab; onTab: (tab: ManagedCollectionTab) => void;
   onOpenLearningPage: (chapter: string, page: string, student: string) => void; isPending: boolean; onAddChapter: () => void;
   onExport: () => void; onImport: () => void; onNotify: (message: string) => void;
   onSetPublication: (input: { collectionId: string; published: boolean; allStudents?: boolean; version: number }) => Promise<LessonCollection>;
@@ -31,8 +35,10 @@ type Props = ClassroomHomeProps & {
   onDeleteCollection: (input: DeleteLessonCollectionInput) => Promise<void>;
   onSaveLesson: (lesson: Lesson) => Promise<Lesson>;
   courseLinks?: LessonCourseLinkAccess;
+  /** 교안 평가지표. 학생 세션에는 없습니다. */
+  objectives?: LessonObjectiveAccess;
 };
-export function ManagedClassroomHome({ tab, onTab, onOpenLearningPage, isPending, onAddChapter, onExport, onImport, onNotify, onSetPublication, onSaveCollection, onSaveLesson, onDeleteChapter, onDeleteCollection, courseLinks, ...home }: Props) {
+export function ManagedClassroomHome({ tab, onTab, onOpenLearningPage, isPending, onAddChapter, onExport, onImport, onNotify, onSetPublication, onSaveCollection, onSaveLesson, onDeleteChapter, onDeleteCollection, courseLinks, objectives, ...home }: Props) {
   const { collection, chapters } = home;
   const links = useCollectionLinks(collection.id, courseLinks);
   // 학습 현황에서 답안을 확인하고 돌아오면 목차 지표를 다시 받습니다.
@@ -50,6 +56,7 @@ export function ManagedClassroomHome({ tab, onTab, onOpenLearningPage, isPending
   const chapterHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const [progress, setProgress] = useState("");
+  const [objectivesDirty, setObjectivesDirty] = useState(false);
   const [deletingCollection, setDeletingCollection] = useState(false);
   const [draft, setDraft] = useState({ title: collection.title, summary: collection.summary });
   const [saved, setSaved] = useState(draft);
@@ -201,9 +208,11 @@ export function ManagedClassroomHome({ tab, onTab, onOpenLearningPage, isPending
   return <section className={shell.shell} aria-label="교안 관리">
     <nav className={shell.breadcrumb} aria-label="이동 경로"><button className="back-button" type="button" onClick={home.onLibrary}><ArrowLeft size={16} aria-hidden="true" />교안</button><span aria-hidden="true">/</span><span>{collection.title}</span></nav>
     <header className={shell.header}><div><div className={shell.title}><h1>{collection.title}</h1><span className={shell.badge} data-ready={published}>{campusWide ? "전체 학생" : published ? "과정·반별" : "게시 전"}</span></div><p data-testid="collection-summary">{`${chapters.length}챕터 · ${chapters.reduce((count, chapter) => count + (chapter.units?.length ?? 0), 0)}쪽`}{!links.loading && !links.error && ` · ${campusWide ? "전체 학생 공개" : collectionLinkSummary(links.linked, published)}`}</p></div><button className="ghost-button" type="button" disabled={!chapters.some(chapter => chapter.units?.length)} onClick={home.onResume}>강의 열기</button></header>
-    <nav className={shell.tabs} aria-label="교안 화면"><button type="button" aria-current={tab === "contents" ? "page" : undefined} onClick={() => onTab("contents")}>목차</button><button type="button" aria-current={tab === "settings" ? "page" : undefined} onClick={() => onTab("settings")}>교안 설정{dirty && " · 저장하지 않음"}</button><button type="button" aria-current={tab === "learning" ? "page" : undefined} onClick={() => onTab("learning")} aria-label={pendingReview ? `학습 현황, 검토 대기 ${pendingReview}개` : undefined}>학습 현황{pendingReview > 0 && <em className={shell.count}>검토 {pendingReview}</em>}</button></nav>
+    <nav className={shell.tabs} aria-label="교안 화면"><button type="button" aria-current={tab === "contents" ? "page" : undefined} onClick={() => onTab("contents")}>목차</button><button type="button" aria-current={tab === "settings" ? "page" : undefined} onClick={() => onTab("settings")}>교안 설정{dirty && " · 저장하지 않음"}</button>{objectives && <button type="button" aria-current={tab === "objectives" ? "page" : undefined} onClick={() => onTab("objectives")}>평가지표{objectivesDirty && " · 저장하지 않음"}</button>}<button type="button" aria-current={tab === "learning" ? "page" : undefined} onClick={() => onTab("learning")} aria-label={pendingReview ? `학습 현황, 검토 대기 ${pendingReview}개` : undefined}>학습 현황{pendingReview > 0 && <em className={shell.count}>검토 {pendingReview}</em>}</button></nav>
     <div hidden={tab !== "contents"}><ManagedChapterList chapters={chapters} busy={busy} stats={learning.stats} statsError={learning.error} onRetryStats={learning.retry} heading={chapterHeading} onAdd={onAddChapter} onOpen={home.onOpen} onDelete={canDelete ? deleteChapter : undefined} onRename={rename} onMove={move} onSetVisibility={setVisibility}/><div className={shell.transfers}><IconButton label="교안 다운로드" disabled={busy || !chapters.length} onClick={onExport} type="button"><Download aria-hidden="true" size={18} /></IconButton><button className="ghost-button" disabled={busy} onClick={onImport} type="button"><Upload size={16} aria-hidden="true"/>Markdown 가져오기</button></div></div>
     {tab === "settings" && <>{settings}{footer}</>}
+    {tab === "objectives" && objectives && <LessonObjectives access={objectives} collectionId={collection.id} chapters={chapters} onDirtyChange={setObjectivesDirty}
+      onNotify={message => { clearNotice(); notify(message); }} onError={message => { dismiss(); setError(message); }}/>}
     {tab === "learning" && <LessonLearningOverview lessons={chapters} collectionId={collection.id} classes={courseLinks?.classes ?? []} onOpenPage={onOpenLearningPage} emptyState={<LessonLearningEmpty collection={collection} access={courseLinks}/>}/>}
     {progress && <p className={styles.hint} role="status">{progress}</p>}
     {error ? <ToastNotice persistent message={error} onClose={() => setError("")}/> : toast}

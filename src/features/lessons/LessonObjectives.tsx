@@ -1,0 +1,183 @@
+import { History, Plus } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { ObjectiveSet } from "../../entities/objective/model/objective";
+import { formatKoreaShortDateTime } from "../../shared/lib/korea-date";
+import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
+import { IconButton } from "../../shared/ui/IconButton";
+import { InlineNotice } from "../../shared/ui/InlineNotice";
+import { Modal } from "../../shared/ui/Modal";
+import { useConfirmation } from "../../shared/ui/useConfirmation";
+import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
+import {
+  collectionOwner, fieldPath, newObjective, objectiveLimits, sameDrafts, toDrafts, toInput, validateDrafts,
+  type LessonObjectiveAccess, type ObjectiveDraft,
+} from "./lesson-objective-draft";
+import { LessonObjectiveHistory } from "./LessonObjectiveHistory";
+import { LessonObjectiveRow } from "./LessonObjectiveRow";
+import { LessonObjectiveView } from "./LessonObjectiveView";
+import styles from "./LessonObjectives.module.css";
+import viewStyles from "./LessonObjectiveView.module.css";
+
+type Props = {
+  access: LessonObjectiveAccess;
+  collectionId: string;
+  chapters: { id: string; title: string }[];
+  onDirtyChange: (dirty: boolean) => void;
+  onNotify: (message: string) => void;
+  onError: (message: string) => void;
+};
+
+const savedBy = (set: Pick<ObjectiveSet, "updatedAt" | "updatedByName">) =>
+  set.updatedByName ? `${set.updatedByName} · ${formatKoreaShortDateTime(set.updatedAt) ?? "시각 확인 필요"}` : "";
+
+/** 교안 평가지표 탭. 목록 전체를 한 번에 저장하며 충돌하면 작성 내용을 유지한 채 최신 내용과 비교합니다. */
+export function LessonObjectives({ access, collectionId, chapters, onDirtyChange, onNotify, onError }: Props) {
+  const owner = useMemo(() => collectionOwner(collectionId), [collectionId]);
+  const canEdit = access.canEdit(owner);
+  const [set, setSet] = useState<ObjectiveSet | null>(null);
+  const [saved, setSaved] = useState<ObjectiveDraft[]>([]);
+  const [drafts, setDrafts] = useState<ObjectiveDraft[]>([]);
+  const [loadState, setLoadState] = useState<{ loading: boolean; error: Error | null }>({ loading: true, error: null });
+  const [reload, setReload] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState(new Map<string, string>());
+  const [formMessage, setFormMessage] = useState("");
+  const [conflict, setConflict] = useState<{ latest: ObjectiveSet | null } | null>(null);
+  const [viewingLatest, setViewingLatest] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const confirm = useConfirmation();
+  const { load, save: saveSet, error: describe, scopeKey } = access;
+
+  const apply = (next: ObjectiveSet) => {
+    const rows = toDrafts(next.items);
+    setSet(next); setSaved(rows); setDrafts(rows); setErrors(new Map()); setFormMessage(""); setConflict(null);
+  };
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoadState({ loading: true, error: null });
+    load(owner, controller.signal).then(result => {
+      if (controller.signal.aborted) return;
+      apply(result); setLoadState({ loading: false, error: null });
+    }).catch(cause => { if (!controller.signal.aborted) setLoadState({ loading: false, error: new Error(describe(cause).message) }); });
+    return () => controller.abort();
+  }, [load, describe, owner, scopeKey, reload]);
+
+  const dirty = set !== null && !sameDrafts(drafts, saved);
+  useEffect(() => { onDirtyChange(dirty); }, [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
+  const { rememberField } = useUnsavedChanges(dirty, (from, to) => from.pathname !== to.pathname || from.search !== to.search);
+
+  const focusFirstError = () => requestAnimationFrame(() => {
+    const target = form.current?.querySelector<HTMLElement>("[data-objective-error]");
+    const field = target?.matches("input, textarea, select") ? target : target?.querySelector<HTMLElement>("input, select");
+    (field ?? target)?.focus(); target?.scrollIntoView({ block: "center" });
+  });
+  const update = (index: number, next: ObjectiveDraft) => {
+    setDrafts(current => current.map((row, i) => i === index ? next : row));
+    if (errors.size) setErrors(current => new Map([...current].filter(([path]) => !path.startsWith(`items[${index}]`))));
+  };
+  const move = (index: number, offset: -1 | 1) => {
+    setDrafts(current => { const next = [...current]; [next[index], next[index + offset]] = [next[index + offset], next[index]]; return next; });
+    setErrors(new Map());
+  };
+  const remove = async (index: number) => {
+    const target = drafts[index];
+    if (target.objectiveKey && !await confirm({
+      title: "평가지표를 삭제할까요?",
+      description: `‘${target.title.trim() || `지표 ${index + 1}`}’을 목록에서 뺍니다. 저장한 뒤에는 같은 지표를 되살릴 수 없고 새로 추가해야 해요.`,
+      confirmLabel: "삭제", destructive: true,
+    })) return;
+    setDrafts(current => current.filter(row => row.id !== target.id)); setErrors(new Map());
+  };
+  const add = () => {
+    const next = newObjective();
+    setDrafts(current => [...current, next]);
+    requestAnimationFrame(() => document.getElementById(`objective-${next.id}-title`)?.focus());
+  };
+
+  const submit = async (version = set?.version ?? null) => {
+    if (!set || saving) return;
+    const local = validateDrafts(drafts);
+    setFormMessage("");
+    if (local.size) { setErrors(local); focusFirstError(); return; }
+    setSaving(true); setErrors(new Map());
+    try {
+      apply(await saveSet(owner, toInput(version, drafts)));
+      onNotify("평가지표를 저장했습니다.");
+    } catch (cause) {
+      const info = describe(cause);
+      if (info.conflict) {
+        const latest = await load(owner).catch(() => null);
+        setConflict({ latest }); setFormMessage(info.message);
+      } else if (info.paths.length) {
+        setErrors(new Map(info.paths.map(path => [fieldPath(path), info.message]))); focusFirstError();
+      } else if (info.status === 400 || info.status === 422) setFormMessage(info.message);
+      else onError(`${info.message} 작성한 내용은 이 화면에 남아 있어요.`);
+    } finally { setSaving(false); }
+  };
+  const useLatest = async () => {
+    const latest = conflict?.latest;
+    if (!latest) { setReload(value => value + 1); return; }
+    if (!await confirm({ title: "최신 내용으로 바꿀까요?", description: "지금 작성한 평가지표 변경은 사라지고 먼저 저장된 내용을 불러와요.", confirmLabel: "최신 내용으로 바꾸기", destructive: true })) return;
+    apply(latest);
+  };
+
+  if (loadState.loading || loadState.error) return <section className={styles.panel} aria-label="평가지표">
+    <AsyncStateNotice error={loadState.error} isLoading={loadState.loading} isPending={false} onRetry={() => setReload(value => value + 1)} />
+  </section>;
+  if (!set) return null;
+
+  const meta = savedBy(set);
+  const header = <div className={styles.header}>
+    <div><p>{set.items.length ? `지표 ${set.items.length}개${meta ? ` · ${meta} 저장` : ""}` : "학생이 이 교안에서 도달할 목표와 단계별 채점 기준을 정해요."}</p></div>
+    {set.revision > 0 && <IconButton label="평가지표 저장 이력" onClick={() => setHistoryOpen(true)}><History aria-hidden="true" size={18} /></IconButton>}
+  </div>;
+  const history = historyOpen && <LessonObjectiveHistory access={access} owner={owner} chapters={chapters} onClose={() => setHistoryOpen(false)} />;
+
+  if (!canEdit) return <section className={styles.panel} aria-label="평가지표">
+    {header}
+    <InlineNotice>평가지표는 교안 편집 권한이 있어야 바꿀 수 있어요.</InlineNotice>
+    <LessonObjectiveView items={set.items} chapters={chapters} label="평가지표 목록" />
+    {history}
+  </section>;
+
+  const full = drafts.length >= objectiveLimits.items;
+  const conflictBox = conflict && <div className={styles.conflict} role="alert">
+        <div><p>{formMessage}</p><p>{conflict.latest?.updatedByName ? `${conflict.latest.updatedByName}님이 ${formatKoreaShortDateTime(conflict.latest.updatedAt) ?? "조금 전"}에 저장했어요. ` : ""}작성한 내용은 이 화면에 남아 있어요.</p></div>
+        <div className={styles.conflictActions}>
+          {conflict.latest && <button className="ghost-button" type="button" onClick={() => setViewingLatest(true)}>최신 내용 보기</button>}
+          <button className="ghost-button" type="button" disabled={saving} onClick={() => void useLatest()}>{conflict.latest ? "최신 내용으로 바꾸기" : "최신 내용 불러오기"}</button>
+          {conflict.latest && <button className="ghost-button" type="button" disabled={saving} onClick={() => void submit(conflict.latest!.version)}>내 내용으로 저장</button>}
+        </div>
+      </div>;
+  return <section className={styles.panel} aria-label="평가지표">
+    {header}
+    <form ref={form} noValidate onFocusCapture={rememberField} onSubmit={event => { event.preventDefault(); void submit(); }}>
+      {!drafts.length ? <div className={styles.empty}>
+        <p>{set.items.length ? "저장하면 모든 평가지표가 삭제돼요." : "아직 평가지표가 없어요. 지표를 추가해 목표와 채점 단계를 적어 주세요."}</p>
+      </div> : <ol className={styles.rows} aria-label="평가지표 목록">
+        {drafts.map((draft, index) => <li key={draft.id}>
+          <LessonObjectiveRow draft={draft} index={index} count={drafts.length} chapters={chapters} errors={errors} disabled={saving}
+            onChange={next => update(index, next)} onMove={offset => move(index, offset)} onRemove={() => void remove(index)} />
+        </li>)}
+      </ol>}
+      <div className={styles.add}>
+        <button className="ghost-button" type="button" disabled={saving || full} onClick={add}><Plus aria-hidden="true" size={16} />지표 추가</button>
+        {full && <span className={styles.limit}>평가지표는 {objectiveLimits.items}개까지 저장할 수 있어요.</span>}
+      </div>
+      {conflictBox}
+      {!conflict && formMessage && <p className={styles.formError} role="alert">{formMessage} 작성한 내용은 이 화면에 남아 있어요.</p>}
+      <div className={styles.actions}>
+        <div className={styles.saveActions}>
+          <button className="ghost-button" type="button" disabled={saving || !dirty} onClick={() => apply(set)}>변경 취소</button>
+          <button className="primary-button" type="submit" disabled={saving || !dirty || Boolean(conflict)}>{saving ? "저장 중…" : "평가지표 저장"}</button>
+        </div>
+      </div>
+    </form>
+    {viewingLatest && conflict?.latest && <Modal title="먼저 저장된 평가지표" className={viewStyles.dialog} onClose={() => setViewingLatest(false)}>
+      <LessonObjectiveView items={conflict.latest.items} chapters={chapters} label="먼저 저장된 평가지표 목록" />
+    </Modal>}
+    {history}
+  </section>;
+}
