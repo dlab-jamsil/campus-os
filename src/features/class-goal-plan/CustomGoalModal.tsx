@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import { DraftCancelButton, DraftModal } from "../../shared/ui/DraftModal";
-import { resizeRubric, type GoalDraft, type RubricDraft } from "./goal-draft";
+import { editSlot, rubricFromSlots, settleSlots, slotsFromRubric, type GoalDraft, type RubricSlot } from "./goal-draft";
 import styles from "./CustomGoalModal.module.css";
 
 type Content = Pick<GoalDraft, "title" | "description" | "rubric">;
@@ -14,11 +14,14 @@ export function CustomGoalModal({ initial, onClose, onSubmit }: {
   const id = useId();
   const [title, setTitle] = useState(initial?.title ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
-  const [rubric, setRubric] = useState<RubricDraft[]>(initial?.rubric ?? resizeRubric([], 4));
+  // 자리별 입력을 기억해 단계 수를 왕복해도 직접 입력한 이름과 설명이 남는다.
+  const [levels, setLevels] = useState(initial?.rubric.length ?? 4);
+  const [slots, setSlots] = useState<RubricSlot[]>(() => slotsFromRubric(initial?.rubric ?? []));
+  const rubric = rubricFromSlots(slots, levels);
   const [errors, setErrors] = useState<{ title?: string; labels?: number[] }>({});
   const titleRef = useRef<HTMLInputElement>(null);
-  const updateLevel = (index: number, patch: Partial<RubricDraft>) => {
-    setRubric(rows => rows.map((row, i) => i === index ? { ...row, ...patch } : row));
+  const updateLevel = (index: number, patch: Partial<RubricSlot>) => {
+    setSlots(current => editSlot(current, index, patch));
     setErrors(current => ({ ...current, labels: current.labels?.filter(item => item !== index) }));
   };
   const submit = (event: FormEvent) => {
@@ -48,7 +51,7 @@ export function CustomGoalModal({ initial, onClose, onSubmit }: {
       <fieldset className={styles.levels}>
         <legend>채점 단계</legend>
         <label className={styles.count}>단계 수
-          <select value={rubric.length} onChange={event => setRubric(rows => resizeRubric(rows, Number(event.target.value)))}>
+          <select value={levels} onChange={event => { setSlots(settleSlots); setLevels(Number(event.target.value)); setErrors(current => ({ ...current, labels: [] })); }}>
             {[2, 3, 4, 5].map(count => <option key={count} value={count}>{count}단계</option>)}
           </select>
         </label>

@@ -42,10 +42,18 @@ test("담당 강사가 수업 상세에서 목표를 고르고 직접 추가해 
   await dialog.getByRole("button", { name: "목표에 넣기" }).click();
   await expect(dialog.getByText("목표 제목을 입력해 주세요.")).toBeVisible();
   await dialog.getByLabel("목표").fill("친구 앞에서 작품을 소개한다");
-  // 손대지 않은 기본 이름은 새 단계 수에 맞게 다시 만들고, 입력한 이름만 남긴다.
-  await dialog.getByLabel("단계 수").selectOption("5");
+  // 손대지 않은 기본 이름은 새 단계 수에 맞게 다시 만들고, 입력한 이름은 단계 수를 오가도 자리마다 남긴다.
   const levelNames = () => dialog.getByRole("textbox", { name: /^\d단계 이름$/ }).evaluateAll(inputs => inputs.map(input => (input as HTMLInputElement).value));
+  await dialog.getByLabel("2단계 이름").fill("기초");
+  await dialog.getByLabel("단계 수").selectOption("5");
   expect(await levelNames()).toEqual(["시작", "기초", "보통", "능숙", "탁월"]);
+  await dialog.getByLabel("5단계 이름").fill("작품 발표");
+  await dialog.getByLabel("단계 수").selectOption("4");
+  expect(await levelNames()).toEqual(["시작", "기초", "능숙", "탁월"]);
+  await dialog.getByLabel("단계 수").selectOption("3");
+  expect(await levelNames()).toEqual(["시작", "기초", "능숙"]);
+  await dialog.getByLabel("단계 수").selectOption("5");
+  expect(await levelNames()).toEqual(["시작", "기초", "보통", "능숙", "작품 발표"]);
   await dialog.getByLabel("2단계 이름").fill("따라 하기");
   await dialog.getByLabel("단계 수").selectOption("3");
   expect(await levelNames()).toEqual(["시작", "따라 하기", "능숙"]);

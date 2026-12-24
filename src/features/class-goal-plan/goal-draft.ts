@@ -30,20 +30,40 @@ const defaultLabels: Record<number, string[]> = {
   5: ["시작", "기초", "보통", "능숙", "탁월"],
 };
 
+export const MAX_LEVELS = 5;
+
 /**
- * 단계 수를 바꾼다. 사용자가 입력한 단계 이름과 설명만 같은 자리에 남기고,
- * 손대지 않은 기본 이름이나 빈 칸은 새 단계 수의 기본 이름으로 다시 채운다.
- * (예: 기본 4단계를 5단계로 바꾸면 4·5단계가 모두 '탁월'이 되지 않는다.)
+ * 단계 자리별 입력 기억. `label`은 사용자가 직접 입력한 이름일 때만 있고, 없으면 그 단계 수의 기본 이름을 쓴다.
+ * 단계 수를 줄였다 늘려도(4→5→4, 5→3→5) 자리별 입력을 잃지 않도록 항상 5칸을 유지한다.
  */
-export function resizeRubric(rubric: RubricDraft[], levels: number): RubricDraft[] {
-  const previous = defaultLabels[rubric.length] ?? [];
-  return Array.from({ length: levels }, (_, i) => {
+export type RubricSlot = { label?: string; descriptor: string };
+
+export function slotsFromRubric(rubric: RubricDraft[]): RubricSlot[] {
+  const defaults = defaultLabels[rubric.length] ?? [];
+  return Array.from({ length: MAX_LEVELS }, (_, i) => {
     const row = rubric[i];
     const label = row?.label.trim();
-    const edited = Boolean(label) && label !== previous[i];
-    return { level: i + 1, label: edited ? row!.label : defaultLabels[levels][i], descriptor: row?.descriptor ?? "" };
+    return { label: label && label !== defaults[i] ? row!.label : undefined, descriptor: row?.descriptor ?? "" };
   });
 }
+
+/** 입력한 이름은 그대로, 손대지 않은 자리는 지금 단계 수의 기본 이름으로 보여 준다. */
+export function rubricFromSlots(slots: RubricSlot[], levels: number): RubricDraft[] {
+  return Array.from({ length: levels }, (_, i) => ({
+    level: i + 1, label: slots[i]?.label ?? defaultLabels[levels][i], descriptor: slots[i]?.descriptor ?? "",
+  }));
+}
+
+export function editSlot(slots: RubricSlot[], index: number, patch: Partial<RubricSlot>): RubricSlot[] {
+  return slots.map((slot, i) => i === index ? { ...slot, ...patch } : slot);
+}
+
+/** 단계 수를 바꿀 때 비워 둔 이름은 입력하지 않은 것으로 보고 새 단계 수의 기본 이름으로 되돌린다. */
+export const settleSlots = (slots: RubricSlot[]): RubricSlot[] =>
+  slots.map(slot => slot.label?.trim() ? slot : { ...slot, label: undefined });
+
+/** 자리별 입력을 유지한 채 단계 수를 바꾼다. 사용자가 입력한 이름만 남고 나머지는 새 척도의 기본 이름이 된다. */
+export const resizeRubric = (rubric: RubricDraft[], levels: number) => rubricFromSlots(settleSlots(slotsFromRubric(rubric)), levels);
 
 export function draftFromPlan(plan: ClassGoalPlan | null): PlanDraft {
   return {
