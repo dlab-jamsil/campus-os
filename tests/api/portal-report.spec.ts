@@ -3,7 +3,7 @@ import { actOnReport, getReport, saveReport } from "../../src/entities/portal-re
 import { parseParentReport, parseParentReportPlan } from "../../src/entities/parent/api/parent-parser";
 import { createApiClient } from "../../src/shared/api/api-client";
 
-const scope = { enrollmentId: "51", semesterId: "101", studentId: "4" };
+const scope = { enrollmentId: "51", semesterId: "101", studentId: "4", phase: "ENDING" as const };
 const content = { sections: { learning: "학습", growth: "성장", nextGoal: "다음" }, attendanceReference: { from: "2026-08-01", through: "2026-10-31" }, approvedWorkIds: ["7"] };
 const draft = { id: 1, enrollmentId: 51, semesterId: 101, phase: "ENDING", content: { ...content, approvedWorkIds: [7] }, version: 3, status: "PUBLISHED", authorName: "강사", reviewedAt: null, publishedAt: "2026-12-01T00:00:00Z", published: true };
 test("공개 projection 대신 재조회한 작성본 버전을 사용하고 저장 ID를 숫자로 보낸다", async () => {

@@ -1,0 +1,34 @@
+.editor { display: grid; gap: var(--space-5); min-width: 0; }
+.editor h2, .editor h3, .editor p { margin: 0; }
+.header { display: grid; gap: var(--space-2); min-width: 0; }
+.titleRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.titleRow h2 { overflow-wrap: anywhere; }
+.meta { color: var(--muted); font-size: var(--text-body-sm); line-height: var(--leading-body); overflow-wrap: anywhere; }
+.notice, .status { padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-panel); line-height: var(--leading-body); }
+.alert { padding: var(--space-3) var(--space-4); border-radius: var(--radius-panel); background: var(--error-soft); color: var(--error); line-height: var(--leading-body); overflow-wrap: anywhere; }
+.fieldError { color: var(--error); font-size: var(--text-body-sm); line-height: var(--leading-body); overflow-wrap: anywhere; }
+.review { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--line); border-left: 4px solid var(--line-strong); border-radius: var(--radius-panel); }
+.review[data-tone="rejected"] { border-left-color: var(--error); background: var(--error-soft); }
+.review p:not(.meta) { white-space: pre-wrap; overflow-wrap: anywhere; line-height: var(--leading-body); }
+.period { display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-radius: var(--radius-panel); background: var(--soft); }
+.period[data-report-error] { outline: 1px solid var(--error); }
+.period:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); }
+.periodHead { display: grid; gap: var(--space-1); }
+.periodFields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-3); align-items: end; }
+.periodFields > label, .periodFields input { min-width: 0; width: 100%; }
+.blocks { display: grid; gap: var(--space-4); min-width: 0; }
+.conflict { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--warning); border-radius: var(--radius-panel); }
+.compare { display: grid; gap: var(--space-3); margin: 0; }
+.compare > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-2) var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.compare dt { grid-column: 1 / -1; font-weight: 600; overflow-wrap: anywhere; }
+.compare dd { display: grid; gap: var(--space-1); margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: var(--leading-body); }
+.compare dd span { color: var(--muted); font-size: var(--text-caption); }
+/* The save bar stays reachable while a long template scrolls. */
+.footer { position: sticky; bottom: 0; z-index: 1; display: grid; gap: var(--space-2); margin: 0 calc(var(--space-5) * -1) calc(var(--space-5) * -1); padding: var(--space-3) var(--space-5); border-top: 1px solid var(--line); border-radius: 0 0 var(--radius-panel) var(--radius-panel); background: var(--panel); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+@media (max-width: 599px) {
+  .periodFields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .periodFields > button { grid-column: 1 / -1; }
+  .compare > div { grid-template-columns: minmax(0, 1fr); }
+  .actions button { min-height: var(--control-touch-height); }
+}

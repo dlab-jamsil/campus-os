@@ -1,10 +1,18 @@
 import type { ReportMessageAccess } from "./link-message-models";
 import type { PortfolioWork } from "../portfolio/model";
+import type { ReportPhase } from "../report-template/models";
+import type { EditorBlock, ReportDocument, ReportPeriod } from "./block-models";
 
 export type ReportSections = { learning: string; growth: string; nextGoal: string };
 export type ReportContent = { sections: ReportSections; attendanceReference: { from: string; through: string } | null; approvedWorkIds: string[] };
-export type PortalReport = { id: string; enrollmentId: string; semesterId: string; phase: "ENDING"; content: ReportContent; status: "DRAFT" | "REVIEWED" | "PUBLISHED"; version: number; authorName: string; reviewedAt: string | null; published: boolean; publishedAt: string | null };
-export type ReportScope = { enrollmentId: string; semesterId: string; studentId: string };
+export const portalReportStatuses = ["DRAFT", "SUBMITTED", "CHANGES_REQUESTED", "REVIEWED", "PUBLISHED"] as const;
+export type PortalReportStatus = typeof portalReportStatuses[number];
+type ReportBase = { id: string; enrollmentId: string; semesterId: string; phase: ReportPhase; status: PortalReportStatus; version: number; authorName: string; reviewedAt: string | null; published: boolean; publishedAt: string | null; submittedAt: string | null; reviewComment: string | null; reviewRequired: boolean };
+/** contentSchema 1 keeps the three fixed sections; 2 is the template-based block document (BE #529). */
+export type PortalReport = ReportBase & ({ contentSchema: 1; content: ReportContent; document: null } | { contentSchema: 2; content: null; document: ReportDocument });
+export type SectionReport = Extract<PortalReport, { contentSchema: 1 }>;
+export type BlockReport = Extract<PortalReport, { contentSchema: 2 }>;
+export type ReportScope = { enrollmentId: string; semesterId: string; studentId: string; phase: ReportPhase };
 export type FeedbackSource = { phase: "BEGINNING" | "MIDDLE" | "ENDING"; body: string; version: number };
 export type PortalReportAccess = {
   messages: ReportMessageAccess;
@@ -13,5 +21,10 @@ export type PortalReportAccess = {
   sources: (scope: ReportScope) => Promise<FeedbackSource[]>;
   save: (scope: ReportScope, content: ReportContent, version: number | null) => Promise<PortalReport>;
   act: (scope: ReportScope, action: "review" | "publish", expectedVersion: number) => Promise<PortalReport>;
+  /** Creates the template-based draft, or returns the existing report of either schema. */
+  draft: (scope: ReportScope) => Promise<PortalReport>;
+  saveBlocks: (scope: ReportScope, blocks: EditorBlock[], version: number) => Promise<PortalReport>;
+  refreshMetrics: (scope: ReportScope, period: ReportPeriod, expectedVersion: number) => Promise<PortalReport>;
 };
 export const reportSectionLabels = { learning: "학습", growth: "성장", nextGoal: "다음 방향" } as const;
+export const portalReportStatusLabels: Record<PortalReportStatus, string> = { DRAFT: "작성 중", SUBMITTED: "검토 요청됨", CHANGES_REQUESTED: "반려됨", REVIEWED: "검토 완료", PUBLISHED: "공개됨" };
