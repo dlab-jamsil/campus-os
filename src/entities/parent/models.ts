@@ -1,10 +1,11 @@
 import type { ReportSections } from "../portal-report/models";
 import type { CurriculumPosition } from "../curriculum/models";
+import type { ParentReportBlockContent } from "./report-block-models";
 
 export type ParentPage<T> = { items: T[]; total: number; page: number; size: number };
 export type ParentReportPhase = "BEGINNING" | "MIDDLE" | "ENDING";
 export type ParentReportPlan = { semesterId: string; semesterName: string; courseId: string; courseName: string; phase: ParentReportPhase; dueDate: string | null };
-export type ParentReport = Omit<ParentReportPlan, "dueDate"> & { id: string; authorName: string; body: string; sharedAt: string; kind: "REPORT" | "LEGACY_FEEDBACK"; sections: ReportSections | null; attendanceSummary: ParentReportAttendance | null; approvedWorks: ParentWork[]; publisherName: string | null };
+export type ParentReport = Omit<ParentReportPlan, "dueDate"> & { id: string; authorName: string; body: string; sharedAt: string; kind: "REPORT" | "LEGACY_FEEDBACK"; sections: ReportSections | null; attendanceSummary: ParentReportAttendance | null; approvedWorks: ParentWork[]; publisherName: string | null; blockContent?: ParentReportBlockContent };
 export type ParentAttendance = { id: string; courseName: string; sessionNumber: number; date: string; startsAt: string; status: "PRESENT" | "LATE" | "ABSENT" | "NOT_ARRIVED" };
 export type ParentMakeup = { id: string; courseName: string; absentSessionNumber: number; absentDate: string; status: "REQUESTED" | "SCHEDULED" | "COMPLETED" | "SKIPPED"; scheduledAt: string | null; completedAt: string | null; replacementCourseName: string | null };
 export type ParentScheduleEntry = { key: string; kind: "REGULAR" | "MAKEUP" | "TEST"; timeMeaning: "START" | "AVAILABLE_FROM" | "DUE_AT"; title: string; startsAt: string; endsAt: string | null; room: string | null; status: string; absentDate: string | null };

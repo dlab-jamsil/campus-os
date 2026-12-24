@@ -2,6 +2,7 @@ import { currentNodes } from "../../entities/curriculum/current-nodes";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { parentDate, parentInstant, parentReportPhaseLabels } from "../../entities/parent/config";
+import { attainmentSentence, parentReportExcerpt } from "../../entities/parent/report-block-config";
 import type { ParentAttendance as Attendance, ParentMakeup, ParentSummary } from "../../entities/parent/models";
 import type { ParentBoard, ParentPageResource, ParentResource } from "../../entities/parent/view-state";
 import { ParentAttendance } from "../../features/parent/ParentAttendance";
@@ -18,7 +19,7 @@ export function ParentHomePage({ guidanceScope, summary, curriculum, attendance,
   const personal = curriculum.data, ids = currentNodes(personal?.position), courses = personal?.board?.content.courses.filter(c => ids.includes(c.id)), following = personal?.board?.content.courses.find(c => c.id === personal.position.nextNodeId && !ids.includes(c.id));
   return <div className={styles.page}>
     <section className={styles.report}><h2>{report ? `${report.semesterName} ${parentReportPhaseLabels[report.phase]} 리포트` : "리포트를 준비하고 있어요"}</h2>
-      {report ? <><p>{report.courseName} · {report.authorName} 선생님</p><p className={styles.excerpt}>{report.sections?.learning ?? report.body}</p><Link className="primary-button button-brand" to="/parent/reports">이 리포트 읽기</Link></> : <><p>{plan ? `${plan.semesterName} · ${plan.courseName} · ${parentReportPhaseLabels[plan.phase]}` : "선생님이 검토해 공유하면 이곳에서 읽을 수 있어요."}</p>{plan && <p>{plan.dueDate ? `${parentDate(plan.dueDate)} 공유 예정` : "공유 예정일 미정"}</p>}</>}
+      {report ? <><p>{report.courseName} · {report.authorName} 선생님</p>{report.blockContent?.attainment && <p className={styles.attainment}>{attainmentSentence(report.blockContent.attainment)}</p>}<p className={styles.excerpt}>{parentReportExcerpt(report)}</p><Link className="primary-button button-brand" to="/parent/reports">이 리포트 읽기</Link></> : <><p>{plan ? `${plan.semesterName} · ${plan.courseName} · ${parentReportPhaseLabels[plan.phase]}` : "선생님이 검토해 공유하면 이곳에서 읽을 수 있어요."}</p>{plan && <p>{plan.dueDate ? `${parentDate(plan.dueDate)} 공유 예정` : "공유 예정일 미정"}</p>}</>}
       <Link className={styles.textLink} to="/parent/reports" state={{ openList: true }}>지난 리포트 보기</Link>
     </section>
     <section className={styles.card}><div className={styles.heading}><h2>출결</h2><button type="button" onClick={() => setShowAttendance(true)}>전체 기록 보기</button></div><p className={styles.meta}>전체 수업 기록 {summary.attendance.total}회</p><dl className={styles.stats}><div><dt>출석</dt><dd>{summary.attendance.present}</dd></div><div><dt>지각</dt><dd>{summary.attendance.late}</dd></div><div><dt>결석</dt><dd>{summary.attendance.absent}</dd></div></dl>{summary.attendance.unconfirmed > 0 && <p className={styles.meta}>아직 확인하지 않은 기록 {summary.attendance.unconfirmed}회</p>}</section>

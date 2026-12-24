@@ -1,0 +1,25 @@
+.block { min-width: 0; }
+.heading { margin: 0 0 var(--space-3); overflow-wrap: anywhere; }
+.text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.meta { color: var(--muted); font-size: var(--text-body-sm); }
+.goals, .items, .records { display: grid; gap: var(--space-3); padding: 0; margin: 0; }
+.goals { padding-left: var(--space-6); }
+.goals li, .items li, .records li { margin: 0; }
+.goals li { line-height: var(--leading-body); }
+.goals li p { color: var(--muted); }
+.items { list-style: none; }
+.items li { display: grid; gap: var(--space-2); justify-items: start; padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-panel); }
+.goalTag { color: var(--muted); font-size: var(--text-body-sm); font-weight: 600; overflow-wrap: anywhere; }
+.remedy { width: 100%; padding-top: var(--space-2); border-top: 1px dashed var(--line); }
+.remedy h5, .note h5, .group h5 { margin: 0 0 var(--space-1); font-size: var(--text-body-sm); color: var(--muted); }
+.note { margin-top: var(--space-4); padding: var(--space-4); border-radius: var(--radius-panel); background: var(--brand-soft); }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: var(--space-2); margin: 0; }
+/* Labels wrap at word boundaries; values sit on the card bottom so one row shares a baseline. */
+.metrics div { display: grid; grid-template-rows: 1fr auto; gap: var(--space-1); padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-panel); }
+.metrics dt { color: var(--muted); font-size: var(--text-body-sm); word-break: keep-all; overflow-wrap: anywhere; }
+.metrics dd { margin: 0; font-size: var(--text-title-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (max-width: 599px) { .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.group + .group { margin-top: var(--space-5); }
+.records { list-style: none; }
+.records li { display: grid; gap: var(--space-1); line-height: var(--leading-body); }
+.works { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: var(--space-4); }

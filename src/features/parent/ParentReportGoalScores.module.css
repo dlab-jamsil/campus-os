@@ -1,0 +1,19 @@
+.summary { display: grid; gap: var(--space-2); padding: var(--space-4); border-radius: var(--radius-panel); background: var(--soft); margin-bottom: var(--space-4); }
+.summary p { margin: 0; }
+.rate { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-3); }
+.rate span { color: var(--muted); font-size: var(--text-body-sm); }
+.rate strong { font-size: 28px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.sentence { line-height: var(--leading-body); }
+.goals { display: grid; gap: var(--space-3); list-style: none; padding: 0; margin: 0; }
+.goals li { display: grid; gap: var(--space-2); padding: var(--space-4) 0; border-top: 1px solid var(--line); margin: 0; }
+.goals li:first-child { border-top: 0; padding-top: 0; }
+.head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
+.head strong { line-height: var(--leading-heading); overflow-wrap: anywhere; min-width: 0; }
+.head > :last-child { flex: none; }
+.track { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.track span { display: block; height: 100%; border-radius: inherit; background: var(--status-progress-ink); }
+.goals li[data-tone="passed"] .track span { background: var(--status-done-ink); }
+.detail { color: var(--muted); font-size: var(--text-body-sm); }
+.goals .detail, .goals .comment { margin: 0; line-height: var(--leading-body); }
+.comment { white-space: pre-wrap; overflow-wrap: anywhere; }
+.score { font-weight: 700; font-variant-numeric: tabular-nums; line-height: var(--leading-heading); }
