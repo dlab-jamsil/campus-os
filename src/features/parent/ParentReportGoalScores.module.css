@@ -19,6 +19,8 @@
 .score { font-weight: 700; font-variant-numeric: tabular-nums; line-height: var(--leading-heading); }
 /* Paper: the bar is decorative and background-only, so the rate text and badge carry the result. */
 @media print {
-  .summary { background: none; border: 1px solid var(--line); }
+  .summary { background: none; border: 1px solid var(--line); break-inside: avoid; }
+  /* A goal keeps its title, level and teacher comment on one page. */
+  .goals li { break-inside: avoid; }
   .track { display: none; }
 }

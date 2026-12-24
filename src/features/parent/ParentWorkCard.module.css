@@ -30,6 +30,7 @@
 @media (max-width: 540px) { .textLink { min-height: 44px; } }
 /* Paper keeps the picture and text; players and links stay on screen. */
 @media print {
+  .card { break-inside: avoid; }
   .video, .links { display: none; }
   .card:has(.video) .content::after { content: "영상은 학부모 화면에서 볼 수 있어요."; color: var(--muted); font-size: 14px; }
   .card > img { max-height: 80mm; }
