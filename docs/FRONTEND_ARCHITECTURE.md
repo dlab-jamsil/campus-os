@@ -85,6 +85,7 @@ app → pages → features → entities → shared
 - Teacher and student scope comes from that user context; components must not hardcode the active account.
 - Page URLs are defined once in `app/navigation.tsx` and navigation uses React Router.
 - `/kiosk` is a separate application route with its own authenticated shell. It restores the same short-lived session but does not mount the staff navigation or broad LMS data composition, and leaving kiosk mode logs the shared device out.
+- `/connect/python-practice` is a separate route for the Python practice sign-in ([backend contract](https://github.com/dlab-jamsil/dlab-jamsil-campus_backend/blob/main/docs/PYTHON_PRACTICE_INTEGRATION_API.md)). It validates the query before login, shows the login form (and the temporary-password change form) on the same URL, then `entities/integration` reads the integration setting, issues a one-time authorization and calls `location.replace` only for an HTTPS redirect on the configured origin. Issuance is single-flight; denials (role, campus, temporary password, disabled, rate limit, invalid request) are shown without retry loops. The return path follows the backend `PythonPracticeReturnPath` rules on both the raw and once-decoded value, so a rejected query makes no network request. A request generation guards the config read, issuance and lock release so a back-forward cache return or unmount cannot issue a stale code. The app-wide `no-referrer` policy keeps the query out of Referer headers, and the page never renders or reports `state` or `code_challenge`.
 - Every new page must support direct URLs, browser back/forward and role-based redirect behavior.
 - Client guards improve UX only. A future API must repeat authentication, campus scope and permission checks server-side.
 - Student account administration is a separate account-domain state boundary. It consumes server pagination and optimistic `version`, and never rebuilds account/student identity from names or the student-directory fixture. Temporary-password command results stay in modal-local memory and are discarded on close.
@@ -163,3 +164,21 @@ its own 2–5 level maximum. The server computes levels and sequence. Use `objec
 for field paths and conflict detection. Preserve drafts on conflict and compare against a
 fresh load before retrying. The mock in `tests/api/fixtures/objectives.ts` also provides
 `installObjectiveMock` for future browser flows.
+
+## Class goal plans
+
+`useLmsData().classGoalPlans` is connected only on the schedule page for administrators and
+instructors (not role previews). The schedule panel and session detail show `학기 학습 목표` for
+regular classes the user can open (administrators: every class, instructors: their own classes) and
+link to the current schedule URL plus `goals=<classId>&semester=<semesterId>`. While the goal view is
+open the schedule stays mounted but hidden (session detail dialogs are suspended), so returning
+removes only `goals` and `semester` and restores the view, columns, open panel or dialog and focus on
+the entry link. Other roles that open the URL return to
+the schedule without calling the API. The server repeats the assignment check; its 403 and
+out-of-scope 404 render the same no-access state.
+
+`open(target)` clears the previous class result in the same render and loads the plan, candidates
+and confirmation history. The editor keeps the draft locally, sends source goals by key only and
+custom goals with content, and enables confirmation only after the draft is saved. Conflicts keep
+the draft until the user chooses to reload. `tests/api/fixtures/class-goal-plans.ts` provides the
+handler for contract tests and `installClassGoalPlanMock` for browser flows.
