@@ -22,14 +22,14 @@ for (const width of [1280, 768, 390]) test(`${width}px 반 전체 리포트 안�
   const mock = await installReportNoticeMock(page);
   await page.goto("/feedback"); await loginAs(page, "관리자");
   const panel = await openNotices(page);
-  await expect(panel.getByRole("listitem")).toHaveCount(6);
+  await expect(panel.getByRole("listitem")).toHaveCount(7);
   expect(mock.calls.filter(call => call.method === "GET" && call.path.endsWith("/portal-reports")).at(-1)?.query).toContain("phase=MIDDLE");
   const send = panel.getByRole("button", { name: "반 전체에 안내 보내기" });
   await expect(send).toBeDisabled();
   await expect(panel).toContainText("반을 고르면 그 반 보호자에게 한 번에 보낼 수 있어요.");
   await panel.getByLabel("리포트 안내 반").selectOption({ label: "토요 파이썬 10:00" });
-  await expect(panel.getByRole("listitem")).toHaveCount(4);
-  await expect(panel.getByRole("group", { name: "안내 상태" })).toContainText("안내 전2");
+  await expect(panel.getByRole("listitem")).toHaveCount(5);
+  await expect(panel.getByRole("group", { name: "안내 상태" })).toContainText("안내 전3");
   const sent = panel.getByRole("listitem").filter({ hasText: "샘플학생02" });
   await expect(sent).toContainText("안내 완료");
   await expect(sent.getByRole("button", { name: "샘플학생02 리포트 안내 다시 보내기" })).toBeVisible();
@@ -48,23 +48,25 @@ for (const width of [1280, 768, 390]) test(`${width}px 반 전체 리포트 안�
 
   await send.click();
   const dialog = page.getByRole("dialog", { name: "토요 파이썬 10:00 학기 중 리포트 안내" });
-  await expect(dialog).toContainText("받는 보호자2명");
+  await expect(dialog).toContainText("받는 보호자3명");
   await expect(dialog).toContainText("이미 안내함1명 · 건너뜀");
   await expect(dialog).toContainText("공개 전1명 · 건너뜀");
-  await expect(dialog).toContainText("샘플학생01, 샘플학생04");
+  await expect(dialog).toContainText("샘플학생01, 샘플학생04, 샘플학생07");
   await expect(dialog).toContainText("샘플학생01 학생의 2026 가을학기 학습 리포트가 공개되었습니다.");
   await expect(dialog).not.toContainText("이번 시기 학습");
   await expect(dialog.getByRole("button", { name: "취소" })).toBeFocused();
   const box = await dialog.boundingBox();
   expect(box!.x).toBeGreaterThanOrEqual(0); expect(box!.x + box!.width).toBeLessThanOrEqual(width);
   await capture(page, `223-notice-confirm-${width}`);
-  await dialog.getByRole("button", { name: "2명에게 보내기" }).click();
+  await dialog.getByRole("button", { name: "3명에게 보내기" }).click();
 
   const result = dialog.getByRole("status", { name: "리포트 안내 결과" });
   await expect(result).toContainText("일부 보호자에게 보내지 못했어요");
   await expect(result).toBeFocused();
   await expect(result.getByRole("list", { name: "보내지 못한 학생" })).toContainText("샘플학생04");
   await expect(result).toContainText("대표 보호자 연락처가 없거나 수신을 거부했어요.");
+  await expect(result.getByRole("list", { name: "보내지 못한 학생" }).getByRole("listitem").filter({ hasText: "샘플학생07" })).toContainText("이 학생만 학생별 보내기로 다시 보내 주세요.");
+  await expect(result).toContainText("보내지 못함2명");
   await expect(page.getByRole("status").filter({ hasText: "리포트 안내를 보냈" })).toHaveCount(0);
   const batch = mock.calls.filter(call => call.path.endsWith("/link-messages/batch"));
   expect(batch).toHaveLength(1);
@@ -99,7 +101,7 @@ test("결과를 받지 못한 반 전체 보내기는 같은 요청 키로 다�
   await panel.getByLabel("리포트 안내 반").selectOption({ label: "토요 파이썬 10:00" });
   await panel.getByRole("button", { name: "반 전체에 안내 보내기" }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "2명에게 보내기" }).click();
+  await dialog.getByRole("button", { name: "3명에게 보내기" }).click();
   await expect(dialog.getByRole("alert")).toContainText("이미 접수된 보호자에게 두 번 가지 않아요");
   await expect(dialog.getByRole("status", { name: "리포트 안내 결과" })).toHaveCount(0);
   await dialog.getByRole("button", { name: "다시 보내기" }).click();
@@ -114,7 +116,7 @@ test("반 전체 보내기 거절은 이유를 알리고 결과를 만들지 않
   const panel = await openNotices(page);
   await panel.getByLabel("리포트 안내 반").selectOption({ label: "토요 파이썬 10:00" });
   await panel.getByRole("button", { name: "반 전체에 안내 보내기" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "2명에게 보내기" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "3명에게 보내기" }).click();
   await expect(page.getByRole("dialog").getByRole("alert")).toContainText("한 번에 100명까지 보낼 수 있어요.");
 });
 
@@ -159,4 +161,16 @@ test("열려 있던 강사 피드백 창이 410을 받으면 리포트 안내로
   await dialog.getByRole("button", { name: "임시저장" }).click();
   await expect(dialog.getByRole("alert")).toContainText("학기 피드백 문자는 학기별 리포트로 바뀌었어요.");
   await expect(dialog.getByLabel("피드백 내용")).toHaveValue("이전 화면에서 작성한 내용");
+});
+
+test("학습 내용 미리보기를 연결한 템플릿은 리포트 보내기에서 고를 수 없다", async ({ page }) => {
+  const template = (id: number, name: string, field: string) => ({ id, code: `R${id}`, name, content: "#{이름} #{link}", fallbackContent: "#{이름} #{link}", channel: "ALIMTALK", active: true, version: 1, variables: ["이름", "link"], variableBindings: { 이름: field }, alimtalkSendable: true, defaultChannelPolicy: "ALIMTALK_FIRST", purpose: "INFORMATIONAL", providerBinding: null });
+  await installReportNoticeMock(page, { templates: [template(1301, "리포트 준비 안내", "STUDENT_NAME"), template(1302, "이전 학습 미리보기 안내", "FEEDBACK_PREVIEW")] });
+  await page.goto("/feedback"); await loginAs(page, "관리자");
+  const panel = await openNotices(page);
+  await panel.getByRole("button", { name: "샘플학생06 리포트 안내 보내기" }).click();
+  const select = page.getByRole("dialog").getByLabel("리포트 안내 템플릿");
+  await expect(select.locator("option", { hasText: "리포트 준비 안내" })).toHaveCount(1);
+  await expect(select.locator("option", { hasText: "이전 학습 미리보기 안내" })).toHaveCount(0);
+  await expect(page.getByRole("dialog")).not.toContainText("이번 시기 학습");
 });

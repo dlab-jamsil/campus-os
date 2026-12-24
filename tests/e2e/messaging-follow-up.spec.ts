@@ -135,7 +135,7 @@ test("강사는 템플릿 조회 없이 기존 링크 문자만 보내고 새 �
 
 for (const field of ["link", "parentCode", "numbered"]) test(`관리자는 리포트 알림톡 ${field} 선택 후 불확실한 접수 재요청에 같은 키를 사용한다`, async ({ page }) => {
   await reportMock(page, true);
-  await page.route(url => url.pathname === "/api/v1/messages/templates", route => route.fulfill({ json: [{ id: 1202, code: "REPORT", name: "리포트 알림", content: field === "numbered" ? "[*2*] 확인번호 [*6*]" : `#{이름} #{${field}}`, fallbackContent: field === "numbered" ? "대체 발송 없음" : "#{이름} #{link}", channel: "ALIMTALK", active: true, version: 1, variables: field === "numbered" ? ["[*2*]", "[*6*]"] : ["이름", field], variableBindings: field === "numbered" ? { "[*2*]": "FEEDBACK_PREVIEW", "[*6*]": "PARENT_CODE" } : { 이름: "STUDENT_NAME" }, alimtalkSendable: true, defaultChannelPolicy: "ALIMTALK_FIRST", purpose: "INFORMATIONAL", providerBinding: null }] }));
+  await page.route(url => url.pathname === "/api/v1/messages/templates", route => route.fulfill({ json: [{ id: 1202, code: "REPORT", name: "리포트 알림", content: field === "numbered" ? "[*2*] 확인번호 [*6*]" : `#{이름} #{${field}}`, fallbackContent: field === "numbered" ? "대체 발송 없음" : "#{이름} #{link}", channel: "ALIMTALK", active: true, version: 1, variables: field === "numbered" ? ["[*2*]", "[*6*]"] : ["이름", field], variableBindings: field === "numbered" ? { "[*2*]": "STUDENT_NAME", "[*6*]": "PARENT_CODE" } : { 이름: "STUDENT_NAME" }, alimtalkSendable: true, defaultChannelPolicy: "ALIMTALK_FIRST", purpose: "INFORMATIONAL", providerBinding: null }] }));
   const bodies: Record<string, unknown>[] = [];
   await page.route(/\/link-messages$/, route => {
     if (route.request().method() !== "POST") return route.fallback();

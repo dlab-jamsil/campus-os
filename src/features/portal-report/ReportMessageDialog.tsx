@@ -1,4 +1,4 @@
-import { templateVariableNames, hasReportLink } from "../../entities/messages/message-template-variables";
+import { templateVariableNames, hasReportLink, hasRetiredBinding } from "../../entities/messages/message-template-variables";
 import { useEffect, useRef, useState } from "react";
 import type { ReportScope } from "../../entities/portal-report/models";
 import type { ReportLinkMessage, ReportMessageAccess, ReportRecipient } from "../../entities/portal-report/link-message-models";
@@ -9,7 +9,8 @@ import { Modal } from "../../shared/ui/Modal";
 import styles from "./ReportMessageDialog.module.css";
 const usesCode = (item?: MessageTemplate) => item?.content.includes("#{parentCode}") || Object.values(item?.variableBindings ?? {}).includes("PARENT_CODE");
 const isReportTemplate = (item: MessageTemplate) => {
-  if (!item.active || item.channel !== "ALIMTALK" || item.purpose === "ADVERTISING") return false;
+  // 학습 내용 미리보기를 연결한 템플릿은 서버가 422 MESSAGE_REPORT_PREVIEW_NOT_ALLOWED로 거절하므로 고르지 못하게 한다.
+  if (!item.active || item.channel !== "ALIMTALK" || item.purpose === "ADVERTISING" || hasRetiredBinding(item.variableBindings)) return false;
   if (!usesCode(item)) return hasReportLink(item.content, item.variableBindings) && (item.fallbackContent ? hasReportLink(item.fallbackContent, item.variableBindings) : !!item.alimtalkSendable);
   const fields = new Set(["student", "guardian", "학생이름", "보호자이름", "학기", "수업명", "campus", "parentCode"]);
   return !item.variableBindings?.parentCode && !item.content.includes("#{link}") &&
@@ -17,6 +18,7 @@ const isReportTemplate = (item: MessageTemplate) => {
 };
 const statusLabels = { PENDING: "대기", SENDING: "처리 중", SENT: "접수 완료", FAILED: "실패", UNKNOWN: "확인 필요" };
 const errorMessage = (cause: unknown) => {
+  if (isApiError(cause) && cause.details && typeof cause.details === "object" && "code" in cause.details && cause.details.code === "MESSAGE_REPORT_PREVIEW_NOT_ALLOWED") return "학습 내용 미리보기를 연결한 템플릿은 리포트 안내에 쓸 수 없어요. 템플릿에서 연결을 바꾸거나 리포트 안내 문자만 보내 주세요.";
   if (isApiError(cause) && cause.details && typeof cause.details === "object" && "code" in cause.details && cause.details.code === "PORTAL_REPORT_LINK_ISSUE_REQUIRES_ADMIN") return "이 보호자에게 새 링크 발급이 필요합니다. 관리자에게 새 링크 발급을 요청해 주세요.";
   return cause instanceof Error ? cause.message : "발송 정보를 확인하지 못했습니다. 다시 시도해 주세요.";
 };
@@ -74,7 +76,6 @@ export function ReportMessageDialog({ scope, studentName, access, canIssue, onCl
         {needsLink && !canIssue && <p role="status">관리자에게 새 링크 발급을 요청해 주세요. 강사는 유효한 기존 링크 안내만 보낼 수 있습니다.</p>}
         {needsLink && canIssue && <><p>{usesCode(template) ? "다시 연결하면 이 학생의 다른 보호자를 포함해 기존 링크와 접속이 모두 종료됩니다." : "새 링크를 발급하면 다른 보호자에게 보낸 링크를 포함해 이 학생의 기존 링크가 모두 만료됩니다. 리포트 안내와 별도로 링크와 인증번호를 알림톡 한 건으로 보냅니다. 입장 정보는 문자로 보내지 않습니다."}</p><label>{usesCode(template) ? "보호자 접근 만료 일시" : "새 링크 만료 일시"}<input type="datetime-local" value={expiry} onChange={event => setExpiry(event.target.value)} /><small>현재 이후 180일 이내, 현재 기기 시간대 기준</small></label></>}
         {canIssue && <label>리포트 안내 템플릿<select value={templateId} onChange={event => { const next = templates.find(item => item.id === event.target.value); setTemplateId(event.target.value); setPolicy(usesCode(next) ? "ALIMTALK_ONLY" : next?.alimtalkSendable ? next.defaultChannelPolicy ?? "ALIMTALK_FIRST" : "SMS_ONLY"); }}><option value="">리포트 안내 문자만 (입장 정보 제외)</option>{templates.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
-        {Object.values(template?.variableBindings ?? {}).includes("FEEDBACK_PREVIEW") && <p>공개한 리포트의 ‘이번 시기 학습’을 최대 50자까지 보냅니다. 전체 내용은 보호자 포털에서 확인할 수 있습니다.</p>}
         {templateError && <p>알림톡 템플릿을 불러오지 못했습니다. 리포트 안내 문자를 사용하거나 새로고침해 주세요.</p>}
         {template && usesCode(template) ? <p>알림톡으로만 보내요. 보호자가 공통 링크에서 사용할 확인번호는 발송할 때 자동으로 입력됩니다.{!template.alimtalkSendable && " 승인된 템플릿을 선택해 주세요."}</p> : template && <label>리포트 안내 발송 방법<select value={policy} onChange={event => setPolicy(event.target.value as MessageChannelPolicy)}><option value="SMS_ONLY" disabled={!template.fallbackContent}>문자만</option><option value="ALIMTALK_FIRST" disabled={!template.fallbackContent || !template.alimtalkSendable}>알림톡 우선 · 확정 실패 시 문자</option><option value="ALIMTALK_ONLY" disabled={!template.alimtalkSendable}>알림톡만</option></select></label>}
       </fieldset>

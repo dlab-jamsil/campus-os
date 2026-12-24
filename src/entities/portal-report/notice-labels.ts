@@ -24,13 +24,15 @@ export function noticeStatusLabel(row: ReportNoticeRow) {
 export const isNoticeReady = (row: ReportNoticeRow) => row.published && !row.notified;
 
 const batchErrors: Record<string, string> = {
-  PORTAL_REPORT_RECIPIENT_NOT_FOUND: "대표 보호자 연락처가 없거나 수신을 거부했어요. 학생 정보에서 보호자 연락처를 확인해 주세요.",
+  PORTAL_REPORT_RECIPIENT_NOT_FOUND: "대표 보호자 연락처가 없거나 수신을 거부했어요. 학생 정보에서 보호자 연락처와 수신 동의를 확인해 주세요.",
   PORTAL_REPORT_LINK_ISSUE_REQUIRES_ADMIN: "새 링크 발급이 필요해요. 관리자에게 새 링크 발급을 요청해 주세요.",
   PORTAL_REPORT_LINK_EXPIRY_REQUIRED: "유효한 링크가 없어요. 새 링크 만료 일시를 정해 다시 보내거나 학생별로 보내 주세요.",
   PARENT_EXPIRY_INVALID: "새 링크 만료 일시가 범위를 벗어났어요. 지금부터 180일 이내로 정해 주세요.",
   PORTAL_REPORT_LINK_URL_NOT_CONFIGURED: "보호자 포털 주소가 설정되지 않아 새 링크를 보낼 수 없어요. 시스템 담당자에게 알려 주세요.",
   PORTAL_REPORT_MESSAGE_INVALID: "안내 문구에 문자로 보낼 수 없는 글자가 있어요. 캠퍼스 설정의 리포트 안내 문구를 확인해 주세요.",
   PORTAL_REPORT_MESSAGE_TOO_LONG: "안내 문구가 너무 길어요. 캠퍼스 설정의 리포트 안내 문구를 줄여 주세요.",
+  MESSAGE_REPORT_PREVIEW_NOT_ALLOWED: "학습 내용 미리보기를 연결한 템플릿이라 보내지 않았어요. 템플릿 연결을 바꾼 뒤 다시 보내 주세요.",
+  PORTAL_REPORT_SEND_FAILED: "잠시 문제가 생겨 보내지 못했어요. 이 학생만 학생별 보내기로 다시 보내 주세요.",
   PORTAL_REPORT_SEND_IDEMPOTENCY_CONFLICT: "이전 요청과 설정이 달라 보내지 않았어요. 창을 닫고 다시 보내 주세요.",
 };
 

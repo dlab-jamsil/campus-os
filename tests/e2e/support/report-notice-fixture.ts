@@ -7,12 +7,13 @@ const row = (enrollmentId: number, studentName: string, classId: number, extra: 
 });
 
 /** 리포트 안내(#542) 모의 API. 작성 현황·반 전체 보내기·유형별 학생 보내기만 다루며 실제 발송은 하지 않는다. */
-export async function installReportNoticeMock(page: Page, options: { batchNetworkFailureOnce?: boolean; batchStatus?: number } = {}) {
+export async function installReportNoticeMock(page: Page, options: { batchNetworkFailureOnce?: boolean; batchStatus?: number; templates?: unknown[] } = {}) {
   const rows: Row[] = [
     row(51, "샘플학생01", 3, {}),
     row(52, "샘플학생02", 3, { notified: true, linkMessageStatus: "SENT", linkMessagedAt: "2026-12-20T01:10:00Z" }),
     row(53, "샘플학생03", 3, { status: "DRAFT", published: false }),
     row(54, "샘플학생04", 3, { linkMessageStatus: "FAILED", linkMessagedAt: "2026-12-19T02:00:00Z" }),
+    row(57, "샘플학생07", 3, {}),
     row(55, "샘플학생05", 4, { status: "NOT_STARTED", published: false, reportId: null }),
     row(56, "샘플학생06", 4, {}),
   ];
@@ -33,6 +34,7 @@ export async function installReportNoticeMock(page: Page, options: { batchNetwor
         if (!item.published) return { enrollmentId: item.enrollmentId, studentId: item.studentId, studentName: item.studentName, reportId: item.reportId, result: "NOT_PUBLISHED", errorCode: null, errorMessage: null, linkMessage: null };
         if (item.notified) return { enrollmentId: item.enrollmentId, studentId: item.studentId, studentName: item.studentName, reportId: item.reportId, result: "ALREADY_NOTIFIED", errorCode: null, errorMessage: null, linkMessage: null };
         if (item.enrollmentId === 54) return { enrollmentId: 54, studentId: item.studentId, studentName: item.studentName, reportId: item.reportId, result: "FAILED", errorCode: "PORTAL_REPORT_RECIPIENT_NOT_FOUND", errorMessage: "보호자 연락처가 없습니다.", linkMessage: null };
+        if (item.enrollmentId === 57) return { enrollmentId: 57, studentId: item.studentId, studentName: item.studentName, reportId: item.reportId, result: "FAILED", errorCode: "PORTAL_REPORT_SEND_FAILED", errorMessage: "안내를 보내지 못했습니다. 잠시 후 이 학생만 다시 보내 주세요.", linkMessage: null };
         Object.assign(item, { notified: true, linkMessageStatus: "PENDING", linkMessagedAt: "2026-12-25T00:30:00Z" });
         return { enrollmentId: item.enrollmentId, studentId: item.studentId, studentName: item.studentName, reportId: item.reportId, result: "QUEUED", errorCode: null, errorMessage: null, linkMessage: null };
       });
@@ -51,6 +53,6 @@ export async function installReportNoticeMock(page: Page, options: { batchNetwor
     }
     return route.fulfill({ status: 404, json: { code: "PORTAL_REPORT_NOT_FOUND", message: "not found" } });
   });
-  await page.route("**/api/v1/messages/templates**", route => route.fulfill({ json: [] }));
+  await page.route("**/api/v1/messages/templates**", route => route.fulfill({ json: options.templates ?? [] }));
   return { calls, rows };
 }

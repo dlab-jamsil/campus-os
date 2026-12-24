@@ -470,6 +470,8 @@ BE [#504](https://github.com/dlab-jamsil/dlab-jamsil-campus_backend/issues/504) 
   `linkMessageStatus`·`linkMessagedAt`으로 상태를 보이고, 학생별은 `.../phases/{phase}/link-messages`, 반 단위는
   `POST /v1/portal-reports/link-messages/batch {semesterId, phase, classId, idempotencyKey, linkExpiresAt}`를 쓴다.
   일괄 응답은 항상 200이며 대상별 `QUEUED`·`ALREADY_NOTIFIED`·`NOT_PUBLISHED`·`FAILED`와 `errorCode`를 화면에 그대로 반영한다.
+  `errorCode`의 예기치 않은 오류는 `PORTAL_REPORT_SEND_FAILED`다. 리포트 안내 템플릿의 `FEEDBACK_PREVIEW` 연결은 연결·발송 모두
+  `422 MESSAGE_REPORT_PREVIEW_NOT_ALLOWED`이므로 편집기와 리포트 보내기 선택지에서 제외한다.
 - `/feedback`은 관리자와 `FEEDBACK_WRITE` capability가 있는 강사에게만 메뉴·직접 URL을 허용한다.
   기존 requester와 서버 담당 범위를 재사용하며 UI 가드는 서버 인증·권한 검사를 대체하지 않는다.
 - 학기·단계·상태·학생/과정/강사 검색으로 대상을 고르고 기본 읽기 상태에서 같은 자리의 편집으로 전환한다.
