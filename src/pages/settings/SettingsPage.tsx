@@ -10,6 +10,18 @@ import { CampusSettingsForm } from "../../features/settings/CampusSettingsForm";
 import { isApiError } from "../../shared/api/api-error";
 import styles from "./SettingsPage.module.css";
 import { LoadingSkeleton } from "../../shared/ui/LoadingSkeleton";
+import { useSearchParams } from "react-router-dom";
+import { PageTabPanels, PageTabs } from "../../shared/ui/PageTabs";
+import { ReportTemplatesPanel } from "../../features/report-template/ReportTemplatesPanel";
+import { TemplateBindingsPanel } from "../../features/report-template/TemplateBindingsPanel";
+import type { ReportTemplateAccess } from "../../features/report-template/workspace";
+
+type SettingsTab = "campus" | "report-templates" | "report-bindings";
+const settingsTabs: { value: SettingsTab; label: string }[] = [
+  { value: "campus", label: "캠퍼스 운영" },
+  { value: "report-templates", label: "리포트 템플릿" },
+  { value: "report-bindings", label: "리포트 적용 범위" },
+];
 
 const changedFieldLabels: Record<string, string> = {
   AI_ASSIST_ENABLED: "AI 작성 도우미 사용", AI_ASSIST_PURPOSES: "AI 허용 용도",
@@ -49,7 +61,29 @@ function AuditList({ audits }: { audits: CampusSettingAudit[] }) {
   </section>;
 }
 
-export function SettingsPage({ commands, onNavigate, query }: {
+/** 설정은 관리자 전용이다. 탭은 주소 query(tab)에 남겨 뒤로 가기와 새로고침에서 복원한다. */
+export function SettingsPage({ reportTemplates, ...campus }: Parameters<typeof CampusSettingsTab>[0] & { reportTemplates: ReportTemplateAccess }) {
+  const [params, setParams] = useSearchParams();
+  const requested = params.get("tab");
+  const tab: SettingsTab = settingsTabs.some((option) => option.value === requested) ? requested as SettingsTab : "campus";
+  const setTab = (next: SettingsTab) => setParams((current) => {
+    const query = new URLSearchParams();
+    if (next !== "campus") query.set("tab", next);
+    if (next === "report-templates" && current.get("template")) query.set("template", current.get("template")!);
+    return query;
+  });
+  const tabs = { id: "settings", value: tab, options: settingsTabs };
+  return <div className={styles.page}>
+    <PageTabs {...tabs} ariaLabel="설정 영역" onChange={setTab} />
+    <PageTabPanels {...tabs}>
+      {tab === "campus" && <CampusSettingsTab {...campus} />}
+      {tab === "report-templates" && <ReportTemplatesPanel access={reportTemplates} />}
+      {tab === "report-bindings" && <TemplateBindingsPanel access={reportTemplates} />}
+    </PageTabPanels>
+  </div>;
+}
+
+function CampusSettingsTab({ commands, onNavigate, query }: {
   commands: { ai: AiQueries | null; integration: MessageIntegration | null; update: { execute: (input: UpdateCampusSettingsInput) => Promise<unknown>; isPending: boolean; error: Error | null } };
   onNavigate: (page: PageId) => void;
   query: {
