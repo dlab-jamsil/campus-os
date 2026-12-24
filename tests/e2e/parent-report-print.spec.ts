@@ -90,7 +90,8 @@ test("인쇄본은 탐색 UI·연락처·링크 없이 A4에 블록을 자르지
   const blocks = await report.locator("[data-block-type]").evaluateAll(nodes => nodes.map(node => ({ label: node.querySelector("h4")!.textContent!, height: node.getBoundingClientRect().height, breakInside: getComputedStyle(node).breakInside })));
   expect(blocks.map(block => block.label)).toEqual(blockLabels);
   // Short blocks move whole; longer ones may continue but keep each goal or card whole.
-  expect(blocks.filter(block => block.breakInside === "avoid").map(block => block.label)).toEqual(["이번 학기 출결", "학습 지표"]);
+  expect(blocks.filter(block => block.breakInside === "avoid").map(block => block.label)).toEqual(["학습 지표"]);
+  expect(await report.locator('[data-block-type="ATTENDANCE"] dl').evaluate(node => getComputedStyle(node).breakInside)).toBe("avoid");
   expect(await goals.locator("li").evaluateAll(nodes => nodes.map(node => getComputedStyle(node).breakInside))).toEqual(["avoid", "avoid", "avoid"]);
 
   // Printing opens the folded attendance records and closes them again afterwards.
@@ -116,8 +117,8 @@ test("인쇄본은 탐색 UI·연락처·링크 없이 A4에 블록을 자르지
   expect(printed.map(heading => heading.title)).toEqual(blockLabels);
   expect(outline.pageCount).toBeGreaterThan(1);
   expect(Math.max(...printed.map(heading => heading.page))).toBeGreaterThan(1);
-  // Short blocks end above the bottom margin of the page they start on.
-  printed.slice(0, 2).forEach((heading, i) => expect(heading.top - blocks[i].height * 0.75, heading.title).toBeGreaterThanOrEqual(bottomMargin - 1));
+  // The metrics block ends above the bottom margin of the page it starts on.
+  expect(printed[1].top - blocks[1].height * 0.75, printed[1].title).toBeGreaterThanOrEqual(bottomMargin - 1);
   expectWholeItems(pdf);
 });
 
@@ -177,4 +178,28 @@ test("리포트 선택 창을 연 채로 인쇄해도 창과 배경은 인쇄되
   await expect(reportOf(page).getByRole("heading", { name: "이번 학기 출결" })).toBeVisible();
   await page.emulateMedia({ media: "screen" });
   await expect(dialog).toBeVisible();
+});
+
+test("한 학기 출결 기록이 많아도 첫 쪽에 출결 블록이 시작되고 기록 줄은 쪽 경계에서 잘리지 않는다", async ({ page }) => {
+  const entries = Array.from({ length: 24 }, (_, i) => ({ date: `2026-${String(9 + Math.floor(i / 8)).padStart(2, "0")}-${String(1 + (i % 8) * 3).padStart(2, "0")}`, sessionNumber: i + 1, status: i % 7 === 3 ? "ABSENT" : "PRESENT", makeupStatus: i % 7 === 3 ? "COMPLETED" : null }));
+  const summary = { ...printReport.attendanceSummary, total: 24, present: 21, late: 0, absent: 3, completedMakeups: 3, entries };
+  const busyReport = { ...printReport, id: 78, attendanceSummary: summary, blocks: [{ ...blockReport.blocks[0], value: { summary } }, ...blockReport.blocks.slice(1)] };
+  await page.setViewportSize({ width: contentWidthPx, height: 1000 });
+  await installParentMock(page, { latestReport: busyReport });
+  await page.route("**/api/v1/parent/reports?*", route => route.fulfill({ json: { items: [busyReport], total: 1, page: 0, size: 20 } }));
+  await enterParent(page, "/parent/reports");
+  const records = page.locator('[data-block-type="ATTENDANCE"] details');
+  await expect(records.locator("li")).toHaveCount(24);
+  await page.emulateMedia({ media: "print" });
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  await expect(records).toHaveJSProperty("open", true);
+  const pdf = await page.pdf({ preferCSSPageSize: true, outline: true, tagged: true });
+  if (shotDir) writeFileSync(`${shotDir}/222-print-attendance.pdf`, pdf);
+  const headings = readPdfOutline(pdf).headings;
+  // The first page holds the report header and the start of attendance, not the header alone.
+  expect(headings.find(heading => heading.title === "이번 학기 출결")?.page).toBe(1);
+  const { tree } = expectWholeItems(pdf);
+  const recordList = structFind(tree, "L").find(list => list.children.filter(child => child.type === "LI").length === 24);
+  expect(recordList).toBeDefined();
+  expect(structPages(recordList!)[0]).toBe(1);
 });

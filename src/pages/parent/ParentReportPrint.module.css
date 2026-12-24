@@ -15,11 +15,12 @@
   .document { padding: 0; border: 0; border-radius: 0; background: none; color: #000; }
   .owner { display: block; margin: 0 0 var(--space-1); font-weight: 700; }
   /*
-   * Short blocks (attendance, metrics) and three-section report parts move whole to the next page.
-   * Longer blocks may continue on the next page, but each goal, card and record stays whole
-   * (rules in the owning modules) and a heading never ends a page.
+   * Metrics and three-section report parts move whole to the next page. Other blocks may continue
+   * on the next page, but each goal, card, attendance summary and record stays whole (rules in the
+   * owning modules) and a heading never ends a page. Attendance is not kept whole: with its records
+   * opened for print a full semester would push it off the first page and leave that page blank.
    */
-  .document :global([data-block-type="ATTENDANCE"]), .document :global([data-block-type="METRICS"]), .document section:not([data-block-type]) { break-inside: avoid; }
+  .document :global([data-block-type="METRICS"]), .document section:not([data-block-type]) { break-inside: avoid; }
   .document :where(h3, h4, h5, h6) { break-after: avoid; }
   .document :where(p, li) { orphans: 3; widows: 3; }
   /* Links, buttons and players do nothing on paper; their URLs must not print either. */
