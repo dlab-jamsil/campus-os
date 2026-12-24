@@ -1,6 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 
 type MockOptions = {
+  omitAi?: boolean;
+  zeroGlobalBudget?: boolean;
+  costMicroUsd?: number;
+  providerReady?: boolean;
+  invalidBudget?: boolean;
+  usageFailure?: boolean;
   role?: "ADMIN" | "INSTRUCTOR";
   loadStatus?: 403 | 404;
   conflictOnce?: boolean;
@@ -19,6 +25,7 @@ const createAudit = (version: number) => ({
 
 const createSettings = () => ({
   settingId: 11,
+  aiAssist: { enabled: false, purposes: [] as string[], dailyLimitPerAccount: 30, monthlyBudgetMicroUsd: 20000000 },
   temporaryPasswordPrefix: "",
   temporaryPasswordDigitCount: 6,
   name: "예시 학원",
@@ -36,6 +43,7 @@ const createSettings = () => ({
 
 async function installSettingsApi(page: Page, options: MockOptions = {}) {
   let settings = createSettings();
+  const response = () => options.omitAi ? { ...settings, aiAssist: undefined } : settings;
   let audits = options.emptyAudits ? [] : [settings.lastChange];
   let conflict = options.conflictOnce ?? false;
   let conflictReloadFailure = options.conflictReloadFailureOnce ?? false;
@@ -50,6 +58,37 @@ async function installSettingsApi(page: Page, options: MockOptions = {}) {
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
+    if (path.includes("/ai-assist/")) {
+      const usage = path.endsWith("/usage");
+      if (usage && options.role === "INSTRUCTOR") return route.fulfill({ status: 403, json: {} });
+      const providerReady = options.providerReady ?? false;
+      const notice = { noticeVersion: 1, noticeAcknowledged: false };
+      if (options.loadStatus === 404) {
+        if (usage) return route.fulfill({ status: 404, json: {} });
+        return route.fulfill({ json: { ...notice, providerReady, enabled: false, purposes: [], remainingToday: 0, campusBudgetState: "EXHAUSTED" } });
+      }
+      if (options.invalidBudget) return route.fulfill({ status: 422, json: { code: "AI_ASSIST_INVALID_GLOBAL_BUDGET" } });
+      const { enabled, purposes, monthlyBudgetMicroUsd, dailyLimitPerAccount } = settings.aiAssist;
+      const committedMicroUsd = options.zeroGlobalBudget ? 0 : 16000000;
+      const campusBudgetState = options.zeroGlobalBudget || committedMicroUsd >= monthlyBudgetMicroUsd ? "EXHAUSTED"
+        : committedMicroUsd >= monthlyBudgetMicroUsd * 0.8 ? "NEAR_LIMIT" : "OK";
+      if (usage) {
+        if (options.usageFailure) return route.fulfill({ status: 500, json: {} });
+        return route.fulfill({ json: {
+          month: "2026-12", monthlyBudgetMicroUsd, committedMicroUsd, campusBudgetState,
+          purposes: options.zeroGlobalBudget ? [] : [{ purpose: "MESSAGE_DRAFT", requests: 20, successRate: 0.9, inputTokens: 300,
+            outputTokens: 100, costMicroUsd: options.costMicroUsd ?? 15000000, insertionRate: 0.5 }],
+          accounts: options.zeroGlobalBudget ? [] : [{ accountId: 2, actorName: "예시 직원", requests: 20 }],
+        } });
+      }
+      const allowed = options.role === "INSTRUCTOR" ? purposes.filter(p => p === "REPORT_DRAFT" || p === "FEEDBACK_DRAFT") : purposes;
+      const usedInLast24Hours = options.zeroGlobalBudget || options.role !== "INSTRUCTOR" ? 0 : 3;
+      const remainingToday = Math.max(0, dailyLimitPerAccount - usedInLast24Hours);
+      return route.fulfill({ json: {
+        ...notice, providerReady, purposes: allowed, campusBudgetState, remainingToday,
+        enabled: providerReady && enabled && allowed.length > 0 && remainingToday > 0 && campusBudgetState !== "EXHAUSTED",
+      } });
+    }
     if (path.endsWith("/auth/login")) return route.fulfill({ json: { accessToken: "access", refreshToken: "refresh", tokenType: "Bearer", expiresIn: 3600, passwordChangeRequired: false } });
     if (path.endsWith("/auth/refresh")) return route.fulfill({ json: { accessToken: "access-2", refreshToken: "refresh-2", tokenType: "Bearer", expiresIn: 3600, passwordChangeRequired: false } });
     if (path.endsWith("/auth/logout")) return route.fulfill({ status: 204, body: "" });
@@ -74,7 +113,7 @@ async function installSettingsApi(page: Page, options: MockOptions = {}) {
         return route.fulfill({ status: 500, json: {} });
       }
       if (saved && reloadFailure) { reloadFailure = false; return route.fulfill({ status: 500, json: {} }); }
-      return route.fulfill({ json: settings });
+      return route.fulfill({ json: response() });
     }
     if (path.endsWith("/campus/settings/audits") && request.method() === "GET") {
       if (auditFailure) { auditFailure = false; return route.fulfill({ status: 500, json: {} }); }
@@ -90,6 +129,9 @@ async function installSettingsApi(page: Page, options: MockOptions = {}) {
         return route.fulfill({ status: 409, json: {} });
       }
       const body = request.postDataJSON() as Record<string, unknown>;
+      const aiAssist = (body.aiAssist ?? settings.aiAssist) as typeof settings.aiAssist;
+      if (aiAssist.dailyLimitPerAccount < 0 || aiAssist.monthlyBudgetMicroUsd < 0) return route.fulfill({ status: 400, json: {} });
+      settings.aiAssist = aiAssist;
       updates.push(body);
       const hasSenderPatch = Object.prototype.hasOwnProperty.call(body, "smsSenderNumber");
       const sender = hasSenderPatch ? body.smsSenderNumber as string | null : undefined;
@@ -115,7 +157,7 @@ async function installSettingsApi(page: Page, options: MockOptions = {}) {
       };
       audits = [settings.lastChange, ...audits];
       saved = true;
-      return route.fulfill({ json: settings });
+      return route.fulfill({ json: response() });
     }
     return route.fulfill({ status: 404, json: {} });
   });
@@ -161,12 +203,14 @@ test("revision 충돌은 성공으로 보이지 않고 canonical 설정을 다�
   await installSettingsApi(page, { conflictOnce: true });
   await page.goto("/settings");
   await login(page);
+  await page.getByLabel("캠퍼스 월 예산(미국 달러)").fill("9");
   await page.getByLabel("캠퍼스명").fill("충돌할 이름");
   await page.getByLabel("발신번호 변경").fill("02-123-4567");
   await page.getByRole("button", { name: "설정 저장" }).click();
 
   await expect(page.getByText(/다른 관리자가 먼저 변경했습니다/)).toBeVisible();
   await expect(page.getByLabel("캠퍼스명")).toHaveValue("다른 관리자의 최신 이름");
+  await expect(page.getByLabel("캠퍼스 월 예산(미국 달러)")).toHaveValue("20");
   await expect(page.getByText(/revision/i)).toHaveCount(0);
   await expect(page.getByText("캠퍼스 설정을 저장했습니다.")).toHaveCount(0);
 });
@@ -175,6 +219,7 @@ test("revision 충돌 뒤 canonical 조회 실패는 저장을 잠그고 재조�
   await installSettingsApi(page, { conflictOnce: true, conflictReloadFailureOnce: true });
   await page.goto("/settings");
   await login(page);
+  await page.getByLabel("캠퍼스 월 예산(미국 달러)").fill("9");
   await page.getByLabel("캠퍼스명").fill("충돌할 이름");
   await page.getByLabel("발신번호 변경").fill("02-123-4567");
   await page.getByRole("button", { name: "설정 저장" }).click();
@@ -343,6 +388,32 @@ for (const width of [1280, 768, 390]) {
     if (width >= 768) expect(prefixBox!.y).toBe(digitsBox!.y);
     else expect(prefixBox!.y + prefixBox!.height).toBeLessThanOrEqual(digitsBox!.y);
     await expect(page.getByLabel("임시 비밀번호 미리보기")).toHaveText("abc_0123");
+    const panel = page.getByRole("region", { name: "AI 작성 도우미" });
+    const status = panel.getByRole("status");
+    await expect(status).toContainText("80% 이상");
+    await expect(status).toHaveAttribute("data-warning", "true");
+    await expect(panel).toContainText("2026년 12월 사용량");
+    await expect(panel.getByRole("cell", { name: "$15.00" })).toBeVisible();
+    await expect(panel).toContainText("AI 공급자가 준비되지 않아");
+    const daily = await panel.getByLabel("계정별 24시간").boundingBox();
+    const budget = await panel.getByLabel("캠퍼스 월 예산(미국 달러)").boundingBox();
+    expect(daily!.height).toBeGreaterThanOrEqual(44);
+    expect(daily!.height).toBe(budget!.height);
+    if (width >= 768) expect(daily!.y).toBe(budget!.y);
+    else expect(daily!.y + daily!.height).toBeLessThanOrEqual(budget!.y);
+    expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    const toggle = panel.getByLabel("이 캠퍼스에서 사용");
+    await expect(toggle.locator("..")).toHaveCSS("display", "flex");
+    const toggleBox = await toggle.locator("..").boundingBox();
+    const gap = (await status.boundingBox())!.y - toggleBox!.y - toggleBox!.height;
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThanOrEqual(8);
+    await toggle.focus();
+    await page.keyboard.press("Tab");
+    await expect(panel.getByLabel("문자 초안", { exact: true })).toBeFocused();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const clip = await panel.boundingBox();
+    await page.screenshot({ fullPage: true, clip: clip!, path: info.outputPath(`ai-settings-${width}.png`) });
     await page.screenshot({ path: info.outputPath(`settings-${width}.png`), fullPage: true });
   });
 }
@@ -510,4 +581,67 @@ test("등하원 알림톡은 운영 연결과 양식을 확인하고 관리자 �
   await expect(page.getByText(/다른 알림도 연결/)).toBeVisible();
   await expect(toggle).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("AI 설정 저장 실패 시 입력을 유지하고 다시 저장하면 예산 소진을 표시한다", async ({ page }) => {
+  const mock = await installSettingsApi(page, { validationOnce: true, providerReady: true });
+  await page.goto("/settings");
+  await login(page);
+  await page.getByLabel("이 캠퍼스에서 사용").check();
+  await page.getByLabel("문자 초안", { exact: true }).check();
+  await page.getByLabel("계정별 24시간").fill("12");
+  const budget = page.getByLabel("캠퍼스 월 예산(미국 달러)");
+  await budget.fill("15.000001");
+  const save = page.getByRole("button", { name: "설정 저장" });
+  await save.click();
+  await expect(page.getByText("입력한 설정을 확인해 주세요.")).toBeVisible();
+  await expect(budget).toHaveValue("15.000001");
+  await save.click();
+  await expect(page.getByText(/사용할 수 있는 월 예산이 없습니다/)).toBeVisible();
+  expect(mock.getUpdates()[0].aiAssist).toEqual({
+    enabled: true, purposes: ["MESSAGE_DRAFT"], dailyLimitPerAccount: 12, monthlyBudgetMicroUsd: 15000001,
+  });
+  await expect(budget).toHaveValue("15.000001");
+});
+
+for (const invalidBudget of [false, true]) {
+  test(`AI 사용량 조회 실패를 0회로 표시하지 않는다 (예산 오류 ${invalidBudget})`, async ({ page }) => {
+    const options = { invalidBudget, usageFailure: true };
+    await installSettingsApi(page, options);
+    await page.goto("/settings");
+    await login(page);
+    const panel = page.getByRole("region", { name: "AI 작성 도우미" });
+    await expect(panel).toContainText(invalidBudget ? "전체 월 예산을 확인할 수 없습니다" : "이번 달 사용량 · 불러오지 못했습니다");
+    await expect(panel.getByRole("progressbar")).toHaveCount(0);
+    options.invalidBudget = options.usageFailure = false;
+    await panel.getByRole("button", { name: "AI 상태와 사용량 다시 확인" }).click();
+    await expect(panel).toContainText("$16.00 / $20.00");
+  });
+}
+
+test("AI 설정이 없으면 영역을 숨기고 기존 설정만 저장한다", async ({ page }) => {
+  const mock = await installSettingsApi(page, { omitAi: true });
+  await page.goto("/settings");
+  await login(page);
+  await page.getByLabel("캠퍼스명").fill("새 예시 캠퍼스");
+  await expect(page.getByRole("region", { name: "AI 작성 도우미" })).toHaveCount(0);
+  await page.getByRole("button", { name: "설정 저장" }).click();
+  await expect.poll(() => mock.getUpdates().length).toBe(1);
+  expect(mock.getUpdates()[0]).not.toHaveProperty("aiAssist");
+});
+
+test("전체 예산이 0이어도 캠퍼스 예산을 모두 썼다고 안내하지 않는다", async ({ page }) => {
+  await installSettingsApi(page, { zeroGlobalBudget: true, providerReady: true });
+  await page.goto("/settings");
+  await login(page);
+  const panel = page.getByRole("region", { name: "AI 작성 도우미" });
+  await expect(panel.getByRole("status")).toContainText("사용할 수 있는 월 예산이 없습니다");
+  await expect(panel).toContainText("$0.00 / $20.00");
+});
+
+test("1센트보다 작은 AI 정산액을 0과 구별한다", async ({ page }) => {
+  await installSettingsApi(page, { costMicroUsd: 9999 });
+  await page.goto("/settings");
+  await login(page);
+  await expect(page.getByRole("cell", { name: "$0.01 미만" })).toBeVisible();
 });

@@ -1,3 +1,5 @@
+import type { AiSettings } from "../ai";
+import { parseAiSettings } from "./ai";
 import {
   asArray,
   asBoolean,
@@ -58,6 +60,7 @@ export type CampusSettingDto = {
     makeup: CampusNotificationPolicyDto;
     feedback: CampusNotificationPolicyDto;
   };
+  aiAssist?: AiSettings;
   version: number;
   lastChange: CampusSettingAuditDto | null;
 };
@@ -152,6 +155,7 @@ export const parseCampusSettingDto = (value: unknown): CampusSettingDto => {
       makeup: parseNotificationPolicy(notifications.makeup, "response.notifications.makeup", ["IMMEDIATE", "ONE_DAY_BEFORE"]),
       feedback: parseNotificationPolicy(notifications.feedback, "response.notifications.feedback", ["IMMEDIATE", "MANUAL"]),
     },
+    aiAssist: record.aiAssist === undefined ? undefined : parseAiSettings(record.aiAssist),
     version: asNonNegativeInteger(record.version, "response.version"),
     lastChange,
   };

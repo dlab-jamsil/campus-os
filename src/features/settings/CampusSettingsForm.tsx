@@ -1,3 +1,5 @@
+import { AiAssistSettings, aiDraft, parseDraft } from "./AiAssistSettings";
+import type { AiQueries } from "../../entities/campus-settings/api/ai";
 import { useEffect, useState, type FormEvent } from "react";
 import type {
   CampusNotificationPolicy,
@@ -36,18 +38,21 @@ const enabledPolicy = (policy: CampusNotificationPolicy, key: PolicyKey): Campus
 });
 
 export function CampusSettingsForm({
+  ai,
   error,
   isLocked,
   isPending,
   onSave,
   settings,
 }: {
+  ai: AiQueries | null;
   error: string | null;
   isLocked: boolean;
   isPending: boolean;
   onSave: (input: UpdateCampusSettingsInput) => Promise<unknown>;
   settings: CampusSettings;
 }) {
+  const [draft, setDraft] = useState(() => aiDraft(settings.aiAssist));
   const [prefix, setPrefix] = useState(settings.temporaryPasswordPrefix);
   const [digits, setDigits] = useState(settings.temporaryPasswordDigitCount);
   const [name, setName] = useState(settings.name);
@@ -63,6 +68,7 @@ export function CampusSettingsForm({
   const [validationError, setValidationError] = useState<string | null>(null);
 
   useEffect(() => {
+    setDraft(aiDraft(settings.aiAssist));
     setPrefix(settings.temporaryPasswordPrefix);
     setDigits(settings.temporaryPasswordDigitCount);
     setName(settings.name);
@@ -109,6 +115,11 @@ export function CampusSettingsForm({
         return;
       }
     }
+    const aiAssist = draft && parseDraft(draft);
+    if (aiAssist === null) {
+      setValidationError("AI 한도는 0 이상의 정수로, 월 예산은 0 이상 소수점 여섯 자리까지 입력해 주세요.");
+      return;
+    }
     try {
       await onSave({
         temporaryPasswordPrefix: prefix,
@@ -126,6 +137,7 @@ export function CampusSettingsForm({
         feedbackNotification: notifications.feedback.enabled
           ? notifications.feedback
           : { enabled: false, timing: "disabled" },
+        aiAssist,
         version: settings.version,
       });
     } catch {
@@ -222,6 +234,7 @@ export function CampusSettingsForm({
         </div>
       </section>
 
+      {ai && draft && <AiAssistSettings api={ai} value={draft} change={setDraft} key={settings.version} />}
       {(validationError || error) && <p className={styles.error} role="alert">{validationError ?? error}</p>}
       <div className={styles.actions}>
         <p>저장한 값은 현재 로그인한 캠퍼스에만 적용됩니다.</p>
