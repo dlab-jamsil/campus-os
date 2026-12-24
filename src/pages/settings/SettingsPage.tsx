@@ -39,7 +39,6 @@ const getErrorMessage = (error: Error | null, context: "load" | "save") => {
   if (!error) return null;
   if (isApiError(error)) {
     if (error.status === 400) return "입력한 설정을 확인해 주세요.";
-    if (error.status === 422) return "설정을 저장하지 못했습니다. 한도와 예산을 확인해 주세요.";
     if (error.status === 403) return "캠퍼스 설정은 관리자만 확인하고 변경할 수 있습니다.";
     if (error.status === 404) return missingSettings;
     if (error.status === 409) return "다른 관리자가 먼저 변경했습니다. 최신 설정을 확인한 뒤 다시 저장해 주세요.";

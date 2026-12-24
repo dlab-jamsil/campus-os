@@ -234,7 +234,7 @@ export function CampusSettingsForm({
         </div>
       </section>
 
-      {ai && draft && <AiAssistSettings api={ai} value={draft} change={setDraft} version={settings.version} />}
+      {ai && draft && <AiAssistSettings api={ai} value={draft} change={setDraft} key={settings.version} />}
       {(validationError || error) && <p className={styles.error} role="alert">{validationError ?? error}</p>}
       <div className={styles.actions}>
         <p>저장한 값은 현재 로그인한 캠퍼스에만 적용됩니다.</p>
