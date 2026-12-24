@@ -169,7 +169,10 @@ fresh load before retrying. The mock in `tests/api/fixtures/objectives.ts` also 
 `useLmsData().classGoalPlans` is connected only on the schedule page for administrators and
 instructors (not role previews). The schedule panel and session detail show `학기 학습 목표` for
 regular classes the user can open (administrators: every class, instructors: their own classes) and
-link to `/schedule?goals=<classId>&semester=<semesterId>`. Other roles that open the URL return to
+link to the current schedule URL plus `goals=<classId>&semester=<semesterId>`. While the goal view is
+open the schedule stays mounted but hidden (session detail dialogs are suspended), so returning
+removes only `goals` and `semester` and restores the view, columns, open panel or dialog and focus on
+the entry link. Other roles that open the URL return to
 the schedule without calling the API. The server repeats the assignment check; its 403 and
 out-of-scope 404 render the same no-access state.
 
