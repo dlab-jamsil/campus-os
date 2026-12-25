@@ -12,11 +12,11 @@ test("목록 필터와 상태 변경을 분리하고 미래 휴원과 예약 취
   expect(mock.requests).toHaveLength(0);
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   await expect(page.getByRole("table", { name: "학생 목록", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "기본정보", exact: true }).click();
+  await page.getByRole("tab", { name: "기본정보", exact: true }).click();
   await page.getByRole("button", { name: "기본정보 수정", exact: true }).click();
   await expect(page.getByLabel("상태", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "편집 취소", exact: true }).click();
-  await page.getByRole("button", { name: "수업·기록", exact: true }).click();
+  await page.getByRole("tab", { name: "수업·기록", exact: true }).click();
   await page.getByRole("button", { name: "상태 변경", exact: true }).click();
   await page.getByRole("button", { name: "휴원 등록", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "샘플학생01 학생 휴원 등록" });
@@ -203,9 +203,9 @@ test("퇴원 이력을 다시 읽고 재등록해도 종료된 수강과 기존 
   await panel.getByText("상태 이력 1건 · 수강 이력 1건").click();
   await expect(panel).toContainText("수강 종료");
   await expect(panel).toContainText("2026-12-01 전까지");
-  await page.getByRole("button", { name: "보호자 연락", exact: true }).click();
+  await page.getByRole("tab", { name: "보호자 연락", exact: true }).click();
   await expect(page.getByLabel("지난 피드백 문자")).not.toBeEmpty();
-  await page.getByRole("button", { name: "수업·기록", exact: true }).click();
+  await page.getByRole("tab", { name: "수업·기록", exact: true }).click();
   await panel.getByRole("button", { name: "재등록", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("종료된 수강은 되살리지 않으므로");
@@ -227,7 +227,7 @@ test("기본정보 저장은 편집 중 서버가 변경한 재원 상태를 보
   });
   await page.route("**/api/v1/students/4/lifecycle", (route) => route.fulfill({ json: { ...lifecycleSnapshot(), status } }));
   await page.goto("/students?student=4"); await loginAs(page, "관리자");
-  await page.getByRole("button", { name: "기본정보", exact: true }).click();
+  await page.getByRole("tab", { name: "기본정보", exact: true }).click();
   await page.getByRole("button", { name: "기본정보 수정", exact: true }).click();
   await page.getByLabel("이름", { exact: true }).fill("수정학생");
   status = "PAUSED";
@@ -239,7 +239,7 @@ test("기본정보 저장은 편집 중 서버가 변경한 재원 상태를 보
   expect(writes[0]).not.toHaveProperty("status");
   expect(writes[0]).not.toHaveProperty("confirmRegistration");
   expect(detailReads).toBe(2);
-  await page.getByRole("button", { name: "수업·기록", exact: true }).click();
+  await page.getByRole("tab", { name: "수업·기록", exact: true }).click();
   await expect(page.getByLabel("재원 상태와 이력")).toContainText("휴원");
 });
 
@@ -251,7 +251,7 @@ test("휴대폰의 등록·편집 입력은 터치 크기를 유지하고 글자
   for (const field of await dialog.locator("input, select").all()) expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await dialog.getByRole("button", { name: "취소", exact: true }).click();
   await page.getByRole("row", { name: /샘플학생01/ }).click();
-  await page.getByRole("button", { name: "기본정보", exact: true }).click();
+  await page.getByRole("tab", { name: "기본정보", exact: true }).click();
   await page.getByRole("button", { name: "기본정보 수정", exact: true }).click();
   expect((await page.getByLabel("이름", { exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await page.addStyleTag({ content: "html { font-size: 200% !important; }" });

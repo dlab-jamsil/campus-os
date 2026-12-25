@@ -6,7 +6,7 @@ test("관리자는 학생 상세에서 외부 계정을 검색하고 추가·수
   await page.goto("/students");
   await loginAs(page, "관리자");
   await page.getByRole("row", { name: /샘플학생01/ }).click();
-  await page.getByRole("button", { name: "학습", exact: true }).click();
+  await page.getByRole("tab", { name: "학습", exact: true }).click();
 
   const panel = page.getByRole("heading", { name: "외부 학습 계정" }).locator("xpath=../../..");
   await expect(panel.getByText("엔트리", { exact: true })).toBeVisible();
@@ -59,7 +59,7 @@ test("비밀값 존재 여부만 표시하고 원문을 노출하지 않는다",
   await page.goto("/students");
   await loginAs(page, "관리자");
   await page.getByRole("row", { name: /샘플학생01/ }).click();
-  await page.getByRole("button", { name: "학습", exact: true }).click();
+  await page.getByRole("tab", { name: "학습", exact: true }).click();
 
   const panel = page.getByRole("heading", { name: "외부 학습 계정" }).locator("xpath=../../..");
   await expect(panel.getByText("비밀번호 열람 준비 중")).toBeVisible();
@@ -74,7 +74,7 @@ test("담당 강사는 외부 계정을 읽기만 하며 모바일에서도 계�
   await page.goto("/students");
   await loginAs(page, "Young 강사");
   await page.getByRole("row", { name: /샘플학생01/ }).click();
-  await page.getByRole("button", { name: "학습", exact: true }).click();
+  await page.getByRole("tab", { name: "학습", exact: true }).click();
 
   const panel = page.getByRole("heading", { name: "외부 학습 계정" }).locator("xpath=../../..");
   await expect(panel.getByText("sample-student", { exact: true })).toBeVisible();
@@ -90,14 +90,14 @@ test("외부 계정의 빈 상태와 서버 오류에서 다음 행동을 안내
   await page.goto("/students");
   await loginAs(page, "관리자");
   await page.getByRole("row", { name: /샘플학생01/ }).click();
-  await page.getByRole("button", { name: "학습", exact: true }).click();
+  await page.getByRole("tab", { name: "학습", exact: true }).click();
   await expect(page.getByText("등록된 외부 학습 계정이 없습니다.")).toBeVisible();
   await expect(page.getByText("자주 사용하는 학습 사이트부터 추가해 주세요.")).toBeVisible();
 
   await page.unroute("**/api/v1/**");
   await installAuthMock(page, { externalAccountFailureOnce: 429 });
   await page.reload();
-  await page.getByRole("button", { name: "학습", exact: true }).click();
+  await page.getByRole("tab", { name: "학습", exact: true }).click();
   await expect(page.getByRole("button", { name: "다시 불러오기" }).last()).toBeVisible();
 });
 
@@ -109,7 +109,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     await page.goto("/students");
     await loginAs(page, "관리자");
     await page.getByRole("row", { name: /샘플학생01/ }).click();
-    await page.getByRole("button", { name: "학습", exact: true }).click();
+    await page.getByRole("tab", { name: "학습", exact: true }).click();
 
     const panel = page.getByRole("heading", { name: "외부 학습 계정" }).locator("xpath=../../..");
     await expect(panel.getByRole("button", { name: "엔트리 삭제" })).toBeVisible();

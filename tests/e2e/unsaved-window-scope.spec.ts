@@ -10,7 +10,7 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) test(`고�
   await installLifecycleMock(page);
   await page.goto("/students?student=4&view=profile");
   await loginAs(page, "관리자");
-  await page.getByRole("navigation", { name: "학생 프로필 탭" }).getByRole("button", { name: "피드백", exact: true }).click();
+  await page.getByRole("tablist", { name: "학생 프로필 탭" }).getByRole("tab", { name: "피드백", exact: true }).click();
   await page.getByRole("button", { name: "별도 연락 기록", exact: true }).click();
   const feedback = page.getByLabel("별도 연락 내용");
   await feedback.fill("작성 중인 피드백");
@@ -49,7 +49,7 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) test(`고�
   await expect(feedback).toHaveValue("작성 중인 피드백");
 
   // 프로필 탭 이동과 메뉴 이동은 피드백 작성 내용 때문에 계속 막힌다.
-  await page.getByRole("navigation", { name: "학생 프로필 탭" }).getByRole("button", { name: "개요", exact: true }).click();
+  await page.getByRole("tablist", { name: "학생 프로필 탭" }).getByRole("tab", { name: "개요", exact: true }).click();
   await expect(prompt).toBeVisible();
   await prompt.getByRole("button", { name: "계속 작성" }).click();
   await expect(feedback).toHaveValue("작성 중인 피드백");
@@ -69,7 +69,7 @@ test("두 창 모두 작성 중이면 닫은 창의 내용만 버리고 다른 �
   await installLifecycleMock(page);
   await page.goto("/students?student=4&view=profile");
   await loginAs(page, "관리자");
-  await page.getByRole("navigation", { name: "학생 프로필 탭" }).getByRole("button", { name: "피드백", exact: true }).click();
+  await page.getByRole("tablist", { name: "학생 프로필 탭" }).getByRole("tab", { name: "피드백", exact: true }).click();
   await page.getByRole("button", { name: "별도 연락 기록", exact: true }).click();
   const feedback = page.getByLabel("별도 연락 내용");
   await feedback.fill("작성 중인 피드백");

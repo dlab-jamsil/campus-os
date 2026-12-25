@@ -5,7 +5,7 @@ test("학생 상세는 조회로 열리고 편집 중 뒤로가기를 확인한�
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   await expect(page).toHaveURL(/student=4/);
   await expect(page.getByLabel("이름", { exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "기본정보", exact: true }).click();
+  await page.getByRole("tab", { name: "기본정보", exact: true }).click();
   await page.getByRole("button", { name: "기본정보 수정", exact: true }).click();
   await page.getByLabel("이름", { exact: true }).fill("저장하지 않은 이름");
   await page.goBack();

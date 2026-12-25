@@ -104,7 +104,7 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
       for (const view of ["detail", "profile"]) {
         if (view === "profile") {
           await page.getByRole("link", { name: "프로필", exact: true }).click();
-          await expect(page.getByRole("navigation", { name: "학생 프로필 탭" })).toBeVisible();
+          await expect(page.getByRole("tablist", { name: "학생 프로필 탭" })).toBeVisible();
         }
         await expect(header).toContainText(/학생\s+#4\b/);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
