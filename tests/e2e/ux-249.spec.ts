@@ -27,7 +27,7 @@ test("피드백 단계 이동과 저장 충돌은 작성 중인 문장을 버리
   await page.unroute("**/api/v1/**"); await installAuthMock(page, { feedbackConflictOnce: true });
   await page.goto("/students"); await loginAs(page, "관리자");
   await page.getByRole("row", { name: /샘플학생01/ }).click();
-  await page.getByRole("button", { name: "보호자 연락", exact: true }).click();
+  await page.getByRole("tab", { name: "보호자 연락", exact: true }).click();
   const input = page.getByLabel("피드백 문자 내용");
   await expect(input).toHaveValue("학기 초 적응 상태를 기록한 초안입니다.");
   await input.fill("입력을 보존합니다.");

@@ -6,6 +6,20 @@
   overflow-x: auto;
   scrollbar-width: none;
   box-shadow: inset 0 -1px var(--line);
+  --page-tab-fade: 32px;
+  --fade-start: 0px;
+  --fade-end: 0px;
+}
+
+/* 넘치는 쪽만 흐리게 해 가로로 더 있는 탭을 알린다(스크롤바는 숨김). */
+.tabs[data-more-start] { --fade-start: var(--page-tab-fade); }
+.tabs[data-more-end] { --fade-end: var(--page-tab-fade); }
+/* 둘째 층은 맨 아래 1px(구분선)을 흐리지 않고 남긴다. */
+.tabs[data-more-start], .tabs[data-more-end] {
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent), linear-gradient(#000, #000);
+  mask-size: 100% 100%, 100% 1px;
+  mask-position: 0 0, 0 100%;
+  mask-repeat: no-repeat;
 }
 
 .tabs button {
@@ -33,7 +47,7 @@
 
 .tabs button:focus-visible { outline-offset: -3px; }
 .tabs button:disabled { opacity: .5; cursor: not-allowed; }
-.tabs span {
+.tabs .count {
   min-width: 20px;
   padding: 0 5px;
   border-radius: 10px;
@@ -45,3 +59,8 @@
   line-height: 20px;
   font-variant-numeric: tabular-nums;
 }
+
+/* 전체 라벨이 들어가지 않는 좁은 폭에서만 짧은 라벨을 보인다(PageTabs가 실제 폭을 재서 data-compact를 붙임). */
+.shortLabel { display: none; }
+.tabs[data-compact] .fullLabel { display: none; }
+.tabs[data-compact] .shortLabel { display: inline; }

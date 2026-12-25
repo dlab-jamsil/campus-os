@@ -5,7 +5,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
   await page.unroute("**/api/v1/**"); const mock = await installAuthMock(page);
   await page.goto("/students"); await loginAs(page, "관리자");
   await page.getByRole("row", { name: /샘플학생01/ }).click();
-  await page.getByRole("button", { name: "학습", exact: true }).click();
+  await page.getByRole("tab", { name: "학습", exact: true }).click();
   const panel = page.getByRole("article", { name: "대회 기록" });
   await expect(panel.getByText("등록된 대회 기록이 없습니다.")).toBeVisible();
 

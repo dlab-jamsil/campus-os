@@ -45,7 +45,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 
       await page.goto("/students");
       await loginAs(page, "관리자");
       await page.getByRole("row", { name: /샘플학생01/ }).click();
-      await page.getByRole("button", { name: "수업·기록" }).click();
+      await page.getByRole("tab", { name: "수업·기록" }).click();
       await page.getByRole("button", { name: /수업 변경$/ }).first().click();
       const title = "샘플학생01 수업 변경";
       const dialog = page.getByRole("dialog", { name: title, exact: true });

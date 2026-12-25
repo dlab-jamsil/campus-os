@@ -43,7 +43,7 @@ test("학생 읽기 패널은 삭제 취소 후 프로필 진입을 유지한다
   expect(deletes).toBe(0);
   await page.getByRole("link", { name: "프로필", exact: true }).click();
   await expect(page).toHaveURL(/student=4&view=profile/);
-  await expect(page.getByRole("navigation", { name: "학생 프로필 탭" })).toBeVisible();
+  await expect(page.getByRole("tablist", { name: "학생 프로필 탭" })).toBeVisible();
 });
 
 test("삭제 성공 후 목록을 다시 읽고 삭제한 항목을 제거한다", async ({ page }) => {

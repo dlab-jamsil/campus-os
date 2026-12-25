@@ -7,7 +7,7 @@ test("학생 기록만 허용된 강사는 서버 담당 학생과 마스킹 상
   await loginAs(page, "Young 강사");
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   await expect(page.getByText("담당 학생의 연락처는 마스킹되며 기본정보는 읽기만 가능합니다.")).toBeVisible();
-  await page.getByRole("button", { name: "기본정보", exact: true }).click();
+  await page.getByRole("tab", { name: "기본정보", exact: true }).click();
   await expect(page.getByText("010-****-2222", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "기본정보 수정", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "기본정보 저장" })).toHaveCount(0);
@@ -54,7 +54,7 @@ test("관리자는 stable student ID로 기본정보와 보호자 관계를 별�
   await page.goto("/students");
   await loginAs(page, "관리자");
   await page.getByRole("row", { name: /샘플학생01/ }).click();
-  await page.getByRole("button", { name: "기본정보", exact: true }).click();
+  await page.getByRole("tab", { name: "기본정보", exact: true }).click();
   await page.getByRole("button", { name: "기본정보 수정", exact: true }).click();
   await expect(page.getByLabel(/보호자 .* 이메일/)).toHaveCount(0);
   await expect(page.getByLabel("이메일", { exact: true })).toBeVisible();
@@ -62,7 +62,7 @@ test("관리자는 stable student ID로 기본정보와 보호자 관계를 별�
   await page.getByRole("button", { name: "변경 내용 확인", exact: true }).click();
   await page.getByRole("button", { name: "변경 사항 저장", exact: true }).click();
   await expect(page.getByText("변경된 학생 학생 기본정보를 저장했습니다.")).toBeVisible();
-  await page.getByRole("button", { name: "보호자 연락", exact: true }).click();
+  await page.getByRole("tab", { name: "보호자 연락", exact: true }).click();
   await page.getByRole("button", { name: "보호자 정보 수정", exact: true }).click();
   await page.getByLabel("보호자 1 관계").selectOption("FATHER");
   await page.getByRole("button", { name: "변경 내용 확인", exact: true }).click();
@@ -79,7 +79,7 @@ test("학생 상세에서 자격증 이력을 저장하고 별도 화면에서 �
   await page.goto("/students");
   await loginAs(page, "관리자");
   await page.getByRole("row", { name: /샘플학생01/ }).click();
-  await page.getByRole("button", { name: "학습", exact: true }).click();
+  await page.getByRole("tab", { name: "학습", exact: true }).click();
 
   await expect(page.getByText("COS 3급", { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/준비 중 · 목표일 2026-12-20/)).toBeVisible();
@@ -181,7 +181,7 @@ test("보호자명 없이 학생을 등록하고 이름이 없는 보호자는 �
   await expect(row).not.toContainText("이름 미확인");
 
   await row.click();
-  await page.getByRole("button", { name: "보호자 연락", exact: true }).click();
+  await page.getByRole("tab", { name: "보호자 연락", exact: true }).click();
   const primary = page.getByLabel("대표 보호자 정보");
   await expect(primary.locator("strong")).toHaveText("어머니");
   await expect(primary.locator("small")).toHaveText("대표 연락처");
@@ -218,7 +218,7 @@ test("학생 상세에서 보호자 연락처를 수정하고 선택한 보호�
   await page.goto("/students");
   await loginAs(page, "관리자");
   await page.getByRole("row", { name: /샘플학생01/ }).click();
-  await page.getByRole("button", { name: "보호자 연락", exact: true }).click();
+  await page.getByRole("tab", { name: "보호자 연락", exact: true }).click();
   await expect(page.getByLabel("대표 보호자 정보")).toContainText("어머니");
   await expect(page.getByLabel("대표 보호자 정보")).toContainText("010-0000-5678");
   await expect(page.getByLabel("대표 보호자 정보")).toContainText("문자 우선");
@@ -240,7 +240,7 @@ test("학생 등록 후에도 보호자를 추가하고 기존 관계를 삭제�
   await page.goto("/students");
   await loginAs(page, "관리자");
   await page.getByRole("row", { name: /샘플학생01/ }).click();
-  await page.getByRole("button", { name: "보호자 연락", exact: true }).click();
+  await page.getByRole("tab", { name: "보호자 연락", exact: true }).click();
 
   await page.getByRole("button", { name: "보호자 정보 수정", exact: true }).click();
   await expect(page.getByRole("button", { name: "보호자 1 삭제" })).toHaveCount(0);
@@ -266,7 +266,7 @@ test("종료된 수강의 과거 학기 피드백도 학생 이력에서 조회�
   await page.goto("/students");
   await loginAs(page, "관리자");
   await page.getByRole("row", { name: /샘플학생01/ }).click();
-  await page.getByRole("button", { name: "보호자 연락", exact: true }).click();
+  await page.getByRole("tab", { name: "보호자 연락", exact: true }).click();
   await page.getByLabel("학생 피드백 학기").selectOption("100");
   await expect(page.getByRole("button", { name: /Python B2/ })).toHaveCount(0);
   await expect(page.getByText("지난 학기 성장 기록입니다.")).toBeVisible();
@@ -283,7 +283,7 @@ test("학생 상세에서 별도 연락을 기록하면 메시지 없이 피드�
   await page.goto("/students");
   await loginAs(page, "관리자");
   await page.getByRole("row", { name: /샘플학생01/ }).click();
-  await page.getByRole("button", { name: "보호자 연락", exact: true }).click();
+  await page.getByRole("tab", { name: "보호자 연락", exact: true }).click();
   await page.getByRole("button", { name: "학기 중" }).click();
   await page.getByRole("button", { name: "별도 연락 기록" }).click();
   const recorder = page.getByRole("region", { name: "별도 연락 기록" });
@@ -505,7 +505,7 @@ for (const width of [390, 1280]) test(`학생 상세의 빈 문자 내역과 수
     route.fulfill({ json: { items: [], page: 0, size: 100, totalElements: 0, totalPages: 0 } }));
   await page.goto("/students?student=4");
   await loginAs(page, "관리자");
-  await page.getByRole("button", { name: "보호자 연락", exact: true }).click();
+  await page.getByRole("tab", { name: "보호자 연락", exact: true }).click();
   const history = page.getByLabel("문자 발송 내역");
   await expect(history).toContainText("이 학기에 저장하거나 전송한 문자가 없습니다.");
   await expect(page.getByLabel("문자 수신 보호자").locator('[aria-current="true"]')).toHaveCount(1);

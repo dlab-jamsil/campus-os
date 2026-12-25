@@ -18,7 +18,7 @@ test("처음 불러온 피드백은 미저장 변경 없이 바로 지난 학기
     });
     observer.observe(document.body, { childList: true, subtree: true });
   });
-  await page.getByRole("button", { name: "보호자 연락", exact: true }).click();
+  await page.getByRole("tab", { name: "보호자 연락", exact: true }).click();
   await expect(page.getByText("지난 학기 성장 기록입니다.")).toBeVisible();
   await expect(page.getByRole("dialog", { name: "작성 중인 내용이 있어요" })).toHaveCount(0);
   await expect(page.getByLabel("학생 피드백 학기")).toHaveValue("100");
@@ -30,7 +30,7 @@ test("직접 수정한 피드백은 학기 이동에서 보호하고 버린 뒤�
   await page.goto("/students");
   await loginAs(page, "관리자");
   await page.getByRole("row", { name: /샘플학생01/ }).click();
-  await page.getByRole("button", { name: "보호자 연락", exact: true }).click();
+  await page.getByRole("tab", { name: "보호자 연락", exact: true }).click();
   const input = page.getByLabel("피드백 문자 내용");
   await expect(input).toHaveValue("학기 초 적응 상태를 기록한 초안입니다.");
   await input.fill("아직 저장하지 않은 피드백입니다.");

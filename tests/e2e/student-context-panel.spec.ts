@@ -76,8 +76,8 @@ for (const width of [1280, 768, 390]) test(`학생 편집과 프로필 헤더 ${
   await panel.getByRole("button", { name: "편집 취소" }).click();
   await expect(page.getByRole("button", { name: "편집", exact: true })).toBeFocused();
   await page.getByRole("link", { name: "프로필", exact: true }).click();
-  await page.getByRole("button", { name: "출결", exact: true }).click();
-  await expect(page.getByRole("button", { name: "출결", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("tab", { name: "출결", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "출결", exact: true })).toHaveAttribute("aria-selected", "true");
   const header = page.locator("header").filter({ has: page.getByRole("heading", { name: "샘플학생01", exact: true }) });
   await expect(header.getByRole("button", { name: "휴원 등록" })).toBeVisible();
   await expect(header.getByRole("button", { name: "퇴원 처리" })).toBeVisible();
