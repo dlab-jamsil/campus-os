@@ -62,14 +62,35 @@ test("AI 사용량과 상태는 모르는 목적·예산 상태가 있어도 나
           { purpose: "MESSAGE_DRAFT", requests: 4, successRate: 1, insertionRate: 0.5, costMicroUsd: 1000000 },
           { purpose: "OPS_ASSISTANT", requests: 2, successRate: 0.5, insertionRate: 0, costMicroUsd: 1500000 },
           { purpose: "FUTURE_PURPOSE", requests: 1, successRate: 1, insertionRate: 0, costMicroUsd: 500000 },
+          { purpose: "FUTURE_OTHER", requests: 3, successRate: 1 / 3, insertionRate: 1, costMicroUsd: 200000 },
         ],
       } as T);
     },
   };
   const queries = createAiQueries(requester);
   const signal = new AbortController().signal;
-  expect(await queries.status(signal)).toEqual({ enabled: true, providerReady: true, remainingToday: 5, budget: "EXHAUSTED" });
+  expect(await queries.status(signal)).toEqual({ enabled: true, providerReady: true, remainingToday: 5, budget: "UNKNOWN" });
   const usage = await queries.usage(signal);
   expect(usage.committed).toBe(3000000);
-  expect(usage.rows.map(row => [row.purpose, row.requests])).toEqual([["MESSAGE_DRAFT", 4], ["OPS_ASSISTANT", 2], [null, 1]]);
+  expect(usage.rows.map(row => [row.purpose, row.requests])).toEqual([["MESSAGE_DRAFT", 4], ["OPS_ASSISTANT", 2], [null, 4]]);
+  // 모르는 목적은 한 행: 성공 2/4, 삽입 1/2(성공 건 기준), 정산 합계
+  const other = usage.rows[2];
+  expect(other.success).toBeCloseTo(0.5);
+  expect(other.insertion).toBeCloseTo(0.5);
+  expect(other.cost).toBe(700000);
+});
+
+test("모르는 목적만 켜진 설정도 다시 저장할 때 그대로 돌려보낸다", async () => {
+  let body: unknown;
+  const unknownOnly = { ...settings, aiAssist: { ...settings.aiAssist, purposes: ["FUTURE_A", "FUTURE_B"] } };
+  const requester: CampusSettingsRequester = {
+    async request<T>(_path: string, options?: ApiRequestOptions): Promise<ApiResponse<T>> {
+      if (options?.method === "PATCH") body = options.body;
+      return response(unknownOnly as T);
+    },
+  };
+  const result = await getCampusSettings(requester);
+  expect(result.aiAssist).toMatchObject({ purposes: [], otherPurposes: ["FUTURE_A", "FUTURE_B"] });
+  await updateCampusSettings(requester, { name: settings.name, timezone: settings.timezone, defaultSemesterWeeks: null, ...policies, version: 3, aiAssist: result.aiAssist });
+  expect((body as { aiAssist: { purposes: string[] } }).aiAssist.purposes).toEqual(["FUTURE_A", "FUTURE_B"]);
 });

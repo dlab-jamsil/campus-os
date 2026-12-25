@@ -9,7 +9,7 @@ export const purposeLabels = {
 };
 export type Purpose = keyof typeof purposeLabels;
 export const purposes = Object.keys(purposeLabels) as Purpose[];
-/** 이 화면이 아직 모르는 서버 목적의 라벨. 사용량 행에서 쓴다. */
+/** 이 화면이 아직 모르는 서버 목적의 라벨. 사용량 행과 허용할 용도 안내에서 쓴다. */
 export const otherPurposeLabel = "기타 AI 기능";
 
 export type AiSettings = {
