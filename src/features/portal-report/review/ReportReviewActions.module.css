@@ -1,3 +1,5 @@
+/* 승인과 반려는 짝이라 좁은 화면에서도 함께 줄바꿈한다. */
+.decision { display: inline-flex; gap: var(--space-3); }
 .modal { width: min(560px, calc(100vw - 32px)); }
 .form { display: grid; gap: var(--space-3); min-width: 0; }
 .form p { margin: 0; }

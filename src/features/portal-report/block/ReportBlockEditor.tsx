@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from "react";
 import type { FeedbackTarget } from "../../../entities/feedback/api/feedback-mapper";
 import type { ReportAssistSlot, ReportPeriod } from "../../../entities/portal-report/block-models";
-import { portalReportPhaseLabels, portalReportStatusLabels, type BlockReport, type PortalReportAccess, type PortalReportStatus } from "../../../entities/portal-report/models";
+import { portalReportPhaseLabels, type BlockReport, type PortalReportAccess } from "../../../entities/portal-report/models";
+import { reportStatusBadge } from "../../../entities/portal-report/report-status";
 import { reportBlockTypeInfo } from "../../../entities/report-template/config";
 import type { ReportPhase } from "../../../entities/report-template/models";
 import { blockHasMaskToken } from "../../../entities/portal-report/block-content";
-import { StatusBadge, type StatusTone } from "../../../shared/ui/StatusBadge";
+import { StatusBadge } from "../../../shared/ui/StatusBadge";
 import { useConfirmation } from "../../../shared/ui/useConfirmation";
 import { ReportMessageDialog } from "../ReportMessageDialog";
 import { publishBlockReason } from "../report-publish-rules";
@@ -19,7 +20,6 @@ import { ReportPeriodPanel } from "./ReportPeriodPanel";
 import { useReportBlockDraft } from "./useReportBlockDraft";
 import styles from "./ReportBlockEditor.module.css";
 
-const statusTones: Record<PortalReportStatus, StatusTone> = { DRAFT: "progress", SUBMITTED: "progress", CHANGES_REQUESTED: "action", REVIEWED: "done", PUBLISHED: "done" };
 
 type Props = {
   target: FeedbackTarget;
@@ -64,13 +64,13 @@ export function ReportBlockEditor({ target, phase, initialReport, access, canIss
     })) return;
     draft.save();
   };
-  const review = renderReview?.({ report, dirty, disabled: busy || !!conflict, adopt: draft.adopt });
+  const review = renderReview?.({ report, dirty, disabled: busy || !!conflict, adopt: draft.adopt, lock: draft.lockForReview });
 
   return <article className={`section-panel ${styles.editor}`} aria-busy={busy} aria-labelledby="report-editor-title">
     <header className={styles.header}>
       <div className={styles.titleRow}>
         <h2 id="report-editor-title">{target.student.name} · {portalReportPhaseLabels[phase]} 리포트</h2>
-        <StatusBadge status={portalReportStatusLabels[report.status]} tone={statusTones[report.status]} />
+        <StatusBadge {...reportStatusBadge(report.status)} />
       </div>
       <p className={styles.meta}>{target.semester.name} · {target.course.name} · 담당 {target.instructor?.name ?? "미배정"} · 작성 {report.authorName}</p>
       <p className={styles.meta}>양식 {document.templateName} {document.templateRevision}판{document.goalPlanRevision ? ` · 학기 학습 목표 ${document.goalPlanRevision}차 확정본` : ""}</p>

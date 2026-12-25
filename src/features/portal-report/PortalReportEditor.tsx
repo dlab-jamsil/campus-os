@@ -2,7 +2,8 @@ import { ReportMessageDialog } from "./ReportMessageDialog";
 import { useEffect, useRef, useState } from "react";
 import type { FeedbackTarget } from "../../entities/feedback/api/feedback-mapper";
 import type { PortfolioWork } from "../../entities/portfolio/model";
-import { portalReportPhaseLabels, portalReportStatusLabels, reportSectionLabels, type FeedbackSource, type PortalReport, type PortalReportAccess, type ReportContent, type SectionReport } from "../../entities/portal-report/models";
+import { portalReportPhaseLabels, reportSectionLabels, type FeedbackSource, type PortalReport, type PortalReportAccess, type ReportContent, type SectionReport } from "../../entities/portal-report/models";
+import { reportStatusLabels } from "../../entities/portal-report/report-status";
 import type { ReportPhase } from "../../entities/report-template/models";
 import { isApiError } from "../../shared/api/api-error";
 import { reportRequestError } from "../../entities/portal-report/block-content";
@@ -25,7 +26,7 @@ export function PortalReportEditor({ target, phase, initialReport, access, canRe
   // A template-based report created elsewhere replaces this format; keep the input until the writer copies it.
   const [replaced, setReplaced] = useState(false);
   const setReport = (value: PortalReport | null) => { if (value && value.contentSchema !== 1) { setReplaced(true); setConflict(false); return false; } setReportState(value); return true; };
-  const [busy, setBusy] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
+  const [requestBusy, setBusy] = useState(false), [reviewBusy, setReviewBusy] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
   const [works, setWorks] = useState<PortfolioWork[]>([]), [worksError, setWorksError] = useState(false);
   const [sources, setSources] = useState<FeedbackSource[] | null>(null), [importing, setImporting] = useState<FeedbackSource | null>(null);
   const [conflictReady, setConflictReady] = useState(false);
@@ -33,6 +34,10 @@ export function PortalReportEditor({ target, phase, initialReport, access, canRe
   const scope = { enrollmentId: target.enrollmentId, semesterId: target.semester.id, studentId: target.student.id, phase };
   const dirty = JSON.stringify(content) !== JSON.stringify(report?.content ?? empty);
   useUnsavedChanges(dirty);
+  // A review command (and its 409 reload) locks the inputs too, so a late answer never lands on text typed meanwhile.
+  const busy = requestBusy || reviewBusy;
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
   const conflictHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (conflict) { conflictHeading.current?.scrollIntoView?.({ block: "start" }); conflictHeading.current?.focus({ preventScroll: true }); } }, [conflict]);
   useEffect(() => { onPending(busy); return () => onPending(false); }, [busy, onPending]);
@@ -67,8 +72,8 @@ export function PortalReportEditor({ target, phase, initialReport, access, canRe
     && (!content.attendanceReference || (!!content.attendanceReference.from && !!content.attendanceReference.through && content.attendanceReference.from <= content.attendanceReference.through && content.attendanceReference.from >= target.semester.startDate && content.attendanceReference.through <= lastDate))
     && content.approvedWorkIds.length <= 20;
   const publishBlock = publishBlockReason(report, { dirty });
-  const review = report && renderReview?.({ report, dirty, disabled: busy || replaced || conflict, adopt: (latest, tone, message) => {
-    if (latest && setReport(latest) && latest.contentSchema === 1 && !dirty) setContent(latest.content);
+  const review = report && renderReview?.({ report, dirty, disabled: busy || replaced || conflict, lock: setReviewBusy, adopt: (latest, tone, message) => {
+    if (latest && setReport(latest) && latest.contentSchema === 1 && !dirtyRef.current) setContent(latest.content);
     setNotice(tone === "notice" ? message : ""); setError(tone === "error" ? message : "");
   } });
   const applySource = (source: FeedbackSource) => { setContent(value => ({ ...value, sections: { ...value.sections, learning: source.body } })); setImporting(null); setSources(null); setNotice("피드백을 학습 구획에 불러왔습니다. 성장과 다음 방향을 작성해 주세요."); };
@@ -82,7 +87,7 @@ export function PortalReportEditor({ target, phase, initialReport, access, canRe
     {replaced && <LegacyReplacedPanel sections={content.sections} onOpen={onSchemaChanged} />}
     {review?.history}
     <>
-      <div className={styles.actions}><span className={styles.status}>{portalReportStatusLabels[report?.status ?? "DRAFT"]}</span>{report && <span className={styles.meta}>작성 {report.authorName}</span>}<button className="ghost-button" type="button" disabled={busy} onClick={() => void run(async () => { setSources(await access.sources(scope)); })}>피드백 불러오기</button></div>
+      <div className={styles.actions}><span className={styles.status}>{reportStatusLabels[report?.status ?? "DRAFT"]}</span>{report && <span className={styles.meta}>작성 {report.authorName}</span>}<button className="ghost-button" type="button" disabled={busy} onClick={() => void run(async () => { setSources(await access.sources(scope)); })}>피드백 불러오기</button></div>
       {report?.published && report.status !== "PUBLISHED" && <p>기존 공개본은 유지됩니다. 수정본은 다시 공개해야 학부모에게 보입니다.</p>}
       {conflict && <section className={styles.notice}><h3 ref={conflictHeading} tabIndex={-1}>최신 작성본 확인</h3>{!conflictReady && <button type="button" className="ghost-button" disabled={busy} onClick={() => void run(async () => { setReport(await access.load(scope)); setConflictReady(true); })}>최신 작성본 다시 불러오기</button>}{report && Object.entries(reportSectionLabels).map(([key, label]) => <p key={key}><strong>{label}</strong> {report.content.sections[key as keyof typeof reportSectionLabels]}</p>)}<div className={styles.actions}><button type="button" className="ghost-button" disabled={busy || !conflictReady} onClick={() => { setContent(report?.content ?? empty); setConflict(false); }}>최신 내용 사용</button><button type="button" className="ghost-button" disabled={busy || !conflictReady} onClick={() => setConflict(false)}>내 입력으로 계속 작성</button></div></section>}
       <fieldset disabled={busy || replaced} className={styles.fields}>

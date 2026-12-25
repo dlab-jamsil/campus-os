@@ -39,8 +39,8 @@ export function PortalReportWorkspace({ target, phase, access, canReview, onPend
   };
   const reopen = () => setReload(value => value + 1);
   const phaseLabel = portalReportPhaseLabels[phase];
-  const renderReview: ReviewSlot = ({ report, dirty, disabled, adopt }) => ({
-    actions: <ReportReviewActions scope={scope} studentName={target.student.name} phaseLabel={phaseLabel} report={report} access={access} canReview={canReview} dirty={dirty} disabled={disabled} onPending={onPending} onResult={outcome => adopt(outcome.report, outcome.tone, outcome.message)} />,
+  const renderReview: ReviewSlot = ({ report, dirty, disabled, lock, adopt }) => ({
+    actions: <ReportReviewActions scope={scope} studentName={target.student.name} phaseLabel={phaseLabel} report={report} access={access} canReview={canReview} dirty={dirty} disabled={disabled} onPending={onPending} onLock={lock} onResult={outcome => adopt(outcome.report, outcome.tone, outcome.message)} />,
     history: <ReportEventHistory scope={scope} access={access} version={report.version} />,
   });
 

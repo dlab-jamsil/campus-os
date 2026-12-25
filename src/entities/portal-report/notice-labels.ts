@@ -1,11 +1,8 @@
 import type { ReportNoticeBatchItem, ReportNoticeRow } from "./notice-models";
+import { reportStatusBadge } from "./report-status";
 
-const reportStatusLabels: Record<ReportNoticeRow["status"], string> = {
-  NOT_STARTED: "미작성", DRAFT: "작성 중", SUBMITTED: "검토 요청", CHANGES_REQUESTED: "수정 요청", REVIEWED: "검토 완료", PUBLISHED: "공개",
-};
-
-/** 공개본이 있으면 작성본 상태와 관계없이 `공개`로 보여 준다(재공개 중인 작성본 포함). */
-export const reportStatusLabel = (row: ReportNoticeRow) => row.published ? "공개" : reportStatusLabels[row.status];
+/** 리포트 안내 탭의 리포트 상태. 공개본이 있으면 작성본 상태와 관계없이 `공개됨`이다(재공개 중인 작성본 포함). */
+export const noticeReportBadge = (row: ReportNoticeRow) => reportStatusBadge(row.published ? "PUBLISHED" : row.status);
 
 /** 보호자 안내 상태 문구. StatusBadge의 톤 규칙(실패·확인 필요=처리 필요, 발송 중=진행, 안내 완료=완료)과 맞춘다. */
 export function noticeStatusLabel(row: ReportNoticeRow) {

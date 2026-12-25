@@ -18,6 +18,8 @@ type Props = {
   dirty: boolean;
   disabled: boolean;
   onPending: (pending: boolean) => void;
+  /** Locks the editor until the command and any 409 reload finish. */
+  onLock: (pending: boolean) => void;
   onResult: (outcome: ReviewOutcome) => void;
 };
 
@@ -28,7 +30,7 @@ const conflictMessages: Record<string, string> = {
 const conflictMessage = "다른 곳에서 먼저 바뀐 리포트가 있어 처리하지 않았어요. 최신 상태를 불러왔어요. 확인한 뒤 다시 시도해 주세요.";
 
 /** Review request, approval and rejection. Success is shown only after the server answers with the new status. */
-export function ReportReviewActions({ scope, studentName, phaseLabel, report, access, canReview, dirty, disabled, onPending, onResult }: Props) {
+export function ReportReviewActions({ scope, studentName, phaseLabel, report, access, canReview, dirty, disabled, onPending, onLock, onResult }: Props) {
   const [busy, setBusy] = useState(false);
   const [rejecting, setRejecting] = useState(false);
   const [comment, setComment] = useState("");
@@ -39,7 +41,7 @@ export function ReportReviewActions({ scope, studentName, phaseLabel, report, ac
   useEffect(() => () => onPending(false), [onPending]);
 
   const send = async (request: () => Promise<PortalReport>, success: string) => {
-    setBusy(true);
+    setBusy(true); onLock(true);
     try { onResult({ report: await request(), tone: "notice", message: success }); return true; }
     catch (cause) {
       const failure = reportRequestError(cause);
@@ -54,7 +56,7 @@ export function ReportReviewActions({ scope, studentName, phaseLabel, report, ac
       if (rejecting) { setRejectError(message); return false; }
       onResult({ report: null, tone: "error", message });
       return true;
-    } finally { setBusy(false); }
+    } finally { setBusy(false); onLock(false); }
   };
   const review = (decision: ReviewDecision, success: string) => send(() => access.review(scope, report.version, decision), success);
   const reject = async () => {
@@ -71,8 +73,10 @@ export function ReportReviewActions({ scope, studentName, phaseLabel, report, ac
   if (!canSubmit && !canApprove && !canReject) return null;
   return <>
     {canSubmit && <button type="button" className="ghost-button" disabled={off} onClick={() => void send(() => access.submit(scope, report.version), report.reviewRequired ? "검토를 요청했어요. 관리자가 승인하면 공개할 수 있어요." : "검토를 요청했어요. 관리자 의견을 기다리는 동안에도 공개할 수 있어요.")}>검토 요청</button>}
-    {canApprove && <button type="button" className="ghost-button" disabled={off} onClick={() => void review({ decision: "APPROVE" }, `${studentName} ${phaseLabel} 리포트를 승인했어요. 이제 공개할 수 있어요.`)}>승인</button>}
-    {canReject && <button type="button" className="ghost-button" disabled={off} onClick={() => { setRejectError(""); setRejecting(true); }}>반려</button>}
+    {(canApprove || canReject) && <span className={styles.decision}>
+      {canApprove && <button type="button" className="ghost-button" disabled={off} onClick={() => void review({ decision: "APPROVE" }, `${studentName} ${phaseLabel} 리포트를 승인했어요. 이제 공개할 수 있어요.`)}>승인</button>}
+      {canReject && <button type="button" className="ghost-button" disabled={off} onClick={() => { setRejectError(""); setRejecting(true); }}>반려</button>}
+    </span>}
     {rejecting && <DraftModal draft={comment} title={`${studentName} ${phaseLabel} 리포트 반려`} dismissible={!busy} onClose={() => { setRejecting(false); setComment(""); }} className={styles.modal} initialFocusRef={commentRef}>
       <form className={styles.form} onSubmit={event => { event.preventDefault(); void reject(); }}>
         <p className={styles.meta}>사유는 작성기 위에 보여요. 보호자에게는 보이지 않아요. 강사가 내용을 고쳐 저장하면 다시 검토를 요청할 수 있어요.</p>

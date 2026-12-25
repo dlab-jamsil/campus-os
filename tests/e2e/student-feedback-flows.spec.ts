@@ -302,16 +302,16 @@ test("학생 상세에서 별도 연락을 기록하면 메시지 없이 피드�
 });
 
 // 학기 피드백 문자는 리포트로 통합됐다(백엔드 #542). 강사 홈 탭은 리포트 작성 현황(BE #533)을 보여 주고 행에서 리포트로 이동한다.
-test("강사 홈 리포트 탭은 서버 상태별 개수로 남은 리포트를 세고 행에서 해당 리포트를 연다", async ({ page }) => {
+test("강사 홈 리포트 탭은 서버 상태별 개수로 작성할 리포트와 검토 대기를 세고 행에서 해당 리포트를 연다", async ({ page }) => {
   const mock = await installReportReviewMock(page);
   await page.goto("/");
   await loginAs(page, "Young 강사");
   const tab = page.getByRole("tab", { name: /담당 학생 리포트/ });
-  await expect(tab.getByLabel("남은 리포트 5명")).toHaveText("5");
+  await expect(tab.getByLabel("작성할 리포트 5명")).toHaveText("5");
   await tab.click();
   const panel = page.getByRole("tabpanel", { name: /담당 학생 리포트/ });
   await expect(panel.getByRole("progressbar", { name: "학기 초 리포트 14% 공개" })).toHaveAttribute("aria-valuenow", "14");
-  await expect(panel).toContainText("1/7명 공개 · 남은 리포트 5명");
+  await expect(panel).toContainText("1/7명 공개 · 작성할 리포트 5명 · 검토 대기 1명");
   expect(mock.calls.filter(call => call.path.endsWith("/portal-reports")).at(-1)?.query).toContain("phase=BEGINNING");
   await panel.getByRole("group", { name: "리포트 유형" }).getByRole("button", { name: "학기 중" }).click();
   await expect.poll(() => mock.calls.filter(call => call.path.endsWith("/portal-reports")).at(-1)?.query).toContain("phase=MIDDLE");

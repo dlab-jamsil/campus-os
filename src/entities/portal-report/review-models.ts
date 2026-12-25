@@ -36,9 +36,6 @@ export type ReportReviewAccess = {
   savePolicy: (version: number, phases: ReviewPolicy["phases"]) => Promise<ReviewPolicy>;
 };
 
-export const reportProgressStatusLabels: Record<ReportOverviewStatus, string> = {
-  NOT_STARTED: "작성 전", DRAFT: "작성 중", SUBMITTED: "검토 요청됨", CHANGES_REQUESTED: "반려됨", REVIEWED: "검토 완료", PUBLISHED: "공개됨",
-};
 export const reportEventLabels: Record<ReportEventAction, string> = {
   CREATED: "초안 만듦", SAVED: "저장", METRICS_REFRESHED: "자동 제안값 다시 계산", SUBMITTED: "검토 요청", CHANGES_REQUESTED: "반려", REVIEWED: "승인", PUBLISHED: "공개",
 };

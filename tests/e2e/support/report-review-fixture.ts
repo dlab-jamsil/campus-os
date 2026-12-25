@@ -10,8 +10,23 @@ type Row = { enrollmentId: number; studentName: string; classId: number; status:
 const classNames: Record<number, [string, string]> = { 3: ["토요 파이썬 10:00", "Python C1"], 4: ["평일 스크래치 기초반 오후 4시", "Scratch 기초"] };
 const countKeys: Record<string, string> = { NOT_STARTED: "notStarted", DRAFT: "draft", SUBMITTED: "submitted", CHANGES_REQUESTED: "changesRequested", REVIEWED: "reviewed", PUBLISHED: "published" };
 
-export async function installReportReviewMock(page: Page, options: { reviewRequired?: Phase[]; batchFailure?: string; policyConflictOnce?: boolean } = {}) {
-  const block = await installReportBlockMock(page);
+type Options = {
+  reviewRequired?: Phase[];
+  batchFailure?: string;
+  /** The server commits the batch but the answer never arrives. */
+  batchAnswerLost?: boolean;
+  policyConflictOnce?: boolean;
+  /** GET review-policy fails this many times after a save conflict. */
+  policyReloadFailures?: number;
+  existing?: Partial<Record<Phase, "legacy">>;
+};
+
+export async function installReportReviewMock(page: Page, options: Options = {}) {
+  const block = await installReportBlockMock(page, { existing: options.existing });
+  // holdReview() parks the next submit/review answer until the returned release() runs.
+  let gate: Promise<void> | null = null;
+  const holdReview = () => { let release!: () => void; gate = new Promise<void>(resolve => { release = resolve; }); return () => release(); };
+  let policyFailures = 0;
   const rows: Row[] = [
     { enrollmentId: 51, studentName: "샘플학생01", classId: 3, status: "NOT_STARTED" },
     { enrollmentId: 52, studentName: "담당학생02", classId: 3, status: "DRAFT" },
@@ -60,13 +75,17 @@ export async function installReportReviewMock(page: Page, options: { reviewRequi
       created += 1;
       if (row.enrollmentId === 51) block.createdElsewhere(phase); else row.status = "DRAFT";
     }
+    if (options.batchAnswerLost) return route.abort("failed");
     return route.fulfill({ json: { created, existing, items: [] } });
   });
   await page.route("**/api/v1/portal-reports/review-policy", route => {
     const { request, body } = track(route);
-    if (request.method() === "GET") return route.fulfill({ json: policy });
+    if (request.method() === "GET") {
+      if (policyFailures > 0) { policyFailures -= 1; return route.fulfill({ status: 503, json: { code: "UNAVAILABLE", message: "잠시 뒤" } }); }
+      return route.fulfill({ json: policy });
+    }
     if (policyConflict) { policyConflict = false; Object.assign(policy, { version: policy.version + 1, updatedByName: "다른 관리자", updatedAt: "2026-10-21T02:00:00Z" }); policy.phases[2].reviewRequired = true; }
-    if (body!.version !== policy.version) return route.fulfill({ status: 409, json: { code: "PORTAL_REPORT_VERSION_CONFLICT", message: "version" } });
+    if (body!.version !== policy.version) { policyFailures = options.policyReloadFailures ?? 0; return route.fulfill({ status: 409, json: { code: "PORTAL_REPORT_VERSION_CONFLICT", message: "version" } }); }
     Object.assign(policy, { version: policy.version + 1, phases: body!.phases, updatedByName: "캠퍼스 관리자", updatedAt: "2026-10-22T03:00:00Z" });
     syncPolicy();
     return route.fulfill({ json: policy });
@@ -87,6 +106,7 @@ export async function installReportReviewMock(page: Page, options: { reviewRequi
     const report = block.state.reports[phase];
     if (!report) return route.fulfill({ status: 404, json: { code: "PORTAL_REPORT_NOT_FOUND", message: "없음" } });
     if (suffix === "events") return route.fulfill({ json: events[phase] ?? [created()] });
+    if (gate) { const waiting = gate; gate = null; await waiting; }
     if (block.state.nextFailure) { const failure = block.state.nextFailure; block.state.nextFailure = null; return route.fulfill({ status: failure.status, json: failure.body }); }
     if (body!.expectedVersion !== report.version) return route.fulfill({ status: 409, json: { code: "PORTAL_REPORT_VERSION_CONFLICT", message: "version" } });
     const from = report.status;
@@ -107,5 +127,5 @@ export async function installReportReviewMock(page: Page, options: { reviewRequi
     record(phase, "REVIEWED", from, "REVIEWED", report.version, "캠퍼스 관리자");
     return route.fulfill({ json: report });
   });
-  return { block, rows, policy, events, calls };
+  return { block, rows, policy, events, calls, holdReview };
 }

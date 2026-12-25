@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { mergeReportSuggestions, reportRequestError, serializeReportBlocks, validateReportBlocks } from "../../../entities/portal-report/block-content";
 import type { EditorBlock, ReportFieldError, ReportPeriod } from "../../../entities/portal-report/block-models";
 import type { BlockReport, PortalReport, PortalReportAccess, ReportScope } from "../../../entities/portal-report/models";
@@ -13,11 +13,15 @@ export function useReportBlockDraft({ scope, access, initial, defaultPeriod, onP
   const [report, setReportState] = useState<BlockReport>(initial);
   const [blocks, setBlocks] = useState<EditorBlock[]>(initial.document.blocks);
   const [period, setPeriod] = useState<ReportPeriod>(initial.document.period ?? defaultPeriod);
-  const [busy, setBusy] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
+  const [requestBusy, setBusy] = useState(false), [reviewBusy, setReviewBusy] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
   const [fieldErrors, setFieldErrors] = useState<ReportFieldError[]>([]);
   const [conflict, setConflict] = useState<{ mine: EditorBlock[]; period: ReportPeriod | null } | null>(null);
   const dirty = useMemo(() => snapshot(blocks) !== snapshot(report.document.blocks), [blocks, report]);
   useUnsavedChanges(dirty);
+  // A review command (and its 409 reload) locks the inputs too, so a late answer never lands on text typed meanwhile.
+  const busy = requestBusy || reviewBusy;
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
   useEffect(() => { onPending(busy); return () => onPending(false); }, [busy, onPending]);
 
   const accept = (value: PortalReport) => {
@@ -86,7 +90,8 @@ export function useReportBlockDraft({ scope, access, initial, defaultPeriod, onP
   /** Applies a review command result from outside this hook; the inputs follow the latest report when nothing is unsaved. */
   const adopt = (latest: PortalReport | null, tone: "notice" | "error", message: string) => {
     const next = latest ? accept(latest) : null;
-    if (next && !dirty) { setBlocks(next.document.blocks); setPeriod(next.document.period ?? defaultPeriod); }
+    // Read dirty at answer time; the closure was created when the review button was pressed.
+    if (next && !dirtyRef.current) { setBlocks(next.document.blocks); setPeriod(next.document.period ?? defaultPeriod); }
     setFieldErrors([]);
     setNotice(tone === "notice" ? message : ""); setError(tone === "error" ? message : "");
   };
@@ -95,5 +100,5 @@ export function useReportBlockDraft({ scope, access, initial, defaultPeriod, onP
     setFieldErrors(list => list.filter(item => item.blockIndex !== index));
   };
 
-  return { report, blocks, period, setPeriod, busy, error, notice, fieldErrors, conflict, dirty, save, publish, refresh, resolveConflict, update, adopt };
+  return { report, blocks, period, setPeriod, busy, error, notice, fieldErrors, conflict, dirty, save, publish, refresh, resolveConflict, update, adopt, lockForReview: setReviewBusy };
 }

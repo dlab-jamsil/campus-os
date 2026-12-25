@@ -5,9 +5,9 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Settings, CalendarCheck2 } from "lucide-react";
 import type { AttendanceRow, ClassStudentMemo, ClassStudentMemoInput } from "../../entities/models";
 import type { FeedbackPhase, FeedbackSemester } from "../../entities/feedback/api/feedback-mapper";
-import { reportProgressStatusLabels, type ReportProgressRow, type ReportReviewAccess } from "../../entities/portal-report/review-models";
+import { reportStatusBadge, reportStatusLabels } from "../../entities/portal-report/report-status";
+import type { ReportProgressRow, ReportReviewAccess } from "../../entities/portal-report/review-models";
 import { useReportProgress } from "../../features/portal-report/progress/useReportProgress";
-import { progressTones } from "../../features/portal-report/progress/progress-labels";
 import type { OperationLog } from "../../entities/operation/api/operation-log-mapper";
 import { TeacherClassJournalModal, type TeacherClassItem } from "../../features/dashboard/attendance/TeacherClassJournalModal";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
@@ -96,7 +96,8 @@ export function TeacherDashboardPage({ announcementPanel, secondaryPanel, dashbo
   const reportTotal = reports.data?.total ?? 0;
   const reportPublished = reports.data?.counts.PUBLISHED ?? 0;
   const reportRate = reportTotal ? Math.round((reportPublished / reportTotal) * 100) : 0;
-  const feedbackPendingCount = remainingCount(reports.data?.counts);
+  const reportCounts = reports.data?.counts;
+  const feedbackPendingCount = remainingCount(reportCounts);
   const phaseLabel = feedbackPhaseOptions.find((option) => option.value === feedbackPhase)?.label ?? "";
   const reportQuery = (extra: Record<string, string>) => `?${new URLSearchParams({ semester: feedbackSemesterId, phase: wirePhase[feedbackPhase], ...extra })}`;
   const openReport = (row: ReportProgressRow) => onOpenReports(reportQuery({ view: "report", enrollment: row.enrollmentId }));
@@ -110,7 +111,7 @@ export function TeacherDashboardPage({ announcementPanel, secondaryPanel, dashbo
     id: "teacher-task", value: taskView,
     options: [
       { value: "records", label: "확인할 기록", count: teacherRecords.length, countLabel: `확인 필요 ${teacherRecords.length}건` },
-      { value: "feedback", label: "담당 학생 리포트", count: feedbackPendingCount, countLabel: `남은 리포트 ${feedbackPendingCount}명` },
+      { value: "feedback", label: "담당 학생 리포트", count: feedbackPendingCount, countLabel: `작성할 리포트 ${feedbackPendingCount}명` },
     ],
   } as const;
 
@@ -184,11 +185,11 @@ export function TeacherDashboardPage({ announcementPanel, secondaryPanel, dashbo
                 </div>
               </div>
               <div className={styles.feedbackRate}>
-                <div><strong>{reportRate}%</strong><span>{reportPublished}/{reportTotal}명 공개 · 남은 리포트 {feedbackPendingCount}명</span></div>
+                <div><strong>{reportRate}%</strong><span>{reportPublished}/{reportTotal}명 공개 · 작성할 리포트 {feedbackPendingCount}명{reportCounts ? ` · 검토 대기 ${reportCounts.SUBMITTED}명` : ""}{reportCounts?.REVIEWED ? ` · 공개 대기 ${reportCounts.REVIEWED}명` : ""}</span></div>
                 <div aria-label={`${phaseLabel} 리포트 ${reportRate}% 공개`} aria-valuemax={100} aria-valuemin={0} aria-valuenow={reportRate} className={styles.feedbackProgress} role="progressbar"><span style={{ width: `${reportRate}%` }} /></div>
               </div>
               <div aria-label="담당 학생 리포트 대상" className={styles.feedbackList}>
-                {reports.loading ? <LoadingSkeleton label="리포트 작성 현황을 불러오는 중" rows={4} /> : reports.error ? <div className={styles.feedbackState} role="alert"><strong>리포트 작성 현황을 불러오지 못했어요.</strong><button className="ghost-button" onClick={reports.reload} type="button">다시 불러오기</button></div> : !reports.data?.rows.length ? <div className={styles.feedbackState} role="status">이 학기에 작성할 {phaseLabel} 리포트가 없어요.</div> : reports.data.rows.map((row) => <button aria-label={`${row.studentName} ${row.courseName} ${phaseLabel} 리포트 열기, ${reportProgressStatusLabels[row.status]}`} className={styles.feedbackRow} disabled={!canWriteFeedback} key={row.enrollmentId} onClick={() => openReport(row)} type="button"><span className={styles.feedbackIdentity}><strong>{row.studentName}</strong><span>{row.className} · {row.courseName}</span></span><StatusBadge status={reportProgressStatusLabels[row.status]} tone={progressTones[row.status]} /></button>)}
+                {reports.loading ? <LoadingSkeleton label="리포트 작성 현황을 불러오는 중" rows={4} /> : reports.error ? <div className={styles.feedbackState} role="alert"><strong>리포트 작성 현황을 불러오지 못했어요.</strong><button className="ghost-button" onClick={reports.reload} type="button">다시 불러오기</button></div> : !reports.data?.rows.length ? <div className={styles.feedbackState} role="status">이 학기에 작성할 {phaseLabel} 리포트가 없어요.</div> : reports.data.rows.map((row) => <button aria-label={`${row.studentName} ${row.courseName} ${phaseLabel} 리포트 열기, ${reportStatusLabels[row.status]}`} className={styles.feedbackRow} disabled={!canWriteFeedback} key={row.enrollmentId} onClick={() => openReport(row)} type="button"><span className={styles.feedbackIdentity}><strong>{row.studentName}</strong><span>{row.className} · {row.courseName}</span></span><StatusBadge {...reportStatusBadge(row.status)} /></button>)}
               </div>
               {canWriteFeedback && <div className={styles.feedbackMore}><button className="ghost-button" type="button" onClick={() => onOpenReports(reportQuery({ view: "progress" }))}>작성 현황 전체 보기</button></div>}
             </div>

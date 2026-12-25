@@ -5,7 +5,7 @@ import { FormField, SelectControl } from "../../shared/ui/FormControls";
 import { IconButton } from "../../shared/ui/IconButton";
 import { LoadingSkeleton } from "../../shared/ui/LoadingSkeleton";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
-import { isNoticeReady, noticeStatusLabel, reportStatusLabel } from "../../entities/portal-report/notice-labels";
+import { isNoticeReady, noticeReportBadge, noticeStatusLabel } from "../../entities/portal-report/notice-labels";
 import type { ReportNoticeAccess, ReportNoticePhase, ReportNoticeRow } from "../../entities/portal-report/notice-models";
 import { ReportMessageDialog } from "./ReportMessageDialog";
 import { ReportNoticeBatchModal } from "./ReportNoticeBatchModal";
@@ -69,7 +69,7 @@ export function ReportNoticePanel({ access, semesterId, semesterName, phase, pha
         const again = row.notified || row.noticeStatus === "FAILED";
         return <li key={row.enrollmentId} className={styles.row}>
           <span className={styles.identity}><strong>{row.studentName}</strong><small>{row.className} · {row.courseName}</small></span>
-          <span className={styles.status}><span className={styles.label}>리포트</span><StatusBadge status={reportStatusLabel(row)} /></span>
+          <span className={styles.status}><span className={styles.label}>리포트</span><StatusBadge {...noticeReportBadge(row)} /></span>
           <span className={styles.status}><span className={styles.label}>보호자 안내</span><StatusBadge status={notice} />{row.noticedAt && row.published && <small>{noticedAt(row.noticedAt)}</small>}</span>
           <span className={styles.action}>{row.published && <button className="ghost-button" type="button" aria-label={`${row.studentName} 리포트 안내 ${again ? "다시 보내기" : "보내기"}`} onClick={() => setSingle(row)}>{again ? "다시 보내기" : "보내기"}</button>}</span>
         </li>;

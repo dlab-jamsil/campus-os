@@ -9,7 +9,7 @@ import { ReportDraftAssistant } from "../../features/ai-assist/ReportDraftAssist
 import type { ReportNoticeAccess, ReportNoticePhase } from "../../entities/portal-report/notice-models";
 import { FeedbackWorkflowDetail, type FeedbackWorkflowActions } from "../../features/feedback/FeedbackWorkflowDetail";
 import { FeedbackHistoryArticle } from "../../features/feedback/FeedbackHistoryArticle";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FeedbackPhase, FeedbackSemester, FeedbackTarget, TermFeedback } from "../../entities/feedback/api/feedback-mapper";
 import { FormField, SelectControl, TextInput } from "../../shared/ui/FormControls";
 import { LoadingSkeleton } from "../../shared/ui/LoadingSkeleton";
@@ -40,6 +40,10 @@ const phases: Array<{ value: FeedbackPhase; label: string }> = [{ value: "beginn
 const wirePhase: Record<FeedbackPhase, ReportNoticePhase> = { beginning: "BEGINNING", middle: "MIDDLE", ending: "ENDING" };
 const views: readonly { value: View; label: string }[] = [{ value: "progress", label: "작성 현황" }, { value: "report", label: "포털 리포트" }, { value: "notice", label: "리포트 안내" }, { value: "feedback", label: "지난 피드백" }];
 const phaseOf = (value: string | null): FeedbackPhase | null => phases.find((item) => item.value === value || wirePhase[item.value] === value)?.value ?? null;
+type UrlState = Record<"view" | "semester" | "phase" | "enrollment", string | null>;
+const urlKeys = ["view", "semester", "phase", "enrollment"] as const;
+const readUrl = (params: URLSearchParams): UrlState => ({ view: params.get("view"), semester: params.get("semester"), phase: params.get("phase"), enrollment: params.get("enrollment") });
+const sameUrl = (a: UrlState, b: UrlState) => urlKeys.every((key) => a[key] === b[key]);
 const workflowOpen = (target: FeedbackTarget) => target.enrollmentStatus === "enrolled" || target.enrollmentStatus === "paused";
 // 학기 피드백 문자는 3단계 리포트로 통합되어(백엔드 #542) 이 화면은 지난 기록만 읽는다. 기록이 없는 단계는 `기록 없음`으로 거른다.
 const statuses = [["all", "전체"], ["sent", "연락 완료"], ["draft", "초안"], ["skipped", "제외"], ["required", "기록 없음"]] as const;
@@ -48,27 +52,38 @@ const statusLabel = (status: string, label: string) => status === "required" ? "
 export function FeedbackPage(props: Props) {
   const { canReadStudents, canWrite, semesters, targets, entries, isLoading, error, onRetry } = props;
   const [params, setParams] = useSearchParams();
-  // 강사 홈·학생 상세에서 `?view=report&semester=&phase=&enrollment=`로 특정 리포트를 연다. 탭은 주소에 남겨 새로고침에서 복원한다.
-  const [view, setViewState] = useState<View>(() => canWrite ? views.find((item) => item.value === params.get("view"))?.value ?? "progress" : "feedback");
-  const setView = (next: View) => { setViewState(next); setParams((current) => { const query = new URLSearchParams(current); query.set("view", next); query.delete("enrollment"); return query; }, { replace: true }); };
+  // 탭·학기·유형·수강은 주소에 남겨(`?view=&semester=&phase=&enrollment=`) 새로고침과 뒤로 가기가 지금 보는 리포트를 복원한다.
+  // 라우터는 주소 변경을 transition으로 늦게 그리므로 화면은 로컬 상태로 바로 바꾸고, 주소가 바깥에서 바뀌면(뒤로 가기) 그 값을 따른다.
+  const [location, setLocation] = useState<UrlState>(() => readUrl(params));
+  useEffect(() => { const next = readUrl(params); setLocation((current) => sameUrl(current, next) ? current : next); }, [params]);
+  const view: View = canWrite ? views.find((item) => item.value === location.view)?.value ?? "progress" : "feedback";
+  const semester = location.semester ?? "";
+  const phase: FeedbackPhase = phaseOf(location.phase) ?? "beginning";
+  const selected = location.enrollment;
+  /** 탭 이동과 리포트 열기는 기록을 남겨 뒤로 가기로 돌아오고, 같은 화면 안의 선택은 현재 기록을 바꾼다. */
+  const navigate = (patch: Partial<UrlState>, push = false) => {
+    setLocation((current) => ({ ...current, ...patch }));
+    setParams((current) => {
+      const query = new URLSearchParams(current);
+      for (const [key, value] of Object.entries(patch)) { if (value) query.set(key, value); else query.delete(key); }
+      return query;
+    }, { replace: !push });
+  };
   const [reportPending, setReportPending] = useState(false);
   const [revision, setRevision] = useState(0);
-  const [semester, setSemester] = useState(() => params.get("semester") ?? "");
-  const [phase, setPhase] = useState<FeedbackPhase>(() => phaseOf(params.get("phase")) ?? "beginning");
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
-  const [selected, setSelected] = useState<string | null>(() => params.get("enrollment"));
-  // 작성 현황이나 다른 화면에서 고른 수강. 목록에 없으면 다른 학생을 대신 열지 않고 알린다.
-  const [requested, setRequested] = useState<string | null>(() => params.get("enrollment"));
   const { confirmDiscard } = useDiscardConfirmation();
   const semesterId = (semesters.some((item) => item.id === semester) ? semester : "") || semesters.find((item) => item.status === "current")?.id || semesters[0]?.id;
-  const scoped = targets.filter((target) => target.semester.id === semesterId && (view === "report" || workflowOpen(target) || !!target.phases.find((item) => item.phase === phase)?.feedbackId) && `${target.student.name} ${target.course.name} ${target.instructor?.name ?? ""}`.includes(search.trim()));
+  const inSemester = targets.filter((target) => target.semester.id === semesterId && (view === "report" || workflowOpen(target) || !!target.phases.find((item) => item.phase === phase)?.feedbackId));
+  const scoped = inSemester.filter((target) => `${target.student.name} ${target.course.name} ${target.instructor?.name ?? ""}`.includes(search.trim()));
   const filtered = scoped.filter((target) => view === "report" || status === "all" || target.phases.find((item) => item.phase === phase)?.status === status);
-  const requestedMissing = view === "report" && !!requested && !isLoading && !filtered.some((item) => item.enrollmentId === requested);
+  // 주소의 수강이 이 학기 리포트 대상에 없으면 다른 학생을 대신 열지 않고 알린다.
+  const requestedMissing = view === "report" && !!selected && !isLoading && !inSemester.some((item) => item.enrollmentId === selected);
   const target = requestedMissing ? undefined : filtered.find((item) => item.enrollmentId === selected) ?? filtered[0];
   const openReport = (enrollmentId: string) => change(() => {
-    setViewState("report"); setSelected(enrollmentId); setRequested(enrollmentId); setSearch("");
-    setParams((current) => { const query = new URLSearchParams(current); query.set("view", "report"); query.set("enrollment", enrollmentId); if (semesterId) query.set("semester", semesterId); query.set("phase", wirePhase[phase]); return query; });
+    setSearch("");
+    navigate({ view: "report", enrollment: enrollmentId, semester: semesterId ?? null, phase: wirePhase[phase] }, true);
   });
   const slot = target?.phases.find((item) => item.phase === phase);
   const entry = target && entries.find((item) => item.enrollmentId === target.enrollmentId && item.semester.id === target.semester.id && item.phase === phase);
@@ -79,18 +94,18 @@ export function FeedbackPage(props: Props) {
   if (isLoading && !targets.length) return <LoadingSkeleton label="피드백을 불러오는 중" />;
   if (error) return <section className="section-panel" role="alert"><p>피드백을 불러오지 못했습니다.</p><button className="ghost-button" onClick={onRetry} type="button">다시 불러오기</button></section>;
   return <section className={styles.page} data-testid="feedback-page" aria-busy={pending || isLoading}>
-    {canWrite && <PageTabs id="feedback-view" ariaLabel="피드백 화면" controls="feedback-view-panel" options={views} value={view} onChange={(next) => change(() => { setView(next); setSelected(null); setRequested(null); })} />}
+    {canWrite && <PageTabs id="feedback-view" ariaLabel="피드백 화면" controls="feedback-view-panel" options={views} value={view} onChange={(next) => change(() => navigate({ view: next, enrollment: null }, true))} />}
     <div className={styles.view} id="feedback-view-panel" role={canWrite ? "tabpanel" : undefined} aria-labelledby={canWrite ? `feedback-view-${view}-tab` : undefined}>
       <div className={styles.toolbar}>
-        <FormField label="학기"><SelectControl aria-label="피드백 학기" disabled={pending} value={semesterId ?? ""} onChange={(event) => change(() => { setSemester(event.target.value); setSelected(null); setRequested(null); })}>{semesters.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</SelectControl></FormField>
-        <SegmentedControl ariaLabel={view === "feedback" ? "피드백 단계" : "리포트 유형"} options={phases} value={phase} onChange={(value) => change(() => { setPhase(value); if (view === "feedback") setSelected(null); })} />
+        <FormField label="학기"><SelectControl aria-label="피드백 학기" disabled={pending} value={semesterId ?? ""} onChange={(event) => change(() => navigate({ semester: event.target.value, enrollment: null }))}>{semesters.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</SelectControl></FormField>
+        <SegmentedControl ariaLabel={view === "feedback" ? "피드백 단계" : "리포트 유형"} options={phases} value={phase} onChange={(value) => change(() => navigate(view === "feedback" ? { phase: wirePhase[value], enrollment: null } : { phase: wirePhase[value] }))} />
       </div>
       {view === "progress" && canWrite && semesterId ? <ReportProgressPanel key={`${semesterId}:${phase}`} access={props.reportReview} semesterId={semesterId} semesterName={semesters.find((item) => item.id === semesterId)?.name ?? ""} phase={wirePhase[phase]} phaseLabel={phaseLabel} canReview={props.canReviewReports} onOpen={(row) => openReport(row.enrollmentId)} />
         : view === "notice" && canWrite && semesterId ? <ReportNoticePanel key={`${semesterId}:${phase}`} access={props.reportNotices} semesterId={semesterId} semesterName={semesters.find((item) => item.id === semesterId)?.name ?? ""} phase={wirePhase[phase]} phaseLabel={phaseLabel} canIssue={props.isAdmin} /> : <div className={styles.layout}>
         <aside className={`section-panel ${styles.list}`} aria-label="피드백 대상">
-          <FormField label="대상 검색"><TextInput aria-label="피드백 대상 검색" disabled={pending} value={search} onChange={(event) => change(() => setSearch(event.target.value))} placeholder="학생, 과정, 강사 검색" /></FormField>
+          <FormField label="대상 검색"><TextInput aria-label="피드백 대상 검색" disabled={pending} value={search} onChange={(event) => { const value = event.target.value; change(() => { setSearch(value); if (selected) navigate({ enrollment: null }); }); }} placeholder="학생, 과정, 강사 검색" /></FormField>
           {view === "feedback" && <div className={styles.filters}>{statuses.map(([value, label]) => <button key={value} disabled={pending} aria-pressed={status === value} onClick={() => change(() => setStatus(value))} type="button">{label} {scoped.filter((item) => value === "all" || item.phases.find((part) => part.phase === phase)?.status === value).length}</button>)}</div>}
-          <div className={styles.rows}>{filtered.map((item) => { const part = item.phases.find((row) => row.phase === phase); return <button key={item.enrollmentId} disabled={pending} aria-pressed={target?.enrollmentId === item.enrollmentId} onClick={() => change(() => { setSelected(item.enrollmentId); setRequested(null); })} type="button"><span><strong>{item.student.name}</strong><small>{item.course.name} · {item.instructor?.name ?? "미배정"}</small></span>{view === "feedback" && part && <em>{statusLabel(part.status, part.statusLabel)}</em>}</button>; })}</div>
+          <div className={styles.rows}>{filtered.map((item) => { const part = item.phases.find((row) => row.phase === phase); return <button key={item.enrollmentId} disabled={pending} aria-pressed={target?.enrollmentId === item.enrollmentId} onClick={() => change(() => navigate({ enrollment: item.enrollmentId }))} type="button"><span><strong>{item.student.name}</strong><small>{item.course.name} · {item.instructor?.name ?? "미배정"}</small></span>{view === "feedback" && part && <em>{statusLabel(part.status, part.statusLabel)}</em>}</button>; })}</div>
           {!filtered.length && <p role="status">조건에 맞는 피드백 대상이 없습니다.</p>}
         </aside>
         <div className={styles.workspace} data-testid="feedback-workspace">

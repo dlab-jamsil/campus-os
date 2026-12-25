@@ -17,7 +17,7 @@
 .meta small { font-variant-numeric: tabular-nums; }
 .status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
 .action { display: flex; justify-content: flex-end; }
-.action button { min-height: 40px; white-space: nowrap; }
+.action button { min-width: 92px; min-height: 40px; white-space: nowrap; }
 @media (max-width: 900px) {
   .row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "who action" "status action" "meta action"; align-items: start; gap: 6px 12px; }
   .identity { grid-area: who; }

@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { MessageSquareText } from "lucide-react";
 import type { FeedbackContact, FeedbackContactChannel, FeedbackPhase, FeedbackSemester, FeedbackTarget, TermFeedback } from "../../entities/feedback/api/feedback-mapper";
 import type { FeedbackDeliveryHistory } from "../../entities/feedback/api/feedback-mapper";
-import { portalReportStatusLabels, type PortalReport, type PortalReportAccess } from "../../entities/portal-report/models";
+import type { PortalReport, PortalReportAccess } from "../../entities/portal-report/models";
+import { reportStatusBadge } from "../../entities/portal-report/report-status";
 import type { StudentDetail } from "../../entities/student/api/student-directory-mapper";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { LoadingSkeleton } from "../../shared/ui/LoadingSkeleton";
@@ -55,7 +56,7 @@ export function StudentFeedbackSection({ canWrite, contactHistory, entries, erro
     <div className={styles.modes} aria-label="피드백 기록 방법"><button aria-pressed={mode === "report"} onClick={() => setMode("report")} type="button">리포트와 지난 문자</button><button aria-pressed={mode === "contact"} onClick={() => setMode("contact")} type="button">별도 연락 기록</button></div>
     {isLoading ? <LoadingSkeleton label="피드백을 불러오는 중" rows={3} /> : error ? <div className="empty-state"><strong>피드백을 불러오지 못했습니다.</strong><button className="ghost-button" onClick={onRetry} type="button">다시 불러오기</button></div> : <>
       {mode === "report" && <>{target && <div className={styles.report} aria-label={`${target.course.name} ${phaseLabel} 리포트`} role="group">
-        <div className={styles.reportLine}><strong>{target.course.name} · {phaseLabel} 리포트</strong>{reportState.kind === "ready" && <StatusBadge status={reportState.report ? portalReportStatusLabels[reportState.report.status] : "작성 전"} tone={reportState.report?.status === "CHANGES_REQUESTED" ? "action" : reportState.report?.status === "PUBLISHED" || reportState.report?.status === "REVIEWED" ? "done" : reportState.report ? "progress" : "warn"} />}</div>
+        <div className={styles.reportLine}><strong>{target.course.name} · {phaseLabel} 리포트</strong>{reportState.kind === "ready" && <StatusBadge {...reportStatusBadge(reportState.report?.status)} />}</div>
         {phaseEligibility?.dueDate && <small>예정일 {phaseEligibility.dueDate}</small>}
         {phaseExcluded && <p role="status">휴원 또는 수강 기간에 따라 이 단계는 대상에서 제외됩니다. 기존 기록은 그대로 남습니다.</p>}
         {reportState.kind === "error" && <p className={styles.error} role="alert">리포트 상태를 불러오지 못했어요. 리포트 화면에서 확인해 주세요.</p>}

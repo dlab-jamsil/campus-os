@@ -2,7 +2,8 @@ import { FilePlus2, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { reportRequestError } from "../../../entities/portal-report/block-content";
 import type { ReportOverviewStatus } from "../../../entities/portal-report/notice-models";
-import { reportProgressStatusLabels, type ReportProgressRow, type ReportReviewAccess } from "../../../entities/portal-report/review-models";
+import { reportStatusLabels, reportStatusOrder } from "../../../entities/portal-report/report-status";
+import type { ReportProgressRow, ReportReviewAccess } from "../../../entities/portal-report/review-models";
 import type { ReportPhase } from "../../../entities/report-template/models";
 import { AsyncStateNotice } from "../../../shared/ui/AsyncStateNotice";
 import { FilterChip } from "../../../shared/ui/FilterChip";
@@ -10,7 +11,6 @@ import { FormField, SelectControl } from "../../../shared/ui/FormControls";
 import { IconButton } from "../../../shared/ui/IconButton";
 import { LoadingSkeleton } from "../../../shared/ui/LoadingSkeleton";
 import { useConfirmation } from "../../../shared/ui/useConfirmation";
-import { progressStatuses } from "./progress-labels";
 import { ReportProgressRows } from "./ReportProgressRows";
 import { useReportProgress } from "./useReportProgress";
 import styles from "./ReportProgressPanel.module.css";
@@ -32,6 +32,8 @@ const batchErrors: Record<string, string> = {
   PORTAL_REPORT_BATCH_TOO_LARGE: "한 번에 100명까지 만들 수 있어요. 학생별로 작성을 시작해 주세요.",
 };
 
+const batchResultMessage = (created: number, existing: number) => `초안 ${created}개를 만들었어요. 이미 있던 리포트 ${existing}개는 그대로 뒀어요.`;
+
 /** 학기·유형·반별 리포트 작성 현황. 상태별 개수는 서버 counts를 그대로 쓰고 반 단위 초안은 서버 결과로만 알린다. */
 export function ReportProgressPanel({ access, semesterId, semesterName, phase, phaseLabel, canReview, onOpen }: Props) {
   const [classId, setClassId] = useState("all");
@@ -43,12 +45,13 @@ export function ReportProgressPanel({ access, semesterId, semesterName, phase, p
   const confirm = useConfirmation();
   const progress = useReportProgress(access, semesterId, phase, classId === "all" ? undefined : classId);
   const { data } = progress;
+  // The class options come only from an all-classes answer; a single class answer would shrink the list to that class.
   useEffect(() => {
-    if (!data || classId !== "all") return;
+    if (!data || progress.classId !== undefined) return;
     const next = [...new Map(data.rows.map(row => [row.classId, row.className])).entries()];
     setClasses(next);
     if (next.length === 1) setClassId(next[0][0]);
-  }, [data, classId]);
+  }, [data, progress.classId]);
   useEffect(() => { if (batchMessage) messageRef.current?.focus({ preventScroll: true }); }, [batchMessage]);
 
   const className = classes.find(([id]) => id === classId)?.[1] ?? "";
@@ -65,11 +68,15 @@ export function ReportProgressPanel({ access, semesterId, semesterName, phase, p
     setCreating(true); setBatchMessage(null);
     try {
       const result = await access.batchDrafts({ semesterId, phase, classId });
-      setBatchMessage({ tone: "status", text: result.created ? `초안 ${result.created}개를 만들었어요.${result.existing ? ` 이미 있던 리포트 ${result.existing}개는 그대로 뒀어요.` : ""}` : "새로 만든 초안이 없어요. 이 반 리포트는 모두 작성을 시작했어요." });
+      setBatchMessage({ tone: "status", text: batchResultMessage(result.created, result.existing) });
       progress.reload();
     } catch (cause) {
       const failure = reportRequestError(cause);
-      setBatchMessage({ tone: "alert", text: batchErrors[failure.code] ?? (failure.status === 422 || failure.status === 409 ? failure.message : "초안을 만들지 못했어요. 아무 초안도 만들지 않았어요. 잠시 뒤 다시 시도해 주세요.") });
+      // A 4xx answer means the server rejected the whole batch. Without an answer the batch may have been committed.
+      if (failure.status === undefined || failure.status >= 500) {
+        setBatchMessage({ tone: "alert", text: "초안을 만들었는지 확인하지 못했어요. 작성 현황을 다시 불러왔어요. 작성 전 개수를 확인한 뒤 필요하면 다시 만들어 주세요." });
+        progress.reload();
+      } else setBatchMessage({ tone: "alert", text: batchErrors[failure.code] ?? (failure.status === 422 || failure.status === 409 ? failure.message : "초안을 만들지 못했어요. 아무 초안도 만들지 않았어요. 잠시 뒤 다시 시도해 주세요.") });
     } finally { setCreating(false); }
   };
 
@@ -85,14 +92,14 @@ export function ReportProgressPanel({ access, semesterId, semesterName, phase, p
     {batchMessage && <p ref={messageRef} tabIndex={-1} className={styles.message} data-tone={batchMessage.tone} role={batchMessage.tone}>{batchMessage.text}</p>}
     {counts && <div className={styles.filters} role="group" aria-label="리포트 상태">
       <FilterChip pressed={filter === "all"} count={data.total} onClick={() => setFilter("all")}>전체</FilterChip>
-      {progressStatuses.map(status => <FilterChip key={status} pressed={filter === status} count={counts[status]} onClick={() => setFilter(status)}>{reportProgressStatusLabels[status]}</FilterChip>)}
+      {reportStatusOrder.map(status => <FilterChip key={status} pressed={filter === status} count={counts[status]} onClick={() => setFilter(status)}>{reportStatusLabels[status]}</FilterChip>)}
     </div>}
     {progress.error ? <AsyncStateNotice error={progress.error} isLoading={false} isPending={false} message="작성 현황을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 불러와 주세요." onRetry={progress.reload} />
       : progress.loading && !data ? <LoadingSkeleton label="리포트 작성 현황을 불러오는 중" rows={4} />
       : !data?.rows.length ? <p className={styles.state} role="status">{semesterName} {phaseLabel} 리포트 대상이 없어요.</p>
       : <>
         {!data.complete && <p className={styles.hint} role="status">학생이 많아 목록 일부만 보여요. 상태별 개수는 전체 기준이에요.</p>}
-        {!visible.length ? <p className={styles.state} role="status">이 상태의 리포트가 없어요.</p>
+        {!visible.length ? <p className={styles.state} role="status">{filter === "all" ? "보여 줄 리포트가 없어요." : `‘${reportStatusLabels[filter]}’ 상태인 리포트가 없어요.`}</p>
           : <ReportProgressRows rows={visible} phaseLabel={phaseLabel} canReview={canReview} onOpen={onOpen} />}
       </>}
   </section>;

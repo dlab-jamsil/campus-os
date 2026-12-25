@@ -22,14 +22,16 @@ export function ReviewPolicyPanel({ access }: Props) {
   const [saving, setSaving] = useState(false);
   const [reload, setReload] = useState(0);
   const [message, setMessage] = useState<Message | null>(null);
+  // After a 409 whose reload also failed, the version on screen is known to be old; saving would only conflict again.
+  const [stale, setStale] = useState(false);
   const messageRef = useRef<HTMLParagraphElement>(null);
   const dirty = !!saved && JSON.stringify(phases) !== JSON.stringify(saved.phases);
   const { rememberField } = useUnsavedChanges(dirty);
   useEffect(() => {
     let active = true;
     setLoading(true); setError(null);
-    access.policy().then(policy => { if (active) { setSaved(policy); setPhases(policy.phases); setLoading(false); } })
-      .catch((cause: unknown) => { if (active) { setError(cause instanceof Error ? cause : new Error("검토 설정을 불러오지 못했어요.")); setLoading(false); } });
+    access.policy().then(policy => { if (active) { setSaved(policy); setPhases(policy.phases); setStale(false); setLoading(false); } })
+      .catch((cause: unknown) => { if (active) { setError(cause instanceof Error ? cause : new Error("검토 설정을 불러오지 못했어요.")); setLoading(false); if (reload) setMessage({ tone: "alert", text: "최신 설정을 아직 불러오지 못했어요. 잠시 뒤 다시 불러와 주세요." }); } });
     return () => { active = false; };
   }, [access, reload]);
   useEffect(() => { if (message) messageRef.current?.focus({ preventScroll: true }); }, [message]);
@@ -44,8 +46,13 @@ export function ReviewPolicyPanel({ access }: Props) {
     } catch (cause) {
       const failure = reportRequestError(cause);
       if (failure.status === 409) {
-        try { const latest = await access.policy(); setSaved(latest); setPhases(latest.phases); } catch { /* the message still asks to reload */ }
-        setMessage({ tone: "alert", text: "다른 관리자가 먼저 바꾼 설정이 있어 저장하지 않았어요. 최신 설정을 불러왔어요. 확인한 뒤 다시 저장해 주세요." });
+        try {
+          const latest = await access.policy(); setSaved(latest); setPhases(latest.phases);
+          setMessage({ tone: "alert", text: "다른 관리자가 먼저 바꾼 설정이 있어 저장하지 않았어요. 최신 설정을 불러왔어요. 확인한 뒤 다시 저장해 주세요." });
+        } catch {
+          setStale(true);
+          setMessage({ tone: "alert", text: "다른 관리자가 먼저 바꾼 설정이 있어 저장하지 않았어요. 최신 설정도 불러오지 못했어요. 화면의 설정은 최신이 아니니 다시 불러온 뒤 확인해 주세요." });
+        }
       } else setMessage({ tone: "alert", text: failure.status === 403 ? "검토 설정은 관리자만 바꿀 수 있어요." : "검토 설정을 저장하지 못했어요. 바꾼 내용은 그대로 있어요. 잠시 뒤 다시 저장해 주세요." });
     } finally { setSaving(false); }
   };
@@ -55,19 +62,20 @@ export function ReviewPolicyPanel({ access }: Props) {
   return <section className={`section-panel ${styles.panel}`} aria-labelledby="review-policy-title" onFocusCapture={rememberField}>
     <div className={styles.heading}>
       <h2 id="review-policy-title">리포트 유형별 관리자 승인</h2>
-      <p className={styles.meta}>켠 유형은 강사가 검토를 요청하고 관리자가 승인한 뒤에만 학부모 포털에 공개돼요. 끈 유형은 작성한 강사가 바로 공개할 수 있어요.</p>
+      <p className={styles.meta}>켠 유형은 강사가 검토를 요청하고 관리자가 승인한 뒤에만 보호자에게 공개돼요. 끈 유형은 작성한 강사가 바로 공개할 수 있어요.</p>
     </div>
-    <fieldset className={styles.options} disabled={saving}>
+    <fieldset className={styles.options} disabled={saving || stale}>
       <legend className={styles.legend}>승인 후 공개할 리포트 유형</legend>
       {phases.map(item => <label key={item.phase} className={styles.option}>
-        <input type="checkbox" role="switch" checked={item.reviewRequired} onChange={event => { const checked = event.target.checked; setMessage(null); setPhases(list => list.map(row => row.phase === item.phase ? { ...row, reviewRequired: checked } : row)); }} />
+        <input type="checkbox" checked={item.reviewRequired} onChange={event => { const checked = event.target.checked; setMessage(null); setPhases(list => list.map(row => row.phase === item.phase ? { ...row, reviewRequired: checked } : row)); }} />
         <span className={styles.text}><strong>{portalReportPhaseLabels[item.phase]} 리포트</strong><small>{descriptions[item.phase]}</small></span>
         <span className={styles.state} aria-hidden="true">{item.reviewRequired ? "승인 필요" : "바로 공개"}</span>
       </label>)}
     </fieldset>
     {message && <p ref={messageRef} tabIndex={-1} className={styles.message} data-tone={message.tone} role={message.tone}>{message.text}</p>}
     <div className={styles.footer}>
-      <button className="primary-button" type="button" disabled={!dirty || saving} onClick={() => void save()}>검토 설정 저장</button>
+      {stale ? <button className="primary-button" type="button" disabled={loading} onClick={() => { setMessage(null); setReload(value => value + 1); }}>최신 설정 다시 불러오기</button>
+        : <button className="primary-button" type="button" disabled={!dirty || saving} onClick={() => void save()}>검토 설정 저장</button>}
       {saved?.updatedAt && <small className={styles.meta}>마지막 변경 {saved.updatedByName ?? "관리자"} · {changedAt(saved.updatedAt)}</small>}
     </div>
   </section>;
