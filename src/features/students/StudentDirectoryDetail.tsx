@@ -18,8 +18,8 @@ import styles from "./StudentDirectoryDetail.module.css";
 import { StudentRegistrationStatusAction } from "./StudentRegistrationStatusAction";
 
 type DetailTab = "records" | "learning" | "contacts" | "info";
-const detailTabs: readonly { value: DetailTab; label: string }[] = [
-  { value: "records", label: "수업·기록" }, { value: "contacts", label: "보호자 연락" }, { value: "learning", label: "학습" }, { value: "info", label: "기본정보" },
+const detailTabs: readonly { value: DetailTab; label: string; shortLabel?: string }[] = [
+  { value: "records", label: "수업·기록", shortLabel: "수업" }, { value: "contacts", label: "보호자 연락", shortLabel: "보호자" }, { value: "learning", label: "학습" }, { value: "info", label: "기본정보" },
 ];
 
 type Props = {

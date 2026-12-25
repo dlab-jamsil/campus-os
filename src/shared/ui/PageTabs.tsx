@@ -3,11 +3,15 @@ import styles from "./PageTabs.module.css";
 
 /** PageTabs.module.css의 --page-tab-fade와 같은 값. */
 const EDGE_FADE = 32;
+/** 전체 라벨이 이만큼의 오른쪽 여백도 남기지 못하면 짧은 라벨로 바꾼다. */
+const LABEL_ROOM = 8;
 
 type Tabs<Value extends string> = {
   id: string;
   value: Value;
-  options: readonly { value: Value; label: string; ariaLabel?: string; count?: number; countLabel?: string; disabled?: boolean }[];
+  options: readonly { value: Value; label: string;
+    /** 좁아서 전체 라벨이 한 줄에 들어가지 않을 때만 보이는 짧은 라벨. 접근성 이름은 전체 라벨을 유지한다. */
+    shortLabel?: string; ariaLabel?: string; count?: number; countLabel?: string; disabled?: boolean }[];
 };
 
 export function PageTabs<Value extends string>({ id, options, value, ariaLabel, onChange, className, controls }: Tabs<Value> & {
@@ -29,7 +33,17 @@ export function PageTabs<Value extends string>({ id, options, value, ariaLabel, 
       row.toggleAttribute("data-more-start", max > 1 && row.scrollLeft > 1);
       row.toggleAttribute("data-more-end", max > 1 && row.scrollLeft < max - 1);
     };
+    // 짧은 라벨이 있으면 글꼴과 무관하게 실제 폭을 재서 전체 라벨이 들어가지 않을 때만 바꾼다.
+    const compactable = !!row.querySelector("[data-short-label]");
+    const fitLabels = () => {
+      if (!compactable) return;
+      row.removeAttribute("data-compact");
+      const first = row.firstElementChild?.getBoundingClientRect();
+      const last = row.lastElementChild?.getBoundingClientRect();
+      if (first && last && last.right - first.left + LABEL_ROOM > row.clientWidth) row.setAttribute("data-compact", "");
+    };
     const reveal = () => {
+      fitLabels();
       const inset = row.scrollWidth > row.clientWidth + 1 ? EDGE_FADE : 0;
       const bounds = row.getBoundingClientRect();
       const tab = active.getBoundingClientRect();
@@ -37,11 +51,13 @@ export function PageTabs<Value extends string>({ id, options, value, ariaLabel, 
       markEdges();
     };
     reveal();
-    const observer = new ResizeObserver(reveal);
+    // 라벨 전환이 탭 크기를 다시 바꾸므로 관찰 콜백 안에서 바로 고치지 않고 다음 프레임에 맞춘다.
+    let frame = 0;
+    const observer = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(reveal); });
     observer.observe(row);
     for (const tab of row.children) observer.observe(tab);
     row.addEventListener("scroll", markEdges, { passive: true });
-    return () => { observer.disconnect(); row.removeEventListener("scroll", markEdges); };
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); row.removeEventListener("scroll", markEdges); };
   }, [value]);
 
   function move(event: KeyboardEvent<HTMLButtonElement>) {
@@ -63,11 +79,11 @@ export function PageTabs<Value extends string>({ id, options, value, ariaLabel, 
 
   return <div role="tablist" aria-label={ariaLabel} ref={list} className={[styles.tabs, className].filter(Boolean).join(" ")}>
     {options.map(option => <button key={option.value} type="button" role="tab"
-      id={`${id}-${option.value}-tab`} aria-controls={controls ?? `${id}-${option.value}-panel`} aria-label={option.ariaLabel}
+      id={`${id}-${option.value}-tab`} aria-controls={controls ?? `${id}-${option.value}-panel`} aria-label={option.ariaLabel ?? (option.shortLabel ? option.label : undefined)}
       aria-selected={value === option.value} tabIndex={value === option.value ? 0 : -1}
       disabled={option.disabled} onClick={() => onChange(option.value)} onKeyDown={move}>
-      {option.label}
-      {!!option.count && <span aria-label={option.countLabel}>{option.count}</span>}
+      {option.shortLabel ? <><span className={styles.fullLabel}>{option.label}</span><span className={styles.shortLabel} data-short-label aria-hidden="true">{option.shortLabel}</span></> : option.label}
+      {!!option.count && <span className={styles.count} aria-label={option.countLabel}>{option.count}</span>}
     </button>)}
   </div>;
 }

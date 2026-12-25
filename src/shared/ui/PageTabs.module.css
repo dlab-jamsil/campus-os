@@ -47,7 +47,7 @@
 
 .tabs button:focus-visible { outline-offset: -3px; }
 .tabs button:disabled { opacity: .5; cursor: not-allowed; }
-.tabs span {
+.tabs .count {
   min-width: 20px;
   padding: 0 5px;
   border-radius: 10px;
@@ -59,3 +59,8 @@
   line-height: 20px;
   font-variant-numeric: tabular-nums;
 }
+
+/* 전체 라벨이 들어가지 않는 좁은 폭에서만 짧은 라벨을 보인다(PageTabs가 실제 폭을 재서 data-compact를 붙임). */
+.shortLabel { display: none; }
+.tabs[data-compact] .fullLabel { display: none; }
+.tabs[data-compact] .shortLabel { display: inline; }

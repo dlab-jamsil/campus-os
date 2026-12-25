@@ -10,13 +10,13 @@ async function measure(page: Page, name: string) {
     const row = element.getBoundingClientRect();
     const tabs = Array.from(element.querySelectorAll<HTMLElement>('[role="tab"]')).map(tab => {
       const box = tab.getBoundingClientRect();
-      return { left: box.left, right: box.right, top: box.top, height: box.height, clipped: tab.scrollWidth > tab.clientWidth, selected: tab.getAttribute("aria-selected") === "true" };
+      return { left: box.left, right: box.right, top: box.top, height: box.height, clipped: tab.scrollWidth > tab.clientWidth, selected: tab.getAttribute("aria-selected") === "true", name: tab.getAttribute("aria-label") ?? tab.textContent, text: tab.innerText };
     });
     const style = getComputedStyle(element);
     return {
       row: { left: row.left, right: row.right }, tabs, gaps: tabs.slice(1).map((tab, index) => tab.left - tabs[index].right),
       overflow: element.scrollWidth - element.clientWidth, scrollLeft: element.scrollLeft,
-      moreStart: element.hasAttribute("data-more-start"), moreEnd: element.hasAttribute("data-more-end"), mask: style.maskImage || style.webkitMaskImage,
+      compact: element.hasAttribute("data-compact"), moreStart: element.hasAttribute("data-more-start"), moreEnd: element.hasAttribute("data-more-end"), mask: style.maskImage || style.webkitMaskImage,
       pageOverflow: document.documentElement.scrollWidth - innerWidth,
     };
   });
@@ -24,8 +24,10 @@ async function measure(page: Page, name: string) {
 
 type Measure = Awaited<ReturnType<typeof measure>>;
 
-function expectSingleLeftAlignedRow(result: Measure, count: number, width: number) {
-  expect(result.tabs).toHaveLength(count);
+// 글꼴 폭은 OS마다 다르므로(macOS·Linux·Windows·Android) 픽셀 합계가 아니라 의미를 검사한다.
+// 전체 라벨이 들어가면 그대로, 아니면 짧은 라벨로 바뀌고, 그래도 넘치면 흐림 단서와 함께 활성 탭이 흐림 밖에 완전히 보인다.
+function expectReadableTabRow(result: Measure, labels: string[], width: number) {
+  expect(result.tabs.map(tab => tab.name)).toEqual(labels);
   expect(new Set(result.tabs.map(tab => Math.round(tab.top))).size).toBe(1);
   // 터치 기준(900px 이하)은 44px, 마우스 데스크톱은 공용 컨트롤 높이 40px 이상.
   const minHeight = width <= 900 ? 44 : 40;
@@ -33,13 +35,23 @@ function expectSingleLeftAlignedRow(result: Measure, count: number, width: numbe
   expect(result.pageOverflow).toBeLessThanOrEqual(0);
   // 탭 사이 간격이 일정해야 한다(space-between으로 퍼지지 않음).
   expect(Math.max(...result.gaps) - Math.min(...result.gaps)).toBeLessThanOrEqual(1);
-  // 지금 탭 수는 320px에서도 넘치지 않아야 한다. 넘치면 흐림이 마지막 라벨에 걸려 잘려 보인다.
-  expect(result.overflow).toBeLessThanOrEqual(1);
-  expect(result.moreStart || result.moreEnd).toBe(false);
-  expect(Math.round(result.tabs[0].left)).toBe(Math.round(result.row.left));
-  // 마지막 탭이 패널 오른쪽 끝에 붙지 않고 여백이 남는다(320px 상세 패널은 탭 간격 8px로 최소 4px).
-  expect(result.row.right - result.tabs[count - 1].right).toBeGreaterThanOrEqual(width < 360 ? 4 : 8);
+  if (!result.compact) expect(result.tabs.map(tab => tab.text)).toEqual(labels);
+  if (result.overflow <= 1) {
+    expect(result.moreStart || result.moreEnd).toBe(false);
+    expect(Math.round(result.tabs[0].left)).toBe(Math.round(result.row.left));
+    // 마지막 탭이 패널 오른쪽 끝에 붙지 않는다. 전체 라벨은 8px 여백이 남을 때만 쓴다.
+    expect(result.row.right - result.tabs[result.tabs.length - 1].right).toBeGreaterThanOrEqual(result.compact ? 1 : 8);
+  } else {
+    expect(result.moreStart || result.moreEnd).toBe(true);
+    expect(result.mask).toContain("gradient");
+    const active = result.tabs.find(tab => tab.selected)!;
+    expect(active.left).toBeGreaterThanOrEqual(result.row.left + (result.moreStart ? 31 : -1));
+    expect(active.right).toBeLessThanOrEqual(result.row.right - (result.moreEnd ? 31 : -1));
+  }
 }
+
+const detailLabels = ["수업·기록", "보호자 연락", "학습", "기본정보"];
+const profileLabels = ["개요", "포트폴리오", "출결", "피드백", "기록·상담"];
 
 for (const width of widths) {
   test(`${width}px 학생 상세·프로필 탭이 한 줄로 잘리지 않는다`, async ({ page }) => {
@@ -47,11 +59,33 @@ for (const width of widths) {
     await page.goto("/students");
     await loginAs(page, "관리자");
     await page.getByRole("row", { name: /샘플학생01/ }).first().click();
-    expectSingleLeftAlignedRow(await measure(page, "학생 상세 영역"), 4, width);
+    expectReadableTabRow(await measure(page, "학생 상세 영역"), detailLabels, width);
     await page.getByRole("link", { name: "프로필", exact: true }).click();
-    expectSingleLeftAlignedRow(await measure(page, "학생 프로필 탭"), 5, width);
+    expectReadableTabRow(await measure(page, "학생 프로필 탭"), profileLabels, width);
   });
 }
+
+test("전체 라벨이 들어가지 않으면 짧은 라벨로 바꾸고 접근성 이름은 전체 라벨을 유지한다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/students");
+  await loginAs(page, "관리자");
+  await page.getByRole("row", { name: /샘플학생01/ }).first().click();
+  const list = page.getByRole("tablist", { name: "학생 상세 영역" });
+  await expect(list).toBeVisible();
+  await expect(list).not.toHaveAttribute("data-compact", "");
+  // 글꼴이 넓은 기기를 흉내 낸다.
+  const wide = await page.addStyleTag({ content: '[aria-label="학생 상세 영역"] [role="tab"] { font-size: 22px !important; }' });
+  await expect(list).toHaveAttribute("data-compact", "");
+  const result = await measure(page, "학생 상세 영역");
+  expect(result.tabs.map(tab => tab.text)).toEqual(["수업", "보호자", "학습", "기본정보"]);
+  expectReadableTabRow(result, detailLabels, 390);
+  await expect(list.getByRole("tab", { name: "보호자 연락", exact: true })).toBeVisible();
+  await list.getByRole("tab", { name: "보호자 연락", exact: true }).click();
+  await expect(page.getByRole("tabpanel", { name: "보호자 연락" })).toBeVisible();
+  await wide.evaluate(element => element.remove());
+  await expect(list).not.toHaveAttribute("data-compact", "");
+  await expect.poll(() => list.getByRole("tab", { name: "보호자 연락", exact: true }).evaluate(tab => tab.innerText)).toBe("보호자 연락");
+});
 
 test("넘치는 탭은 가장자리를 흐리게 하고 고른 탭을 흐림 안쪽으로 스크롤한다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
