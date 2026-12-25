@@ -1,0 +1,50 @@
+/*
+ * 리포트 블록 초안 도우미. 블록 제목 줄(flex-wrap)에 그대로 들어가므로 입구 버튼은 줄 끝에 붙고,
+ * 패널과 안내는 `.row`로 한 줄 전체를 차지해 제목 바로 아래에 열린다.
+ */
+.entry { display: inline-flex; align-items: center; gap: var(--space-2); margin-left: auto; }
+.entry[aria-disabled="true"] { cursor: not-allowed; opacity: .55; }
+.row { flex: 1 1 100%; min-width: 0; }
+.panel { position: relative; display: grid; gap: var(--space-4); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--panel); }
+/* 닫기 버튼은 모든 너비에서 제목 줄 오른쪽에 두고, 남은 횟수만 제목 아래로 줄바꿈한다. */
+.panelHeading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); }
+.panelTitle { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-3); min-width: 0; }
+.panelTitle h4 { min-width: 0; margin: 0; font-size: var(--text-body); overflow-wrap: anywhere; }
+.remaining { color: var(--muted); font-size: var(--text-body-sm); overflow-wrap: anywhere; }
+.remaining [data-low] { color: var(--status-warn-ink); font-weight: 600; }
+.settings { display: grid; gap: var(--space-4); min-width: 0; }
+.review { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--soft); color: var(--ink); font-size: var(--text-body-sm); line-height: 1.6; overflow-wrap: anywhere; }
+.sources { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--space-2) var(--space-3); min-width: 0; margin: 0; padding: 0; border: 0; }
+.sources legend { margin-bottom: var(--space-2); padding: 0; font-size: var(--text-body-sm); font-weight: 600; }
+.choice { display: flex; align-items: flex-start; gap: var(--space-2); min-width: 0; min-height: var(--control-height); font-size: var(--text-body-sm); line-height: 1.5; cursor: pointer; }
+.choice input { flex: none; margin-top: 3px; }
+.choice span { display: grid; min-width: 0; }
+.choice small { color: var(--muted); font-size: var(--text-caption); overflow-wrap: anywhere; }
+.field { display: grid; gap: 6px; min-width: 0; color: var(--ink); font-size: var(--text-body-sm); }
+.field textarea { width: 100%; min-width: 0; font: inherit; font-size: var(--text-body); line-height: 1.6; resize: vertical; }
+.field small, .note, .hint, .outbound p { margin: 0; color: var(--muted); font-size: var(--text-body-sm); line-height: 1.6; overflow-wrap: anywhere; }
+.outbound { display: grid; gap: var(--space-1); min-width: 0; padding: var(--space-3); border-radius: var(--radius-control); background: var(--soft); }
+.outbound h5 { margin: 0; font-size: var(--text-body-sm); }
+.outbound .linkButton { justify-self: start; }
+.actions, .resultActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-width: 0; }
+.hint { flex: 1 1 14em; }
+.linkButton { min-height: var(--control-min-height); padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: var(--text-body-sm); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.live:empty { display: none; }
+.live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.error { margin: 0; color: var(--error); font-size: var(--text-body-sm); line-height: 1.6; overflow-wrap: anywhere; }
+.warning { color: var(--status-warn-ink); }
+.result { display: grid; gap: var(--space-3); min-width: 0; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); }
+.result h5 { margin: 0; font-size: var(--text-body-sm); }
+.meta { display: grid; gap: 2px; color: var(--muted); font-size: var(--text-body-sm); line-height: 1.5; overflow-wrap: anywhere; }
+.meta [data-over] { color: var(--error); }
+.applied { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--status-done-bg); color: var(--status-done-ink); }
+.applied[data-tone="warn"] { background: var(--status-warn-bg); color: var(--status-warn-ink); }
+.applied p { flex: 1 1 16em; min-width: 0; margin: 0; font-size: var(--text-body-sm); line-height: 1.6; }
+
+@media (pointer: coarse), (max-width: 900px) {
+  .entry, .linkButton, .choice, .actions button, .resultActions button, .applied button { min-height: var(--control-touch-height); }
+}
+@media (max-width: 600px) {
+  .panel { padding: var(--space-3); }
+  .resultActions button { flex: 1 1 100%; }
+}

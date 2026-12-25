@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { FeedbackTarget } from "../../entities/feedback/api/feedback-mapper";
+import type { ReportAssistSlot } from "../../entities/portal-report/block-models";
 import { reportRequestError } from "../../entities/portal-report/block-content";
 import { portalReportPhaseLabels, type PortalReport, type PortalReportAccess } from "../../entities/portal-report/models";
 import type { ReportPhase } from "../../entities/report-template/models";
@@ -7,14 +8,14 @@ import { ReportBlockEditor } from "./block/ReportBlockEditor";
 import { PortalReportEditor } from "./PortalReportEditor";
 import styles from "./PortalReportWorkspace.module.css";
 
-type Props = { target: FeedbackTarget; phase: ReportPhase; access: PortalReportAccess; canReview: boolean; onPending: (pending: boolean) => void };
+type Props = { target: FeedbackTarget; phase: ReportPhase; access: PortalReportAccess; canReview: boolean; onPending: (pending: boolean) => void; renderAssist?: (slot: ReportAssistSlot) => ReactNode };
 type State = { kind: "loading" } | { kind: "error" } | { kind: "ready"; report: PortalReport | null; legacy: boolean };
 
 /**
  * Opens the report of one enrollment, semester and phase in the editor that matches its format:
  * template blocks for contentSchema 2, the three fixed sections for existing contentSchema 1 reports.
  */
-export function PortalReportWorkspace({ target, phase, access, canReview, onPending }: Props) {
+export function PortalReportWorkspace({ target, phase, access, canReview, onPending, renderAssist }: Props) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [reload, setReload] = useState(0);
   const [starting, setStarting] = useState(false), [startError, setStartError] = useState<{ message: string; templateMissing: boolean } | null>(null);
@@ -39,7 +40,7 @@ export function PortalReportWorkspace({ target, phase, access, canReview, onPend
   if (state.kind === "loading") return <article className={`section-panel ${styles.panel}`} aria-busy="true"><p role="status">{phaseLabel} 리포트를 불러오는 중이에요.</p></article>;
   if (state.kind === "error") return <article className={`section-panel ${styles.panel}`}><p role="alert">리포트를 불러오지 못했어요. 다시 시도해 주세요.</p><button className="ghost-button" type="button" onClick={reopen}>다시 불러오기</button></article>;
   const { report } = state;
-  if (report?.contentSchema === 2) return <ReportBlockEditor key={`${report.id}:${reload}`} target={target} phase={phase} initialReport={report} access={access} canIssueLinks={canReview} onPending={onPending} onSchemaChanged={reopen} />;
+  if (report?.contentSchema === 2) return <ReportBlockEditor key={`${report.id}:${reload}`} target={target} phase={phase} initialReport={report} access={access} canIssueLinks={canReview} onPending={onPending} onSchemaChanged={reopen} renderAssist={renderAssist} />;
   if (report?.contentSchema === 1 || state.legacy) return <PortalReportEditor key={`${report?.id ?? "new"}:${reload}`} target={target} phase={phase} initialReport={report?.contentSchema === 1 ? report : null} access={access} canReview={canReview} onPending={onPending} onSchemaChanged={reopen} />;
   return <article className={`section-panel ${styles.panel}`} aria-labelledby="report-start-title">
     <header className={styles.header}><h2 id="report-start-title">{target.student.name} · {phaseLabel} 리포트</h2><p className={styles.meta}>{target.semester.name} · {target.course.name} · 담당 {target.instructor?.name ?? "미배정"}</p></header>

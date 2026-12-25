@@ -10,6 +10,17 @@ export const reportItemLimit = 30;
 export const reportAchievementLimit = 20;
 export const reportExtraLimit = 10;
 
+/** 서버가 가린 이름·연락처 표식이나 되돌리지 못한 변수. 보호자에게 그대로 공개하면 안 된다. */
+export const maskTokenPattern = /\[(?:다른 학생|이름|선생님|연락처|이메일|주민등록번호)\]|\{\{[^{}]*\}\}/;
+/** 보호자에게 보이는 서술형 블록에 가림 표식이 남아 있는지. 숨긴 블록과 내부 메모는 보지 않는다. */
+export function blockHasMaskToken(block: EditorBlock) {
+  if (block.hidden) return false;
+  if (block.type === "TEXT") return maskTokenPattern.test(block.value.text);
+  if (block.type === "STRENGTHS") return block.value.items.some(item => maskTokenPattern.test(item.text));
+  if (block.type === "IMPROVEMENTS") return block.value.items.some(item => maskTokenPattern.test(item.issue) || maskTokenPattern.test(item.remedy));
+  return false;
+}
+
 const reason = (value: string) => value.trim() ? value : null;
 const num = (id: string) => asId(Number(id), "id");
 

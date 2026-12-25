@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from "react";
 import type { FeedbackTarget } from "../../../entities/feedback/api/feedback-mapper";
-import type { EditorBlock, ReportPeriod } from "../../../entities/portal-report/block-models";
+import type { ReportAssistSlot, ReportPeriod } from "../../../entities/portal-report/block-models";
 import { portalReportPhaseLabels, portalReportStatusLabels, type BlockReport, type PortalReportAccess, type PortalReportStatus } from "../../../entities/portal-report/models";
 import { reportBlockTypeInfo } from "../../../entities/report-template/config";
-import type { ReportPhase, ReportTemplateSection } from "../../../entities/report-template/models";
+import type { ReportPhase } from "../../../entities/report-template/models";
+import { blockHasMaskToken } from "../../../entities/portal-report/block-content";
 import { StatusBadge, type StatusTone } from "../../../shared/ui/StatusBadge";
+import { useConfirmation } from "../../../shared/ui/useConfirmation";
 import { ReportMessageDialog } from "../ReportMessageDialog";
 import { publishBlockReason } from "../report-publish-rules";
 import { ReportReviewNotice } from "../ReportReviewNotice";
@@ -26,8 +28,8 @@ type Props = {
   canIssueLinks: boolean;
   onPending: (pending: boolean) => void;
   onSchemaChanged: () => void;
-  /** Slot for the block-level draft assistant (P2). Omitted, so no button renders yet. */
-  renderAssist?: (block: EditorBlock, section: ReportTemplateSection | undefined) => ReactNode;
+  /** Block-level draft assistant composed by the page. Omitted, so no assistant renders. */
+  renderAssist?: (slot: ReportAssistSlot) => ReactNode;
 };
 
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -47,7 +49,18 @@ export function ReportBlockEditor({ target, phase, initialReport, access, canIss
   // Without an applied period the server uses the default one, so compare against what the inputs started with.
   const baseline = applied ?? defaultPeriod;
   const periodPending = draft.period.from !== baseline.from || draft.period.through !== baseline.through;
-  const publishBlock = publishBlockReason(report, { dirty, periodPending });
+  // 가림 표식([다른 학생] 등)이 남은 블록은 보호자에게 공개하지 않는다. 저장은 확인을 받고 허용한다.
+  const maskedLabels = blocks.filter(blockHasMaskToken).map(block => labelOf(block.key));
+  const publishBlock = publishBlockReason(report, { dirty, periodPending, maskedLabels });
+  const confirm = useConfirmation();
+  const save = async () => {
+    if (maskedLabels.length && !await confirm({
+      title: "가림 표시가 남아 있어요",
+      description: `${maskedLabels.join(", ")}에 [다른 학생] 같은 가림 표시가 있어요. 그대로 저장할 수 있지만 고치기 전에는 공개할 수 없어요.`,
+      confirmLabel: "그대로 저장", cancelLabel: "고치기", destructive: false,
+    })) return;
+    draft.save();
+  };
 
   return <article className={`section-panel ${styles.editor}`} aria-busy={busy} aria-labelledby="report-editor-title">
     <header className={styles.header}>
@@ -67,13 +80,13 @@ export function ReportBlockEditor({ target, phase, initialReport, access, canIss
     {fieldErrors.filter(item => item.scope === "report").map((item, i) => <p key={i} className={styles.fieldError}>{item.message}</p>)}
     <div className={styles.blocks}>{blocks.map((block, index) => {
       const section = sectionOf(block.key), errors = fieldErrors.filter(item => item.blockIndex === index);
-      return <ReportBlockFrame key={block.key} index={index} section={section} label={labelOf(block.key)} hidden={block.hidden} disabled={busy || !!conflict} errors={errors} assist={renderAssist?.(block, section)} onHiddenChange={hidden => draft.update(index, { ...block, hidden })}>
+      return <ReportBlockFrame key={block.key} index={index} section={section} label={labelOf(block.key)} hidden={block.hidden} disabled={busy || !!conflict} errors={errors} masked={blockHasMaskToken(block)} assist={renderAssist?.({ block, section, label: labelOf(block.key), scope: { enrollmentId: scope.enrollmentId, semesterId: scope.semesterId, phase }, disabled: busy || !!conflict, version: report.version, apply: next => draft.update(index, next) })} onHiddenChange={hidden => draft.update(index, { ...block, hidden })}>
         <ReportBlockInput block={block} section={section} document={document} label={labelOf(block.key)} disabled={busy || !!conflict} field={fieldFeedback(index, errors)} onChange={next => draft.update(index, next)} />
       </ReportBlockFrame>;
     })}</div>
     <footer className={styles.footer} data-report-footer>
       <div className={styles.actions}>
-        <button type="button" className="primary-button" disabled={busy || !!conflict || !dirty} onClick={draft.save}>리포트 저장</button>
+        <button type="button" className="primary-button" disabled={busy || !!conflict || !dirty} onClick={() => void save()}>리포트 저장</button>
         <button type="button" className="ghost-button" disabled={busy || !!conflict || !!publishBlock} aria-describedby="report-footer-note" onClick={draft.publish}>포털에 공개</button>
         {report.published && <button type="button" className="ghost-button" disabled={busy} onClick={() => setMessageOpen(true)}>리포트 보내기</button>}
       </div>
