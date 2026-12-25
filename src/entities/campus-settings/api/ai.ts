@@ -1,12 +1,18 @@
-import { asArray, asBoolean, asEnum, asNonNegativeInteger, asRecord, asString, WireContractError } from "../../../shared/api/wire-contract";
+import { asArray, asBoolean, asEnumOr, asNonNegativeInteger, asRecord, asString, WireContractError } from "../../../shared/api/wire-contract";
 import { purposes, type AiSettings } from "../ai";
 import type { CampusSettingsRequester } from "./campus-settings-repository";
 
+// 서버가 새 목적을 추가해도 설정·사용량 전체를 버리지 않는다(작성 도우미 상태 parser와 같은 규칙).
+const budgetStates = ["OK", "NEAR_LIMIT", "EXHAUSTED"] as const;
+const knownPurpose = (value: string) => asEnumOr(value, purposes, null);
+
 export function parseAiSettings(value: unknown): AiSettings {
   const record = asRecord(value);
+  const values = [...new Set(asArray(record.purposes, "aiAssist.purposes").map(item => asString(item, "aiAssist.purposes[]")))];
   return {
     enabled: asBoolean(record.enabled, "aiAssist.enabled"),
-    purposes: asArray(record.purposes, "aiAssist.purposes").map(item => asEnum(item, purposes, "purpose")),
+    purposes: values.flatMap(item => knownPurpose(item) ?? []),
+    otherPurposes: values.filter(item => !knownPurpose(item)),
     dailyLimitPerAccount: asNonNegativeInteger(record.dailyLimitPerAccount, "dailyLimitPerAccount"),
     monthlyBudgetMicroUsd: asNonNegativeInteger(record.monthlyBudgetMicroUsd, "monthlyBudgetMicroUsd"),
   };
@@ -17,6 +23,10 @@ function rate(value: unknown) {
   return value;
 }
 
+/** 저장 body. 모르는 목적도 켜진 그대로 돌려보낸다. */
+export const toAiSettingsBody = ({ otherPurposes, purposes: known, ...rest }: AiSettings) =>
+  ({ ...rest, purposes: [...known, ...otherPurposes] });
+
 export function createAiQueries(requester: CampusSettingsRequester) {
   return {
     async status(signal: AbortSignal) {
@@ -25,7 +35,8 @@ export function createAiQueries(requester: CampusSettingsRequester) {
         enabled: asBoolean(data.enabled, "enabled"),
         providerReady: asBoolean(data.providerReady, "providerReady"),
         remainingToday: asNonNegativeInteger(data.remainingToday, "remainingToday"),
-        budget: asEnum(data.campusBudgetState, ["OK", "NEAR_LIMIT", "EXHAUSTED"] as const, "campusBudgetState"),
+        // 모르는 예산 상태는 사용할 수 없는 쪽으로 본다(작성 도우미 상태 parser와 같다).
+        budget: asEnumOr(data.campusBudgetState, budgetStates, "EXHAUSTED"),
       };
     },
     async usage(signal: AbortSignal) {
@@ -37,7 +48,8 @@ export function createAiQueries(requester: CampusSettingsRequester) {
         rows: asArray(data.purposes, "purposes").map(value => {
           const row = asRecord(value);
           return {
-            purpose: asEnum(row.purpose, purposes, "purpose"),
+            /** null이면 이 화면이 모르는 목적이다. */
+            purpose: knownPurpose(asString(row.purpose, "purposes[].purpose")),
             requests: asNonNegativeInteger(row.requests, "requests"),
             success: rate(row.successRate),
             insertion: rate(row.insertionRate),

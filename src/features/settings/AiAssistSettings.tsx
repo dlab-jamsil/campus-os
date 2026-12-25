@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { purposes, purposeLabels, type AiSettings } from "../../entities/campus-settings/ai";
+import { otherPurposeLabel, purposes, purposeLabels, type AiSettings } from "../../entities/campus-settings/ai";
 import type { AiQueries } from "../../entities/campus-settings/api/ai";
 import { isApiError } from "../../shared/api/api-error";
 import styles from "./AiAssistSettings.module.css";
@@ -22,7 +22,7 @@ export function parseDraft(value: Draft): AiSettings | null {
   const monthlyBudgetMicroUsd = Number(whole + fraction.padEnd(6, "0"));
   const dailyLimitPerAccount = Number(value.daily);
   if (!Number.isSafeInteger(monthlyBudgetMicroUsd) || dailyLimitPerAccount > 2147483647) return null;
-  return { enabled: value.enabled, purposes: value.purposes, monthlyBudgetMicroUsd, dailyLimitPerAccount };
+  return { enabled: value.enabled, purposes: value.purposes, otherPurposes: value.otherPurposes, monthlyBudgetMicroUsd, dailyLimitPerAccount };
 }
 
 function useReading<T>(load: (signal: AbortSignal) => Promise<T>, retry: number) {
@@ -72,6 +72,7 @@ export function AiAssistSettings({ api, value, change }: {
             ? [...value.purposes, item] : value.purposes.filter(p => p !== item) })} />
         {purposeLabels[item]}
       </label>)}
+      {value.otherPurposes.length > 0 && <small>이 화면에 없는 AI 기능 {value.otherPurposes.length}개는 켜진 상태로 유지됩니다.</small>}
     </fieldset>
     <div className={styles.limits}>
       <label>계정별 24시간 한도(회)<input inputMode="numeric" value={value.daily} onChange={event => change({ ...value, daily: event.target.value })} /></label>
@@ -87,8 +88,8 @@ export function AiAssistSettings({ api, value, change }: {
         {month.budget > 0 && <progress aria-label="캠퍼스 월 예산 사용량" value={month.committed} max={month.budget} />}
         {month.rows.length > 0 && <table aria-label="용도별 이번 달 사용량">
           <thead><tr><th>용도</th><th>요청</th><th>성공률</th><th>삽입률</th><th>정산액</th></tr></thead>
-          <tbody>{month.rows.map(row => <tr key={row.purpose}>
-            <th scope="row">{purposeLabels[row.purpose]}</th><td>{row.requests}회</td>
+          <tbody>{month.rows.map((row, index) => <tr key={row.purpose ?? `other-${index}`}>
+            <th scope="row">{row.purpose ? purposeLabels[row.purpose] : otherPurposeLabel}</th><td>{row.requests}회</td>
             <td>{percent(row.success)}</td><td>{percent(row.insertion)}</td><td>{money(row.cost)}</td>
           </tr>)}</tbody>
         </table>}

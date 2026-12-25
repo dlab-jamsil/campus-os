@@ -5,13 +5,18 @@ export const purposeLabels = {
   TEMPLATE_DRAFT: "템플릿 초안",
   FEEDBACK_DRAFT: "피드백 초안",
   REPORT_DRAFT: "리포트 초안",
+  OPS_ASSISTANT: "운영 도우미",
 };
 export type Purpose = keyof typeof purposeLabels;
 export const purposes = Object.keys(purposeLabels) as Purpose[];
+/** 이 화면이 아직 모르는 서버 목적의 라벨. 사용량 행에서 쓴다. */
+export const otherPurposeLabel = "기타 AI 기능";
 
 export type AiSettings = {
   enabled: boolean;
   purposes: Purpose[];
+  /** 서버가 새로 추가해 이 화면이 모르는 목적. 보이지 않지만 저장할 때 그대로 돌려보낸다. */
+  otherPurposes: string[];
   dailyLimitPerAccount: number;
   monthlyBudgetMicroUsd: number;
 };

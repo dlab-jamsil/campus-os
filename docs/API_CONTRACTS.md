@@ -93,6 +93,10 @@ refresh token은 `sessionStorage`에 즉시 교체해 새로고침을 복원한�
   해결해야 한다.
 - 감사 이력은 stable audit/actor ID, 표시 이름 snapshot, revision, 변경 필드 코드와 ISO
   시각만 소비한다. 원문 변경값이나 발신번호를 추정하지 않는다.
+- AI 목적(`aiAssist.purposes`, `GET /v1/ai-assist/usage`의 `purposes[].purpose`)은 서버가 새 값을
+  추가해도 응답 전체를 버리지 않는다. 알려진 목적(`OPS_ASSISTANT` = `운영 도우미` 포함)만 체크박스로
+  보여 주고, 모르는 목적은 저장할 때 켜진 그대로 돌려보내며 사용량 표에서는 `기타 AI 기능`으로
+  보여 준다. 모르는 `campusBudgetState`는 작성 도우미 상태와 같이 `EXHAUSTED`로 본다.
 
 ### 리포트 템플릿
 
