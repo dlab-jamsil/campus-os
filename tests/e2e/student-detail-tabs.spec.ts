@@ -36,6 +36,8 @@ function expectReadableTabRow(result: Measure, labels: string[], width: number) 
   // 탭 사이 간격이 일정해야 한다(space-between으로 퍼지지 않음).
   expect(Math.max(...result.gaps) - Math.min(...result.gaps)).toBeLessThanOrEqual(1);
   if (!result.compact) expect(result.tabs.map(tab => tab.text)).toEqual(labels);
+  // 보이는 글자는 접근성 이름에 그대로 들어 있어야 음성 제어로 부를 수 있다(WCAG 2.5.3).
+  for (const tab of result.tabs) expect(tab.name).toContain(tab.text.trim());
   if (result.overflow <= 1) {
     expect(result.moreStart || result.moreEnd).toBe(false);
     expect(Math.round(result.tabs[0].left)).toBe(Math.round(result.row.left));
@@ -65,26 +67,42 @@ for (const width of widths) {
   });
 }
 
-test("전체 라벨이 들어가지 않으면 짧은 라벨로 바꾸고 접근성 이름은 전체 라벨을 유지한다", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/students");
+// 글꼴을 가정하지 않고, 전체 라벨이 실제로 차지하는 폭을 잰 뒤 탭 줄 폭을 그 앞뒤로 바꿔 전환을 확인한다.
+for (const target of [
+  { list: "학생 상세 영역", labels: detailLabels, short: ["수업", "보호자", "학습", "기본정보"], open: "detail" },
+  { list: "학생 프로필 탭", labels: profileLabels, short: ["개요", "포트폴리오", "출결", "피드백", "기록"], open: "profile" },
+] as const) test(`${target.list}: 전체 라벨이 들어가지 않을 때만 짧은 라벨로 바꾸고 이름은 전체 라벨을 유지한다`, async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(target.open === "profile" ? "/students?student=4&view=profile" : "/students?student=4");
   await loginAs(page, "관리자");
-  await page.getByRole("row", { name: /샘플학생01/ }).first().click();
-  const list = page.getByRole("tablist", { name: "학생 상세 영역" });
+  const list = page.getByRole("tablist", { name: target.list });
   await expect(list).toBeVisible();
   await expect(list).not.toHaveAttribute("data-compact", "");
-  // 글꼴이 넓은 기기를 흉내 낸다.
-  const wide = await page.addStyleTag({ content: '[aria-label="학생 상세 영역"] [role="tab"] { font-size: 22px !important; }' });
-  await expect(list).toHaveAttribute("data-compact", "");
-  const result = await measure(page, "학생 상세 영역");
-  expect(result.tabs.map(tab => tab.text)).toEqual(["수업", "보호자", "학습", "기본정보"]);
-  expectReadableTabRow(result, detailLabels, 390);
-  await expect(list.getByRole("tab", { name: "보호자 연락", exact: true })).toBeVisible();
-  await list.getByRole("tab", { name: "보호자 연락", exact: true }).click();
-  await expect(page.getByRole("tabpanel", { name: "보호자 연락" })).toBeVisible();
-  await wide.evaluate(element => element.remove());
+  const full = await list.evaluate(element => element.lastElementChild!.getBoundingClientRect().right - element.firstElementChild!.getBoundingClientRect().left);
+  const setWidth = (width: number) => list.evaluate((element, value) => { element.style.width = `${value}px`; }, width);
+
+  // 8px 여백까지 들어가면 전체 라벨을 유지한다.
+  await setWidth(Math.ceil(full) + 10);
+  await page.waitForTimeout(100);
   await expect(list).not.toHaveAttribute("data-compact", "");
-  await expect.poll(() => list.getByRole("tab", { name: "보호자 연락", exact: true }).evaluate(tab => tab.innerText)).toBe("보호자 연락");
+  let result = await measure(page, target.list);
+  expect(result.tabs.map(tab => tab.text)).toEqual([...target.labels]);
+  expectReadableTabRow(result, [...target.labels], 1280);
+
+  // 여백이 모자라면 짧은 라벨로 바꾸고, 보이는 글자는 접근성 이름 안에 있다.
+  await setWidth(Math.floor(full) + 4);
+  await expect(list).toHaveAttribute("data-compact", "");
+  result = await measure(page, target.list);
+  expect(result.tabs.map(tab => tab.text)).toEqual([...target.short]);
+  expectReadableTabRow(result, [...target.labels], 1280);
+  const changed = target.labels.find((label, index) => label !== target.short[index])!;
+  await list.getByRole("tab", { name: changed, exact: true }).click();
+  await expect(page.getByRole("tabpanel", { name: changed })).toBeVisible();
+
+  // 다시 넓히면 전체 라벨로 돌아온다.
+  await setWidth(Math.ceil(full) + 10);
+  await expect(list).not.toHaveAttribute("data-compact", "");
+  await expect.poll(() => list.getByRole("tab", { name: changed, exact: true }).evaluate(tab => tab.innerText)).toBe(changed);
 });
 
 test("넘치는 탭은 가장자리를 흐리게 하고 고른 탭을 흐림 안쪽으로 스크롤한다", async ({ page }) => {

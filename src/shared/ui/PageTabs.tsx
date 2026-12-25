@@ -10,7 +10,7 @@ type Tabs<Value extends string> = {
   id: string;
   value: Value;
   options: readonly { value: Value; label: string;
-    /** 좁아서 전체 라벨이 한 줄에 들어가지 않을 때만 보이는 짧은 라벨. 접근성 이름은 전체 라벨을 유지한다. */
+    /** 좁아서 전체 라벨이 한 줄에 들어가지 않을 때만 보이는 짧은 라벨. 접근성 이름(전체 라벨)에 들어 있는 글자여야 하며, 접근성 이름은 전체 라벨과 개수를 유지한다. */
     shortLabel?: string; ariaLabel?: string; count?: number; countLabel?: string; disabled?: boolean }[];
 };
 
@@ -78,14 +78,33 @@ export function PageTabs<Value extends string>({ id, options, value, ariaLabel, 
   }
 
   return <div role="tablist" aria-label={ariaLabel} ref={list} className={[styles.tabs, className].filter(Boolean).join(" ")}>
-    {options.map(option => <button key={option.value} type="button" role="tab"
-      id={`${id}-${option.value}-tab`} aria-controls={controls ?? `${id}-${option.value}-panel`} aria-label={option.ariaLabel ?? (option.shortLabel ? option.label : undefined)}
+    {options.map(option => {
+      const shortLabel = usableShortLabel(option);
+      return <button key={option.value} type="button" role="tab"
+      id={`${id}-${option.value}-tab`} aria-controls={controls ?? `${id}-${option.value}-panel`} aria-label={option.ariaLabel ?? (shortLabel ? fullName(option) : undefined)}
       aria-selected={value === option.value} tabIndex={value === option.value ? 0 : -1}
       disabled={option.disabled} onClick={() => onChange(option.value)} onKeyDown={move}>
-      {option.shortLabel ? <><span className={styles.fullLabel}>{option.label}</span><span className={styles.shortLabel} data-short-label aria-hidden="true">{option.shortLabel}</span></> : option.label}
+      {shortLabel ? <><span className={styles.fullLabel}>{option.label}</span><span className={styles.shortLabel} data-short-label aria-hidden="true">{shortLabel}</span></> : option.label}
       {!!option.count && <span className={styles.count} aria-label={option.countLabel}>{option.count}</span>}
-    </button>)}
+    </button>;
+    })}
   </div>;
+}
+
+/** 짧은 라벨 탭의 접근성 이름. aria-label이 배지의 countLabel을 가리므로 개수도 함께 넣는다. */
+function fullName(option: { label: string; count?: number; countLabel?: string }) {
+  return option.count ? `${option.label} ${option.countLabel ?? option.count}` : option.label;
+}
+
+/**
+ * 음성 제어 사용자가 화면에 보이는 글자로 탭을 부를 수 있도록(WCAG 2.5.3 Label in Name)
+ * 짧은 라벨은 접근성 이름에 그대로 들어 있는 글자만 허용한다. 아니면 쓰지 않고 전체 라벨을 보인다.
+ */
+export function usableShortLabel(option: { label: string; shortLabel?: string; ariaLabel?: string }) {
+  if (!option.shortLabel) return undefined;
+  if ((option.ariaLabel ?? option.label).includes(option.shortLabel)) return option.shortLabel;
+  if (import.meta.env.DEV) console.error(`PageTabs: 짧은 라벨 "${option.shortLabel}"이 접근성 이름 "${option.ariaLabel ?? option.label}"에 들어 있지 않아 쓰지 않습니다.`);
+  return undefined;
 }
 
 export function PageTabPanels<Value extends string>({ id, value, options, children, keepMounted, className }: Tabs<Value> & {

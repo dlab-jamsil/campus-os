@@ -31,7 +31,7 @@ type Props = {
 
 type ProfileTab = "overview" | "portfolio" | "attendance" | "feedback" | "records";
 const profileTabs: readonly { value: ProfileTab; label: string; shortLabel?: string }[] = [
-  { value: "overview", label: "개요" }, { value: "portfolio", label: "포트폴리오", shortLabel: "작품" }, { value: "attendance", label: "출결" }, { value: "feedback", label: "피드백" }, { value: "records", label: "기록·상담", shortLabel: "기록" },
+  { value: "overview", label: "개요" }, { value: "portfolio", label: "포트폴리오" }, { value: "attendance", label: "출결" }, { value: "feedback", label: "피드백" }, { value: "records", label: "기록·상담", shortLabel: "기록" },
 ];
 
 export function StudentFullProfile({ summaryPanel, editControl, lifecycleActions, prominentAccount, canManageStatus, lifecyclePanel, attendancePanel, portfolioPanel, notesPanel, historyPanel, parentLinkPanel, student, canManage, accountPanel, certificationPanel, contestPanel, externalAccountPanel, error, feedbackPanel, operationPanel, progressPanel, isLoading, profilePending, guardiansPending, onBack, onRetry, onSaveProfile, onSaveGuardians, guardianConsent, focusGuardianId }: Props) {
