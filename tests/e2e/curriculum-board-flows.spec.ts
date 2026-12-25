@@ -1,5 +1,6 @@
 import { expect, installAuthMock, loginAs, loginWithCredentials, test } from "./support/core-flow-fixture";
 import { curriculumSeed, installCurriculumBoardMock } from "./support/curriculum-board-fixture";
+import { reviewCapture } from "./support/review-capture";
 
 for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
   test(`${viewport.width}px 원본 연결과 동일 트랙 색·현재·다음·상세를 보존한다`, async ({ page }) => {
@@ -18,11 +19,11 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     else { expect(aiBox.y).toBeCloseTo(pyBox.y, 0); expect(aiBox.x + aiBox.width).toBeLessThan(pyBox.x); }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(await graph.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
-    await page.screenshot({ path: `docs/reviews/492-curriculum/student-${viewport.width}.png`, fullPage: true, animations: "disabled" });
+    await page.screenshot({ path: reviewCapture(`492-curriculum/student-${viewport.width}.png`), fullPage: true, animations: "disabled" });
     const trigger = page.getByRole("button", { name: "배우는 내용 보기", exact: true }); await trigger.focus(); await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog", { name: "Python AI Studio 1", exact: true });
     await expect(dialog.getByRole("heading", { name: "레벨업 조건" })).toBeVisible();
-    await page.screenshot({ path: `docs/reviews/492-curriculum/detail-${viewport.width}.png`, animations: "disabled" });
+    await page.screenshot({ path: reviewCapture(`492-curriculum/detail-${viewport.width}.png`), animations: "disabled" });
     await page.keyboard.press("Escape"); await expect(trigger).toBeFocused();
   });
 }
@@ -102,10 +103,10 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     const field = page.getByLabel("과정 이름", { exact: true }); await field.scrollIntoViewIfNeeded();
     await expect(field).toHaveValue(/긴 한국어 과정/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.screenshot({ path: `docs/reviews/492-curriculum/editor-${viewport.width}.png`, animations: "disabled" });
+    await page.screenshot({ path: reviewCapture(`492-curriculum/editor-${viewport.width}.png`), animations: "disabled" });
     await page.goto("/curriculum?view=placements"); await expect(page.getByRole("button", { name: "샘플학생01 배치" })).toBeEnabled();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.screenshot({ path: `docs/reviews/492-curriculum/placement-${viewport.width}.png`, animations: "disabled" });
+    await page.screenshot({ path: reviewCapture(`492-curriculum/placement-${viewport.width}.png`), animations: "disabled" });
     if (viewport.width === 390) {
       await page.getByRole("button", { name: "일괄 편집" }).click();
       await page.addStyleTag({ content: 'thead { letter-spacing: 0.2em; }' });

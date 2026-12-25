@@ -1,5 +1,6 @@
 import { expect, loginAs, test } from "./support/core-flow-fixture";
 import { installCurriculumBoardMock } from "./support/curriculum-board-fixture";
+import { reviewCapture } from "./support/review-capture";
 
 const publicPath = "/public/campuses/1/curriculum";
 
@@ -27,13 +28,13 @@ for (const viewport of [{ width: 320, height: 844 }, { width: 1280, height: 720 
     await expect(page.getByRole("button", { name: /시간표/ })).toHaveCount(0);
     await expect(graph.locator("[data-status]")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.screenshot({ path: `docs/reviews/492-curriculum/public-${viewport.width}.png`, fullPage: true, animations: "disabled" });
+    await page.screenshot({ path: reviewCapture(`492-curriculum/public-${viewport.width}.png`), fullPage: true, animations: "disabled" });
     const trigger = page.getByRole("button", { name: "Python AI Studio 1 자세히 보기", exact: true });
     await trigger.focus(); await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog", { name: "Python AI Studio 1", exact: true });
     await expect(dialog.getByRole("heading", { name: "레벨업 조건" })).toBeVisible();
     await expect(dialog.getByRole("button", { name: /편집|시간표/ })).toHaveCount(0);
-    await page.screenshot({ path: `docs/reviews/492-curriculum/public-detail-${viewport.width}.png`, animations: "disabled" });
+    await page.screenshot({ path: reviewCapture(`492-curriculum/public-detail-${viewport.width}.png`), animations: "disabled" });
     await page.keyboard.press("Escape"); await expect(trigger).toBeFocused();
     await page.reload(); await expect(graph.locator("[data-node]")).toHaveCount(11); await expect(page).toHaveURL(new RegExp(publicPath + "$"));
     expect(calls.length).toBeGreaterThan(0);

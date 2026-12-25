@@ -109,6 +109,10 @@ src/
 - 변경 완료 전 `npm run verify`를 통과시킨다.
 - 브라우저 테스트는 고정 대기나 시간 제한 늘리기 대신 화면 상태(본문 표시, `data-media-state`, 이미지 `complete` 등)를 단계별로 기다린다. 교안 이미지는 `tests/e2e/support/lesson-media.ts`의 `expectLessonImageLoaded`를 사용한다.
 - 불안정한 테스트는 CI와 같은 `--workers 2`로 `--repeat-each 10` 이상 돌려 재현과 수정을 확인한다. CI 설정의 `retries: 0`은 유지한다.
+- 화면 전환 직후에는 바뀐 화면의 고유 요소(예: `학생 프로필 탭`)가 보일 때까지 기다린 뒤 조작한다. 라우터는 다음 화면을 transition으로 그리므로 그 사이 이전 화면도 조작할 수 있다. `isVisible()`처럼 기다리지 않는 확인으로 분기하기 전에도 대상 화면이 그려졌는지 먼저 기다린다.
+- 색·테두리 같은 계산된 스타일은 `page.emulateMedia({ reducedMotion: "reduce" })`로 전환 효과를 끈 뒤 기대하는 토큰 값과 비교한다.
+- 테스트의 화면 캡처 경로는 `tests/e2e/support/review-capture.ts`의 `reviewCapture()`로 만든다. 평소에는 `test-results/review-captures/`에 쓰고, 커밋할 리뷰 캡처는 `REVIEW_CAPTURE=1`(또는 각 spec의 전용 캡처 변수)로 켤 때만 `docs/reviews/`에 쓴다.
+- 화면 lazy import는 `shared/lib/lazy-with-retry.ts`의 `lazyWithRetry`를 쓴다. 모듈 요청이 한 번 실패하면 0.3초 뒤 한 번 더 받고, 두 번째도 실패하면 기존 `화면을 불러오지 못했어요` 안내를 보인다. `npm run arch:check`가 `React.lazy` 직접 호출을 막는다.
 - 워커(`new Worker(new URL(...))`)에서만 쓰는 패키지는 `vite.config.ts`의 `optimizeDeps.include`에 넣는다. 빠지면 개발 서버가 테스트 도중 의존성을 다시 묶는다.
 
 ## 10. 데이터 방향

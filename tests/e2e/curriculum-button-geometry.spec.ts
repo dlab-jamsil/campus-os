@@ -1,6 +1,7 @@
 import type { Locator } from "@playwright/test";
 import { expect, loginAs, test } from "./support/core-flow-fixture";
 import { installCurriculumBoardMock } from "./support/curriculum-board-fixture";
+import { reviewCapture } from "./support/review-capture";
 
 for (const width of [1280, 768, 390, 320]) {
   test.describe(`${width}px 커리큘럼 버튼`, () => {
@@ -36,7 +37,7 @@ for (const width of [1280, 768, 390, 320]) {
       await expect(publish).toBeEnabled();
       await aligned(save, publish);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      await page.screenshot({ path: `docs/reviews/492-curriculum/button-fix/editor-${width}.png`, fullPage: true, animations: "disabled" });
+      await page.screenshot({ path: reviewCapture(`492-curriculum/button-fix/editor-${width}.png`), fullPage: true, animations: "disabled" });
       await page.getByRole("button", { name: "상세 미리보기" }).click();
       await expect(page.getByRole("dialog", { name: "Python AI Studio 1 개정", exact: true })).toBeVisible();
       await page.keyboard.press("Escape");

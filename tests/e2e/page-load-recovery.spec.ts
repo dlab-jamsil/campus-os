@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, loginWithCredentials, test } from "./support/core-flow-fixture";
+import { reviewCapture } from "./support/review-capture";
 
 const lessonsModule = /\/(?:src\/pages\/lessons\/LessonsPage\.tsx|assets\/LessonsPage-[^/]+\.js)(?:\?|$)/;
 const testingModule = /\/(?:src\/pages\/testing\/AssessmentAuthoringPage\.tsx|assets\/AssessmentAuthoringPage-[^/]+\.js)(?:\?|$)/;
@@ -15,6 +16,22 @@ for (const failure of ["404", "ChunkLoadError"]) {
     await expect(page.getByText("Unexpected Application Error!")).toHaveCount(0);
   });
 }
+
+test("화면 파일 요청이 한 번 실패해도 다시 받아 안내 없이 화면을 연다", async ({ page }) => {
+  let requests = 0;
+  // A busy server can drop one module request; the lazy page retries it once.
+  // Production builds first request the chunk through <link rel="modulepreload">, then import() it.
+  const dropped = process.env.PLAYWRIGHT_PREVIEW ? 2 : 1;
+  await page.route(lessonsModule, route => ++requests <= dropped ? route.abort("connectionreset") : route.continue());
+  await page.clock.install();
+  await page.goto("/lessons");
+  await loginWithCredentials(page, "admin");
+  await expect(page.getByTestId("lesson-library")).toBeVisible();
+  // Production builds also report the first failure as vite:preloadError; run past its notice delay.
+  await page.clock.runFor(1_000);
+  await expect(page.getByRole("heading", { name: "화면을 불러오지 못했어요" })).toHaveCount(0);
+  expect(requests).toBe(dropped + 1);
+});
 
 test("편집 중 동적 import 실패의 새로고침은 미저장 입력을 보호한다", async ({ page }) => {
   await page.goto("/testing");
@@ -94,7 +111,7 @@ for (const width of [1280, 768, 390]) {
       for (const control of [notice.getByRole("button", { name: "새로고침" }), notice.getByRole("button", { name: "오류 정보 복사" })]) {
         expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       }
-      if (route === "/lessons") await page.screenshot({ path: `docs/reviews/419-page-load/${width}.png` });
+      if (route === "/lessons") await page.screenshot({ path: reviewCapture(`419-page-load/${width}.png`) });
       await page.unroute(pattern);
       await notice.getByRole("button", { name: "새로고침" }).click();
       await expect(page).toHaveURL(new RegExp(`${route}\\?from=reload-check$`));

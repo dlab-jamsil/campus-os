@@ -140,14 +140,29 @@ test("오래된 실행 환경을 다시 확인해도 작성한 코드와 편집�
   await expect(editor).toHaveAttribute("data-preserved-editor", "true");
 });
 
-test("코드 모듈 다운로드가 실패해도 본문을 유지하고 새로고침으로 복구한다", async ({ page }) => {
-  const workspaceModule = "**/src/features/lessons/LessonCodeWorkspace.tsx*";
-  await page.route(workspaceModule, route => route.abort(), { times: 1 });
+const workspaceModule = "**/src/features/lessons/LessonCodeWorkspace.tsx*";
+
+test("코드 모듈 다운로드가 한 번 실패하면 새로고침 없이 실행기를 연다", async ({ page }) => {
+  let requests = 0;
+  await page.route(workspaceModule, route => ++requests === 1 ? route.abort() : route.continue());
   await page.goto(lessonUrl); await loginAs(page, "관리자");
+  await expect(page.getByRole("button", { name: "실행", exact: true })).toBeEnabled();
+  expect(requests).toBe(2);
+  await expect(page.getByRole("button", { name: "페이지 새로고침", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "교안 설명", exact: true })).toContainText("class는 객체를 만들기 위한 설계도입니다.");
+});
+
+test("코드 모듈 다운로드가 두 번 실패해도 본문을 유지하고 새로고침으로 복구한다", async ({ page }) => {
+  let requests = 0;
+  await page.route(workspaceModule, route => ++requests <= 2 ? route.abort() : route.continue());
+  await page.goto(lessonUrl); await loginAs(page, "관리자");
+  const reload = page.getByRole("button", { name: "페이지 새로고침", exact: true });
+  await expect(reload).toBeVisible();
+  expect(requests).toBe(2);
   await expect(page.getByRole("region", { name: "교안 설명", exact: true })).toContainText("class는 객체를 만들기 위한 설계도입니다.");
   const [moduleResponse] = await Promise.all([
     page.waitForResponse(workspaceModule),
-    page.getByRole("button", { name: "페이지 새로고침", exact: true }).click(),
+    reload.click(),
   ]);
   expect(moduleResponse.ok()).toBe(true);
   await expect(page.getByRole("button", { name: "실행", exact: true })).toBeEnabled({ timeout: 15_000 });

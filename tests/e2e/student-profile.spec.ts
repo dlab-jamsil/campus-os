@@ -1,4 +1,5 @@
 import { expect, installAuthMock, loginAs, test } from "./support/core-flow-fixture";
+import { openStudentProfile } from "./support/student-profile";
 
 test("강사 홈의 담당 학생 이름은 키보드로 프로필에 진입한다", async ({ page }) => {
   await page.goto("/");
@@ -28,7 +29,7 @@ test("출결 페이지를 이동해도 학생이 바뀌면 첫 페이지로 돌�
   await page.getByRole("button", { name: "학생 목록", exact: true }).click();
   await page.getByRole("button", { name: "학생 목록", exact: true }).click();
   await page.getByRole("row", { name: /샘플학생01/ }).click();
-  await page.getByRole("link", { name: "프로필", exact: true }).click();
+  await openStudentProfile(page);
   await page.getByRole("tab", { name: "출결", exact: true }).click();
   await expect(records).toContainText("2026-12-05");
   expect(pages).toContain(1);
@@ -48,7 +49,7 @@ test("프로필 탭은 URL에 유지되고 출결·수업노트와 관리자 링
   await page.goto("/students");
   await loginAs(page, "관리자");
   await page.getByRole("row", { name: /샘플학생01/ }).click();
-  await page.getByRole("link", { name: "프로필", exact: true }).click();
+  await openStudentProfile(page);
   await expect(page.getByLabel("보호자 링크")).toContainText("사용 가능");
   await page.getByRole("tab", { name: "출결", exact: true }).click();
   await expect(page.getByRole("region", { name: "출결 기록", exact: true })).toContainText("출석");
@@ -72,7 +73,7 @@ test("출결 실패는 재시도로 복구하고 강사에게 보호자 링크�
   await page.goto("/students");
   await loginAs(page, "Young 강사");
   await page.getByRole("row", { name: /샘플학생01/ }).click();
-  await page.getByRole("link", { name: "프로필", exact: true }).click();
+  await openStudentProfile(page);
   await page.getByRole("tab", { name: "출결", exact: true }).click();
   const attendance = page.getByRole("region", { name: "출결 기록", exact: true });
   await attendance.getByRole("button", { name: "다시 불러오기" }).click();

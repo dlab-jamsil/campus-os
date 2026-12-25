@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { expect, installAuthMock, loginAs, loginWithCredentials, test } from "./support/core-flow-fixture";
 import { installLifecycleMock } from "./support/student-lifecycle-fixture";
 import { installCurriculumBoardMock } from "./support/curriculum-board-fixture";
+import { openStudentProfile } from "./support/student-profile";
 
 for (const view of ["detail", "profile"] as const) test(`한 편집 패널에서 독립 API를 저장하고 선택·검색·포커스로 복귀한다 (${view})`, async ({ page }) => {
   await page.unroute("**/api/v1/**");
@@ -9,7 +10,7 @@ for (const view of ["detail", "profile"] as const) test(`한 편집 패널에서
   await page.goto("/students"); await loginAs(page, "관리자");
   await page.getByLabel("학생 검색").fill("샘플");
   await page.getByRole("row", { name: /샘플학생01/ }).click();
-  if (view === "profile") await page.getByRole("link", { name: "프로필", exact: true }).click();
+  if (view === "profile") await openStudentProfile(page);
   await page.getByRole("button", { name: "편집", exact: true }).click();
   const panel = page.getByRole("region", { name: "학생 편집 패널" });
   await panel.getByLabel("이름", { exact: true }).fill("샘플학생변경");
@@ -75,7 +76,7 @@ for (const width of [1280, 768, 390]) test(`학생 편집과 프로필 헤더 ${
   if (process.env.STUDENT_CONTEXT_CAPTURE) { await mkdir("docs/reviews/555-student-context", { recursive: true }); await page.screenshot({ path: `docs/reviews/555-student-context/edit-${width}.png`, fullPage: true }); }
   await panel.getByRole("button", { name: "편집 취소" }).click();
   await expect(page.getByRole("button", { name: "편집", exact: true })).toBeFocused();
-  await page.getByRole("link", { name: "프로필", exact: true }).click();
+  await openStudentProfile(page);
   await page.getByRole("tab", { name: "출결", exact: true }).click();
   await expect(page.getByRole("tab", { name: "출결", exact: true })).toHaveAttribute("aria-selected", "true");
   const header = page.locator("header").filter({ has: page.getByRole("heading", { name: "샘플학생01", exact: true }) });

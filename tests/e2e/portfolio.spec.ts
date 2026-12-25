@@ -1,5 +1,6 @@
 import { expect, loginAs, test } from "./support/core-flow-fixture";
 import type { Page } from "@playwright/test";
+import { reviewCapture } from "./support/review-capture";
 const stamp = "2026-12-03T01:00:00Z";
 const sample = { id: 901, studentId: 4, studentName: "샘플학생01", courseId: 71, courseName: "Python C1", title: "나만의 우주 탐험 게임", description: "방향키로 우주선을 움직여 별을 모으는 작품입니다.", tool: "PYGAME", sourceUrl: "https://github.com/example/space", mediaType: "NONE", mediaUrl: null, mediaAltText: null, mediaUploadId: null, uploaderAccountId: 3, uploaderName: "샘플학생01", uploadedOnBehalf: false, reviewerAccountId: 2, reviewerName: "Young", status: "APPROVED", featured: true, reviewNote: null, publicComment: "움직임을 잘 표현했어요.", submittedAt: stamp, reviewedAt: stamp, publishedAt: stamp, version: 2, createdAt: stamp, updatedAt: stamp };
 async function portfolioMock(page: Page, options: { works?: Array<Record<string, unknown>>; conflict?: boolean; uploadDelay?: number; submitFailure?: boolean; uploadFailure?: boolean } = {}) {
@@ -73,7 +74,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
   await page.setViewportSize(viewport); await portfolioMock(page); await openPortfolio(page);
   await expect(page.getByRole("button", { name: `${sample.title} 상세 보기` })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ animations: "disabled", path: `docs/reviews/493-portfolio/list-${viewport.width}.png`, fullPage: true });
+  await page.screenshot({ animations: "disabled", path: reviewCapture(`493-portfolio/list-${viewport.width}.png`), fullPage: true });
   await page.getByRole("button", { name: "프로젝트 올리기" }).click();
   await page.getByLabel("제목", { exact: true }).fill("아주 긴 한국어 제목으로도 작품 작성 패널과 인접 입력 요소의 너비가 넘치지 않는지 확인하는 프로젝트");
   await expect.poll(() => page.getByRole("dialog").evaluate(element => {
@@ -81,7 +82,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     const description = element.querySelector('textarea')!.getBoundingClientRect();
     return Math.max(Math.abs(title.x - description.x), Math.abs(title.width - description.width));
   })).toBeLessThan(2);
-  await page.screenshot({ animations: "disabled", path: `docs/reviews/493-portfolio/editor-${viewport.width}.png`, fullPage: true });
+  await page.screenshot({ animations: "disabled", path: reviewCapture(`493-portfolio/editor-${viewport.width}.png`), fullPage: true });
   await page.keyboard.press("Escape");
   await page.getByRole("dialog", { name: "작성 중인 내용이 있어요" }).getByRole("button", { name: "닫기", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0); await expect(page.getByRole("button", { name: "프로젝트 올리기" })).toBeFocused();
@@ -104,7 +105,7 @@ test("독립 강사 검토 영역은 대리 업로더를 표시하고 사유 없
   await page.getByRole("button", { name: "수정 요청", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("수정할 내용을 적어 주세요");
   await page.getByLabel("학생에게 요청할 수정 내용").fill("게임 방법을 설명해 주세요.");
-  await page.screenshot({ animations: "disabled", path: "/tmp/teacher-review-request-changes.png" });
+  await page.screenshot({ animations: "disabled", path: reviewCapture("493-portfolio/teacher-review-request-changes.png") });
   await page.getByRole("button", { name: "수정 요청", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(await page.evaluate(() => (window as unknown as { calls: unknown[] }).calls)).toMatchObject([{ decision: "REQUEST_CHANGES", reviewNote: "게임 방법을 설명해 주세요." }]);
@@ -116,7 +117,7 @@ test("대리 등록에서 공개 체크 후에도 작성 내용 저장은 초안
   await page.getByLabel("작품 설명", { exact: true }).fill("학생이 만든 작품입니다.");
   await page.getByLabel("작품 링크", { exact: false }).fill("https://scratch.mit.edu/projects/123");
   await page.getByRole("checkbox").check();
-  await page.screenshot({ animations: "disabled", path: "docs/reviews/493-portfolio/proxy-editor.png" });
+  await page.screenshot({ animations: "disabled", path: reviewCapture("493-portfolio/proxy-editor.png") });
   await page.getByRole("button", { name: "작성 내용 저장" }).click();
   expect(await page.evaluate(() => (window as unknown as { calls: unknown[] }).calls)).toMatchObject([{ studentId: "4", publish: false }]);
 });
@@ -151,7 +152,7 @@ test("초안 저장 뒤 제출 실패는 입력과 저장 ID를 보존하여 중
 test("학생 홈은 실제 조회한 작품 요약에서 전체 목록으로 연결한다", async ({ page }) => {
   await portfolioMock(page); await page.goto("/dashboard"); await loginAs(page, "샘플학생01");
   await expect(page.getByRole("button", { name: `${sample.title} 상세 보기` })).toBeVisible();
-  await page.screenshot({ animations: "disabled", path: "docs/reviews/493-portfolio/student-home.png", fullPage: true });
+  await page.screenshot({ animations: "disabled", path: reviewCapture("493-portfolio/student-home.png"), fullPage: true });
   await page.getByRole("button", { name: "전체 보기", exact: true }).click();
   await expect(page).toHaveURL(/\/portfolio$/);
 });

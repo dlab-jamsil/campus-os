@@ -1,8 +1,19 @@
 import { expect, type Page } from "@playwright/test";
 
+/**
+ * The 교안·실습 switch exists only at 900px and below and renders in the same
+ * commit as the authoring panes. Wait for those panes so an instant visibility
+ * check cannot skip the switch while the editor is still mounting.
+ */
+async function authoringPanes(page: Page) {
+  await page.locator('section[data-paper][aria-label="본문과 자료 편집"]').waitFor({ state: "attached" });
+}
+
 export async function openPaper(page: Page) {
   const edit = page.getByRole("button", { name: "챕터 편집", exact: true });
+  await expect(edit.or(page.getByRole("button", { name: "보기 화면", exact: true }))).toBeVisible();
   if (await edit.isVisible()) await edit.click();
+  await authoringPanes(page);
   const paper = page.getByRole("group", { name: "편집 영역" }).getByRole("button", { name: "교안", exact: true });
   if (await paper.isVisible()) await paper.click();
   const back = page.getByRole("button", { name: "본문으로 돌아가기", exact: true });
@@ -16,6 +27,7 @@ export async function pageTool(page: Page, name: string) {
 }
 
 export async function openExercisePane(page: Page) {
+  await authoringPanes(page);
   const switcher = page.getByRole("group", { name: "편집 영역" }).getByRole("button", { name: "실습", exact: true });
   if (await switcher.isVisible()) await switcher.click();
 }
