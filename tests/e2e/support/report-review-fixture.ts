@@ -13,8 +13,10 @@ const countKeys: Record<string, string> = { NOT_STARTED: "notStarted", DRAFT: "d
 type Options = {
   reviewRequired?: Phase[];
   batchFailure?: string;
-  /** The server commits the batch but the answer never arrives. */
-  batchAnswerLost?: boolean;
+  /** The server commits the batch but the answer never arrives, or arrives unreadable with 200. */
+  batchAnswer?: "lost" | "corrupt";
+  /** Every writing status read after the batch request fails. */
+  progressFailsAfterBatch?: boolean;
   policyConflictOnce?: boolean;
   /** GET review-policy fails this many times after a save conflict. */
   policyReloadFailures?: number;
@@ -26,7 +28,7 @@ export async function installReportReviewMock(page: Page, options: Options = {})
   // holdReview() parks the next submit/review answer until the returned release() runs.
   let gate: Promise<void> | null = null;
   const holdReview = () => { let release!: () => void; gate = new Promise<void>(resolve => { release = resolve; }); return () => release(); };
-  let policyFailures = 0;
+  let policyFailures = 0, batchRequested = false;
   const rows: Row[] = [
     { enrollmentId: 51, studentName: "샘플학생01", classId: 3, status: "NOT_STARTED" },
     { enrollmentId: 52, studentName: "담당학생02", classId: 3, status: "DRAFT" },
@@ -54,6 +56,7 @@ export async function installReportReviewMock(page: Page, options: Options = {})
 
   await page.route(/\/api\/v1\/portal-reports\?/, route => {
     const { url } = track(route);
+    if (batchRequested && options.progressFailsAfterBatch) return route.fulfill({ status: 503, json: { code: "UNAVAILABLE", message: "잠시 뒤" } });
     const phase = url.searchParams.get("phase") as Phase, classId = url.searchParams.get("classId");
     const scoped = url.searchParams.get("semesterId") === "101" ? rows.filter(row => !classId || String(row.classId) === classId) : [];
     const counts = Object.fromEntries(Object.values(countKeys).map(key => [key, 0]));
@@ -75,7 +78,9 @@ export async function installReportReviewMock(page: Page, options: Options = {})
       created += 1;
       if (row.enrollmentId === 51) block.createdElsewhere(phase); else row.status = "DRAFT";
     }
-    if (options.batchAnswerLost) return route.abort("failed");
+    batchRequested = true;
+    if (options.batchAnswer === "lost") return route.abort("failed");
+    if (options.batchAnswer === "corrupt") return route.fulfill({ status: 200, contentType: "application/json", body: "{\"created\":" });
     return route.fulfill({ json: { created, existing, items: [] } });
   });
   await page.route("**/api/v1/portal-reports/review-policy", route => {

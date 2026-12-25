@@ -226,7 +226,7 @@ test("작성 현황 반 필터는 전체 반으로 돌아와 다른 반을 고�
 });
 
 test("반 전체 초안 응답을 받지 못하면 결과를 단정하지 않고 다시 불러온 개수로 확인하게 한다", async ({ page }) => {
-  await installReportReviewMock(page, { batchAnswerLost: true });
+  await installReportReviewMock(page, { batchAnswer: "lost" });
   await page.goto("/feedback"); await loginAs(page, "관리자");
   const panel = page.getByTestId("report-progress-panel");
   await panel.getByLabel("작성 현황 반").selectOption({ label: "토요 파이썬 10:00" });
@@ -237,6 +237,61 @@ test("반 전체 초안 응답을 받지 못하면 결과를 단정하지 않고
   await expect(panel.getByText("아무 초안도 만들지 않았어요")).toHaveCount(0);
   // The server committed the batch, and the reloaded counts show it.
   await expectCounts(page, { "작성 전": 0, "작성 중": 3 });
+});
+
+test("반 전체 초안 응답이 200이지만 읽을 수 없으면 만들지 않았다고 단정하지 않고 다시 불러온다", async ({ page }) => {
+  await installReportReviewMock(page, { batchAnswer: "corrupt" });
+  await page.goto("/feedback"); await loginAs(page, "관리자");
+  const panel = page.getByTestId("report-progress-panel");
+  await panel.getByLabel("작성 현황 반").selectOption({ label: "토요 파이썬 10:00" });
+  await expectCounts(page, { "작성 전": 2 });
+  await panel.getByRole("button", { name: "반 전체 초안 만들기" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "2명 초안 만들기" }).click();
+  await expect(panel.getByRole("alert")).toContainText("초안을 만들었는지 확인하지 못했어요. 작성 현황을 다시 불러왔어요.");
+  await expect(panel.getByText("아무 초안도 만들지 않았어요")).toHaveCount(0);
+  await expectCounts(page, { "작성 전": 0, "작성 중": 3 });
+});
+
+test("반 전체 초안 응답을 잃고 다시 불러오기도 실패하면 이전 개수를 숨기고 확인하지 못했다고 알린다", async ({ page }) => {
+  await installReportReviewMock(page, { batchAnswer: "lost", progressFailsAfterBatch: true });
+  await page.goto("/feedback"); await loginAs(page, "관리자");
+  const panel = page.getByTestId("report-progress-panel");
+  await panel.getByLabel("작성 현황 반").selectOption({ label: "토요 파이썬 10:00" });
+  await expectCounts(page, { "작성 전": 2 });
+  await panel.getByRole("button", { name: "반 전체 초안 만들기" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "2명 초안 만들기" }).click();
+  await expect(panel.getByRole("alert").filter({ hasText: "초안을 만들었는지" })).toContainText("작성 현황도 불러오지 못했어요. 잠시 뒤 목록을 새로고침해 확인해 주세요.");
+  await expect(panel.getByText("작성 현황을 다시 불러왔어요")).toHaveCount(0);
+  await expect(chips(page)).toHaveCount(0);
+  await expect(panel.getByRole("listitem")).toHaveCount(0);
+});
+
+test("검색으로 다른 학생만 남긴 뒤 뒤로 가도 주소의 학생 리포트를 연다", async ({ page }) => {
+  await installAuthMock(page, { manyFeedbackTargets: true });
+  const mock = await installReportReviewMock(page);
+  await page.goto("/feedback?view=progress&phase=MIDDLE"); await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "샘플학생01 학기 중 리포트 작성하기" }).click();
+  await expect(page).toHaveURL(/view=report.*enrollment=51|enrollment=51.*view=report/);
+  await expect(page.getByRole("heading", { name: "샘플학생01 · 학기 중 리포트" })).toBeVisible();
+  // Tab changes are ignored while the report is still loading.
+  await expect(page.getByTestId("feedback-page")).toHaveAttribute("aria-busy", "false");
+  await page.getByRole("tab", { name: "지난 피드백", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "지난 피드백", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(/view=feedback/);
+  await page.getByLabel("피드백 대상 검색").fill("담당학생02");
+  const list = page.getByRole("complementary", { name: "피드백 대상" });
+  await expect(list.getByRole("button", { name: /^샘플학생01/ })).toHaveCount(0);
+  await expect(list.getByRole("button", { name: /^담당학생02/ })).toBeVisible();
+  const before = mock.block.calls.length;
+  await page.goBack();
+  await expect(page).toHaveURL(/enrollment=51/);
+  await expect(page.getByRole("tab", { name: "포털 리포트", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { name: "샘플학생01 · 학기 중 리포트" })).toBeVisible();
+  await expect(page.getByLabel("피드백 대상 검색")).toHaveValue("");
+  await expect(list.getByRole("button", { pressed: true })).toContainText("샘플학생01");
+  const reads = mock.block.calls.slice(before).filter(call => call.method === "GET" && /\/phases\/MIDDLE$/.test(call.path));
+  expect(reads.length).toBeGreaterThan(0);
+  expect(reads.every(call => call.path.includes("/enrollments/51/"))).toBe(true);
 });
 
 test("설정 충돌 뒤 최신 설정도 못 읽으면 저장을 막고 다시 불러오기를 제공한다", async ({ page }) => {

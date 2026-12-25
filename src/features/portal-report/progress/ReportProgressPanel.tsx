@@ -1,9 +1,10 @@
 import { FilePlus2, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { reportRequestError } from "../../../entities/portal-report/block-content";
+import { isApiError } from "../../../shared/api/api-error";
 import type { ReportOverviewStatus } from "../../../entities/portal-report/notice-models";
 import { reportStatusLabels, reportStatusOrder } from "../../../entities/portal-report/report-status";
-import type { ReportProgressRow, ReportReviewAccess } from "../../../entities/portal-report/review-models";
+import type { BatchDraftResult, ReportProgressRow, ReportReviewAccess } from "../../../entities/portal-report/review-models";
 import type { ReportPhase } from "../../../entities/report-template/models";
 import { AsyncStateNotice } from "../../../shared/ui/AsyncStateNotice";
 import { FilterChip } from "../../../shared/ui/FilterChip";
@@ -67,16 +68,23 @@ export function ReportProgressPanel({ access, semesterId, semesterName, phase, p
     if (!accepted) return;
     setCreating(true); setBatchMessage(null);
     try {
-      const result = await access.batchDrafts({ semesterId, phase, classId });
+      let result: BatchDraftResult;
+      try { result = await access.batchDrafts({ semesterId, phase, classId }); } catch (cause) {
+        const failure = reportRequestError(cause);
+        // Only a 4xx answer proves the server rejected the whole batch. A lost answer, a 5xx or an unreadable 200 may hide a committed batch.
+        if (isApiError(cause) && cause.kind !== "invalid-response" && failure.status !== undefined && failure.status >= 400 && failure.status < 500) {
+          setBatchMessage({ tone: "alert", text: batchErrors[failure.code] ?? (failure.status === 422 || failure.status === 409 ? failure.message : "초안을 만들지 못했어요. 아무 초안도 만들지 않았어요. 잠시 뒤 다시 시도해 주세요.") });
+          return;
+        }
+        setBatchMessage({ tone: "alert", text: "초안을 만들었는지 확인하지 못했어요. 작성 현황을 다시 불러오는 중이에요." });
+        const reloaded = await progress.reload();
+        setBatchMessage({ tone: "alert", text: reloaded
+          ? "초안을 만들었는지 확인하지 못했어요. 작성 현황을 다시 불러왔어요. 작성 전 개수를 확인한 뒤 필요하면 다시 만들어 주세요."
+          : "초안을 만들었는지 확인하지 못했어요. 작성 현황도 불러오지 못했어요. 잠시 뒤 목록을 새로고침해 확인해 주세요." });
+        return;
+      }
       setBatchMessage({ tone: "status", text: batchResultMessage(result.created, result.existing) });
-      progress.reload();
-    } catch (cause) {
-      const failure = reportRequestError(cause);
-      // A 4xx answer means the server rejected the whole batch. Without an answer the batch may have been committed.
-      if (failure.status === undefined || failure.status >= 500) {
-        setBatchMessage({ tone: "alert", text: "초안을 만들었는지 확인하지 못했어요. 작성 현황을 다시 불러왔어요. 작성 전 개수를 확인한 뒤 필요하면 다시 만들어 주세요." });
-        progress.reload();
-      } else setBatchMessage({ tone: "alert", text: batchErrors[failure.code] ?? (failure.status === 422 || failure.status === 409 ? failure.message : "초안을 만들지 못했어요. 아무 초안도 만들지 않았어요. 잠시 뒤 다시 시도해 주세요.") });
+      if (!await progress.reload()) setBatchMessage({ tone: "status", text: `${batchResultMessage(result.created, result.existing)} 작성 현황은 아직 불러오지 못했어요. 잠시 뒤 다시 불러와 주세요.` });
     } finally { setCreating(false); }
   };
 
@@ -84,13 +92,13 @@ export function ReportProgressPanel({ access, semesterId, semesterName, phase, p
     <div className={styles.controls}>
       <FormField className={styles.classField} label="반"><SelectControl aria-label="작성 현황 반" value={classId} disabled={classes.length <= 1 || creating} onChange={event => { setClassId(event.target.value); setBatchMessage(null); }}>{classes.length !== 1 && <option value="all">전체 반</option>}{classes.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</SelectControl></FormField>
       <div className={styles.primary}>
-        <IconButton label="작성 현황 다시 불러오기" disabled={progress.loading || creating} onClick={progress.reload}><RefreshCw aria-hidden="true" size={18} /></IconButton>
+        <IconButton label="작성 현황 다시 불러오기" disabled={progress.loading || creating} onClick={() => void progress.reload()}><RefreshCw aria-hidden="true" size={18} /></IconButton>
         <button className={`primary-button ${styles.create}`} type="button" disabled={classId === "all" || !notStarted || progress.loading || !!progress.error || creating} onClick={() => void createDrafts()}><FilePlus2 aria-hidden="true" size={16} />반 전체 초안 만들기</button>
       </div>
     </div>
     {classId === "all" && classes.length > 1 && <p className={styles.hint}>반을 고르면 작성 전 학생의 초안을 한 번에 만들 수 있어요.</p>}
     {batchMessage && <p ref={messageRef} tabIndex={-1} className={styles.message} data-tone={batchMessage.tone} role={batchMessage.tone}>{batchMessage.text}</p>}
-    {counts && <div className={styles.filters} role="group" aria-label="리포트 상태">
+    {counts && !progress.error && <div className={styles.filters} role="group" aria-label="리포트 상태">
       <FilterChip pressed={filter === "all"} count={data.total} onClick={() => setFilter("all")}>전체</FilterChip>
       {reportStatusOrder.map(status => <FilterChip key={status} pressed={filter === status} count={counts[status]} onClick={() => setFilter(status)}>{reportStatusLabels[status]}</FilterChip>)}
     </div>}

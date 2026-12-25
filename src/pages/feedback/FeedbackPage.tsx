@@ -9,7 +9,7 @@ import { ReportDraftAssistant } from "../../features/ai-assist/ReportDraftAssist
 import type { ReportNoticeAccess, ReportNoticePhase } from "../../entities/portal-report/notice-models";
 import { FeedbackWorkflowDetail, type FeedbackWorkflowActions } from "../../features/feedback/FeedbackWorkflowDetail";
 import { FeedbackHistoryArticle } from "../../features/feedback/FeedbackHistoryArticle";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FeedbackPhase, FeedbackSemester, FeedbackTarget, TermFeedback } from "../../entities/feedback/api/feedback-mapper";
 import { FormField, SelectControl, TextInput } from "../../shared/ui/FormControls";
 import { LoadingSkeleton } from "../../shared/ui/LoadingSkeleton";
@@ -55,7 +55,16 @@ export function FeedbackPage(props: Props) {
   // 탭·학기·유형·수강은 주소에 남겨(`?view=&semester=&phase=&enrollment=`) 새로고침과 뒤로 가기가 지금 보는 리포트를 복원한다.
   // 라우터는 주소 변경을 transition으로 늦게 그리므로 화면은 로컬 상태로 바로 바꾸고, 주소가 바깥에서 바뀌면(뒤로 가기) 그 값을 따른다.
   const [location, setLocation] = useState<UrlState>(() => readUrl(params));
-  useEffect(() => { const next = readUrl(params); setLocation((current) => sameUrl(current, next) ? current : next); }, [params]);
+  const [status, setStatus] = useState("all");
+  const [search, setSearch] = useState("");
+  // 주소가 바깥에서 바뀌면 그때의 검색어·상태 필터는 복원한 화면과 맞지 않으므로 비운다.
+  const locationRef = useRef(location);
+  locationRef.current = location;
+  useEffect(() => {
+    const next = readUrl(params);
+    if (sameUrl(locationRef.current, next)) return;
+    setLocation(next); setSearch(""); setStatus("all");
+  }, [params]);
   const view: View = canWrite ? views.find((item) => item.value === location.view)?.value ?? "progress" : "feedback";
   const semester = location.semester ?? "";
   const phase: FeedbackPhase = phaseOf(location.phase) ?? "beginning";
@@ -71,8 +80,6 @@ export function FeedbackPage(props: Props) {
   };
   const [reportPending, setReportPending] = useState(false);
   const [revision, setRevision] = useState(0);
-  const [status, setStatus] = useState("all");
-  const [search, setSearch] = useState("");
   const { confirmDiscard } = useDiscardConfirmation();
   const semesterId = (semesters.some((item) => item.id === semester) ? semester : "") || semesters.find((item) => item.status === "current")?.id || semesters[0]?.id;
   const inSemester = targets.filter((target) => target.semester.id === semesterId && (view === "report" || workflowOpen(target) || !!target.phases.find((item) => item.phase === phase)?.feedbackId));
@@ -80,7 +87,8 @@ export function FeedbackPage(props: Props) {
   const filtered = scoped.filter((target) => view === "report" || status === "all" || target.phases.find((item) => item.phase === phase)?.status === status);
   // 주소의 수강이 이 학기 리포트 대상에 없으면 다른 학생을 대신 열지 않고 알린다.
   const requestedMissing = view === "report" && !!selected && !isLoading && !inSemester.some((item) => item.enrollmentId === selected);
-  const target = requestedMissing ? undefined : filtered.find((item) => item.enrollmentId === selected) ?? filtered[0];
+  // 주소에 수강이 있으면 검색·상태 필터와 관계없이 그 수강을 연다. 없을 때만 목록의 첫 대상을 연다.
+  const target = requestedMissing ? undefined : (selected ? inSemester.find((item) => item.enrollmentId === selected) : undefined) ?? filtered[0];
   const openReport = (enrollmentId: string) => change(() => {
     setSearch("");
     navigate({ view: "report", enrollment: enrollmentId, semester: semesterId ?? null, phase: wirePhase[phase] }, true);
