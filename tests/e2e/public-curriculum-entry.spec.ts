@@ -1,4 +1,5 @@
 import { expect, test } from "./support/core-flow-fixture";
+import { reviewCapture } from "./support/review-capture";
 
 const campusId = process.env.VITE_PUBLIC_CURRICULUM_CAMPUS_ID?.trim() ?? "";
 const configured = /^[1-9]\d*$/.test(campusId) && Number.isSafeInteger(Number(campusId));
@@ -22,7 +23,7 @@ for (const width of [1280, 390]) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.reload();
       await expect(page.getByRole(configured ? "heading" : "status", configured ? { name: "커리큘럼", exact: true } : {})).toBeVisible();
-      if (!configured && path === "/curriculum-guide/") await page.screenshot({ path: `docs/reviews/527-curriculum-entry/notice-${width}.png` });
+      if (!configured && path === "/curriculum-guide/") await page.screenshot({ path: reviewCapture(`527-curriculum-entry/notice-${width}.png`) });
     });
   }
 }

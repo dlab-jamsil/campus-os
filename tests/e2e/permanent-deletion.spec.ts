@@ -1,4 +1,5 @@
 import { expect, installAuthMock, loginAs, test } from "./support/core-flow-fixture";
+import { reviewCapture } from "./support/review-capture";
 
 for (const width of [1280, 768, 390]) test(`${width}px 삭제는 취소에 초점을 두고 이력 차단 후 항목을 유지한다`, async ({ page }) => {
   await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
@@ -23,7 +24,7 @@ for (const width of [1280, 768, 390]) test(`${width}px 삭제는 취소에 초�
   expect(box!.x).toBeGreaterThanOrEqual(0); expect(box!.x + box!.width).toBeLessThanOrEqual(width);
   expect(box!.y).toBeGreaterThanOrEqual(0); expect(box!.y + box!.height).toBeLessThanOrEqual(width === 390 ? 844 : 720);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: `docs/reviews/525/permanent-delete-${width}.png` });
+  await page.screenshot({ path: reviewCapture(`525/permanent-delete-${width}.png`) });
   await page.keyboard.press("Escape"); await expect(remove).toBeFocused(); expect(deletes).toBe(0);
   await remove.click(); await dialog.getByRole("button", { name: "삭제", exact: true }).click();
   await expect(dialog.getByRole("alert")).toContainText("반 때문에 삭제할 수 없습니다. 기록을 남기려면 보관해 주세요");

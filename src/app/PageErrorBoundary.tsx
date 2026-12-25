@@ -2,6 +2,7 @@ import { Component, createContext, useContext, useEffect, useId, useLayoutEffect
 import { useLocation } from "react-router-dom";
 import { useDiscardConfirmation } from "../shared/ui/useUnsavedChanges";
 import { ErrorReportCopy } from "../shared/ui/ErrorReportCopy";
+import { isModuleLoadError as isPageLoadError, isRetryingModuleLoad } from "../shared/lib/lazy-with-retry";
 import styles from "./PageErrorBoundary.module.css";
 
 const retryKey = "campus:page-load-retry";
@@ -23,11 +24,6 @@ export function PageLoadSuccess() {
     } catch { /* Recovery must also work when storage is unavailable. */ }
   }, [pathname]);
   return null;
-}
-
-export function isPageLoadError(error: unknown) {
-  const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-  return /ChunkLoadError|Loading chunk .+ failed|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS|Expected a JavaScript.+module script|Unexpected token ['"]?</i.test(message);
 }
 
 function PageErrorNotice({ error, fromBoundary = false }: { error: unknown; fromBoundary?: boolean }) {
@@ -72,8 +68,8 @@ export function PageLoadRecovery({ children }: { children: ReactNode }) {
       const payload = (event as Event & { payload?: unknown }).payload;
       if (payload !== handled.current && isPageLoadError(payload)) {
         clearTimeout(pending.current);
-        // Let a lazy render commit its inline boundary before showing a global notice.
-        pending.current = setTimeout(() => { if (payload !== handled.current) setError(payload); }, 500);
+        // Let a lazy render commit its inline boundary, or its one retry succeed, before showing a global notice.
+        pending.current = setTimeout(() => { if (payload !== handled.current && !isRetryingModuleLoad(payload)) setError(payload); }, 500);
       }
     };
     window.addEventListener("vite:preloadError", failed);

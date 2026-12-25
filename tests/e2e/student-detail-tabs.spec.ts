@@ -1,4 +1,5 @@
 import { expect, loginAs, test, type Page } from "./support/core-flow-fixture";
+import { openStudentProfile } from "./support/student-profile";
 
 const widths = [320, 360, 390, 600, 640, 768, 1024, 1101, 1120, 1280, 1440];
 const heightFor = (width: number) => width < 700 ? 844 : width < 1100 ? 1024 : 720;
@@ -62,7 +63,7 @@ for (const width of widths) {
     await loginAs(page, "관리자");
     await page.getByRole("row", { name: /샘플학생01/ }).first().click();
     expectReadableTabRow(await measure(page, "학생 상세 영역"), detailLabels, width);
-    await page.getByRole("link", { name: "프로필", exact: true }).click();
+    await openStudentProfile(page);
     expectReadableTabRow(await measure(page, "학생 프로필 탭"), profileLabels, width);
   });
 }

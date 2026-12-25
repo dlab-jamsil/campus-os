@@ -1,4 +1,5 @@
 import { LessonLibraryTools } from "./LessonLibraryTools";
+import { ClassroomStudio } from "../../features/lessons/studio/LazyClassroomStudio";
 import { BookOpenText, ChevronLeft, Plus } from "lucide-react";
 import { CourseLessonManager } from "../../features/lessons/CourseLessonManager";
 import { LessonLibraryContent } from "./LessonLibraryContent";
@@ -14,7 +15,7 @@ import { ClassroomCurriculum } from "../../features/lessons/ClassroomCurriculum"
 import { useCurriculumEditor } from "./useCurriculumEditor";
 import { useCollectionTab } from "./useCollectionTab";
 import type { MoveLessonPage } from "../../entities/lesson/api/lesson-management-repository";
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 import { studioTabs, type StudioApi, type StudioTab } from "../../entities/lesson/classroom-studio";
 import { ClassroomFrame, type ClassroomArea } from "../../features/lessons/ClassroomFrame";
 import { ClassroomGuide } from "../../features/lessons/ClassroomGuide";
@@ -47,8 +48,6 @@ import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
 import { Modal } from "../../shared/ui/Modal";
 import { IconButton } from "../../shared/ui/IconButton";
 import styles from "./LessonsPage.module.css";
-
-const ClassroomStudio = lazy(() => import("../../features/lessons/studio/ClassroomStudio"));
 
 type LessonsPageProps = PageProps & {
   onMovePage: (input: MoveLessonPage) => Promise<void>;

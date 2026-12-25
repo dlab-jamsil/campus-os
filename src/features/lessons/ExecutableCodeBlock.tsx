@@ -1,9 +1,10 @@
-import { lazy, Suspense, type ComponentProps } from "react";
+import { Suspense, type ComponentProps } from "react";
+import { lazyWithRetry } from "../../shared/lib/lazy-with-retry";
 import type { ExecutableCodeBlock as CodeWorkspace } from "./LessonCodeWorkspace";
 import { LessonCodeLoadBoundary } from "./LessonCodeLoadBoundary";
 import styles from "./LessonContentBlocks.module.css";
 
-const Workspace = lazy(() => import("./LessonCodeWorkspace").then(module => ({ default: module.ExecutableCodeBlock })));
+const Workspace = lazyWithRetry(() => import("./LessonCodeWorkspace").then(module => ({ default: module.ExecutableCodeBlock })));
 
 export function ExecutableCodeBlock(props: ComponentProps<typeof CodeWorkspace>) {
   const placeholderClass = `${styles.runner} ${props.fillAvailableSpace ? styles.workspaceRunner : ""}`;

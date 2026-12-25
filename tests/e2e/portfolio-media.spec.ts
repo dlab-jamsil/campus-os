@@ -1,6 +1,7 @@
 import { expect, loginAs, test } from "./support/core-flow-fixture";
 import type { Page, Route } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { reviewCapture } from "./support/review-capture";
 
 const stamp = "2026-12-03T01:00:00Z";
 const work = { id: 901, studentId: 4, studentName: "샘플학생01", courseId: 71, courseName: "Python C1", title: "내 소개 카드", description: "버튼을 누르면 내가 좋아하는 것을 보여 주는 작품입니다.", tool: "TKINTER", sourceUrl: "https://github.com/example/card", mediaType: "VIDEO", mediaUrl: "https://media.example/work.webm?signature=1", mediaAltText: "소개 카드 버튼과 화면이 바뀌는 실행 영상", mediaUploadId: 801, uploaderAccountId: 3, uploaderName: "샘플학생01", uploadedOnBehalf: false, reviewerAccountId: 2, reviewerName: "Young", status: "APPROVED", featured: true, reviewNote: null, publicComment: "버튼과 화면 연결을 잘 표현했어요.", submittedAt: stamp, reviewedAt: stamp, publishedAt: stamp, version: 2, createdAt: stamp, updatedAt: stamp };
@@ -120,7 +121,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     expect(bounds!.y).toBeGreaterThanOrEqual(linkBounds!.y + linkBounds!.height);
     expect(linkBounds!.height).toBeGreaterThanOrEqual(viewport.width === 390 ? 44 : 40);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
-    await page.screenshot({ path: `docs/reviews/495-portfolio-media/viewer-${viewport.width}.png`, animations: "disabled" });
+    await page.screenshot({ path: reviewCapture(`495-portfolio-media/viewer-${viewport.width}.png`), animations: "disabled" });
   });
 }
 

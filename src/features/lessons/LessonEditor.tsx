@@ -1,4 +1,5 @@
 import { BookOpenText, Download, ExternalLink, FilePlus2, Link2, Paperclip, Trash2 } from "lucide-react";
+import { lazyWithRetry } from "../../shared/lib/lazy-with-retry";
 import { IconButton } from "../../shared/ui/IconButton";
 import { LessonEditModeSwitch, lessonEditPanelId, lessonEditTabId, type LessonEditMode } from "./LessonEditModeSwitch";
 import { DeletionContext } from "../../entities/deletion/model/deletion-context";
@@ -27,7 +28,7 @@ import { useConfirmation } from "../../shared/ui/useConfirmation";
 import { isLessonMedia } from "../../entities/lesson/api/lesson-media-repository";
 import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
 import { useToastNotice } from "../../shared/ui/ToastNotice";
-import { lazy, Suspense, useContext, useEffect, useRef, useState } from "react";
+import { Suspense, useContext, useEffect, useRef, useState } from "react";
 import type { Lesson, LessonUnit } from "../../entities/models";
 import { getLessonUnits, lessonBlocksToMarkdown, lessonContentSchemaVersion } from "../../entities/lesson/lesson-content";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
@@ -36,7 +37,7 @@ import { LessonMarkdownEditor } from "./LessonMarkdownEditor";
 import { LessonResourceModal } from "./LessonModals";
 import { StudentLessonPreview } from "./LessonPreviews";
 import styles from "./LessonEditor.module.css";
-const LessonRichEditor = lazy(() => import("./LessonRichEditor").then(module => ({ default: module.LessonRichEditor })));
+const LessonRichEditor = lazyWithRetry(() => import("./LessonRichEditor").then(module => ({ default: module.LessonRichEditor })));
 export function LessonEditor({ previousChapter, nextChapter, moving, chapterAction, onChapterActionDone, headerHost, editing, canEdit, saveBeforeLeaving, onChangeEditing, onLoadSavedLesson, draftStore, onSaveDraft, activeUnitId, isPending, lesson, onActiveUnitChange, onNotify, onRunCode, onUploadAttachment, runtimeQuery, tutoring }: LessonEditorProps) {
   const canDelete = useContext(DeletionContext)?.canEditLessons === true;
   const confirm = useConfirmation();
