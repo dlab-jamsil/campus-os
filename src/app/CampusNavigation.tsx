@@ -1,3 +1,5 @@
+import { OpsAssistant } from "../features/assistant/OpsAssistant";
+import type { OpsAssistantAccess } from "../entities/assistant/models";
 import type { MessageStatusSummary } from "../entities/messages/notification-models";
 import { MessageStatusBadges } from "../features/message-status/MessageStatusBadges";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
@@ -11,6 +13,7 @@ import { brand } from "../shared/config/brand";
 import { BrandMark } from "../shared/ui/BrandMark";
 
 type Props = {
+  assistant: OpsAssistantAccess | null;
   messageSummary?: MessageStatusSummary | null;
   activePage: PageId;
   availablePages: PageId[];
@@ -20,7 +23,7 @@ type Props = {
   onLogout: () => void;
 };
 
-export function CampusNavigation({ messageSummary, activePage, availablePages, role, session, onChangeRole, onLogout }: Props) {
+export function CampusNavigation({ assistant, messageSummary, activePage, availablePages, role, session, onChangeRole, onLogout }: Props) {
   const { pathname } = useLocation();
   const menuToggle = useRef<HTMLButtonElement>(null);
   const profileToggle = useRef<HTMLButtonElement>(null);
@@ -85,6 +88,7 @@ export function CampusNavigation({ messageSummary, activePage, availablePages, r
       </div>}
 
       <nav className={styles.navList} id="primary-navigation" aria-label="페이지 탐색">
+        {assistant?.status.data?.enabled && <OpsAssistant access={assistant} />}
         {navGroups.map((group) => {
           const groupItems = visibleNavItems.filter((item) => group.pages.includes(item.id));
           if (groupItems.length === 0) return null;

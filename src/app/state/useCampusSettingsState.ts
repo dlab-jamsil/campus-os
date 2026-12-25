@@ -26,6 +26,7 @@ export function useCampusSettingsState(
   onNotify: (message: string) => void,
   requester: CampusSettingsRequester | null,
   scopeKey: string | null,
+  onSaved?: () => void,
 ) {
   const [data, setData] = useState<CampusSettingsData>(emptyData);
   const [isLoading, setIsLoading] = useState(false);
@@ -189,6 +190,7 @@ export function useCampusSettingsState(
       }
 
       if (controller.signal.aborted || !isCurrentMutation()) return undefined;
+      onSaved?.();
       setData((current) => ({
         settings: saved,
         audits: saved.lastChange
@@ -212,7 +214,7 @@ export function useCampusSettingsState(
       finishRequest(controller);
       if (isCurrentMutation()) setIsUpdatePending(false);
     }
-  }, [finishRequest, isCurrentScope, onNotify, reloadCanonical, requester, scopeKey, startRequest]);
+  }, [finishRequest, isCurrentScope, onNotify, onSaved, reloadCanonical, requester, scopeKey, startRequest]);
 
   const ai = useMemo(() => requester && scopeKey ? createAiQueries(requester) : null, [requester, scopeKey]);
   const integration = useMemo(() => requester && scopeKey ? createMessageIntegration(requester) : null, [requester, scopeKey]);
