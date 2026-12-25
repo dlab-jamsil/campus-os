@@ -204,7 +204,7 @@ test("퇴원 이력을 다시 읽고 재등록해도 종료된 수강과 기존 
   await expect(panel).toContainText("수강 종료");
   await expect(panel).toContainText("2026-12-01 전까지");
   await page.getByRole("button", { name: "보호자 연락", exact: true }).click();
-  await expect(page.getByLabel("문자 발송 내역")).not.toBeEmpty();
+  await expect(page.getByLabel("지난 피드백 문자")).not.toBeEmpty();
   await page.getByRole("button", { name: "수업·기록", exact: true }).click();
   await panel.getByRole("button", { name: "재등록", exact: true }).click();
   const dialog = page.getByRole("dialog");

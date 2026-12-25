@@ -147,7 +147,7 @@ test("목록 선택은 읽기 패널을 열고 프로필에서 뒤로 가면 선
   await expect(page).toHaveURL(/students\?student=4$/);
 });
 
-for (const path of ["/attendance", "/feedback"]) {
+for (const path of ["/attendance", "/feedback?view=feedback"]) {
   test(`${path} 학생 이름에서 전체 프로필로 진입한다`, async ({ page }) => {
     await page.goto(path);
     await loginAs(page, "관리자");
@@ -157,7 +157,7 @@ for (const path of ["/attendance", "/feedback"]) {
   });
 }
 
-for (const path of ["/attendance", "/feedback"]) {
+for (const path of ["/attendance", "/feedback?view=feedback"]) {
   test(`${path} 학생 조회 권한이 없으면 프로필 링크를 노출하지 않는다`, async ({ page }) => {
     await installAuthMock(page, { capabilities: ["ATTENDANCE_MANAGE", "FEEDBACK_WRITE"] });
     await page.goto(path);

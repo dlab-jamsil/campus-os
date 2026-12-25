@@ -1,0 +1,244 @@
+import { mkdir } from "node:fs/promises";
+import type { Page } from "@playwright/test";
+import { expect, loginAs, loginWithCredentials, test } from "./support/core-flow-fixture";
+import { installReportReviewMock } from "./support/report-review-fixture";
+
+const shots = process.env.REPORT_REVIEW_SHOTS;
+const heights: Record<number, number> = { 390: 844, 768: 1024, 1280: 720 };
+const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+async function capture(page: Page, name: string, fullPage = true) {
+  if (!shots) return;
+  await mkdir(shots, { recursive: true });
+  await page.screenshot({ path: `${shots}/${name}.png`, fullPage, animations: "disabled" });
+}
+const phaseButton = (page: Page, name: string) => page.getByRole("group", { name: "리포트 유형" }).getByRole("button", { name, exact: true });
+const chips = (page: Page) => page.getByTestId("report-progress-panel").getByRole("group", { name: "리포트 상태" });
+async function expectCounts(page: Page, expected: Record<string, number>) {
+  for (const [label, count] of Object.entries(expected)) await expect(chips(page).getByRole("button", { name: label, exact: false }).filter({ hasText: new RegExp(`^${label}${count}$`) })).toHaveCount(1);
+}
+async function openMiddleReport(page: Page, account: "관리자" | "Young 강사") {
+  await page.goto("/feedback?view=report&semester=101&phase=MIDDLE&enrollment=51"); await loginAs(page, account);
+  await expect(page.getByRole("tab", { name: "포털 리포트", exact: true })).toHaveAttribute("aria-selected", "true");
+}
+
+for (const width of [1280, 768, 390]) test(`${width}px 작성 현황은 서버 개수를 보여 주고 반 전체 초안을 서버 결과로 알린다`, async ({ page }) => {
+  await page.setViewportSize({ width, height: heights[width] });
+  const mock = await installReportReviewMock(page);
+  await page.goto("/feedback"); await loginAs(page, "관리자");
+  await expect(page.getByRole("tab", { name: "작성 현황", exact: true })).toHaveAttribute("aria-selected", "true");
+  await phaseButton(page, "학기 중").click();
+  const panel = page.getByTestId("report-progress-panel");
+  await expect(panel.getByRole("listitem")).toHaveCount(7);
+  expect(mock.calls.filter(call => call.method === "GET" && call.path.endsWith("/portal-reports")).at(-1)?.query).toContain("phase=MIDDLE");
+  await expectCounts(page, { 전체: 7, "작성 전": 3, "작성 중": 1, 반려됨: 1, "검토 요청됨": 1, "검토 완료": 0, 공개됨: 1 });
+  const create = panel.getByRole("button", { name: "반 전체 초안 만들기" });
+  await expect(create).toBeDisabled();
+  await expect(panel).toContainText("반을 고르면 작성 전 학생의 초안을 한 번에 만들 수 있어요.");
+  await expect(panel.getByRole("button", { name: "담당학생03 학기 중 리포트 검토하기" })).toBeVisible();
+
+  await panel.getByLabel("작성 현황 반").selectOption({ label: "토요 파이썬 10:00" });
+  await expect(panel.getByRole("listitem")).toHaveCount(5);
+  expect(mock.calls.filter(call => call.path.endsWith("/portal-reports")).at(-1)?.query).toContain("classId=3");
+  await expectCounts(page, { 전체: 5, "작성 전": 2, 공개됨: 0 });
+  await chips(page).getByRole("button", { name: /^작성 전/ }).click();
+  await expect(panel.getByRole("listitem")).toHaveCount(2);
+  await chips(page).getByRole("button", { name: /^전체/ }).click();
+  for (const item of await panel.getByRole("listitem").all()) {
+    const [name, button] = await Promise.all([item.locator("strong").boundingBox(), item.getByRole("button").boundingBox()]);
+    expect(name!.x).toBeGreaterThanOrEqual(0); expect(button!.x + button!.width).toBeLessThanOrEqual(width);
+    expect(button!.height).toBeGreaterThanOrEqual(width <= 900 ? 44 : 40);
+  }
+  expect(await noOverflow(page)).toBe(true);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture(page, `229-progress-${width}`);
+
+  await create.click();
+  const dialog = page.getByRole("dialog", { name: "토요 파이썬 10:00 학기 중 리포트 초안을 만들까요?" });
+  await expect(dialog).toContainText("작성 전인 2명의 초안");
+  await expect(dialog.getByRole("button", { name: "취소" })).toBeFocused();
+  await dialog.getByRole("button", { name: "2명 초안 만들기" }).click();
+  const result = panel.getByRole("status").filter({ hasText: "초안 2개를 만들었어요." });
+  await expect(result).toContainText("이미 있던 리포트 3개는 그대로 뒀어요.");
+  await expect(result).toBeFocused();
+  expect(mock.calls.find(call => call.path.endsWith("/batch-drafts"))?.body).toEqual({ semesterId: 101, phase: "MIDDLE", classId: 3 });
+  await expectCounts(page, { "작성 전": 0, "작성 중": 3 });
+  await expect(create).toBeDisabled();
+});
+
+test("반 전체 초안이 거절되면 아무것도 만들지 않았다고 알리고 성공 표시를 하지 않는다", async ({ page }) => {
+  await installReportReviewMock(page, { batchFailure: "PORTAL_REPORT_GOAL_PLAN_REQUIRED" });
+  await page.goto("/feedback"); await loginAs(page, "Young 강사");
+  const panel = page.getByTestId("report-progress-panel");
+  await panel.getByLabel("작성 현황 반").selectOption({ label: "토요 파이썬 10:00" });
+  await panel.getByRole("button", { name: "반 전체 초안 만들기" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "2명 초안 만들기" }).click();
+  await expect(panel.getByRole("alert")).toContainText("수업 학기 학습 목표를 먼저 확정해 주세요.");
+  await expect(panel.getByRole("status").filter({ hasText: "초안" })).toHaveCount(0);
+  await expectCounts(page, { "작성 전": 2 });
+});
+
+test("작성 현황에서 연 리포트는 강사가 검토를 요청하고 승인 필요 유형은 공개를 막는다", async ({ page }) => {
+  const mock = await installReportReviewMock(page, { reviewRequired: ["MIDDLE"] });
+  await page.goto("/feedback"); await loginAs(page, "Young 강사");
+  await phaseButton(page, "학기 중").click();
+  await page.getByRole("button", { name: "샘플학생01 학기 중 리포트 작성하기" }).click();
+  await expect(page.getByRole("tab", { name: "포털 리포트", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(/view=report.*enrollment=51/);
+  await page.getByRole("button", { name: "양식으로 작성 시작", exact: true }).click();
+  const footer = page.locator("[data-report-footer]");
+  await expect(footer.getByRole("button", { name: "승인", exact: true })).toHaveCount(0);
+  await expect(footer.getByRole("button", { name: "반려", exact: true })).toHaveCount(0);
+  await expect(footer.getByRole("button", { name: "포털에 공개" })).toBeDisabled();
+  await expect(footer).toContainText("이 유형은 관리자 검토를 마친 뒤 공개할 수 있어요.");
+  await footer.getByRole("button", { name: "검토 요청", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "검토를 요청했어요. 관리자가 승인하면 공개할 수 있어요." })).toBeVisible();
+  await expect(page.locator("#report-editor-title").locator("..")).toContainText("검토 요청됨");
+  await expect(footer.getByRole("button", { name: "검토 요청", exact: true })).toHaveCount(0);
+  expect(mock.calls.find(call => call.path.endsWith("/submit"))?.body).toEqual({ expectedVersion: 0 });
+  await page.getByText("상태 이력", { exact: true }).click();
+  const history = page.getByRole("list", { name: "리포트 상태 이력" });
+  await expect(history.getByRole("listitem").first()).toContainText("검토 요청");
+  await expect(history.getByRole("listitem").first()).toContainText("Young");
+});
+
+test("관리자는 반려 사유를 적어야 반려할 수 있고 사유가 작성기와 이력에 보인다", async ({ page }) => {
+  const mock = await installReportReviewMock(page, { reviewRequired: ["MIDDLE"] });
+  mock.block.createdElsewhere("MIDDLE");
+  Object.assign(mock.block.state.reports.MIDDLE!, { status: "SUBMITTED", version: 1, submittedAt: "2026-10-23T01:00:00Z" });
+  await page.goto("/feedback"); await loginAs(page, "관리자");
+  await phaseButton(page, "학기 중").click();
+  await page.getByRole("button", { name: "샘플학생01 학기 중 리포트 검토하기" }).click();
+  const footer = page.locator("[data-report-footer]");
+  await expect(footer.getByRole("button", { name: "검토 요청", exact: true })).toHaveCount(0);
+  await expect(footer.getByRole("button", { name: "승인", exact: true })).toBeEnabled();
+  await footer.getByRole("button", { name: "반려", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "샘플학생01 학기 중 리포트 반려" });
+  const reason = dialog.getByRole("textbox", { name: "반려 사유 *" });
+  await expect(reason).toBeFocused();
+  await expect(dialog.getByRole("button", { name: "반려하기" })).toBeDisabled();
+  await reason.fill("   ");
+  await expect(dialog.getByRole("button", { name: "반려하기" })).toBeDisabled();
+  await reason.fill("출결 기간을 학기 시작일부터 다시 계산해 주세요.");
+  await dialog.getByRole("button", { name: "반려하기" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("status").filter({ hasText: "샘플학생01 학기 중 리포트를 반려했어요." })).toBeVisible();
+  expect(mock.calls.find(call => call.path.endsWith("/review"))?.body).toEqual({ expectedVersion: 1, decision: "REQUEST_CHANGES", comment: "출결 기간을 학기 시작일부터 다시 계산해 주세요." });
+  const notice = page.getByRole("region", { name: "반려 사유" });
+  await expect(notice).toContainText("출결 기간을 학기 시작일부터 다시 계산해 주세요.");
+  await expect(footer.getByRole("button", { name: "반려", exact: true })).toHaveCount(0);
+  await expect(footer.getByRole("button", { name: "포털에 공개" })).toBeDisabled();
+  await page.getByText("상태 이력", { exact: true }).click();
+  const latest = page.getByRole("list", { name: "리포트 상태 이력" }).getByRole("listitem").first();
+  await expect(latest).toContainText("반려");
+  await expect(latest).toContainText("출결 기간을 학기 시작일부터 다시 계산해 주세요.");
+});
+
+test("반려된 리포트는 강사 작성기에 사유가 보이고 고쳐 저장한 뒤 다시 검토를 요청할 수 있다", async ({ page }) => {
+  const mock = await installReportReviewMock(page);
+  mock.block.createdElsewhere("BEGINNING");
+  mock.block.rejected("BEGINNING", "첫 수업 관찰을 두 문장 이상으로 적어 주세요.");
+  await page.goto("/feedback?view=report&semester=101&phase=BEGINNING&enrollment=51"); await loginAs(page, "Young 강사");
+  await expect(page.getByRole("region", { name: "반려 사유" })).toContainText("첫 수업 관찰을 두 문장 이상으로 적어 주세요.");
+  const footer = page.locator("[data-report-footer]");
+  await expect(footer.getByRole("button", { name: "검토 요청", exact: true })).toHaveCount(0);
+  await page.getByRole("textbox", { name: "첫 수업 관찰 내용" }).fill("첫 수업부터 질문을 많이 했어요. 반복문 예제를 스스로 바꿔 보았어요.");
+  await footer.getByRole("button", { name: "리포트 저장", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "리포트를 저장했어요" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "마지막 검토 의견" })).toContainText("첫 수업 관찰을 두 문장 이상으로 적어 주세요.");
+  await footer.getByRole("button", { name: "검토 요청", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "검토를 요청했어요." })).toBeVisible();
+});
+
+test("다른 관리자가 먼저 승인하면 승인은 반영하지 않고 최신 상태를 불러와 알린다", async ({ page }) => {
+  const mock = await installReportReviewMock(page, { reviewRequired: ["MIDDLE"] });
+  mock.block.createdElsewhere("MIDDLE");
+  Object.assign(mock.block.state.reports.MIDDLE!, { status: "SUBMITTED", version: 1 });
+  await openMiddleReport(page, "관리자");
+  const footer = page.locator("[data-report-footer]");
+  await expect(footer.getByRole("button", { name: "승인", exact: true })).toBeEnabled();
+  Object.assign(mock.block.state.reports.MIDDLE!, { status: "REVIEWED", version: 2 });
+  await footer.getByRole("button", { name: "승인", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "다른 곳에서 먼저 바뀐 리포트가 있어 처리하지 않았어요." })).toBeVisible();
+  await expect(page.locator("#report-editor-title").locator("..")).toContainText("검토 완료");
+  await expect(page.getByRole("status").filter({ hasText: "승인했어요" })).toHaveCount(0);
+  await expect(footer.getByRole("button", { name: "승인", exact: true })).toHaveCount(0);
+  await expect(footer.getByRole("button", { name: "반려", exact: true })).toBeEnabled();
+  await expect(footer.getByRole("button", { name: "포털에 공개" })).toBeEnabled();
+});
+
+test("관리자는 캠퍼스 설정에서 유형별 승인 필요를 저장하고 동시 변경은 최신 설정으로 알린다", async ({ page }) => {
+  const mock = await installReportReviewMock(page, { policyConflictOnce: true });
+  await page.goto("/settings?tab=report-review"); await loginAs(page, "관리자");
+  const panel = page.getByRole("region", { name: "리포트 유형별 관리자 승인" });
+  const middle = panel.getByRole("switch", { name: /학기 중 리포트/ });
+  await expect(middle).not.toBeChecked();
+  await middle.check();
+  await panel.getByRole("button", { name: "검토 설정 저장" }).click();
+  await expect(panel.getByRole("alert")).toContainText("다른 관리자가 먼저 바꾼 설정이 있어 저장하지 않았어요.");
+  await expect(panel.getByRole("switch", { name: /학기 마무리 리포트/ })).toBeChecked();
+  await expect(middle).not.toBeChecked();
+  await expect(panel).toContainText("마지막 변경 다른 관리자");
+  await middle.check();
+  await panel.getByRole("button", { name: "검토 설정 저장" }).click();
+  await expect(panel.getByRole("status")).toContainText("검토 설정을 저장했어요.");
+  expect(mock.calls.filter(call => call.method === "PUT").at(-1)?.body).toEqual({ version: 1, phases: [{ phase: "BEGINNING", reviewRequired: false }, { phase: "MIDDLE", reviewRequired: true }, { phase: "ENDING", reviewRequired: true }] });
+  await expect(panel.getByRole("button", { name: "검토 설정 저장" })).toBeDisabled();
+});
+
+test("강사와 직원에게는 검토 설정과 승인 버튼이 없고 권한 없는 주소는 기본 화면으로 돌아간다", async ({ page }) => {
+  const mock = await installReportReviewMock(page);
+  mock.block.createdElsewhere("MIDDLE");
+  Object.assign(mock.block.state.reports.MIDDLE!, { status: "SUBMITTED", version: 1 });
+  await openMiddleReport(page, "Young 강사");
+  const footer = page.locator("[data-report-footer]");
+  await expect(footer.getByRole("button", { name: "리포트 저장", exact: true })).toBeVisible();
+  await expect(footer.getByRole("button", { name: /^(승인|반려|검토 요청)$/ })).toHaveCount(0);
+  await page.goto("/settings?tab=report-review");
+  await expect(page).not.toHaveURL(/\/settings/);
+  await expect(page.getByRole("region", { name: "리포트 유형별 관리자 승인" })).toHaveCount(0);
+});
+
+test("직원은 작성 현황과 검토 화면에 들어오지 못한다", async ({ page }) => {
+  const mock = await installReportReviewMock(page);
+  await page.goto("/feedback?view=progress"); await loginWithCredentials(page, "staff");
+  await expect(page).not.toHaveURL(/\/feedback/);
+  await expect(page.getByTestId("report-progress-panel")).toHaveCount(0);
+  expect(mock.calls.filter(call => call.path.includes("/portal-reports"))).toHaveLength(0);
+});
+
+for (const width of [1280, 768, 390]) test(`${width}px 검토 버튼은 저장 버튼과 같은 줄에 놓이고 반려 사유와 설정이 화면 안에 보인다`, async ({ page }) => {
+  await page.setViewportSize({ width, height: heights[width] });
+  const mock = await installReportReviewMock(page, { reviewRequired: ["MIDDLE"] });
+  mock.block.createdElsewhere("MIDDLE");
+  Object.assign(mock.block.state.reports.MIDDLE!, { status: "SUBMITTED", version: 1 });
+  await openMiddleReport(page, "관리자");
+  const footer = page.locator("[data-report-footer]");
+  const [save, approve, reject] = await Promise.all(["리포트 저장", "승인", "반려"].map(name => footer.getByRole("button", { name, exact: true }).boundingBox()));
+  for (const box of [approve!, reject!]) {
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(box.height).toBeGreaterThanOrEqual(width < 600 ? 44 : 36);
+  }
+  // 줄이 바뀌더라도 같은 줄에 놓인 버튼은 위쪽이 맞는다.
+  if (Math.abs(approve!.y - save!.y) < save!.height) expect(Math.abs(approve!.y - save!.y)).toBeLessThan(2);
+  await footer.getByRole("button", { name: "반려", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "샘플학생01 학기 중 리포트 반려" });
+  await dialog.getByRole("textbox", { name: "반려 사유 *" }).fill("목표별 도달의 근거 문장을 보호자가 이해하기 쉬운 말로 바꿔 주세요.");
+  const box = await dialog.boundingBox();
+  expect(box!.x).toBeGreaterThanOrEqual(0); expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+  await capture(page, `229-reject-dialog-${width}`, false);
+  await dialog.getByRole("button", { name: "반려하기" }).click();
+  await expect(page.getByRole("region", { name: "반려 사유" })).toBeVisible();
+  await page.getByText("상태 이력", { exact: true }).click();
+  await expect(page.getByRole("list", { name: "리포트 상태 이력" }).getByRole("listitem")).toHaveCount(2);
+  expect(await noOverflow(page)).toBe(true);
+  await page.addStyleTag({ content: "[data-report-footer] { position: static !important; }" });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture(page, `229-editor-rejected-${width}`);
+
+  await page.goto("/settings?tab=report-review");
+  const panel = page.getByRole("region", { name: "리포트 유형별 관리자 승인" });
+  await expect(panel.getByRole("switch", { name: /학기 중 리포트/ })).toBeChecked();
+  for (const item of await panel.getByRole("switch").all()) { const b = await item.boundingBox(); expect(b!.x).toBeGreaterThanOrEqual(0); }
+  expect(await noOverflow(page)).toBe(true);
+  await capture(page, `229-review-policy-${width}`);
+});

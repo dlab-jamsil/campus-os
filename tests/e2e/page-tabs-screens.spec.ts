@@ -50,7 +50,7 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]] as const) {
       const tasks = page.getByRole("tablist", { name: "내 업무" });
       await tasks.scrollIntoViewIfNeeded();
       await expectPageTabs(page, tasks, 2, width, info, "teacher-home");
-      await expect(page.getByRole("tabpanel", { name: /담당 학생 피드백/ })).toBeVisible();
+      await expect(page.getByRole("tabpanel", { name: /담당 학생 리포트/ })).toBeVisible();
 
       await page.getByRole("button", { name: "수업 관리", exact: true }).first().click();
       const dialog = page.getByRole("dialog", { name: /수업 관리$/ });

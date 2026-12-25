@@ -83,10 +83,17 @@ export function useReportBlockDraft({ scope, access, initial, defaultPeriod, onP
     setPeriod(report.document.period ?? defaultPeriod);
     setConflict(null); setError("");
   };
+  /** Applies a review command result from outside this hook; the inputs follow the latest report when nothing is unsaved. */
+  const adopt = (latest: PortalReport | null, tone: "notice" | "error", message: string) => {
+    const next = latest ? accept(latest) : null;
+    if (next && !dirty) { setBlocks(next.document.blocks); setPeriod(next.document.period ?? defaultPeriod); }
+    setFieldErrors([]);
+    setNotice(tone === "notice" ? message : ""); setError(tone === "error" ? message : "");
+  };
   const update = (index: number, next: EditorBlock) => {
     setBlocks(list => list.map((block, i) => i === index ? next : block));
     setFieldErrors(list => list.filter(item => item.blockIndex !== index));
   };
 
-  return { report, blocks, period, setPeriod, busy, error, notice, fieldErrors, conflict, dirty, save, publish, refresh, resolveConflict, update };
+  return { report, blocks, period, setPeriod, busy, error, notice, fieldErrors, conflict, dirty, save, publish, refresh, resolveConflict, update, adopt };
 }

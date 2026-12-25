@@ -45,6 +45,7 @@ export async function installReportBlockMock(page: Page, options: { missingTempl
     attendance: { present: 8, late: 1, absent: 1 },
     nextFailure: null as null | { status: number; body: Record<string, unknown> },
     reviewComment: {} as Partial<Record<Phase, string>>,
+    reviewRequired: {} as Partial<Record<Phase, boolean>>,
   };
   const calls: { method: string; path: string; body: Record<string, unknown> | null }[] = [];
 
@@ -103,7 +104,7 @@ export async function installReportBlockMock(page: Page, options: { missingTempl
     const template = demoTemplates[phase];
     return decorate(phase, {
       id: 950 + Object.keys(state.reports).length, enrollmentId: 51, semesterId: 101, phase, status: "DRAFT", version: 0, authorName: "Young", reviewedAt: null, published: false, publishedAt: null,
-      contentSchema: 2, content: null, submittedAt: null, reviewComment: state.reviewComment[phase] ?? null, reviewRequired: false,
+      contentSchema: 2, content: null, submittedAt: null, reviewComment: state.reviewComment[phase] ?? null, reviewRequired: !!state.reviewRequired[phase],
       document: { templateId: template.id, templateVersionId: template.versionId, templateName: template.name, templateRevision: 2, templateSchema: { schemaVersion: 1, sections: template.sections }, goalPlanRevision: 1, goalPlanIntro: intro, goals: demoGoals, period: options.withoutPeriod?.includes(phase) ? null : { from: "2026-08-01", through: "2026-10-16" }, metrics: options.withoutPeriod?.includes(phase) ? null : metrics("2026-08-01", "2026-10-16"), blocks: template.sections.map(section => ({ key: section.key, type: section.type, hidden: false, value: initialValue(section) })) },
     });
   };

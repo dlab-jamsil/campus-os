@@ -5,16 +5,6 @@
 .heading > div p { color: var(--muted); font-size: 12px; }
 .heading label { display: grid; gap: 5px; color: var(--muted); font-size: 11px; font-weight: 700; }
 .heading select { min-width: 190px; }
-.recipient { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
-.recipient > span { display: grid; width: 40px; height: 40px; flex: 0 0 auto; place-items: center; border-radius: 7px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 800; }
-.recipient div { display: grid; grid-template-columns: auto auto; align-items: baseline; gap: 2px 9px; }
-.recipient small { grid-column: 1 / -1; color: var(--muted); font-size: 11px; }
-.recipient em { color: var(--muted); font-size: 12px; font-style: normal; }
-.guardianPicker { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr)); gap: 8px; }
-.guardianPicker button { display: flex; align-items: center; gap: 9px; min-height: 62px; padding: 9px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--ink); text-align: left; }
-.guardianPicker button div { display: grid; min-width: 0; gap: 2px; }
-.guardianPicker button strong, .guardianPicker button em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.guardianPicker button em { color: var(--muted); font-size: 11px; font-style: normal; }
 .phases, .courses { display: flex; gap: 6px; flex-wrap: wrap; }
 .phases button, .courses button { min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--muted); white-space: nowrap; }
 .phases button.active, .courses button[aria-pressed="true"] { border-color: var(--ink); background: var(--soft); color: var(--ink); font-weight: 700; }
@@ -25,19 +15,16 @@
 .history article { display: grid; gap: 7px; width: min(82%, 680px); padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .history article.sent { justify-self: end; border-color: var(--line); background: var(--soft); }
 .history:has(> :global(.empty-state):only-child) { padding: 0; background: transparent; border: 0; }
-.guardianPicker > :global(.empty-state) { grid-column: 1 / -1; }
-.guardianPicker button[aria-current="true"] { border-color: var(--ink); background: var(--soft); }
 .history article > div { display: flex; align-items: center; gap: 7px; }
 .history article p { margin: 0; color: var(--ink); font-size: 13px; line-height: 1.6; white-space: pre-wrap; }
 .history article small { color: var(--muted); font-size: 11px; }
-.composer { display: grid; gap: 9px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
-.composeContext { display: flex; justify-content: space-between; gap: 12px; }
-.composeContext span { color: var(--muted); font-size: 12px; }
-.composer textarea { width: 100%; min-height: 110px; padding: 12px; line-height: 1.6; resize: vertical; }
-.composer textarea:focus { border-color: var(--ink); outline: 0; box-shadow: 0 0 0 3px var(--line); }
-.warning, .error { margin: 0; padding: 9px 10px; border-radius: 6px; font-size: 12px; }
-.warning { background: #fff7df; color: #71520b; }
+.error { margin: 0; padding: 9px 10px; border-radius: 6px; font-size: 12px; }
 .error { background: var(--error-soft); color: var(--error); }
 .actions { display: flex; justify-content: flex-end; gap: 8px; }
 .actions button { display: inline-flex; align-items: center; gap: 6px; }
-@media (max-width: 640px) { .heading, .composeContext { align-items: stretch; flex-direction: column; } .heading select { width: 100%; } .history article { width: 94%; } .recipient div, .guardianPicker { grid-template-columns: 1fr; } .recipient small { grid-column: auto; } }
+@media (max-width: 640px) { .heading { align-items: stretch; flex-direction: column; } .heading select { width: 100%; } .history article { width: 94%; } }
+.report { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.report p { margin: 0; line-height: 1.5; }
+.report small { color: var(--muted); font-size: 12px; }
+.reportLine { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+@media (max-width: 900px) { .report .actions button { min-height: var(--control-touch-height, 44px); } }

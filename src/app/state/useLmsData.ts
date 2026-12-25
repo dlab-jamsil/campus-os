@@ -5,6 +5,7 @@ import { useMessageNotifications } from "./useMessageNotifications";
 import { useStudentAssessmentSummary } from "./useStudentAssessmentSummary";
 import { useReportNoticeState } from "./useReportNoticeState";
 import { usePortalReportState } from "./usePortalReportState";
+import { useReportReviewState } from "./useReportReviewState";
 import { useCourseLessonLinks } from "./useCourseLessonLinks";
 import { useObjectives, type ObjectiveAccess } from "./useObjectives";
 import { useClassGoalPlanState, type ClassGoalPlanAccess } from "./useClassGoalPlanState";
@@ -175,6 +176,8 @@ export function useLmsData(
     feedback: feedbackState,
     portalReports: usePortalReportState(feedbackRequester),
     reportNotices: useReportNoticeState(feedbackRequester),
+    // 검토 설정은 관리자 설정 화면에서도 읽고 저장한다. 서버가 관리자 권한을 다시 확인한다.
+    reportReview: useReportReviewState(feedbackRequester ?? campusSettings?.requester ?? null),
     lessons: { ...useLessonState({ requester: lessonSession?.requester ?? null, scopeKey: lessonSession?.scopeKey ?? null, canEdit: lessonSession?.canEdit ?? false }, curriculum.query.data.courses, curriculum.query.retry), runtimeQuery },
     messageNotifications: useMessageNotifications(access.messageSummary?.requester ?? null, access.messageSummary?.scopeKey ?? null, messageSession?.canManageBindings ? messageSession.requester : null),
     messages: useMessageState(onNotify, messageSession?.requester ?? null, messageSession?.scopeKey ?? null, messageSession?.canManageBindings ?? false),

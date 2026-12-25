@@ -10,6 +10,7 @@ import { useConfirmation } from "../../../shared/ui/useConfirmation";
 import { ReportMessageDialog } from "../ReportMessageDialog";
 import { publishBlockReason } from "../report-publish-rules";
 import { ReportReviewNotice } from "../ReportReviewNotice";
+import type { ReviewSlot } from "../review/review-slot";
 import { fieldFeedback } from "./BlockField";
 import { ReportBlockFrame } from "./ReportBlockFrame";
 import { ReportBlockInput } from "./ReportBlockInput";
@@ -30,12 +31,14 @@ type Props = {
   onSchemaChanged: () => void;
   /** Block-level draft assistant composed by the page. Omitted, so no assistant renders. */
   renderAssist?: (slot: ReportAssistSlot) => ReactNode;
+  /** Review actions for the footer and the status history (FE-8). */
+  renderReview?: ReviewSlot;
 };
 
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
 /** Template-based report (contentSchema 2): one input per template section, suggestions with reasons, explicit save. */
-export function ReportBlockEditor({ target, phase, initialReport, access, canIssueLinks, onPending, onSchemaChanged, renderAssist }: Props) {
+export function ReportBlockEditor({ target, phase, initialReport, access, canIssueLinks, onPending, onSchemaChanged, renderAssist, renderReview }: Props) {
   const scope = { enrollmentId: target.enrollmentId, semesterId: target.semester.id, studentId: target.student.id, phase };
   const lastDate = target.semester.endDate && target.semester.endDate < today() ? target.semester.endDate : today();
   const defaultPeriod: ReportPeriod = { from: target.semester.startDate, through: lastDate };
@@ -61,6 +64,7 @@ export function ReportBlockEditor({ target, phase, initialReport, access, canIss
     })) return;
     draft.save();
   };
+  const review = renderReview?.({ report, dirty, disabled: busy || !!conflict, adopt: draft.adopt });
 
   return <article className={`section-panel ${styles.editor}`} aria-busy={busy} aria-labelledby="report-editor-title">
     <header className={styles.header}>
@@ -76,6 +80,7 @@ export function ReportBlockEditor({ target, phase, initialReport, access, canIss
     {draft.error && <p className={styles.alert} role="alert">{draft.error}</p>}
     {draft.notice && <p className={styles.status} role="status">{draft.notice}</p>}
     {conflict && <ReportConflictPanel mine={conflict.mine} minePeriod={conflict.period} latest={document} labelOf={labelOf} disabled={busy} onResolve={draft.resolveConflict} />}
+    {review?.history}
     <ReportPeriodPanel period={draft.period} applied={applied} pending={periodPending} min={target.semester.startDate} max={lastDate} computedAt={document.metrics?.computedAt ?? null} error={fieldErrors.find(item => item.scope === "period")} disabled={busy || !!conflict} onChange={draft.setPeriod} onRefresh={draft.refresh} />
     {fieldErrors.filter(item => item.scope === "report").map((item, i) => <p key={i} className={styles.fieldError}>{item.message}</p>)}
     <div className={styles.blocks}>{blocks.map((block, index) => {
@@ -88,6 +93,7 @@ export function ReportBlockEditor({ target, phase, initialReport, access, canIss
       <div className={styles.actions}>
         <button type="button" className="primary-button" disabled={busy || !!conflict || !dirty} onClick={() => void save()}>리포트 저장</button>
         <button type="button" className="ghost-button" disabled={busy || !!conflict || !!publishBlock} aria-describedby="report-footer-note" onClick={draft.publish}>포털에 공개</button>
+        {review?.actions}
         {report.published && <button type="button" className="ghost-button" disabled={busy} onClick={() => setMessageOpen(true)}>리포트 보내기</button>}
       </div>
       <p className={`${styles.meta} ${styles.footerNote}`} id="report-footer-note">{conflict ? "최신 작성본과 비교한 뒤 계속할 수 있어요." : publishBlock || "공개하면 학부모 포털에 보여요. 문자는 보내지 않아요."}</p>

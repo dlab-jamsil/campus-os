@@ -2,6 +2,7 @@ import type { ReportMessageAccess } from "./link-message-models";
 import type { PortfolioWork } from "../portfolio/model";
 import type { ReportPhase } from "../report-template/models";
 import type { EditorBlock, ReportDocument, ReportPeriod } from "./block-models";
+import type { ReportEvent, ReviewDecision } from "./review-models";
 
 export type ReportSections = { learning: string; growth: string; nextGoal: string };
 export type ReportContent = { sections: ReportSections; attendanceReference: { from: string; through: string } | null; approvedWorkIds: string[] };
@@ -25,6 +26,11 @@ export type PortalReportAccess = {
   draft: (scope: ReportScope) => Promise<PortalReport>;
   saveBlocks: (scope: ReportScope, blocks: EditorBlock[], version: number) => Promise<PortalReport>;
   refreshMetrics: (scope: ReportScope, period: ReportPeriod, expectedVersion: number) => Promise<PortalReport>;
+  /** DRAFT → SUBMITTED (BE #533). */
+  submit: (scope: ReportScope, expectedVersion: number) => Promise<PortalReport>;
+  /** Admin approval, or a rejection that needs a reason. */
+  review: (scope: ReportScope, expectedVersion: number, decision: ReviewDecision) => Promise<PortalReport>;
+  events: (scope: ReportScope) => Promise<ReportEvent[]>;
 };
 /** Same names as the feedback phase tabs, because both views share one phase selector. */
 export const portalReportPhaseLabels: Record<ReportPhase, string> = { BEGINNING: "학기 초", MIDDLE: "학기 중", ENDING: "학기 마무리" };

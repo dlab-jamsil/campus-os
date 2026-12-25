@@ -99,3 +99,5 @@
 @media (max-width: 900px) { .dateControls select, .todayButton, .classActions button { min-height: var(--control-touch-height); } }
 .roster a { display: inline-flex; align-items: center; min-height: 40px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 540px) { .roster a { min-height: 44px; } }
+.feedbackMore { display: flex; justify-content: flex-end; padding: 10px 16px; border-top: 1px solid var(--line); }
+@media (max-width: 900px) { .feedbackMore button { min-height: var(--control-touch-height, 44px); } }

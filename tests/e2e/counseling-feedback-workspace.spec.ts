@@ -42,7 +42,7 @@ test("담당 강사는 승인 작품 20개와 출결 기간을 저장하고 바�
   await page.getByRole("button", { name: "리포트 저장", exact: true }).click();
   await expect(page.getByRole("button", { name: "포털에 공개", exact: true })).toBeEnabled();
   expect(mock.calls.find(c => c.method === "PUT")?.body).toMatchObject({ approvedWorkIds: Array.from({ length: 20 }, (_, i) => 900 + i), attendanceReference: { from, through: from } });
-  await expect(page.getByRole("button", { name: "검토 완료 (선택)" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^(승인|반려)$/ })).toHaveCount(0);
   await page.getByRole("button", { name: "포털에 공개", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "문자는 발송하지 않았습니다" })).toBeVisible();
 });
@@ -61,7 +61,7 @@ test("포털 리포트 불러오기 확인·미저장 보호·409 최신본 비�
   await page.getByRole("button", { name: "학기 초 불러오기" }).click();
   await page.getByRole("button", { name: "덮어쓰기", exact: true }).click();
   await expect(learning).toHaveValue("학기 초 적응 상태를 기록한 초안입니다.");
-  await page.getByRole("tab", { name: "지난 학기 피드백", exact: true }).click();
+  await page.getByRole("tab", { name: "지난 피드백", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "작성 중인 내용이 있어요" })).toBeVisible();
   await page.getByRole("button", { name: "계속 작성", exact: true }).click();
   await page.getByLabel("성장 (필수)", { exact: true }).fill("내 성장 기록");
@@ -78,8 +78,8 @@ test("포털 리포트 불러오기 확인·미저장 보호·409 최신본 비�
   await expect(learning).toHaveValue("학기 초 적응 상태를 기록한 초안입니다.");
   await page.getByRole("button", { name: "리포트 저장", exact: true }).click();
   await expect(page.getByRole("button", { name: "포털에 공개", exact: true })).toBeEnabled();
-  await page.getByRole("button", { name: "검토 완료 (선택)" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "관리자 검토" })).toBeVisible();
+  await page.getByRole("button", { name: "승인", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "리포트를 승인했어요" })).toBeVisible();
   expect(mock.calls.filter(c => c.method === "PUT").at(-1)?.body?.version).toBe(1);
 });
 
@@ -88,7 +88,7 @@ for (const width of [1280, 768, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
     await page.unroute("**/api/v1/**");
     const mock = await installAuthMock(page, { manyFeedbackTargets: true });
-    await page.goto("/feedback");
+    await page.goto("/feedback?view=feedback");
     await loginAs(page, "관리자");
     const detail = page.getByRole("article", { name: "피드백 상세" });
     await expect(detail).toContainText("학기 초 적응 상태를 기록한 초안입니다.");
@@ -123,7 +123,7 @@ for (const width of [1280, 768, 390]) {
 test("지난 학기 이력은 종료된 수강의 보낸 피드백만 보여 준다", async ({ page }) => {
   await page.unroute("**/api/v1/**");
   await installAuthMock(page, { includeHistoricalFeedback: true });
-  await page.goto("/feedback"); await loginAs(page, "관리자");
+  await page.goto("/feedback?view=feedback"); await loginAs(page, "관리자");
   await page.getByLabel("피드백 학기").selectOption("100");
   await expect(page.getByText("지난 학기 성장 기록입니다.")).toBeVisible();
   await expect(page.getByRole("article", { name: "피드백 상세" })).toContainText("보호자에게 보냈어요.");
@@ -156,13 +156,13 @@ for (const login of ["staff", "sample-student"]) test(`${login} 직접 URL은 �
 test("강사 피드백 권한의 메뉴와 직접 URL을 일치시킨다", async ({ page }) => {
   await page.unroute("**/api/v1/**");
   await installAuthMock(page, { capabilities: [] });
-  await page.goto("/feedback"); await loginWithCredentials(page, "young");
+  await page.goto("/feedback?view=feedback"); await loginWithCredentials(page, "young");
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole("link", { name: "학기 피드백", exact: true })).toHaveCount(0);
 });
 
 test("담당 강사는 피드백 메뉴에서 조회하고 빈 검색을 복구한다", async ({ page }) => {
-  await page.goto("/feedback"); await loginWithCredentials(page, "young");
+  await page.goto("/feedback?view=feedback"); await loginWithCredentials(page, "young");
   await expect(page.getByRole("article", { name: "피드백 상세" })).toContainText("Young");
   await expect(page.getByRole("link", { name: "학기 피드백", exact: true })).toBeVisible();
   await page.getByLabel("피드백 대상 검색").fill("없는 학생");
@@ -175,7 +175,7 @@ test("피드백 조회 오류는 다시 불러오기 전까지 이력을 보여 
   await page.unroute("**/api/v1/**");
   await installAuthMock(page);
   await page.route("**/api/v1/feedback/semesters?*", route => route.fulfill({ status: 500, json: {} }));
-  await page.goto("/feedback"); await loginAs(page, "관리자");
+  await page.goto("/feedback?view=feedback"); await loginAs(page, "관리자");
   await expect(page.getByRole("alert")).toContainText("피드백을 불러오지 못했습니다.");
   await expect(page.getByRole("article", { name: "피드백 상세" })).toHaveCount(0);
   await page.unroute("**/api/v1/feedback/semesters?*");
@@ -222,7 +222,7 @@ for (const clear of [true, false]) test(clear ? "늦은 상담 상세 응답이 
 test("피드백 200% 글자 크기와 reduced motion에서도 이력을 읽을 수 있다", async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/feedback"); await loginAs(page, "관리자");
+  await page.goto("/feedback?view=feedback"); await loginAs(page, "관리자");
   await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
   await expect(page.getByRole("article", { name: "피드백 상세" })).toContainText("학기 초 적응 상태를 기록한 초안입니다.");
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
