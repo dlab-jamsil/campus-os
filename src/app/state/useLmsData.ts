@@ -1,3 +1,4 @@
+import { useOpsAssistant } from "./useOpsAssistant";
 import { useCallback } from "react";
 import { useCurriculumQuery } from "./useCurriculumQuery";
 import { getPublishedCourseMap } from "../../entities/curriculum/api/curriculum-repository";
@@ -88,6 +89,7 @@ export function useLmsData(
     lesson: { requester: AuthenticatedRequester; scopeKey: string; canEdit: boolean } | null;
     messageSummary: { requester: AuthenticatedRequester; scopeKey: string } | null;
     message: { requester: AuthenticatedRequester; scopeKey: string; canManageBindings: boolean } | null;
+    opsAssistant?: { requester: AuthenticatedRequester; scopeKey: string } | null;
     /** 리포트 초안 도우미. 피드백 화면의 ADMIN·피드백 작성 강사에게만 전달한다. 서버가 담당 범위를 다시 확인한다. */
     reportAssist?: { requester: AuthenticatedRequester; scopeKey: string } | null;
     operationRequester: AuthenticatedRequester | null;
@@ -149,6 +151,12 @@ export function useLmsData(
   const studentAccountHandoff = useStudentAccountHandoff(access.handoffRequester, access.creationRequester, studentDirectory.query.data.selectedId, access.accountScopeKey, () => studentAccounts.query.retry());
   const studentAccounts = useStudentAccountState(onNotify, accountRequester, studentAccountHandoff.query.retry, access.handoffRequester);
   const operations = useOperationState(onNotify, operationRequester);
+  const opsAssistant = useOpsAssistant(access.opsAssistant ?? null, () => {
+    attendanceState.query.retry();
+    dashboardState.query.retry();
+    studentDirectory.query.retry();
+    studentOperation.plannedAbsences.retry();
+  });
   const data = {
     studentAssessment: useStudentAssessmentSummary(access.studentSummaryRequester, studentDirectory.query.data.selectedId),
     studentOperation,
@@ -162,7 +170,7 @@ export function useLmsData(
     attendance: attendanceState,
     counseling: useCounselingState(onNotify, counselingRequester),
     contests: useContestState(onNotify, contest?.requester ?? null, contest?.scopeKey ?? null, contest?.canReview ?? false, contest?.canReadRegistrations ?? false, contest?.canManageRegistrations ?? false),
-    campusSettings: useCampusSettingsState(onNotify, campusSettings?.requester ?? null, campusSettings?.scopeKey ?? null),
+    campusSettings: useCampusSettingsState(onNotify, campusSettings?.requester ?? null, campusSettings?.scopeKey ?? null, opsAssistant?.status.retry),
     // 리포트 템플릿은 캠퍼스 설정과 같은 관리자 전용 설정 화면에서만 연결한다.
     reportTemplates: useReportTemplateState(onNotify, campusSettings?.requester ?? null, campusSettings?.scopeKey ?? null),
     curriculum,
@@ -184,6 +192,7 @@ export function useLmsData(
     messageTargets: useMessageTargetRoster(messageSession?.requester ?? null, messageSession?.scopeKey ?? null),
     // 작성 도우미는 문자 화면(ADMIN·STAFF)에서만 상태를 읽는다. 서버가 역할·캠퍼스 설정을 다시 확인한다.
     messageAssist: useAiAssist(messageSession?.requester ?? null, messageSession?.scopeKey ?? null),
+    opsAssistant,
     reportAssist: useAiAssist(access.reportAssist?.requester ?? null, access.reportAssist?.scopeKey ?? null),
     operations,
     schedule: scheduleState,

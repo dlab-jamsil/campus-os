@@ -785,3 +785,7 @@ null, 미래의 알 수 없는 값은 UNKNOWN으로 처리한다. null/UNKNOWN�
 - 바꾸기·덧붙이기는 작성기의 미저장 값만 바꾼다. 본문은 양식 `maxLength`(기본 3,000자), 항목은 1,000자와 양식 항목 수 상한을 UTF-16 길이로 다시 확인한다. 저장·공개·버전 충돌은 기존 리포트 API 흐름을 그대로 거친다.
 - 503 `AI_ASSIST_DISABLED`·403은 같은 화면의 도우미 상태(`suspended`)에 남겨 다른 블록도 막거나 숨긴다. `MASK_TOKEN_REMAINING`이 넣은 뒤에도 남는 경우를 위해 작성기는 가림 표식 패턴으로 블록을 검사해 경고하고 공개를 막는다(서버 저장 검증과 별개의 화면 안내).
 - 404 `AI_ASSIST_REPORT_NOT_FOUND`·422 `AI_ASSIST_BLOCK_NOT_DRAFTABLE`은 다시 만들기를 막고, 422 `AI_ASSIST_SOURCE_EMPTY`는 자료나 메모를 바꿔 다시 시도하게 한다. 그 밖의 코드는 문자 작성 도우미와 같다.
+
+## 운영 도우미
+
+[대화 API](https://github.com/dlab-jamsil/dlab-jamsil-campus_backend/blob/5d5cdeb2/docs/ASSISTANT_API.md)와 [확인·취소 API](https://github.com/dlab-jamsil/dlab-jamsil-campus_backend/blob/5d5cdeb2/docs/ASSISTANT_TOOLS.md)를 따른다. 첫 안내 확인은 기존 작성 도우미의 PUT 요청을 공유한다. 전송 재시도는 같은 메시지 식별자를 유지하며, 확인 시 409 STALE이면 새 카드에서 다시 확인한다. 알 수 없는 행동은 실행하지 않는다.

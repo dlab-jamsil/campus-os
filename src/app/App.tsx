@@ -53,6 +53,8 @@ export function App() {
   const settingsRequester = sessionPhase === "authenticated" && session?.role === "admin" && activePage === "settings" ? service : null; const messageSession = sessionPhase === "authenticated" && session && activePage === "messages" && (session.role === "admin" || session.role === "staff") ? { requester: service, scopeKey: `${session.id}:${session.campusId}`, canManageBindings: session.role === "admin" } : null;
   const contestSession = sessionPhase === "authenticated" && session && activePage === "contests" ? { requester: service, scopeKey: `${session.id}:${session.role}:${session.campusId}`, canReview: session.role === "admin", canReadRegistrations: session.role === "admin" || session.role === "staff" || (session.role === "teacher" && accountPermissions.studentRecords), canManageRegistrations: session.role === "admin" || session.role === "staff" } : null;
   const data = useLmsData(notify, {
+    opsAssistant: authenticated && role === authenticated.role && (role === "admin" || (role === "staff" && accountPermissions.attendanceManage))
+      ? { requester: service, scopeKey: `${authenticated.id}:${authenticated.campusId}:${role}` } : null,
     permanentDeletionRequester: authenticated?.role === "admin" ? service : null,
     profilePortfolio: authenticated && directoryRequester && (authenticated.role === "admin" || authenticated.role === "teacher") ? { requester: directoryRequester, scopeKey: `${authenticated.id}:${authenticated.campusId}`, canReview: authenticated.role === "admin" || authenticated.role === "teacher" } : null,
     portfolio: authenticated && requirements.portfolio && authenticated.role === "student" && authenticated.studentId ? { requester: service, scopeKey: `${authenticated.id}:${authenticated.campusId}`, studentId: authenticated.studentId, canReview: false } : authenticated && requirements.portfolio && (authenticated.role === "admin" || (authenticated.role === "teacher" && accountPermissions.studentRecords)) ? { requester: service, scopeKey: `${authenticated.id}:${authenticated.campusId}`, studentId: null, canReview: true } : null,
@@ -226,6 +228,7 @@ export function App() {
     <><div data-wide-schedule={activePage === "schedule" && wideSchedule || undefined} className={`${styles.appShell} ${lessonFocus ? styles.lessonFocus : ""}`}>
       {!lessonFocus && <SkipToContent target="campus-content" />}
       {!lessonFocus && <CampusNavigation
+        assistant={data.opsAssistant}
         messageSummary={data.messageNotifications.summary}
         activePage={activePage}
         availablePages={availablePages}
