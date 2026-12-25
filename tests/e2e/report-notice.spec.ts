@@ -1,5 +1,5 @@
 import { mkdir } from "node:fs/promises";
-import { expect, installAuthMock, loginAs, loginWithCredentials, test } from "./support/core-flow-fixture";
+import { expect, loginAs, loginWithCredentials, test } from "./support/core-flow-fixture";
 import { installReportNoticeMock } from "./support/report-notice-fixture";
 import type { Page } from "@playwright/test";
 
@@ -236,10 +236,10 @@ test("담당 강사는 새 링크 만료 일시 없이 유효한 링크가 있�
   expect(mock.calls.find(call => call.path.endsWith("/batch"))?.body).toMatchObject({ classId: 4, linkExpiresAt: null });
 });
 
-for (const width of [1280, 768, 390]) test(`${width}px 지난 학기 피드백은 작성·발송 없이 본문과 작성 강사를 읽는다`, async ({ page }) => {
+for (const width of [1280, 768, 390]) test(`${width}px 지난 피드백은 작성·발송 없이 본문과 작성 강사를 읽는다`, async ({ page }) => {
   await page.setViewportSize({ width, height: heights[width] });
-  await page.goto("/feedback"); await loginAs(page, "관리자");
-  await expect(page.getByRole("tab", { name: "지난 학기 피드백" })).toHaveAttribute("aria-selected", "true");
+  await page.goto("/feedback?view=feedback"); await loginAs(page, "관리자");
+  await expect(page.getByRole("tab", { name: "지난 피드백" })).toHaveAttribute("aria-selected", "true");
   const detail = page.getByRole("article", { name: "피드백 상세" });
   await expect(detail).toContainText("학기 초 적응 상태를 기록한 초안입니다.");
   await expect(detail).toContainText("보호자에게 보내지 않은 초안이에요.");
@@ -250,19 +250,6 @@ for (const width of [1280, 768, 390]) test(`${width}px 지난 학기 피드백�
   expect(await noOverflow(page)).toBe(true);
   await page.evaluate(() => window.scrollTo(0, 0));
   await capture(page, `223-history-${width}`);
-});
-
-test("열려 있던 강사 피드백 창이 410을 받으면 리포트 안내로 바뀌었다고 알린다", async ({ page }) => {
-  await page.unroute("**/api/v1/**"); await installAuthMock(page);
-  await page.route("**/api/v1/feedback/enrollments/51/phases/BEGINNING/draft?*", route => route.fulfill({ status: 410, json: { code: "FEEDBACK_SMS_RETIRED", message: "retired" } }));
-  await page.goto("/"); await loginAs(page, "Young 강사");
-  await page.getByRole("tab", { name: /담당 학생 피드백/ }).click();
-  await page.getByRole("button", { name: /샘플학생01.*Python C1/ }).click();
-  const dialog = page.getByRole("dialog", { name: "샘플학생01 학기 초" });
-  await dialog.getByLabel("피드백 내용").fill("이전 화면에서 작성한 내용");
-  await dialog.getByRole("button", { name: "임시저장" }).click();
-  await expect(dialog.getByRole("alert")).toContainText("학기 피드백 문자는 학기별 리포트로 바뀌었어요.");
-  await expect(dialog.getByLabel("피드백 내용")).toHaveValue("이전 화면에서 작성한 내용");
 });
 
 test("학습 내용 미리보기를 연결한 템플릿은 리포트 보내기에서 고를 수 없다", async ({ page }) => {

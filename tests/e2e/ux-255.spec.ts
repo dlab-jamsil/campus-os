@@ -1,9 +1,9 @@
 import { expect, installAuthMock, loginAs, test } from "./support/core-flow-fixture";
 
-test("확인할 기록이 없고 피드백이 남으면 강사 홈은 피드백부터 보여준다", async ({ page }) => {
+test("확인할 기록이 없으면 강사 홈은 담당 학생 리포트부터 보여준다", async ({ page }) => {
   await page.route("**/api/v1/operation-logs?*", (route) => route.fulfill({ json: { items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 } }));
   await page.goto("/"); await loginAs(page, "Young 강사");
-  await expect(page.getByRole("tab", { name: /담당 학생 피드백/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: /담당 학생 리포트/ })).toHaveAttribute("aria-selected", "true");
   await page.getByRole("tab", { name: /확인할 기록/ }).click();
   await expect(page.getByRole("tab", { name: /확인할 기록/ })).toHaveAttribute("aria-selected", "true");
 });

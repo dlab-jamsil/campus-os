@@ -4,10 +4,12 @@ import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Settings, CalendarCheck2 } from "lucide-react";
 import type { AttendanceRow, ClassStudentMemo, ClassStudentMemoInput } from "../../entities/models";
-import { feedbackDeliveryKey, type FeedbackDelivery, type FeedbackDeliveryState, type FeedbackPhase, type FeedbackSemester, type FeedbackTarget, type TermFeedback } from "../../entities/feedback/api/feedback-mapper";
+import type { FeedbackPhase, FeedbackSemester } from "../../entities/feedback/api/feedback-mapper";
+import { reportStatusBadge, reportStatusLabels } from "../../entities/portal-report/report-status";
+import type { ReportProgressRow, ReportReviewAccess } from "../../entities/portal-report/review-models";
+import { useReportProgress } from "../../features/portal-report/progress/useReportProgress";
 import type { OperationLog } from "../../entities/operation/api/operation-log-mapper";
 import { TeacherClassJournalModal, type TeacherClassItem } from "../../features/dashboard/attendance/TeacherClassJournalModal";
-import { TeacherFeedbackModal } from "../../features/feedback/TeacherFeedbackModal";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { FormField, SelectControl } from "../../shared/ui/FormControls";
 import { SegmentedControl } from "../../shared/ui/SegmentedControl";
@@ -45,14 +47,10 @@ type TeacherDashboardPageProps = {
   canWriteFeedback: boolean;
   canReadStudents: boolean;
   classStudentMemos: ClassStudentMemo[];
-  feedbackEntries: TermFeedback[];
-  feedbackDeliveries: Record<string, FeedbackDeliveryState>;
-  feedbackError: Error | null;
-  feedbackIsLoading: boolean;
-  feedbackIsSaving: boolean;
-  feedbackIsSending: boolean;
   feedbackSemesters: FeedbackSemester[];
-  feedbackTargets: FeedbackTarget[];
+  /** 담당 반 리포트 작성 현황. 행을 누르면 학기 피드백의 포털 리포트로 이동한다. */
+  reportReview: ReportReviewAccess;
+  onOpenReports: (search: string) => void;
   operationPanel: ReactNode;
   operationRows: OperationLog[];
   onAddClassStudentMemo: (memo: ClassStudentMemoInput) => Promise<void>;
@@ -60,9 +58,6 @@ type TeacherDashboardPageProps = {
   onAttendanceDateChange: (date: string) => void;
   onNotify: (message: string) => void;
   onRetryAttendance: () => void;
-  onRetryFeedback: () => void;
-  onSaveFeedback: (input: { target: FeedbackTarget; phase: FeedbackPhase; body: string; version: number | null }) => Promise<TermFeedback>;
-  onSendFeedback: (entry: TermFeedback) => Promise<{ feedback: TermFeedback; delivery: FeedbackDelivery }>;
   onSetClassAttendance: (row: AttendanceRow, status: AttendanceRow["status"]) => Promise<void>;
   teacherName: string;
   teacherAccountId: string;
@@ -75,13 +70,15 @@ type TeacherDashboardPageProps = {
 };
 
 const feedbackPhaseOptions: { value: FeedbackPhase; label: string }[] = [{ value: "beginning", label: "학기 초" }, { value: "middle", label: "학기 중" }, { value: "ending", label: "학기 마무리" }];
+const wirePhase = { beginning: "BEGINNING", middle: "MIDDLE", ending: "ENDING" } as const;
+// 강사가 손을 대야 하는 상태: 작성 전, 작성 중, 반려됨.
+const remainingCount = (counts: Record<string, number> | undefined) => counts ? counts.NOT_STARTED + counts.DRAFT + counts.CHANGES_REQUESTED : 0;
 
-export function TeacherDashboardPage({ announcementPanel, secondaryPanel, dashboardError, currentSemester, scheduleLoading, scheduleError, onRetrySchedule, attendanceError, attendanceLoading, attendancePendingKeys, attendanceRows, canManageAttendance, canWriteFeedback, canReadStudents, classStudentMemos, feedbackDeliveries, feedbackEntries, feedbackError, feedbackIsLoading, feedbackIsSaving, feedbackIsSending, feedbackSemesters, feedbackTargets, onAttendanceDateChange, operationPanel, operationRows, onAddClassStudentMemo, onLoadClassStudentMemos, onNotify, onRetryAttendance, onRetryFeedback, onSaveFeedback, onSendFeedback, onSetClassAttendance, teacherAccountId, teacherClasses, teacherName, workflow, worksReview, onConfirmOperationLog, operationPending, operationState }: TeacherDashboardPageProps) {
+export function TeacherDashboardPage({ announcementPanel, secondaryPanel, dashboardError, currentSemester, scheduleLoading, scheduleError, onRetrySchedule, attendanceError, attendanceLoading, attendancePendingKeys, attendanceRows, canManageAttendance, canWriteFeedback, canReadStudents, classStudentMemos, feedbackSemesters, reportReview, onOpenReports, onAttendanceDateChange, operationPanel, operationRows, onAddClassStudentMemo, onLoadClassStudentMemos, onNotify, onRetryAttendance, onSetClassAttendance, teacherAccountId, teacherClasses, teacherName, workflow, worksReview, onConfirmOperationLog, operationPending, operationState }: TeacherDashboardPageProps) {
   const [selectedTaskView, setTaskView] = useState<"records" | "feedback" | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [journalClassIndex, setJournalClassIndex] = useState<number | null>(null);
   const [feedbackPhase, setFeedbackPhase] = useState<FeedbackPhase>("beginning");
-  const [feedbackTarget, setFeedbackTarget] = useState<FeedbackTarget | null>(null);
   const [feedbackSemesterId, setFeedbackSemesterId] = useState("");
   const prompts = useSessionPrompts(teacherClasses, workflow, !scheduleLoading && !scheduleError && Boolean(currentSemester), onRetrySchedule);
   useEffect(() => { workflow.query.setRange(currentSemester?.startDate ?? ""); }, [currentSemester?.startDate, workflow.query.setRange]);
@@ -95,13 +92,15 @@ export function TeacherDashboardPage({ announcementPanel, secondaryPanel, dashbo
     ?? { iso: today, date: today, week: "수업일", breakWeek: false };
   const visibleTeacherClasses = teacherClasses.filter((item) => item.date === selectedWeek.iso);
   const semesters = feedbackSemesters;
-  const visibleFeedbackTargets = feedbackTargets.filter((target) => target.semester.id === feedbackSemesterId
-    && (target.enrollmentStatus === "enrolled" || target.enrollmentStatus === "paused")
-    && target.phases.some(phase => phase.phase === feedbackPhase && phase.eligible));
-  const phaseFeedback = feedbackEntries.filter((entry) => entry.semester.id === feedbackSemesterId && entry.phase === feedbackPhase);
-  const teacherFeedbackDone = visibleFeedbackTargets.filter((target) => phaseFeedback.some((entry) => entry.enrollmentId === target.enrollmentId && entry.status === "sent")).length;
-  const teacherFeedbackRate = visibleFeedbackTargets.length ? Math.round((teacherFeedbackDone / visibleFeedbackTargets.length) * 100) : 0;
-  const feedbackPendingCount = Math.max(0, visibleFeedbackTargets.length - teacherFeedbackDone);
+  const reports = useReportProgress(reportReview, canWriteFeedback && feedbackSemesterId ? feedbackSemesterId : undefined, wirePhase[feedbackPhase]);
+  const reportTotal = reports.data?.total ?? 0;
+  const reportPublished = reports.data?.counts.PUBLISHED ?? 0;
+  const reportRate = reportTotal ? Math.round((reportPublished / reportTotal) * 100) : 0;
+  const reportCounts = reports.data?.counts;
+  const feedbackPendingCount = remainingCount(reportCounts);
+  const phaseLabel = feedbackPhaseOptions.find((option) => option.value === feedbackPhase)?.label ?? "";
+  const reportQuery = (extra: Record<string, string>) => `?${new URLSearchParams({ semester: feedbackSemesterId, phase: wirePhase[feedbackPhase], ...extra })}`;
+  const openReport = (row: ReportProgressRow) => onOpenReports(reportQuery({ view: "report", enrollment: row.enrollmentId }));
   const taskView = selectedTaskView ?? (teacherRecords.length || operationState.error ? "records" : "feedback");
   useEffect(() => { if (semesters.length > 0 && !semesters.some((semester) => semester.id === feedbackSemesterId)) setFeedbackSemesterId((semesters.find((semester) => semester.status === "current") ?? semesters[0]).id); }, [feedbackSemesterId, semesters]);
 
@@ -112,7 +111,7 @@ export function TeacherDashboardPage({ announcementPanel, secondaryPanel, dashbo
     id: "teacher-task", value: taskView,
     options: [
       { value: "records", label: "확인할 기록", count: teacherRecords.length, countLabel: `확인 필요 ${teacherRecords.length}건` },
-      { value: "feedback", label: "담당 학생 피드백", count: feedbackPendingCount, countLabel: `남은 피드백 ${feedbackPendingCount}명` },
+      { value: "feedback", label: "담당 학생 리포트", count: feedbackPendingCount, countLabel: `작성할 리포트 ${feedbackPendingCount}명` },
     ],
   } as const;
 
@@ -181,20 +180,18 @@ export function TeacherDashboardPage({ announcementPanel, secondaryPanel, dashbo
                   </SelectControl>
                 </FormField>
                 <div className={styles.feedbackPhase}>
-                  <span>피드백 시기</span>
-                  <SegmentedControl ariaLabel="피드백 시기" onChange={setFeedbackPhase} options={feedbackPhaseOptions} value={feedbackPhase} />
+                  <span>리포트 유형</span>
+                  <SegmentedControl ariaLabel="리포트 유형" onChange={setFeedbackPhase} options={feedbackPhaseOptions} value={feedbackPhase} />
                 </div>
               </div>
               <div className={styles.feedbackRate}>
-                <div><strong>{teacherFeedbackRate}%</strong><span>{teacherFeedbackDone}/{visibleFeedbackTargets.length}건 전송 완료</span></div>
-                <div aria-label={`피드백 ${teacherFeedbackRate}% 전송 완료`} aria-valuemax={100} aria-valuemin={0} aria-valuenow={teacherFeedbackRate} className={styles.feedbackProgress} role="progressbar"><span style={{ width: `${teacherFeedbackRate}%` }} /></div>
+                <div><strong>{reportRate}%</strong><span>{reportPublished}/{reportTotal}명 공개 · 작성할 리포트 {feedbackPendingCount}명{reportCounts ? ` · 검토 대기 ${reportCounts.SUBMITTED}명` : ""}{reportCounts?.REVIEWED ? ` · 공개 대기 ${reportCounts.REVIEWED}명` : ""}</span></div>
+                <div aria-label={`${phaseLabel} 리포트 ${reportRate}% 공개`} aria-valuemax={100} aria-valuemin={0} aria-valuenow={reportRate} className={styles.feedbackProgress} role="progressbar"><span style={{ width: `${reportRate}%` }} /></div>
               </div>
-              <div aria-label="담당 학생 피드백 대상" className={styles.feedbackList}>
-                {feedbackIsLoading ? <LoadingSkeleton label="피드백 대상을 불러오는 중" rows={4} /> : feedbackError ? <div className={styles.feedbackState} role="alert"><strong>피드백을 불러오지 못했습니다.</strong><button className="ghost-button" onClick={onRetryFeedback} type="button">다시 불러오기</button></div> : visibleFeedbackTargets.length === 0 ? <div className={styles.feedbackState} role="status">이 학기에 작성할 피드백이 없습니다.</div> : visibleFeedbackTargets.map((target) => {
-                  const status = phaseFeedback.find((entry) => entry.enrollmentId === target.enrollmentId)?.statusLabel ?? "작성 필요";
-                  return <button className={styles.feedbackRow} disabled={!canWriteFeedback} key={`${target.enrollmentId}-${target.semester.id}`} onClick={() => setFeedbackTarget(target)} type="button"><span className={styles.feedbackIdentity}><strong>{target.student.name}</strong><span>{target.course.name} · {target.instructor?.name ?? "강사 미배정"}</span></span><StatusBadge status={status} /></button>;
-                })}
+              <div aria-label="담당 학생 리포트 대상" className={styles.feedbackList}>
+                {reports.loading ? <LoadingSkeleton label="리포트 작성 현황을 불러오는 중" rows={4} /> : reports.error ? <div className={styles.feedbackState} role="alert"><strong>리포트 작성 현황을 불러오지 못했어요.</strong><button className="ghost-button" onClick={reports.reload} type="button">다시 불러오기</button></div> : !reports.data?.rows.length ? <div className={styles.feedbackState} role="status">이 학기에 작성할 {phaseLabel} 리포트가 없어요.</div> : reports.data.rows.map((row) => <button aria-label={`${row.studentName} ${row.courseName} ${phaseLabel} 리포트 열기, ${reportStatusLabels[row.status]}`} className={styles.feedbackRow} disabled={!canWriteFeedback} key={row.enrollmentId} onClick={() => openReport(row)} type="button"><span className={styles.feedbackIdentity}><strong>{row.studentName}</strong><span>{row.className} · {row.courseName}</span></span><StatusBadge {...reportStatusBadge(row.status)} /></button>)}
               </div>
+              {canWriteFeedback && <div className={styles.feedbackMore}><button className="ghost-button" type="button" onClick={() => onOpenReports(reportQuery({ view: "progress" }))}>작성 현황 전체 보기</button></div>}
             </div>
           )}
         </article>
@@ -222,7 +219,6 @@ export function TeacherDashboardPage({ announcementPanel, secondaryPanel, dashbo
           weekLabel={`${selectedWeek.week} · ${selectedWeek.date}`}
         />
       )}
-      {feedbackTarget && (() => { const entry = phaseFeedback.find((item) => item.enrollmentId === feedbackTarget.enrollmentId); return <TeacherFeedbackModal delivery={entry ? feedbackDeliveries[feedbackDeliveryKey(entry.id, entry.version)] : undefined} entry={entry} isSaving={feedbackIsSaving} isSending={feedbackIsSending} onClose={() => setFeedbackTarget(null)} onSaveDraft={onSaveFeedback} onSend={onSendFeedback} phase={feedbackPhase} target={feedbackTarget} />; })()}
     </section>
   );
 }

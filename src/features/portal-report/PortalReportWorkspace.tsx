@@ -6,6 +6,9 @@ import { portalReportPhaseLabels, type PortalReport, type PortalReportAccess } f
 import type { ReportPhase } from "../../entities/report-template/models";
 import { ReportBlockEditor } from "./block/ReportBlockEditor";
 import { PortalReportEditor } from "./PortalReportEditor";
+import { ReportEventHistory } from "./review/ReportEventHistory";
+import { ReportReviewActions } from "./review/ReportReviewActions";
+import type { ReviewSlot } from "./review/review-slot";
 import styles from "./PortalReportWorkspace.module.css";
 
 type Props = { target: FeedbackTarget; phase: ReportPhase; access: PortalReportAccess; canReview: boolean; onPending: (pending: boolean) => void; renderAssist?: (slot: ReportAssistSlot) => ReactNode };
@@ -36,12 +39,16 @@ export function PortalReportWorkspace({ target, phase, access, canReview, onPend
   };
   const reopen = () => setReload(value => value + 1);
   const phaseLabel = portalReportPhaseLabels[phase];
+  const renderReview: ReviewSlot = ({ report, dirty, disabled, lock, adopt }) => ({
+    actions: <ReportReviewActions scope={scope} studentName={target.student.name} phaseLabel={phaseLabel} report={report} access={access} canReview={canReview} dirty={dirty} disabled={disabled} onPending={onPending} onLock={lock} onResult={outcome => adopt(outcome.report, outcome.tone, outcome.message)} />,
+    history: <ReportEventHistory scope={scope} access={access} version={report.version} />,
+  });
 
   if (state.kind === "loading") return <article className={`section-panel ${styles.panel}`} aria-busy="true"><p role="status">{phaseLabel} 리포트를 불러오는 중이에요.</p></article>;
   if (state.kind === "error") return <article className={`section-panel ${styles.panel}`}><p role="alert">리포트를 불러오지 못했어요. 다시 시도해 주세요.</p><button className="ghost-button" type="button" onClick={reopen}>다시 불러오기</button></article>;
   const { report } = state;
-  if (report?.contentSchema === 2) return <ReportBlockEditor key={`${report.id}:${reload}`} target={target} phase={phase} initialReport={report} access={access} canIssueLinks={canReview} onPending={onPending} onSchemaChanged={reopen} renderAssist={renderAssist} />;
-  if (report?.contentSchema === 1 || state.legacy) return <PortalReportEditor key={`${report?.id ?? "new"}:${reload}`} target={target} phase={phase} initialReport={report?.contentSchema === 1 ? report : null} access={access} canReview={canReview} onPending={onPending} onSchemaChanged={reopen} />;
+  if (report?.contentSchema === 2) return <ReportBlockEditor key={`${report.id}:${reload}`} target={target} phase={phase} initialReport={report} access={access} canIssueLinks={canReview} onPending={onPending} onSchemaChanged={reopen} renderAssist={renderAssist} renderReview={renderReview} />;
+  if (report?.contentSchema === 1 || state.legacy) return <PortalReportEditor key={`${report?.id ?? "new"}:${reload}`} target={target} phase={phase} initialReport={report?.contentSchema === 1 ? report : null} access={access} canReview={canReview} onPending={onPending} onSchemaChanged={reopen} renderReview={renderReview} />;
   return <article className={`section-panel ${styles.panel}`} aria-labelledby="report-start-title">
     <header className={styles.header}><h2 id="report-start-title">{target.student.name} · {phaseLabel} 리포트</h2><p className={styles.meta}>{target.semester.name} · {target.course.name} · 담당 {target.instructor?.name ?? "미배정"}</p></header>
     <p>아직 작성한 {phaseLabel} 리포트가 없어요. 관리자가 게시한 양식과 확정된 수업 학기 학습 목표로 초안을 만들어요.</p>

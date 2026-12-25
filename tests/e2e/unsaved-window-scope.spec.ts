@@ -11,7 +11,8 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) test(`고�
   await page.goto("/students?student=4&view=profile");
   await loginAs(page, "관리자");
   await page.getByRole("tablist", { name: "학생 프로필 탭" }).getByRole("tab", { name: "피드백", exact: true }).click();
-  const feedback = page.getByLabel("피드백 문자 내용");
+  await page.getByRole("button", { name: "별도 연락 기록", exact: true }).click();
+  const feedback = page.getByLabel("별도 연락 내용");
   await feedback.fill("작성 중인 피드백");
 
   const prompt = page.getByRole("dialog", { name: "작성 중인 내용이 있어요" });
@@ -69,7 +70,8 @@ test("두 창 모두 작성 중이면 닫은 창의 내용만 버리고 다른 �
   await page.goto("/students?student=4&view=profile");
   await loginAs(page, "관리자");
   await page.getByRole("tablist", { name: "학생 프로필 탭" }).getByRole("tab", { name: "피드백", exact: true }).click();
-  const feedback = page.getByLabel("피드백 문자 내용");
+  await page.getByRole("button", { name: "별도 연락 기록", exact: true }).click();
+  const feedback = page.getByLabel("별도 연락 내용");
   await feedback.fill("작성 중인 피드백");
   const prompt = page.getByRole("dialog", { name: "작성 중인 내용이 있어요" });
 

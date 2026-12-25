@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import type { InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import styles from "./FormControls.module.css";
 
 const classes = (...values: Array<string | undefined>) => values.filter(Boolean).join(" ");
@@ -26,6 +26,6 @@ export function SelectControl({ className, children, ...props }: SelectHTMLAttri
   return <select className={classes(styles.control, className)} {...props}>{children}</select>;
 }
 
-export function TextareaControl({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function TextareaControl({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement> & { ref?: Ref<HTMLTextAreaElement> }) {
   return <textarea className={classes(styles.control, styles.textarea, className)} {...props} />;
 }

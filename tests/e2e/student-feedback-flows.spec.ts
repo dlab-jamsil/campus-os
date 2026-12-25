@@ -1,4 +1,5 @@
 import { expect, installAuthMock, loginAs, test } from "./support/core-flow-fixture";
+import { installReportReviewMock } from "./support/report-review-fixture";
 
 test("학생 기록만 허용된 강사는 서버 담당 학생과 마스킹 상세를 읽고 수정할 수 없다", async ({ page }) => {
   await page.unroute("**/api/v1/**");
@@ -188,7 +189,6 @@ test("보호자명 없이 학생을 등록하고 이름이 없는 보호자는 �
   const contacts = page.locator("article").filter({ has: page.getByRole("heading", { name: "보호자", exact: true }) }).getByRole("listitem");
   await expect(contacts.nth(0).locator("strong")).toHaveText("어머니");
   await expect(contacts.nth(1).locator("strong")).toHaveText("아버지");
-  await expect(page.getByLabel("문자 수신 보호자")).toContainText("어머니 · 대표");
   await expect(page.locator("main")).not.toContainText("이름 미확인");
 
   await page.getByRole("button", { name: "보호자 정보 수정", exact: true }).click();
@@ -212,7 +212,7 @@ test("보호자명 없이 학생을 등록하고 이름이 없는 보호자는 �
   }) }));
 });
 
-test("학생 상세에서 보호자 연락처를 수정하고 선택한 보호자에게 문자를 전송한다", async ({ page }) => {
+test("학생 상세에서 보호자 연락처를 수정하고 피드백 영역을 유지한다", async ({ page }) => {
   await page.unroute("**/api/v1/**");
   const mock = await installAuthMock(page);
   await page.goto("/students");
@@ -228,10 +228,9 @@ test("학생 상세에서 보호자 연락처를 수정하고 선택한 보호�
   await page.getByRole("button", { name: "변경 사항 저장", exact: true }).click();
   expect(mock.getStudentMutations()).toContainEqual(expect.objectContaining({ path: "/api/v1/students/4/guardians", body: expect.objectContaining({ guardians: expect.arrayContaining([expect.objectContaining({ guardianId: 41, name: "김보호", phone: "010-0000-5679" })]) }) }));
   await expect(page.getByLabel("학생 피드백 학기")).toBeVisible();
-  await page.getByLabel("문자 수신 보호자").getByRole("button", { name: /아버지/ }).click();
-  await page.getByRole("button", { name: "문자로 전송" }).click();
-  await expect.poll(() => mock.getFeedbackMutations()).toContainEqual(expect.objectContaining({ version: 1, guardianRelationId: 32 }));
-  await expect(page.getByText("보호자와 다음 학기 과정을 상담했습니다.")).toBeVisible();
+  // 학기 피드백 문자는 리포트로 통합되어 학생 상세에서 문자를 쓰거나 보내지 않는다(백엔드 #542).
+  await expect(page.getByRole("button", { name: "문자로 전송" })).toHaveCount(0);
+  expect(mock.getFeedbackMutations()).toHaveLength(0);
 });
 
 test("학생 등록 후에도 보호자를 추가하고 기존 관계를 삭제한다", async ({ page }) => {
@@ -302,215 +301,95 @@ test("학생 상세에서 별도 연락을 기록하면 메시지 없이 피드�
   }));
 });
 
-test("강사 피드백 업무 집계는 종료된 수강의 REQUIRED phase를 제외한다", async ({ page }) => {
-  await page.unroute("**/api/v1/**");
-  await installAuthMock(page, { includeHistoricalFeedback: true });
+// 학기 피드백 문자는 리포트로 통합됐다(백엔드 #542). 강사 홈 탭은 리포트 작성 현황(BE #533)을 보여 주고 행에서 리포트로 이동한다.
+test("강사 홈 리포트 탭은 서버 상태별 개수로 작성할 리포트와 검토 대기를 세고 행에서 해당 리포트를 연다", async ({ page }) => {
+  const mock = await installReportReviewMock(page);
   await page.goto("/");
   await loginAs(page, "Young 강사");
-  await page.getByRole("tab", { name: /담당 학생 피드백/ }).click();
-  await page.getByLabel("피드백 학기").selectOption("100");
-  await page.getByRole("button", { name: "학기 중" }).click();
-  await expect(page.getByText("0/0건 전송 완료")).toBeVisible();
-  await expect(page.getByRole("button", { name: /샘플학생01.*Python B2/ })).toHaveCount(0);
-  // 남은 피드백이 없으면 숫자 배지 없이 탭 이름만 남는다.
-  await expect(page.getByRole("tab", { name: "담당 학생 피드백", exact: true })).toBeVisible();
+  const tab = page.getByRole("tab", { name: /담당 학생 리포트/ });
+  await expect(tab.getByLabel("작성할 리포트 5명")).toHaveText("5");
+  await tab.click();
+  const panel = page.getByRole("tabpanel", { name: /담당 학생 리포트/ });
+  await expect(panel.getByRole("progressbar", { name: "학기 초 리포트 14% 공개" })).toHaveAttribute("aria-valuenow", "14");
+  await expect(panel).toContainText("1/7명 공개 · 작성할 리포트 5명 · 검토 대기 1명");
+  expect(mock.calls.filter(call => call.path.endsWith("/portal-reports")).at(-1)?.query).toContain("phase=BEGINNING");
+  await panel.getByRole("group", { name: "리포트 유형" }).getByRole("button", { name: "학기 중" }).click();
+  await expect.poll(() => mock.calls.filter(call => call.path.endsWith("/portal-reports")).at(-1)?.query).toContain("phase=MIDDLE");
+  await panel.getByRole("button", { name: /^담당학생04 Python C1 학기 중 리포트 열기, 반려됨/ }).click();
+  await expect(page).toHaveURL(/\/feedback\?.*view=report.*enrollment=54/);
+  await expect(page).toHaveURL(/phase=MIDDLE/);
+  await expect(page.getByRole("tab", { name: "포털 리포트", exact: true })).toHaveAttribute("aria-selected", "true");
 });
 
-test("강사 피드백 컨트롤은 데스크톱의 좁은 보조 패널에서도 잘리지 않는다", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await page.unroute("**/api/v1/**");
-  await installAuthMock(page, { manyFeedbackTargets: true });
+test("강사 홈의 작성 현황 전체 보기는 같은 학기와 유형의 작성 현황 탭을 연다", async ({ page }) => {
+  await installReportReviewMock(page);
   await page.goto("/");
   await loginAs(page, "Young 강사");
-  await page.getByRole("tab", { name: /담당 학생 피드백/ }).click();
-
-  const panel = page.getByRole("tabpanel", { name: /담당 학생 피드백/ });
-  const phaseGroup = panel.getByRole("group", { name: "피드백 시기" });
-  const [panelBox, phaseBox] = await Promise.all([panel.boundingBox(), phaseGroup.boundingBox()]);
-  expect(panelBox).not.toBeNull();
-  expect(phaseBox).not.toBeNull();
-  expect(await panel.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
-  expect(phaseBox!.x).toBeGreaterThanOrEqual(panelBox!.x);
-  expect(phaseBox!.x + phaseBox!.width).toBeLessThanOrEqual(panelBox!.x + panelBox!.width);
+  await page.getByRole("tab", { name: /담당 학생 리포트/ }).click();
+  await page.getByRole("button", { name: "작성 현황 전체 보기" }).click();
+  await expect(page).toHaveURL(/view=progress/);
+  await expect(page.getByRole("tab", { name: "작성 현황", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("report-progress-panel").getByRole("listitem")).toHaveCount(7);
 });
 
-test("강사 피드백은 태블릿에서 공용 컨트롤과 전체 담당 학생을 제공한다", async ({ page }) => {
-  await page.setViewportSize({ width: 768, height: 1024 });
-  await page.unroute("**/api/v1/**");
-  await installAuthMock(page, { manyFeedbackTargets: true });
+for (const [width, height] of [[1280, 720], [768, 1024], [390, 844]]) test(`${width}px 강사 홈 리포트 탭은 보조 패널 안에 컨트롤과 전체 담당 학생을 둔다`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  await installReportReviewMock(page);
   await page.goto("/");
   await loginAs(page, "Young 강사");
-  await page.getByRole("tab", { name: /담당 학생 피드백/ }).click();
-
-  const panel = page.getByRole("tabpanel", { name: /담당 학생 피드백/ });
-  await expect(panel.getByLabel("피드백 학기")).toHaveValue("101");
-  await expect(panel.getByRole("group", { name: "피드백 시기" }).getByRole("button", { name: "학기 초" })).toHaveAttribute("aria-pressed", "true");
-  await expect(panel.getByRole("progressbar", { name: "피드백 0% 전송 완료" })).toHaveAttribute("aria-valuenow", "0");
-
-  const targets = panel.getByLabel("담당 학생 피드백 대상").getByRole("button");
-  await expect(targets).toHaveCount(12);
-  await targets.last().scrollIntoViewIfNeeded();
-  await expect(targets.last()).toContainText("담당학생12");
-  await expect(targets.last()).toContainText("Python 프로젝트와 데이터 분석 심화 과정");
-});
-
-test("강사 피드백은 좁은 화면과 키보드 탭 이동에서 가로 넘침 없이 유지된다", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.unroute("**/api/v1/**");
-  await installAuthMock(page, { manyFeedbackTargets: true });
-  await page.goto("/");
-  await loginAs(page, "Young 강사");
-
   const recordsTab = page.getByRole("tab", { name: /확인할 기록/ });
-  const feedbackTab = page.getByRole("tab", { name: /담당 학생 피드백/ });
+  const reportTab = page.getByRole("tab", { name: /담당 학생 리포트/ });
   await recordsTab.focus();
   await recordsTab.press("ArrowRight");
-  await expect(feedbackTab).toBeFocused();
-  await expect(feedbackTab).toHaveAttribute("aria-selected", "true");
-
-  const panel = page.getByRole("tabpanel", { name: /담당 학생 피드백/ });
-  const panelBox = await panel.boundingBox();
-  expect(panelBox).not.toBeNull();
-  expect(panelBox!.x).toBeGreaterThanOrEqual(0);
-  expect(panelBox!.x + panelBox!.width).toBeLessThanOrEqual(390);
+  await expect(reportTab).toBeFocused();
+  await expect(reportTab).toHaveAttribute("aria-selected", "true");
+  const panel = page.getByRole("tabpanel", { name: /담당 학생 리포트/ });
+  await expect(panel.getByLabel("피드백 학기")).toHaveValue("101");
+  const phaseGroup = panel.getByRole("group", { name: "리포트 유형" });
+  const [panelBox, phaseBox] = await Promise.all([panel.boundingBox(), phaseGroup.boundingBox()]);
+  expect(phaseBox!.x).toBeGreaterThanOrEqual(panelBox!.x);
+  expect(phaseBox!.x + phaseBox!.width).toBeLessThanOrEqual(panelBox!.x + panelBox!.width);
+  expect(panelBox!.x + panelBox!.width).toBeLessThanOrEqual(width);
+  expect(await panel.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await expect(panel.getByLabel("담당 학생 피드백 대상").getByRole("button")).toHaveCount(12);
+  const targets = panel.getByLabel("담당 학생 리포트 대상").getByRole("button");
+  await expect(targets).toHaveCount(7);
+  await targets.last().scrollIntoViewIfNeeded();
+  await expect(targets.last()).toContainText("담당학생06");
+  await expect(targets.last()).toContainText("공개됨");
+  if (process.env.REPORT_REVIEW_SHOTS) { await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur()); await reportTab.evaluate((element) => element.scrollIntoView({ block: "start" })); await page.screenshot({ path: `${process.env.REPORT_REVIEW_SHOTS}/229-teacher-home-${width}.png` }); }
 });
 
-test("강사는 학기와 과정이 분리된 피드백을 서버 확정 뒤 임시저장한다", async ({ page }) => {
-  await page.setViewportSize({ width: 768, height: 1024 });
-  await page.unroute("**/api/v1/**"); const mock = await installAuthMock(page);
-  await page.goto("/"); await loginAs(page, "Young 강사");
-  await page.getByRole("tab", { name: /담당 학생 피드백/ }).click();
-  await expect(page.getByLabel("피드백 학기")).toHaveValue("101");
-  await page.getByRole("button", { name: /샘플학생01.*Python C1/ }).click();
-  const dialog = page.getByRole("dialog", { name: "샘플학생01 학기 초" });
-  const dialogBox = await dialog.boundingBox();
-  expect(dialogBox).not.toBeNull(); expect(dialogBox!.x).toBeGreaterThanOrEqual(0); expect(dialogBox!.x + dialogBox!.width).toBeLessThanOrEqual(768); expect(dialogBox!.height).toBeLessThanOrEqual(1024);
-  await expect(dialog).toContainText("2026 가을학기"); await expect(dialog).toContainText("Young");
-  await dialog.getByLabel("피드백 내용").fill("초반 적응이 안정적이며 다음 수업에서는 반복문을 확장합니다.");
-  await dialog.getByRole("button", { name: "임시저장" }).click();
-  await expect(page.getByText("샘플학생01 학기 초 피드백을 임시저장했습니다.")).toBeVisible();
-  expect(mock.getFeedbackMutations()[0]).toEqual({ body: "초반 적응이 안정적이며 다음 수업에서는 반복문을 확장합니다.", version: 1 });
-});
-
-test("피드백 version 충돌은 최신 서버 내용을 보여주고 작성 중 내용을 성공으로 닫지 않는다", async ({ page }) => {
-  await page.unroute("**/api/v1/**"); await installAuthMock(page, { feedbackConflictOnce: true });
-  await page.goto("/"); await loginAs(page, "Young 강사"); await page.getByRole("tab", { name: /담당 학생 피드백/ }).click();
-  await page.getByRole("button", { name: /샘플학생01.*Python C1/ }).click();
-  const dialog = page.getByRole("dialog", { name: "샘플학생01 학기 초" });
-  await dialog.getByLabel("피드백 내용").fill("내가 작성 중인 내용"); await dialog.getByRole("button", { name: "임시저장" }).click();
-  await expect(dialog.getByRole("alert")).toContainText("서버에 더 최신 내용이 있습니다.");
-  await expect(dialog.getByText("다른 강사가 먼저 저장한 최신 내용입니다.")).toBeVisible();
-  await dialog.getByRole("button", { name: "최신 내용 불러오기" }).click();
-  await expect(dialog.getByLabel("피드백 내용")).toHaveValue("다른 강사가 먼저 저장한 최신 내용입니다.");
-  await expect(page.getByText(/피드백을 임시저장했습니다/)).toHaveCount(0);
-});
-
-test("전송 UNKNOWN은 성공으로 표시하지 않고 모달에서 확인 필요 상태를 유지한다", async ({ page }) => {
-  await page.unroute("**/api/v1/**"); await installAuthMock(page, { feedbackDeliveryStatus: "UNKNOWN" });
-  await page.goto("/"); await loginAs(page, "Young 강사"); await page.getByRole("tab", { name: /담당 학생 피드백/ }).click();
-  await page.getByRole("button", { name: /샘플학생01.*Python C1/ }).click();
-  let dialog = page.getByRole("dialog", { name: "샘플학생01 학기 초" }); await dialog.getByRole("button", { name: "보호자에게 전송" }).click();
-  await expect(dialog.getByText(/전송 결과를 확인할 수 없습니다/)).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "보호자에게 전송" })).toBeDisabled();
-  await dialog.getByRole("button", { name: "닫기" }).click(); await page.getByRole("button", { name: /샘플학생01.*Python C1/ }).click();
-  dialog = page.getByRole("dialog", { name: "샘플학생01 학기 초" }); await expect(dialog.getByText(/전송 결과를 확인할 수 없습니다/)).toBeVisible(); await expect(dialog.getByRole("button", { name: "보호자에게 전송" })).toBeDisabled();
-  await expect(page.getByText(/보호자에게 전송했습니다/)).toHaveCount(0);
-});
-
-test("피드백 draft 검증 오류는 모달 안에서 알리고 내용을 유지해 재시도한다", async ({ page }) => {
-  await page.unroute("**/api/v1/**"); await installAuthMock(page, { feedbackDraftFailureOnce: 422 });
-  await page.goto("/"); await loginAs(page, "Young 강사"); await page.getByRole("tab", { name: /담당 학생 피드백/ }).click(); await page.getByRole("button", { name: /샘플학생01.*Python C1/ }).click();
-  const dialog = page.getByRole("dialog", { name: "샘플학생01 학기 초" }); await dialog.getByLabel("피드백 내용").fill("재시도할 내용"); await dialog.getByRole("button", { name: "임시저장" }).click();
-  await expect(dialog.getByRole("alert")).toContainText("입력한 내용을 저장하지 못했습니다"); await expect(dialog.getByLabel("피드백 내용")).toHaveValue("재시도할 내용");
-  await dialog.getByRole("button", { name: "임시저장" }).click(); await expect(page.getByText(/피드백을 임시저장했습니다/)).toBeVisible();
-});
-
-test("피드백 draft 403은 세션 만료로 숨기지 않고 모달에서 권한 오류와 재시도를 제공한다", async ({ page }) => {
-  await page.unroute("**/api/v1/**"); await installAuthMock(page, { feedbackDraftFailureOnce: 403 });
-  await page.goto("/"); await loginAs(page, "Young 강사"); await page.getByRole("tab", { name: /담당 학생 피드백/ }).click(); await page.getByRole("button", { name: /샘플학생01.*Python C1/ }).click();
-  const dialog = page.getByRole("dialog", { name: "샘플학생01 학기 초" }); await dialog.getByLabel("피드백 내용").fill("권한 확인 뒤 재시도할 내용"); await dialog.getByRole("button", { name: "임시저장" }).click();
-  await expect(dialog.getByRole("alert")).toContainText("이 피드백을 저장할 권한이 없습니다"); await expect(page.getByRole("heading", { name: "로그인" })).toHaveCount(0); await expect(dialog.getByRole("button", { name: "임시저장" })).toBeEnabled();
-  await dialog.getByLabel("피드백 내용").fill("수정한 피드백");
-  await expect(dialog.getByRole("alert")).toContainText("이 피드백을 저장할 권한이 없습니다");
-  await dialog.getByRole("button", { name: "임시저장" }).click(); await expect(page.getByText(/피드백을 임시저장했습니다/)).toBeVisible();
-});
-
-test("피드백 전송 네트워크 오류는 모달 안에서 알리고 다시 전송할 수 있다", async ({ page }) => {
-  await page.unroute("**/api/v1/**"); await installAuthMock(page, { feedbackSendNetworkFailureOnce: true });
-  await page.goto("/"); await loginAs(page, "Young 강사"); await page.getByRole("tab", { name: /담당 학생 피드백/ }).click(); await page.getByRole("button", { name: /샘플학생01.*Python C1/ }).click();
-  const dialog = page.getByRole("dialog", { name: "샘플학생01 학기 초" }); await dialog.getByRole("button", { name: "보호자에게 전송" }).click();
-  await expect(dialog.getByRole("alert")).toContainText("네트워크 문제로 전송하지 못했습니다"); await expect(dialog.getByRole("button", { name: "보호자에게 전송" })).toBeEnabled();
-  await dialog.getByRole("button", { name: "보호자에게 전송" }).click(); await expect(page.getByText(/피드백을 보호자에게 전송했습니다/)).toBeVisible();
-  await page.getByRole("button", { name: /샘플학생01.*Python C1/ }).click(); await expect(page.getByRole("dialog", { name: "샘플학생01 학기 초" }).getByRole("button", { name: "보호자에게 전송" })).toBeDisabled();
-});
-
-test("FAILED 재시도 가능 상태는 재오픈 후에만 다시 전송할 수 있다", async ({ page }) => {
-  await page.unroute("**/api/v1/**"); await installAuthMock(page, { feedbackDeliveryStatuses: ["FAILED", "SENT"] });
-  await page.goto("/"); await loginAs(page, "Young 강사"); await page.getByRole("tab", { name: /담당 학생 피드백/ }).click(); await page.getByRole("button", { name: /샘플학생01.*Python C1/ }).click();
-  let dialog = page.getByRole("dialog", { name: "샘플학생01 학기 초" }); await dialog.getByRole("button", { name: "보호자에게 전송" }).click(); await expect(dialog.getByText("전송에 실패했습니다. 다시 시도할 수 있습니다.")).toBeVisible();
-  await dialog.getByRole("button", { name: "닫기" }).click(); await page.getByRole("button", { name: /샘플학생01.*Python C1/ }).click(); dialog = page.getByRole("dialog", { name: "샘플학생01 학기 초" }); await expect(dialog.getByRole("button", { name: "전송 다시 시도" })).toBeEnabled();
-  await dialog.getByRole("button", { name: "전송 다시 시도" }).click(); await expect(page.getByText(/피드백을 보호자에게 전송했습니다/)).toBeVisible();
-});
-
-test("전송 PENDING은 모달을 다시 열어도 중복 전송을 막는다", async ({ page }) => {
-  await page.unroute("**/api/v1/**"); await installAuthMock(page, { feedbackDeliveryStatus: "PENDING" });
-  await page.goto("/"); await loginAs(page, "Young 강사"); await page.getByRole("tab", { name: /담당 학생 피드백/ }).click(); await page.getByRole("button", { name: /샘플학생01.*Python C1/ }).click();
-  let dialog = page.getByRole("dialog", { name: "샘플학생01 학기 초" }); await dialog.getByRole("button", { name: "보호자에게 전송" }).click(); await expect(dialog.getByText(/전송을 처리하고 있습니다/)).toBeVisible();
-  await dialog.getByRole("button", { name: "닫기" }).click(); await page.getByRole("button", { name: /샘플학생01.*Python C1/ }).click(); dialog = page.getByRole("dialog", { name: "샘플학생01 학기 초" }); await expect(dialog.getByText(/전송을 처리하고 있습니다/)).toBeVisible(); await expect(dialog.getByRole("button", { name: "보호자에게 전송" })).toBeDisabled();
-  await expect(page.getByText(/전송을 처리하고 있습니다/).last()).toBeVisible(); await expect(dialog).toBeVisible(); await expect(dialog.getByRole("button", { name: "보호자에게 전송" })).toBeDisabled();
-});
-
-for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) test(`${width}px 대표 보호자 수신처가 없으면 강사에게 데스크 등록 요청과 저장 여부를 안내한다`, async ({ page }, testInfo) => {
-  await page.setViewportSize({ width, height });
-  await page.unroute("**/api/v1/**"); await installAuthMock(page, { feedbackRecipientMissingOnce: true });
-  await page.goto("/"); await loginAs(page, "Young 강사"); await page.getByRole("tab", { name: /담당 학생 피드백/ }).click(); await page.getByRole("button", { name: /샘플학생01.*Python C1/ }).click();
-  if (width === 768) await page.getByLabel("피드백 내용").fill("전송 전에 새로 저장할 내용");
-  const dialog = page.getByRole("dialog", { name: "샘플학생01 학기 초" }); await dialog.getByRole("button", { name: "보호자에게 전송" }).click();
-  await expect(dialog.getByText(/데스크에 등록을 요청한 뒤 다시 전송해 주세요. 작성한 내용은 저장돼 있어요./)).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath(`feedback-${width}.png`) });
-  await dialog.getByLabel("피드백 내용").fill("새로운 피드백");
-  await expect(dialog.getByText(/데스크에 등록을 요청한 뒤 다시 전송해 주세요/)).toBeVisible();
-  await expect(dialog.getByText(/작성한 내용은 저장돼 있어요/)).toHaveCount(0);
-});
-
-for (const deliveryStatus of ["FAILED", "UNKNOWN"] as const) {
-  test(`v3 ${deliveryStatus} 뒤 본문을 저장한 v4에는 이전 전송 상태를 표시하지 않는다`, async ({ page }) => {
-    await page.unroute("**/api/v1/**"); const mock = await installAuthMock(page, { initialFeedbackVersion: 3, feedbackDeliveryStatuses: [deliveryStatus, "SENT"] });
-    await page.goto("/"); await loginAs(page, "Young 강사"); await page.getByRole("tab", { name: /담당 학생 피드백/ }).click(); await page.getByRole("button", { name: /샘플학생01.*Python C1/ }).click();
-    let dialog = page.getByRole("dialog", { name: "샘플학생01 학기 초" }); await dialog.getByRole("button", { name: "보호자에게 전송" }).click();
-    await expect(dialog.getByText(deliveryStatus === "FAILED" ? /전송에 실패했습니다/ : /전송 결과를 확인할 수 없습니다/)).toBeVisible();
-    await dialog.getByLabel("피드백 내용").fill(`${deliveryStatus} 뒤 수정한 새 본문`); await dialog.getByRole("button", { name: "임시저장" }).click();
-    await expect(page.getByText(/피드백을 임시저장했습니다/)).toBeVisible(); await page.getByRole("button", { name: /샘플학생01.*Python C1/ }).click(); dialog = page.getByRole("dialog", { name: "샘플학생01 학기 초" });
-    await expect(dialog.getByText(/전송에 실패했습니다|전송 결과를 확인할 수 없습니다/)).toHaveCount(0); await expect(dialog.getByRole("button", { name: "보호자에게 전송" })).toBeEnabled();
-    await dialog.getByRole("button", { name: "보호자에게 전송" }).click(); await expect(page.getByText(/피드백을 보호자에게 전송했습니다/)).toBeVisible();
-    expect(mock.getFeedbackMutations()).toEqual([{ version: 3 }, { body: `${deliveryStatus} 뒤 수정한 새 본문`, version: 3 }, { version: 4 }]);
-  });
-}
-
-test("v3 PENDING 중 저장한 v4는 지연된 v3 결과에 되돌아가지 않고 새 전송이 가능하다", async ({ page }) => {
-  await page.unroute("**/api/v1/**"); const mock = await installAuthMock(page, { initialFeedbackVersion: 3, feedbackSendDelaysMs: [800, 0], feedbackDeliveryStatuses: ["UNKNOWN", "SENT"] });
-  await page.goto("/"); await loginAs(page, "Young 강사"); await page.getByRole("tab", { name: /담당 학생 피드백/ }).click(); await page.getByRole("button", { name: /샘플학생01.*Python C1/ }).click();
-  let dialog = page.getByRole("dialog", { name: "샘플학생01 학기 초" }); await dialog.getByRole("button", { name: "보호자에게 전송" }).click(); await expect(dialog.getByText(/전송을 처리하고 있습니다/)).toBeVisible();
-  await dialog.getByLabel("피드백 내용").fill("PENDING 중 저장한 v4 본문"); await dialog.getByRole("button", { name: "임시저장" }).click(); await expect(page.getByText(/피드백을 임시저장했습니다/)).toBeVisible();
-  await page.getByRole("button", { name: /샘플학생01.*Python C1/ }).click(); dialog = page.getByRole("dialog", { name: "샘플학생01 학기 초" }); await expect(dialog.getByText(/전송을 처리하고 있습니다/)).toHaveCount(0); await expect(dialog.getByLabel("피드백 내용")).toHaveValue("PENDING 중 저장한 v4 본문");
-  await expect(dialog.getByRole("button", { name: "보호자에게 전송" })).toBeEnabled({ timeout: 3_000 }); await dialog.getByRole("button", { name: "보호자에게 전송" }).click(); await expect(page.getByText(/피드백을 보호자에게 전송했습니다/)).toBeVisible({ timeout: 10_000 });
-  expect(mock.getFeedbackMutations()).toEqual([{ version: 3 }, { body: "PENDING 중 저장한 v4 본문", version: 3 }, { version: 4 }]);
-});
-
-for (const width of [390, 1280]) test(`학생 상세의 빈 문자 내역과 수신자를 확인한다 (${width})`, async ({ page }, info) => {
-  await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
+for (const width of [390, 768, 1280]) test(`학생 상세 피드백은 지난 문자를 읽고 학기 리포트 상태에서 리포트로 이동한다 (${width})`, async ({ page }) => {
+  await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
+  await installReportReviewMock(page);
   await page.route(/\/api\/v1\/feedback(\/deliveries)?\?/, route =>
     route.fulfill({ json: { items: [], page: 0, size: 100, totalElements: 0, totalPages: 0 } }));
   await page.goto("/students?student=4");
   await loginAs(page, "관리자");
   await page.getByRole("tab", { name: "보호자 연락", exact: true }).click();
-  const history = page.getByLabel("문자 발송 내역");
-  await expect(history).toContainText("이 학기에 저장하거나 전송한 문자가 없습니다.");
-  await expect(page.getByLabel("문자 수신 보호자").locator('[aria-current="true"]')).toHaveCount(1);
-  await expect(page.locator("main")).not.toContainText(/김보호|이보호/);
-  await history.evaluate(node => node.scrollIntoView({ block: "center" }));
-  await page.screenshot({ path: info.outputPath("student-feedback.png") });
+  const history = page.getByLabel("지난 피드백 문자");
+  await expect(history).toContainText("이 학기에 보낸 피드백 문자가 없습니다.");
+  await expect(page.getByLabel("피드백 문자 내용")).toHaveCount(0);
+  const report = page.getByRole("group", { name: "Python C1 학기 초 리포트" });
+  await expect(report).toContainText("작성 전");
+  await expect(report).toContainText("학기 피드백 문자는 학기별 리포트로 바뀌었어요.");
+  const open = report.getByRole("button", { name: "리포트 작성" });
+  const box = await open.boundingBox();
+  expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+  expect(box!.height).toBeGreaterThanOrEqual(width <= 900 ? 44 : 36);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  if (process.env.REPORT_REVIEW_SHOTS) { await report.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.REPORT_REVIEW_SHOTS}/229-student-feedback-${width}.png` }); }
+  await open.click();
+  await expect(page).toHaveURL(/\/feedback\?.*view=report.*enrollment=51/);
+  await expect(page.getByRole("button", { name: "양식으로 작성 시작", exact: true })).toBeVisible();
+});
+
+test("피드백 작성 권한이 없는 강사의 학생 상세에는 리포트 이동 버튼이 없다", async ({ page }) => {
+  await page.unroute("**/api/v1/**");
+  await installAuthMock(page, { capabilities: ["STUDENT_RECORDS"] });
+  await page.goto("/students?student=4");
+  await loginAs(page, "Young 강사");
+  await page.getByRole("tab", { name: "보호자 연락", exact: true }).click();
+  await expect(page.getByRole("button", { name: /^리포트 (작성|열기)$/ })).toHaveCount(0);
 });

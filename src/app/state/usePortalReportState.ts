@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import type { AuthenticatedRequester } from "../../entities/schedule/api/schedule-repository";
 import type { PortalReportAccess } from "../../entities/portal-report/models";
 import { actOnReport, createReportDraft, getFeedbackSources, getReport, refreshReportMetrics, saveReport, saveReportBlocks } from "../../entities/portal-report/api";
+import { getReportEvents, reviewReport, submitReport } from "../../entities/portal-report/review-api";
 import { getPortfolio } from "../../entities/portfolio/api/portfolio-repository";
 
 export function usePortalReportState(requester: AuthenticatedRequester | null): PortalReportAccess {
@@ -17,6 +18,9 @@ export function usePortalReportState(requester: AuthenticatedRequester | null): 
       draft: scope => createReportDraft(authorized(), scope),
       saveBlocks: (scope, blocks, version) => saveReportBlocks(authorized(), scope, blocks, version),
       refreshMetrics: (scope, period, version) => refreshReportMetrics(authorized(), scope, period, version),
+      submit: (scope, version) => submitReport(authorized(), scope, version),
+      review: (scope, version, decision) => reviewReport(authorized(), scope, version, decision),
+      events: scope => getReportEvents(authorized(), scope),
       works: async scope => {
         const r = authorized(), first = await getPortfolio(r, scope.studentId, 0);
         const items = [...first.items];

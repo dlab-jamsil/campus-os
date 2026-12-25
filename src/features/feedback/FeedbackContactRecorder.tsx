@@ -4,6 +4,7 @@ import { PhoneCall } from "lucide-react";
 import type { FeedbackContact, FeedbackContactChannel, FeedbackPhase, FeedbackTarget } from "../../entities/feedback/api/feedback-mapper";
 import type { StudentDetail } from "../../entities/student/api/student-directory-mapper";
 import { isApiError } from "../../shared/api/api-error";
+import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
 import styles from "./FeedbackContactRecorder.module.css";
 
 type Guardian = StudentDetail["guardians"][number];
@@ -31,6 +32,8 @@ export function FeedbackContactRecorder({ canWrite, guardians, history, isPendin
   const [guardianRelationId, setGuardianRelationId] = useState(guardians.find((item) => item.primary)?.relationId ?? "");
   const [contactedAt, setContactedAt] = useState(localNow);
   const [note, setNote] = useState("");
+  // 학기 피드백 문자 작성기를 없앤 뒤 이 영역에서 남은 유일한 입력이므로 작성 중 내용을 보호한다.
+  useUnsavedChanges(note.trim().length > 0);
   const [records, setRecords] = useState(history);
   const [error, setError] = useState("");
   const keyRef = useRef(crypto.randomUUID());

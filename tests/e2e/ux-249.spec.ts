@@ -1,5 +1,5 @@
 import { openPaper, pageTool } from "./support/lesson-authoring";
-import { expect, installAuthMock, loginAs, test } from "./support/core-flow-fixture";
+import { expect, loginAs, test } from "./support/core-flow-fixture";
 
 test("신규 등록은 명시적 학년·반 선택을 요구하고 Escape 이후 초안을 지킨다", async ({ page }) => {
   await page.goto("/students"); await loginAs(page, "관리자");
@@ -22,21 +22,6 @@ test("신규 등록은 명시적 학년·반 선택을 요구하고 Escape 이�
   await expect(modal.getByLabel("학생명", { exact: true })).toHaveValue("작성 중 학생");
   await page.keyboard.press("Escape"); await guard.getByRole("button", { name: "닫기" }).click();
   await expect(modal).toHaveCount(0);
-});
-test("피드백 단계 이동과 저장 충돌은 작성 중인 문장을 버리지 않는다", async ({ page }) => {
-  await page.unroute("**/api/v1/**"); await installAuthMock(page, { feedbackConflictOnce: true });
-  await page.goto("/students"); await loginAs(page, "관리자");
-  await page.getByRole("row", { name: /샘플학생01/ }).click();
-  await page.getByRole("tab", { name: "보호자 연락", exact: true }).click();
-  const input = page.getByLabel("피드백 문자 내용");
-  await expect(input).toHaveValue("학기 초 적응 상태를 기록한 초안입니다.");
-  await input.fill("입력을 보존합니다.");
-  await page.getByRole("button", { name: "학기 중", exact: true }).click();
-  await page.getByRole("button", { name: "계속 작성", exact: true }).click();
-  await expect(input).toHaveValue("입력을 보존합니다.");
-  await page.getByRole("button", { name: "임시저장", exact: true }).click();
-  await expect(page.getByText(/작성 내용은 유지했습니다/)).toBeVisible();
-  await expect(input).toHaveValue("입력을 보존합니다.");
 });
 test("교안 챕터 편집 후 메뉴를 이동했다 돌아오면 복구 사본을 유지한다", async ({ page }) => {
   await page.goto("/lessons"); await loginAs(page, "관리자");

@@ -27,19 +27,6 @@ test("출결 저장 실패는 성공 표시 없이 최신 상태와 남은 선�
   expect(mock.attendanceWrites).toHaveLength(1); expect(mock.forbiddenRequests).toEqual([]);
 });
 
-test("열려 있는 피드백 창을 자동 시작 창이 가로막지 않는다", async ({ page }) => {
-  await page.clock.install({ time: new Date("2026-08-22T00:59:00Z") });
-  await installTeacherHomeMock(page, { auto: true });
-  await page.goto("/dashboard"); await loginAs(page, "Young 강사");
-  await page.getByRole("tab", { name: /담당 학생 피드백/ }).click();
-  await page.getByRole("button", { name: /샘플학생01.*Python C1/ }).click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toBeVisible();
-  await page.clock.fastForward(2 * 60 * 1000);
-  await expect(page.getByRole("dialog")).toHaveCount(1);
-  await expect(page.getByRole("dialog", { name: "Python C1 출결 확인" })).toHaveCount(0);
-});
-
 test("출결 창은 확인된 시각과 휴원을 분리하고 미확인만 저장한다", async ({ page }) => {
   const mock = await installTeacherHomeMock(page);
   await page.goto("/dashboard"); await loginAs(page, "Young 강사");
@@ -167,7 +154,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
   await page.screenshot({ path: testInfo.outputPath(`t-home-${viewport.width}.png`), fullPage: true });
   await page.getByRole("tab", { name: /확인할 기록/ }).click();
   await expect(page.getByRole("region", { name: "나에게 온 전달" })).toHaveCount(1);
-  await page.getByRole("tab", { name: /담당 학생 피드백/ }).click();
+  await page.getByRole("tab", { name: /담당 학생 리포트/ }).click();
   await page.getByRole("button", { name: "출결 확인", exact: true }).click();
   let dialog = page.getByRole("dialog"); await expect(dialog.getByText(/휴원 중/)).toBeVisible();
   await expect(dialog.getByRole("button", { name: "출결 저장", exact: true })).toHaveCSS("background-color", "rgb(20, 24, 31)");

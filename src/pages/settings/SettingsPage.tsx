@@ -15,12 +15,15 @@ import { PageTabPanels, PageTabs } from "../../shared/ui/PageTabs";
 import { ReportTemplatesPanel } from "../../features/report-template/ReportTemplatesPanel";
 import { TemplateBindingsPanel } from "../../features/report-template/TemplateBindingsPanel";
 import type { ReportTemplateAccess } from "../../features/report-template/workspace";
+import { ReviewPolicyPanel } from "../../features/portal-report/review/ReviewPolicyPanel";
+import type { ReportReviewAccess } from "../../entities/portal-report/review-models";
 
-type SettingsTab = "campus" | "report-templates" | "report-bindings";
+type SettingsTab = "campus" | "report-templates" | "report-bindings" | "report-review";
 const settingsTabs: { value: SettingsTab; label: string }[] = [
   { value: "campus", label: "캠퍼스 운영" },
   { value: "report-templates", label: "리포트 템플릿" },
   { value: "report-bindings", label: "리포트 적용 범위" },
+  { value: "report-review", label: "리포트 검토" },
 ];
 
 const changedFieldLabels: Record<string, string> = {
@@ -61,7 +64,7 @@ function AuditList({ audits }: { audits: CampusSettingAudit[] }) {
 }
 
 /** 설정은 관리자 전용이다. 탭은 주소 query(tab)에 남겨 뒤로 가기와 새로고침에서 복원한다. */
-export function SettingsPage({ reportTemplates, ...campus }: Parameters<typeof CampusSettingsTab>[0] & { reportTemplates: ReportTemplateAccess }) {
+export function SettingsPage({ reportTemplates, reportReview, ...campus }: Parameters<typeof CampusSettingsTab>[0] & { reportTemplates: ReportTemplateAccess; reportReview: ReportReviewAccess }) {
   const [params, setParams] = useSearchParams();
   const requested = params.get("tab");
   const tab: SettingsTab = settingsTabs.some((option) => option.value === requested) ? requested as SettingsTab : "campus";
@@ -78,6 +81,7 @@ export function SettingsPage({ reportTemplates, ...campus }: Parameters<typeof C
       {tab === "campus" && <CampusSettingsTab {...campus} />}
       {tab === "report-templates" && <ReportTemplatesPanel access={reportTemplates} />}
       {tab === "report-bindings" && <TemplateBindingsPanel access={reportTemplates} />}
+      {tab === "report-review" && <ReviewPolicyPanel access={reportReview} />}
     </PageTabPanels>
   </div>;
 }
