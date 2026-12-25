@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { otherPurposeLabel, purposes, purposeLabels, type AiSettings } from "../../entities/campus-settings/ai";
+import { otherPurposeLabel, purposeDescriptions, purposes, purposeLabels, type AiSettings } from "../../entities/campus-settings/ai";
 import type { AiQueries } from "../../entities/campus-settings/api/ai";
 import { isApiError } from "../../shared/api/api-error";
 import styles from "./AiAssistSettings.module.css";
@@ -67,12 +67,16 @@ export function AiAssistSettings({ api, value, change }: {
       {!value.enabled && <small>꺼진 상태에서도 용도와 한도를 미리 설정할 수 있습니다.</small>}
     </div>
     <fieldset className={styles.options} aria-describedby={value.otherPurposes.length > 0 ? "ai-other-purposes" : undefined}><legend>허용할 용도</legend>
-      {purposes.map(item => <label className={styles.choice} key={item}>
-        <input type="checkbox" checked={value.purposes.includes(item)}
-          onChange={event => change({ ...value, purposes: event.target.checked
-            ? [...value.purposes, item] : value.purposes.filter(p => p !== item) })} />
-        {purposeLabels[item]}
-      </label>)}
+      {purposes.map(item => {
+        const description = purposeDescriptions[item];
+        const choice = <label className={styles.choice} key={item}>
+          <input type="checkbox" checked={value.purposes.includes(item)} aria-describedby={description ? `ai-purpose-${item}` : undefined}
+            onChange={event => change({ ...value, purposes: event.target.checked
+              ? [...value.purposes, item] : value.purposes.filter(p => p !== item) })} />
+          {purposeLabels[item]}
+        </label>;
+        return description ? <div className={styles.purpose} key={item}>{choice}<span id={`ai-purpose-${item}`}>{description}</span></div> : choice;
+      })}
       {value.otherPurposes.length > 0 && <small id="ai-other-purposes">{otherPurposeLabel} {value.otherPurposes.length}개는 켜진 상태 그대로 저장됩니다. 모두 끄려면 이 캠퍼스에서 AI 사용을 해제하세요.</small>}
     </fieldset>
     <div className={styles.limits}>

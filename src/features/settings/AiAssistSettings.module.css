@@ -22,6 +22,8 @@
 .options legend { font-weight: 600; margin-bottom: var(--space-2); }
 .options small { grid-column: 1 / -1; }
 section label.choice { display: flex; flex-direction: row; align-items: center; min-height: var(--control-touch-height); cursor: pointer; }
+.purpose { display: grid; min-width: 0; }
+.purpose > span { margin: -6px 0 0 30px; word-break: keep-all; color: var(--muted); font-size: var(--text-caption); line-height: 1.4; }
 .choice input[type="checkbox"] { width: 18px; min-height: 18px; flex: none; }
 .limits input { min-height: var(--control-touch-height); }
 .usage {

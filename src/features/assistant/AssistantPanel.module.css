@@ -1,0 +1,60 @@
+/* 운영 도우미: 오른쪽 서랍. 대화 목록만 스크롤하고 입력칸은 아래에 고정한다. */
+.drawer:global(.schedule-modal) { width: min(440px, 100%); padding: var(--space-5) var(--space-5) var(--space-4); gap: var(--space-3); }
+.drawer :global(.schedule-modal-content) { display: flex; flex-direction: column; gap: var(--space-3); overflow: hidden; }
+.drawer :global(.schedule-modal-header) { align-items: center; }
+.drawer :global(.schedule-modal-header) > div { margin-right: auto; }
+.drawer :global(.schedule-modal-content) p, .drawer :global(.schedule-modal-content) li, .choice { word-break: keep-all; }
+
+.state { display: grid; gap: var(--space-2); margin: 0; color: var(--ink); font-size: var(--text-body-sm); line-height: var(--leading-body); }
+.state p { margin: 0; }
+.state a { justify-self: start; display: inline-flex; align-items: center; min-height: var(--control-min-height); color: var(--ink); font-weight: 600; }
+
+.intro { display: grid; gap: var(--space-3); min-height: 0; overflow-y: auto; }
+.intro h3 { margin: 0; font-size: var(--text-heading); }
+.intro ul { display: grid; gap: var(--space-3); margin: 0; padding-left: 1.2em; font-size: var(--text-body-sm); line-height: var(--leading-body); }
+.intro strong { display: block; }
+.intro > button { justify-self: end; }
+
+.log { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--space-4); min-height: 0; margin: 0; padding: var(--space-1) 2px; overflow-y: auto; list-style: none; overscroll-behavior: contain; }
+.empty { color: var(--muted); font-size: var(--text-body-sm); line-height: var(--leading-body); }
+
+.user { display: grid; justify-items: end; gap: var(--space-1); }
+.bubble { max-width: 85%; margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-panel); background: var(--canvas); line-height: var(--leading-body); white-space: pre-wrap; overflow-wrap: anywhere; }
+.waiting { margin: 0; color: var(--muted); font-size: var(--text-body-sm); }
+.failed { display: grid; justify-items: end; gap: var(--space-2); max-width: 85%; }
+.failed p { margin: 0; color: var(--error); font-size: var(--text-body-sm); line-height: var(--leading-body); text-align: right; }
+
+.assistant { display: grid; gap: var(--space-2); min-width: 0; }
+.reply { margin: 0; line-height: var(--leading-body); white-space: pre-wrap; overflow-wrap: anywhere; }
+.reply a { color: var(--ink); font-weight: 600; }
+.notice { margin: 0; color: var(--muted); font-size: var(--text-body-sm); line-height: var(--leading-body); }
+
+.choices { display: grid; gap: var(--space-2); }
+.choice { min-height: var(--control-min-height); padding: var(--space-2) var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--panel); color: var(--ink); font: inherit; text-align: left; line-height: 1.4; overflow-wrap: anywhere; cursor: pointer; }
+.choice:hover:not(:disabled) { border-color: var(--ink); }
+.choice:disabled { cursor: default; color: var(--muted); }
+.choice[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); font-weight: 600; }
+
+.card { display: grid; gap: var(--space-2); min-width: 0; padding: var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--radius-panel); background: var(--panel); }
+.card:not([data-status="PROPOSED"]) { border-color: var(--line); }
+.cardHead { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); min-width: 0; }
+.cardHead h3 { margin: 0; font-size: var(--text-heading); line-height: var(--leading-heading); overflow-wrap: anywhere; }
+.cardHead :global(.status-badge) { flex: none; }
+.cardBody { margin: 0; font-size: var(--text-body-sm); line-height: var(--leading-body); white-space: pre-line; overflow-wrap: anywhere; }
+.cardMeta { margin: 0; font-size: var(--text-body-sm); line-height: var(--leading-body); overflow-wrap: anywhere; }
+.cardMeta span { color: var(--muted); }
+.cardResult { margin: 0; font-size: var(--text-body-sm); font-weight: 600; line-height: var(--leading-body); }
+.cardResult a { color: var(--ink); }
+.cardError, .formError { margin: 0; color: var(--error); font-size: var(--text-body-sm); line-height: var(--leading-body); }
+.cardActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-1); }
+
+.composer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.composer textarea { width: 100%; min-height: calc(var(--control-min-height) * 1.6); max-height: 9rem; font: inherit; line-height: var(--leading-body); resize: none; }
+
+@media (pointer: coarse), (max-width: 900px) {
+  .choice, .clear, .cardActions button, .failed button, .intro > button, .composer button, .state a { min-height: var(--control-touch-height); }
+}
+@media (max-width: 600px) {
+  .drawer:global(.schedule-modal) { padding: var(--space-4) var(--space-4) var(--space-3); }
+  .cardActions button { flex: 1 1 8rem; }
+}

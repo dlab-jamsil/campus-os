@@ -12,6 +12,8 @@ import { useSession } from "../features/auth/useSession";
 import { ManagedAccountSecretModal } from "../features/accounts/ManagedAccountSecretModal";
 import { StudentAccountSecretModal } from "../features/accounts/StudentAccountSecretModal";
 import { NotificationDrawer } from "../features/notifications/NotificationDrawer";
+import { AssistantEntryButton } from "../features/assistant/AssistantEntryButton";
+import { AssistantPanel } from "../features/assistant/AssistantPanel";
 import { LoginPage } from "../pages/auth/LoginPage";
 import { PasswordChangePage } from "../pages/auth/PasswordChangePage";
 import { AssessmentExamPage } from "../pages/testing/AssessmentExamPage";
@@ -34,6 +36,7 @@ export function App() {
   const [previewRole, setPreviewRole] = useState<UserRole | null>(null);
   const [wideSchedule, setWideSchedule] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const { notify, toast: notice, dismiss } = useToastNotice(session ? `${session.campusId}:${session.id}` : "");
   const role = previewRole ?? session?.role ?? "admin";
   const requestedPage = getPageFromPath(location.pathname);
@@ -103,6 +106,9 @@ export function App() {
     // 미리보기 역할로는 읽지 않는다(실제 계정 역할로만 서버가 허용한다).
     reportAssist: feedbackRequester && authenticated && activePage === "feedback" && role === authenticated.role ? { requester: feedbackRequester, scopeKey: `${authenticated.id}:${authenticated.campusId}` } : null,
     operationRequester,
+    // 운영 도우미는 실제 계정 역할로만 연다(미리보기 역할 제외). 서버가 역할·출결 권한·캠퍼스 설정을 다시 확인한다.
+    opsAssistant: authenticated && role === authenticated.role && (authenticated.role === "admin" || (authenticated.role === "staff" && accountPermissions.attendanceManage))
+      ? { requester: service, scopeKey: `${authenticated.id}:${authenticated.campusId}` } : null,
     schedule: scheduleSession,
     teacherRequester: authenticated?.role === "admin" && requirements.teachers ? service : null,
     teacherHome: authenticated?.role === "teacher" && activePage === "dashboard" ? { requester: service, scopeKey: `${authenticated.campusId}:${authenticated.id}`, accountId: authenticated.id, attendance: accountPermissions.attendanceManage, records: accountPermissions.studentRecords } : null,
@@ -247,6 +253,7 @@ export function App() {
             <h1 ref={pageHeading} tabIndex={-1}>{currentTitle}</h1>
           </div>
           <div className={styles.topbarActions}>
+            {data.opsAssistant?.status.data?.enabled && <AssistantEntryButton expanded={assistantOpen} onOpen={() => setAssistantOpen(true)} />}
             {role !== "student" && <button className={`icon-button ${styles.notificationButton}`} onClick={() => setNotificationOpen(true)} type="button" aria-label="알림">
               <Bell size={18} />
               {notificationPage.unreadCount > 0 && <span aria-hidden="true">{notificationPage.unreadCount}</span>}
@@ -276,6 +283,7 @@ export function App() {
       </main>
 
       {notificationOpen && role !== "student" && <NotificationDrawer error={data.dashboard.query.notificationError} isLoading={false} items={notificationPage.items} onClose={() => setNotificationOpen(false)} onMarkRead={data.dashboard.commands.markRead.execute} onUnreadOnlyChange={data.dashboard.query.setUnreadOnly} pendingId={data.dashboard.commands.markRead.pendingId} unreadOnly={data.dashboard.query.unreadOnly} />}
+      {assistantOpen && data.opsAssistant && <AssistantPanel assistant={data.opsAssistant} onClose={() => setAssistantOpen(false)} />}
       {toast}
     </div>{secretModal}</>
   );

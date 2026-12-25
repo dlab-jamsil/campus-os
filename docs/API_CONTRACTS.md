@@ -785,3 +785,16 @@ null, 미래의 알 수 없는 값은 UNKNOWN으로 처리한다. null/UNKNOWN�
 - 바꾸기·덧붙이기는 작성기의 미저장 값만 바꾼다. 본문은 양식 `maxLength`(기본 3,000자), 항목은 1,000자와 양식 항목 수 상한을 UTF-16 길이로 다시 확인한다. 저장·공개·버전 충돌은 기존 리포트 API 흐름을 그대로 거친다.
 - 503 `AI_ASSIST_DISABLED`·403은 같은 화면의 도우미 상태(`suspended`)에 남겨 다른 블록도 막거나 숨긴다. `MASK_TOKEN_REMAINING`이 넣은 뒤에도 남는 경우를 위해 작성기는 가림 표식 패턴으로 블록을 검사해 경고하고 공개를 막는다(서버 저장 검증과 별개의 화면 안내).
 - 404 `AI_ASSIST_REPORT_NOT_FOUND`·422 `AI_ASSIST_BLOCK_NOT_DRAFTABLE`은 다시 만들기를 막고, 422 `AI_ASSIST_SOURCE_EMPTY`는 자료나 메모를 바꿔 다시 시도하게 한다. 그 밖의 코드는 문자 작성 도우미와 같다.
+
+## 운영 도우미
+
+백엔드 [대화 API](https://github.com/dlab-jamsil/dlab-jamsil-campus_backend/blob/46f661f/docs/ASSISTANT_API.md)·[툴과 확인 API](https://github.com/dlab-jamsil/dlab-jamsil-campus_backend/blob/46f661f/docs/ASSISTANT_TOOLS.md)(BE #498, #551·#555)와 같은 커밋의 OpenAPI를 기준으로 한다. 저장소는 `src/entities/assistant/api/assistant-repository.ts`, 상태는 `app/state/useOpsAssistant.ts`다.
+
+- 실제 계정이 관리자이거나 `ATTENDANCE_MANAGE`가 있는 직원일 때만 `GET /v1/assistant/status`를 읽는다(강사·학생·미리보기 역할은 읽지 않음). `enabled=false`, 403·404면 상단 바의 `운영 도우미` 버튼을 그리지 않는다. 캠퍼스 AI 설정의 목적 `OPS_ASSISTANT` 기본값은 꺼짐이다.
+- `noticeAcknowledged=false`면 패널 안에서 첫 사용 안내를 보이고, 작성 도우미와 같은 계정 기록을 쓰므로 `GET /v1/ai-assist/status`의 `noticeVersion`으로 `PUT /v1/ai-assist/acknowledgement`를 보낸다. 메시지의 409 `AI_ASSIST_NOTICE_REQUIRED`도 안내로 돌아간다.
+- 첫 메시지에서 `POST /v1/assistant/conversations`로 대화를 만들고 ID는 앱 메모리에만 둔다. 메시지는 `{clientMessageId, text}` 또는 `{clientMessageId, selection: {choiceSetId, optionKey}}` 하나만 보내며 30초까지 기다린다(서버 턴 상한 20초). 실패한 메시지는 같은 `clientMessageId`로 다시 보내 중복 처리를 막고, 404·410 대화는 새 대화에 새 ID로 보낸다. `대화 지우기`는 확인창 뒤 `DELETE`를 부른다.
+- 턴의 `text`·후보 라벨·카드 문구는 서버가 만든 값을 그대로 보인다. 모르는 행동 상태는 `UNKNOWN`(버튼 없음), 모르는 `errorCode`는 `OTHER`, 모르는 `notices`는 버리고 추가 필드는 무시한다. `fallbackLink`·결과 `link`는 `/`로 시작하는 앱 경로만 링크로 쓴다.
+- 후보(`choices`)는 선택 버튼 목록이며 새로 받으면 첫 후보로, 새 `PROPOSED` 카드는 취소 버튼으로 초점을 옮긴다. 확인은 카드마다 `clientRequestId`를 하나 만들어 409 `ASSISTANT_CONFIRM_RETRY`·연결 실패의 재시도에 다시 쓴다.
+- 확인 409 `STALE` 본문은 오류가 아니라 결과로 읽어 이전 카드를 `다시 확인 필요`로 바꾸고 `newAction`을 아래에 이어 보인다. 410 `ASSISTANT_ACTION_EXPIRED`는 카드를 `만료`로, `FAILED`는 `errorCode`로 고른 화면 문구로 안내한다. 새 제안이 오면 대화를 다시 읽어 이전 카드 상태(서버가 만료함)를 맞춘다.
+- `EXECUTED`면 `useLmsData`가 출결 명단과 대시보드 조회를 다시 읽는다. 메시지 403 `ASSISTANT_DISABLED`·`ASSISTANT_FORBIDDEN`은 입력을 막고 출결 화면으로 안내한다.
+- 백엔드 OpenAPI의 `MessageRequest.selection`은 이름이 같은 다른 `Selection` 스키마를 가리키지만, 컨트롤러와 ASSISTANT_API.md는 `{choiceSetId, optionKey}`다. 화면은 컨트롤러 계약을 따른다.

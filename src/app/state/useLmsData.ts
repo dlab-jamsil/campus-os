@@ -15,6 +15,7 @@ import { useStudentParentLink } from "./useStudentParentLink";
 import { useStudentProfileRecords } from "./useStudentProfileRecords";
 import { usePortfolioState, type PortfolioAccess } from "./usePortfolioState";
 import { useAttendanceState } from "./useAttendanceState";
+import { useOpsAssistant } from "./useOpsAssistant";
 import { useCounselingState } from "./useCounselingState";
 import { useCurriculumState } from "./useCurriculumState";
 import { useFeedbackState } from "./useFeedbackState";
@@ -91,6 +92,8 @@ export function useLmsData(
     /** 리포트 초안 도우미. 피드백 화면의 ADMIN·피드백 작성 강사에게만 전달한다. 서버가 담당 범위를 다시 확인한다. */
     reportAssist?: { requester: AuthenticatedRequester; scopeKey: string } | null;
     operationRequester: AuthenticatedRequester | null;
+    /** 운영 도우미. 실제 계정이 관리자이거나 출결 권한 직원일 때만 전달한다. 서버가 역할·캠퍼스 설정을 다시 확인한다. */
+    opsAssistant?: { requester: AuthenticatedRequester; scopeKey: string } | null;
     schedule: { requester: AuthenticatedRequester; role: UserRole; canEdit: boolean } | null;
     teacherRequester: AuthenticatedRequester | null;
     teacherHome: TeacherHomeAccess;
@@ -186,6 +189,8 @@ export function useLmsData(
     messageAssist: useAiAssist(messageSession?.requester ?? null, messageSession?.scopeKey ?? null),
     reportAssist: useAiAssist(access.reportAssist?.requester ?? null, access.reportAssist?.scopeKey ?? null),
     operations,
+    // 도우미에서 결석 예정을 등록·취소하면 출결 명단과 대시보드 출결 요약을 다시 읽는다.
+    opsAssistant: useOpsAssistant(access.opsAssistant ?? null, () => { attendanceState.query.retry(); dashboardState.query.retry(); }),
     schedule: scheduleState,
     studentAccounts,
     studentAccountHandoff: {

@@ -8,6 +8,10 @@ export const purposeLabels = {
   OPS_ASSISTANT: "운영 도우미",
 };
 export type Purpose = keyof typeof purposeLabels;
+/** 이름만으로 쓰임을 알기 어려운 목적의 짧은 설명. */
+export const purposeDescriptions: Partial<Record<Purpose, string>> = {
+  OPS_ASSISTANT: "상단 바에서 대화로 결석 예정을 등록·취소",
+};
 export const purposes = Object.keys(purposeLabels) as Purpose[];
 /** 이 화면이 아직 모르는 서버 목적의 라벨. 사용량 행과 허용할 용도 안내에서 쓴다. */
 export const otherPurposeLabel = "기타 AI 기능";
