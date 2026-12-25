@@ -1,6 +1,7 @@
 import type { Locator, Page, WebSocketRoute } from "@playwright/test";
 import { expect, loginWithCredentials, test } from "./support/core-flow-fixture";
 import { showReaderPane } from "./support/lesson-reader-pane";
+import { reviewCapture } from "./support/review-capture";
 
 const editorCode = (editor: Locator) => editor.evaluate(element => {
   const clone = element.cloneNode(true) as HTMLElement;
@@ -86,7 +87,7 @@ for (const width of [1280, 768, 390]) {
     const tabsBox = (await runner.getByRole("tablist").boundingBox())!;
     expect(statusBox.y).toBeGreaterThanOrEqual(tabsBox.y + tabsBox.height);
     expect(statusBox.x + statusBox.width).toBeLessThanOrEqual(width);
-    await page.screenshot({ path: `docs/reviews/420-turtle/error-${width}.png` });
+    await page.screenshot({ path: reviewCapture(`420-turtle/error-${width}.png`) });
     await runner.getByRole("button", { name: "결과 확대" }).click();
     await runner.getByRole("button", { name: "코드 수정" }).click();
     await expect(runner.getByLabel("실행할 Python 코드")).toBeFocused();

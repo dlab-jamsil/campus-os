@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useState } from "react";
+import { lazyWithRetry } from "./shared/lib/lazy-with-retry";
 import { createApiClient } from "./shared/api/api-client";
 import { createParentSessionService } from "./entities/parent/api/parent-session-service";
 import { readParentEntry } from "./app/parent-entry";
@@ -15,12 +16,12 @@ import { UnsavedChangesProvider } from "./shared/ui/useUnsavedChanges";
 import { PageErrorBoundary, PageLoadRecovery, PageLoadSuccess } from "./app/PageErrorBoundary";
 
 const initialParentService = createParentSessionService(createApiClient({ baseUrl: "/api" }), readParentEntry(window.location, window.history));
-const ParentApp = React.lazy(() => import("./app/ParentApp").then(module => ({ default: module.ParentApp })));
+const ParentApp = lazyWithRetry(() => import("./app/ParentApp").then(module => ({ default: module.ParentApp })));
 
-const App = React.lazy(() => import("./app/App").then(module => ({ default: module.App })));
-const KioskApp = React.lazy(() => import("./app/KioskApp").then(module => ({ default: module.KioskApp })));
-const PythonPracticeConnectApp = React.lazy(() => import("./app/PythonPracticeConnectApp").then(module => ({ default: module.PythonPracticeConnectApp })));
-const PublicCurriculumApp = React.lazy(() => import("./app/PublicCurriculumApp").then(module => ({ default: module.PublicCurriculumApp })));
+const App = lazyWithRetry(() => import("./app/App").then(module => ({ default: module.App })));
+const KioskApp = lazyWithRetry(() => import("./app/KioskApp").then(module => ({ default: module.KioskApp })));
+const PythonPracticeConnectApp = lazyWithRetry(() => import("./app/PythonPracticeConnectApp").then(module => ({ default: module.PythonPracticeConnectApp })));
+const PublicCurriculumApp = lazyWithRetry(() => import("./app/PublicCurriculumApp").then(module => ({ default: module.PublicCurriculumApp })));
 
 function RootRoutes() {
   const location = useLocation();

@@ -90,6 +90,9 @@ for (const file of listSourceFiles(srcRoot)) {
   if (!sourcePath.startsWith("shared/api/") && directFetchCallPattern.test(source)) {
     violations.push(`${sourcePath} calls fetch directly; keep transport in shared/api and use a domain repository.`);
   }
+  if (sourcePath !== "shared/lib/lazy-with-retry.ts" && /(?<![\w.])(?:React\.)?lazy\s*\(/.test(source)) {
+    violations.push(`${sourcePath} calls React.lazy directly; use lazyWithRetry so one failed module request is retried.`);
+  }
   if (/^(pages|features)\//.test(sourcePath) && /Dispatch\s*<\s*SetStateAction/.test(source)) {
     violations.push(`${sourcePath} exposes a React state setter; pass a typed async domain command instead.`);
   }

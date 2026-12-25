@@ -1,6 +1,7 @@
 import { expect, loginAs, test } from "./support/core-flow-fixture";
-import { mkdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import type { CurriculumDraft } from "../../src/entities/curriculum/models";
+import { reviewCapture } from "./support/review-capture";
 const fixture = JSON.parse(readFileSync(new URL("../api/fixtures/curriculum-v12.json", import.meta.url), "utf8")) as CurriculumDraft;
 
 for (const width of [320, 390, 768, 1280]) {
@@ -11,8 +12,7 @@ for (const width of [320, 390, 768, 1280]) {
     await expect(graph.locator("[data-node]")).toHaveCount(11);
     await expect(graph.locator("[data-edge]")).toHaveCount(11);
     await expect(graph.locator("[data-course-lines] > span")).toHaveCount(37);
-    mkdirSync("docs/reviews/492-curriculum/content-preservation", { recursive: true });
-    await page.screenshot({ path: `docs/reviews/492-curriculum/content-preservation/board-${width}.png`, fullPage: true });
+    await page.screenshot({ path: reviewCapture(`492-curriculum/content-preservation/board-${width}.png`), fullPage: true });
     for (const course of fixture.content.courses) {
       const card = graph.locator(`[data-node="${course.id}"]`);
       for (const line of course.lines) {
@@ -29,7 +29,7 @@ for (const width of [320, 390, 768, 1280]) {
         await expect(dialog.getByRole("img", { name: "스크래치 · 엔트리 · 코디니" })).toHaveCount(0);
         const toolsCaption = dialog.getByText("사용 도구: 스크래치 · 엔트리 · 코디니", { exact: true });
         await toolsCaption.scrollIntoViewIfNeeded(); await expect(toolsCaption).toBeVisible();
-        await page.screenshot({ path: `docs/reviews/492-curriculum/content-preservation/tools-${width}.png` });
+        await page.screenshot({ path: reviewCapture(`492-curriculum/content-preservation/tools-${width}.png`) });
       }
       for (const [index, stage] of (course.stages ?? []).entries()) {
         await dialog.getByRole("button", { name: `${index + 1}. ${stage.name}`, exact: true }).click();
@@ -43,7 +43,7 @@ for (const width of [320, 390, 768, 1280]) {
         await artwork.locator("figcaption").last().scrollIntoViewIfNeeded();
         await expect(artwork.locator("figcaption").last()).toBeVisible();
       }
-      if (course.id === "intro") await page.screenshot({ path: `docs/reviews/492-curriculum/content-preservation/detail-${width}.png` });
+      if (course.id === "intro") await page.screenshot({ path: reviewCapture(`492-curriculum/content-preservation/detail-${width}.png`) });
       if (!course.stages) {
         const artwork = dialog.locator(`[data-curriculum-artwork="course-${course.id}"]`);
         await expect(artwork.locator("figure").first()).toBeVisible();
@@ -61,7 +61,7 @@ for (const width of [320, 390, 768, 1280]) {
         await expect(dialog.getByText(contest.when, { exact: true }).first()).toBeVisible();
         await expect(dialog.getByText(contest.note, { exact: true })).toBeVisible();
       }
-      if (course.id === "intro") await page.screenshot({ path: `docs/reviews/492-curriculum/content-preservation/competitions-${width}.png` });
+      if (course.id === "intro") await page.screenshot({ path: reviewCapture(`492-curriculum/content-preservation/competitions-${width}.png`) });
       await page.keyboard.press("Escape");
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -79,7 +79,7 @@ for (const role of ["관리자", "샘플학생01"] as const) for (const width of
       expect(await line.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    const capture = `docs/reviews/492-curriculum/content-preservation/${role === "관리자" ? "admin" : "student"}`;
+    const capture = reviewCapture(`492-curriculum/content-preservation/${role === "관리자" ? "admin" : "student"}`);
     await page.screenshot({ path: `${capture}-${width}.png`, fullPage: true });
     await page.getByRole("button", { name: "공통 입문 자세히 보기", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "공통 입문", exact: true });

@@ -70,6 +70,8 @@ test("학기 초 리포트는 수업 소개·목표·관찰을 저장하고 공�
 });
 
 test("중간 리포트는 제안값과 다른 확정값에 사유를 요구하고 잘한 점·보완할 점과 함께 공개한다", async ({ page }) => {
+  // base.css animates input border-color only without a reduced-motion preference; read settled colors.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const mock = await installReportBlockMock(page);
   await openReport(page, "학기 중"); await start(page);
   const scores = frame(page, "목표별 도달");
@@ -90,8 +92,14 @@ test("중간 리포트는 제안값과 다른 확정값에 사유를 요구하�
   const describedBy = await reasonInput.getAttribute("aria-describedby");
   await expect(page.locator(`[id="${describedBy}"]`)).toHaveText("자동 제안값과 다르게 정한 사유를 입력해 주세요.");
   await expect(page.getByLabel("보완할 점 1번 지도 방법")).toHaveAccessibleDescription("보완 방법을 입력해 주세요.");
-  // Inputs animate border-color (base.css), so wait for the transition instead of reading the first frame.
-  await expect.poll(() => page.evaluate(() => { const invalid = document.querySelector("[aria-invalid='true']")!, valid = document.querySelector("textarea:not([aria-invalid])")!; return getComputedStyle(invalid).borderColor !== getComputedStyle(valid).borderColor; })).toBe(true);
+  const borders = await page.evaluate(() => {
+    const probe = document.body.appendChild(Object.assign(document.createElement("div"), { style: "border: 1px solid var(--error)" }));
+    const error = getComputedStyle(probe).borderTopColor; probe.remove();
+    const color = (node: Element) => getComputedStyle(node).borderTopColor;
+    return { error, invalid: [...document.querySelectorAll("[aria-invalid='true']")].map(color), valid: color(document.querySelector("textarea:not([aria-invalid])")!) };
+  });
+  expect(borders.invalid).toEqual([borders.error, borders.error]);
+  expect(borders.valid).not.toBe(borders.error);
   expect(mock.calls.filter(call => call.method === "PUT")).toHaveLength(0);
   await scores.getByLabel("반복문으로 같은 동작을 줄인다 제안값과 다른 이유").fill("과제를 직접 확인했어요.");
   await page.getByLabel("보완할 점 1번 지도 방법").fill("조건을 표로 먼저 정리하게 합니다.");

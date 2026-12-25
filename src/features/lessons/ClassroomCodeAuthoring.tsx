@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
+import { lazyWithRetry } from "../../shared/lib/lazy-with-retry";
 import type {
   LessonCodeLanguage,
   LessonCodeRunInput,
@@ -14,7 +15,7 @@ import { ExpectedOutputButton } from "./ExpectedOutputButton";
 import { LessonGradingEditor } from "./LessonGradingEditor";
 import styles from "./ClassroomActivityEditor.module.css";
 
-const CodeEditor = lazy(() => import("./LessonCodeEditor").then((module) => ({ default: module.LessonCodeEditor })));
+const CodeEditor = lazyWithRetry(() => import("./LessonCodeEditor").then((module) => ({ default: module.LessonCodeEditor })));
 type CodeBlock = Extract<LessonExercise, { type: "code" }>;
 type CodeTab = "starter" | "solution" | "tests";
 

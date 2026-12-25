@@ -1,5 +1,6 @@
 import { webExample, webTemplate } from "./web-lab";
-import { lazy, Suspense, useMemo, useContext, useEffect, useRef, useState } from "react";
+import { lazyWithRetry } from "../../shared/lib/lazy-with-retry";
+import { Suspense, useMemo, useContext, useEffect, useRef, useState } from "react";
 import type { LessonCodeRunInput, LessonCodeRunResult, LessonCodeRuntimeQuery, LessonCodeSubmissionInput, LessonCodeSubmissionResult, LessonContentBlock, LessonUnit, LessonTutoringAccess } from "../../entities/models";
 import { ClassroomPanes, InitialExercise } from "./ClassroomPanes";
 import { CircleCheck } from "lucide-react";
@@ -15,7 +16,7 @@ import exerciseStyles from "./LessonExercises.module.css";
 import { brandAssetUrl } from "../../shared/config/brand";
 import { OptionalImage } from "../../shared/ui/OptionalImage";
 
-const WebLab = lazy(() => import("./WebLab"));
+const WebLab = lazyWithRetry(() => import("./WebLab"));
 const celebrationImage = brandAssetUrl("images/lessons/celebration.png");
 
 export function LessonStudyWorkspace({ children, allowResubmit, unit, blocks, courseId, lessonId, onRunCode, onSubmitCode, onSubmitted, pageLabel, pageTitle, runtimeQuery, correctSubmissionBlockIds, submissionBlockIds, readyQuestionBlockIds, tutoring, unitId }: {
