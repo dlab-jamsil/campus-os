@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { purposes, purposeLabels, type AiSettings } from "../../entities/campus-settings/ai";
+import { otherPurposeLabel, purposes, purposeLabels, type AiSettings } from "../../entities/campus-settings/ai";
 import type { AiQueries } from "../../entities/campus-settings/api/ai";
 import { isApiError } from "../../shared/api/api-error";
 import styles from "./AiAssistSettings.module.css";
@@ -22,7 +22,7 @@ export function parseDraft(value: Draft): AiSettings | null {
   const monthlyBudgetMicroUsd = Number(whole + fraction.padEnd(6, "0"));
   const dailyLimitPerAccount = Number(value.daily);
   if (!Number.isSafeInteger(monthlyBudgetMicroUsd) || dailyLimitPerAccount > 2147483647) return null;
-  return { enabled: value.enabled, purposes: value.purposes, monthlyBudgetMicroUsd, dailyLimitPerAccount };
+  return { enabled: value.enabled, purposes: value.purposes, otherPurposes: value.otherPurposes, monthlyBudgetMicroUsd, dailyLimitPerAccount };
 }
 
 function useReading<T>(load: (signal: AbortSignal) => Promise<T>, retry: number) {
@@ -62,16 +62,18 @@ export function AiAssistSettings({ api, value, change }: {
         {current && !current.providerReady && <span>AI 공급자가 준비되지 않아 캠퍼스에서 켜도 사용할 수 없습니다.</span>}
         {current?.budget === "EXHAUSTED" && <span>사용할 수 있는 월 예산이 없습니다.</span>}
         {current?.budget === "NEAR_LIMIT" && <span>캠퍼스 또는 전체 월 예산을 80% 이상 사용했습니다.</span>}
+        {current?.budget === "UNKNOWN" && <span>월 예산 상태를 확인할 수 없습니다. 아래 사용량에서 예산을 확인해 주세요.</span>}
       </div>
       {!value.enabled && <small>꺼진 상태에서도 용도와 한도를 미리 설정할 수 있습니다.</small>}
     </div>
-    <fieldset className={styles.options}><legend>허용할 용도</legend>
+    <fieldset className={styles.options} aria-describedby={value.otherPurposes.length > 0 ? "ai-other-purposes" : undefined}><legend>허용할 용도</legend>
       {purposes.map(item => <label className={styles.choice} key={item}>
         <input type="checkbox" checked={value.purposes.includes(item)}
           onChange={event => change({ ...value, purposes: event.target.checked
             ? [...value.purposes, item] : value.purposes.filter(p => p !== item) })} />
         {purposeLabels[item]}
       </label>)}
+      {value.otherPurposes.length > 0 && <small id="ai-other-purposes">{otherPurposeLabel} {value.otherPurposes.length}개는 켜진 상태 그대로 저장됩니다. 모두 끄려면 이 캠퍼스에서 AI 사용을 해제하세요.</small>}
     </fieldset>
     <div className={styles.limits}>
       <label>계정별 24시간 한도(회)<input inputMode="numeric" value={value.daily} onChange={event => change({ ...value, daily: event.target.value })} /></label>
@@ -87,8 +89,8 @@ export function AiAssistSettings({ api, value, change }: {
         {month.budget > 0 && <progress aria-label="캠퍼스 월 예산 사용량" value={month.committed} max={month.budget} />}
         {month.rows.length > 0 && <table aria-label="용도별 이번 달 사용량">
           <thead><tr><th>용도</th><th>요청</th><th>성공률</th><th>삽입률</th><th>정산액</th></tr></thead>
-          <tbody>{month.rows.map(row => <tr key={row.purpose}>
-            <th scope="row">{purposeLabels[row.purpose]}</th><td>{row.requests}회</td>
+          <tbody>{month.rows.map(row => <tr key={row.purpose ?? "other"}>
+            <th scope="row">{row.purpose ? purposeLabels[row.purpose] : otherPurposeLabel}</th><td>{row.requests}회</td>
             <td>{percent(row.success)}</td><td>{percent(row.insertion)}</td><td>{money(row.cost)}</td>
           </tr>)}</tbody>
         </table>}

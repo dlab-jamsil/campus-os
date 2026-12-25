@@ -1,4 +1,5 @@
 import type { AiSettings } from "../ai";
+import { toAiSettingsBody } from "./ai";
 import type { ApiClient } from "../../../shared/api/api-client";
 import type { CampusNotificationPolicy, CampusSettingAudit, CampusSettings } from "../models";
 import { parseCampusSettingAuditsDto, parseCampusSettingDto } from "./campus-settings-dto";
@@ -58,7 +59,7 @@ export const updateCampusSettings = async (
       absenceNotification: toCampusNotificationPolicyDto(input.absenceNotification),
       makeupNotification: toCampusNotificationPolicyDto(input.makeupNotification),
       feedbackNotification: toCampusNotificationPolicyDto(input.feedbackNotification),
-      ...(input.aiAssist && { aiAssist: input.aiAssist }),
+      ...(input.aiAssist && { aiAssist: toAiSettingsBody(input.aiAssist) }),
       version: input.version,
   };
   if (input.smsSenderNumber !== undefined) {

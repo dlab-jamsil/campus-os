@@ -20,6 +20,7 @@
 }
 
 .options legend { font-weight: 600; margin-bottom: var(--space-2); }
+.options small { grid-column: 1 / -1; }
 section label.choice { display: flex; flex-direction: row; align-items: center; min-height: var(--control-touch-height); cursor: pointer; }
 .choice input[type="checkbox"] { width: 18px; min-height: 18px; flex: none; }
 .limits input { min-height: var(--control-touch-height); }

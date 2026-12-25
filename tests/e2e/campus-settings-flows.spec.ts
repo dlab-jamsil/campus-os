@@ -15,6 +15,10 @@ type MockOptions = {
   failReloadAfterSave?: boolean;
   emptyAudits?: boolean;
   auditFailureOnce?: boolean;
+  /** 서버가 새로 추가한 운영 도우미와 이 화면이 아직 모르는 목적을 함께 내려준다. */
+  newPurposes?: boolean;
+  /** 이 화면이 모르는 예산 상태를 내려준다. */
+  unknownBudgetState?: boolean;
 };
 
 const createAudit = (version: number) => ({
@@ -43,6 +47,7 @@ const createSettings = () => ({
 
 async function installSettingsApi(page: Page, options: MockOptions = {}) {
   let settings = createSettings();
+  if (options.newPurposes) settings.aiAssist = { ...settings.aiAssist, enabled: true, purposes: ["MESSAGE_DRAFT", "OPS_ASSISTANT", "FUTURE_PURPOSE"] };
   const response = () => options.omitAi ? { ...settings, aiAssist: undefined } : settings;
   let audits = options.emptyAudits ? [] : [settings.lastChange];
   let conflict = options.conflictOnce ?? false;
@@ -77,7 +82,12 @@ async function installSettingsApi(page: Page, options: MockOptions = {}) {
         return route.fulfill({ json: {
           month: "2026-12", monthlyBudgetMicroUsd, committedMicroUsd, campusBudgetState,
           purposes: options.zeroGlobalBudget ? [] : [{ purpose: "MESSAGE_DRAFT", requests: 20, successRate: 0.9, inputTokens: 300,
-            outputTokens: 100, costMicroUsd: options.costMicroUsd ?? 15000000, insertionRate: 0.5 }],
+            outputTokens: 100, costMicroUsd: options.costMicroUsd ?? 15000000, insertionRate: 0.5 },
+          ...options.newPurposes ? [
+            { purpose: "OPS_ASSISTANT", requests: 6, successRate: 1, inputTokens: 90, outputTokens: 30, costMicroUsd: 600000, insertionRate: 0 },
+            { purpose: "FUTURE_PURPOSE", requests: 2, successRate: 0.5, inputTokens: 20, outputTokens: 10, costMicroUsd: 400000, insertionRate: 0 },
+            { purpose: "FUTURE_OTHER", requests: 1, successRate: 1, inputTokens: 10, outputTokens: 5, costMicroUsd: 100000, insertionRate: 1 },
+          ] : []],
           accounts: options.zeroGlobalBudget ? [] : [{ accountId: 2, actorName: "예시 직원", requests: 20 }],
         } });
       }
@@ -85,7 +95,7 @@ async function installSettingsApi(page: Page, options: MockOptions = {}) {
       const usedInLast24Hours = options.zeroGlobalBudget || options.role !== "INSTRUCTOR" ? 0 : 3;
       const remainingToday = Math.max(0, dailyLimitPerAccount - usedInLast24Hours);
       return route.fulfill({ json: {
-        ...notice, providerReady, purposes: allowed, campusBudgetState, remainingToday,
+        ...notice, providerReady, purposes: allowed, campusBudgetState: options.unknownBudgetState ? "FUTURE_STATE" : campusBudgetState, remainingToday,
         enabled: providerReady && enabled && allowed.length > 0 && remainingToday > 0 && campusBudgetState !== "EXHAUSTED",
       } });
     }
@@ -644,4 +654,48 @@ test("1센트보다 작은 AI 정산액을 0과 구별한다", async ({ page }) 
   await page.goto("/settings");
   await login(page);
   await expect(page.getByRole("cell", { name: "$0.01 미만" })).toBeVisible();
+});
+
+test("새 AI 목적이 섞인 응답에도 설정과 사용량을 보여 주고 모르는 목적은 저장할 때 유지한다", async ({ page }) => {
+  const mock = await installSettingsApi(page, { newPurposes: true, providerReady: true });
+  for (const width of [1280, 768, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
+    if (width === 1280) { await page.goto("/settings"); await login(page); }
+    const panel = page.getByRole("region", { name: "AI 작성 도우미" });
+    await expect(panel.getByRole("status")).toContainText("현재 상태 · 사용 가능");
+    await expect(panel.getByLabel("운영 도우미", { exact: true })).toBeChecked();
+    await expect(panel.getByLabel("문자 초안", { exact: true })).toBeChecked();
+    const note = panel.getByText("기타 AI 기능 1개는 켜진 상태 그대로 저장됩니다. 모두 끄려면 이 캠퍼스에서 AI 사용을 해제하세요.");
+    await expect(note).toBeVisible();
+    await expect(panel.getByRole("group", { name: "허용할 용도" })).toHaveAccessibleDescription(/기타 AI 기능 1개는/);
+    await expect(panel).toContainText("2026년 12월 사용량 · 29회");
+    const table = panel.getByRole("table", { name: "용도별 이번 달 사용량" });
+    await expect(table.getByRole("rowheader")).toHaveText(["문자 초안", "운영 도우미", "기타 AI 기능"]);
+    // 모르는 목적 두 행은 한 행으로 합친다: 요청 3회, 성공 2/3, 삽입 1/2, 정산 $0.50
+    await expect(table.getByRole("row", { name: /기타 AI 기능/ }).getByRole("cell")).toHaveText(["3회", "66.7%", "50%", "$0.50"]);
+    expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    if (process.env.CAPTURE_REVIEW) {
+      await panel.scrollIntoViewIfNeeded();
+      await panel.screenshot({ path: `docs/reviews/234/ai-settings-${width}.png`, animations: "disabled" });
+    }
+  }
+  await page.getByLabel("운영 도우미", { exact: true }).uncheck();
+  await page.getByRole("button", { name: "설정 저장" }).click();
+  await expect.poll(() => mock.getUpdates().length).toBe(1);
+  expect(mock.getUpdates()[0].aiAssist).toEqual({
+    enabled: true, purposes: ["MESSAGE_DRAFT", "FUTURE_PURPOSE"], dailyLimitPerAccount: 30, monthlyBudgetMicroUsd: 20000000,
+  });
+  await expect(page.getByLabel("운영 도우미", { exact: true })).not.toBeChecked();
+});
+
+test("모르는 예산 상태는 예산 소진으로 단정하지 않고 확인할 수 없다고 안내한다", async ({ page }) => {
+  await installSettingsApi(page, { newPurposes: true, providerReady: true, unknownBudgetState: true });
+  await page.goto("/settings");
+  await login(page);
+  const status = page.getByRole("region", { name: "AI 작성 도우미" }).getByRole("status");
+  await expect(status).toContainText("현재 상태 · 사용 가능");
+  await expect(status).toContainText("월 예산 상태를 확인할 수 없습니다.");
+  await expect(status).toHaveAttribute("data-warning", "true");
+  await expect(status).not.toContainText("사용할 수 있는 월 예산이 없습니다");
+  await expect(status).not.toContainText("80% 이상");
 });
