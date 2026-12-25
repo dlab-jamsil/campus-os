@@ -34,7 +34,6 @@
 @container (max-width: 600px) {
   .header, .primaryGuardian { align-items: flex-start; flex-direction: column; }
   .formGrid, .guardian, .guardianContacts, .readGrid, .enrollments > div { grid-template-columns: minmax(0, 1fr); }
-  .tabs { --page-tab-gap: var(--space-4); }
   .panel { padding: var(--space-3) 0; border: 0; border-radius: 0; }
   .guardianContacts { justify-content: start; }
   .guardianContacts p { text-align: left; }

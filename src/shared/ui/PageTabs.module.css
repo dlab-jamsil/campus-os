@@ -14,8 +14,12 @@
 /* 넘치는 쪽만 흐리게 해 가로로 더 있는 탭을 알린다(스크롤바는 숨김). */
 .tabs[data-more-start] { --fade-start: var(--page-tab-fade); }
 .tabs[data-more-end] { --fade-end: var(--page-tab-fade); }
+/* 둘째 층은 맨 아래 1px(구분선)을 흐리지 않고 남긴다. */
 .tabs[data-more-start], .tabs[data-more-end] {
-  mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent), linear-gradient(#000, #000);
+  mask-size: 100% 100%, 100% 1px;
+  mask-position: 0 0, 0 100%;
+  mask-repeat: no-repeat;
 }
 
 .tabs button {

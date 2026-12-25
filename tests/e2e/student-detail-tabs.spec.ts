@@ -24,26 +24,21 @@ async function measure(page: Page, name: string) {
 
 type Measure = Awaited<ReturnType<typeof measure>>;
 
-function expectSingleLeftAlignedRow(result: Measure, count: number) {
+function expectSingleLeftAlignedRow(result: Measure, count: number, width: number) {
   expect(result.tabs).toHaveLength(count);
   expect(new Set(result.tabs.map(tab => Math.round(tab.top))).size).toBe(1);
-  expect(result.tabs.every(tab => !tab.clipped && tab.height >= 40)).toBe(true);
+  // 터치 기준(900px 이하)은 44px, 마우스 데스크톱은 공용 컨트롤 높이 40px 이상.
+  const minHeight = width <= 900 ? 44 : 40;
+  expect(result.tabs.every(tab => !tab.clipped && tab.height >= minHeight)).toBe(true);
   expect(result.pageOverflow).toBeLessThanOrEqual(0);
   // 탭 사이 간격이 일정해야 한다(space-between으로 퍼지지 않음).
   expect(Math.max(...result.gaps) - Math.min(...result.gaps)).toBeLessThanOrEqual(1);
-  if (result.overflow <= 1) {
-    expect(Math.round(result.tabs[0].left)).toBe(Math.round(result.row.left));
-    // 마지막 탭이 패널 오른쪽 끝에 붙지 않고 여백이 남는다.
-    expect(result.row.right - result.tabs[count - 1].right).toBeGreaterThanOrEqual(8);
-    expect(result.moreStart || result.moreEnd).toBe(false);
-  } else {
-    // 넘치면 끝쪽을 흐리게 해 더 있는 탭을 알리고, 활성 탭은 보이는 영역 안에 있다.
-    expect(result.moreStart || result.moreEnd).toBe(true);
-    expect(result.mask).toContain("gradient");
-    const active = result.tabs.find(tab => tab.selected)!;
-    expect(active.left).toBeGreaterThanOrEqual(result.row.left - 1);
-    expect(active.right).toBeLessThanOrEqual(result.row.right + 1);
-  }
+  // 지금 탭 수는 320px에서도 넘치지 않아야 한다. 넘치면 흐림이 마지막 라벨에 걸려 잘려 보인다.
+  expect(result.overflow).toBeLessThanOrEqual(1);
+  expect(result.moreStart || result.moreEnd).toBe(false);
+  expect(Math.round(result.tabs[0].left)).toBe(Math.round(result.row.left));
+  // 마지막 탭이 패널 오른쪽 끝에 붙지 않고 여백이 남는다(320px 상세 패널은 탭 간격 8px로 최소 4px).
+  expect(result.row.right - result.tabs[count - 1].right).toBeGreaterThanOrEqual(width < 360 ? 4 : 8);
 }
 
 for (const width of widths) {
@@ -52,9 +47,9 @@ for (const width of widths) {
     await page.goto("/students");
     await loginAs(page, "관리자");
     await page.getByRole("row", { name: /샘플학생01/ }).first().click();
-    expectSingleLeftAlignedRow(await measure(page, "학생 상세 영역"), 4);
+    expectSingleLeftAlignedRow(await measure(page, "학생 상세 영역"), 4, width);
     await page.getByRole("link", { name: "프로필", exact: true }).click();
-    expectSingleLeftAlignedRow(await measure(page, "학생 프로필 탭"), 5);
+    expectSingleLeftAlignedRow(await measure(page, "학생 프로필 탭"), 5, width);
   });
 }
 
