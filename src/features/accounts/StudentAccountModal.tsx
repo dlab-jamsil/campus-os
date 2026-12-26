@@ -62,23 +62,23 @@ export function StudentAccountModal({ account, isPending, onClose, onReissueTemp
     }
   };
 
-  const isPendingIssuance = account.status === "issuance-pending";
 
   return (
-    <Modal className={styles.modal} dismissible={!isPending} eyebrow="학생 계정" onFocusCapture={rememberField} onClose={requestClose} title={account.studentName}>
+    <Modal className={styles.modal} dismissible={!isPending} eyebrow="학생 계정 관리" onFocusCapture={rememberField} onClose={requestClose} title={<StudentLink id={account.studentId} name={account.studentName} />}>
       <div className={styles.summary}>
-        <div><span>학생</span><strong><StudentLink id={account.studentId} name={account.studentName}/> · {account.grade ?? "학년 미등록"}</strong></div>
-        <div><span>담당 강사</span><strong>{account.instructorName ?? "담당 강사 미배정"}</strong></div>
+        <div><span>학년</span><strong>{account.grade ?? "학년 미등록"}</strong></div>
+        <div><span>담당 강사</span><strong>{account.instructorName ?? "미배정"}</strong></div>
       </div>
       <div className={styles.formGrid}>
         <label><span>로그인 아이디</span><input autoComplete="off" disabled={isPending} maxLength={100} onChange={(event) => setLoginId(event.target.value)} value={loginId} /></label>
-        <label><span>계정 상태</span><select disabled={isPending || isPendingIssuance} onChange={(event) => setStatus(event.target.value as StudentAccountStatus)} value={status}><option value="active">사용 중</option><option value="locked">잠김</option>{isPendingIssuance && <option value="issuance-pending">발급 전</option>}</select></label>
+        <label><span>계정 상태</span><select disabled={isPending || account.status === "issuance-pending"} onChange={(event) => setStatus(event.target.value as StudentAccountStatus)} value={status}><option value="active">사용 중</option><option value="locked">잠김</option>{account.status === "issuance-pending" && <option value="issuance-pending">발급 전</option>}</select></label>
       </div>
-      {isPendingIssuance
+      {account.status === "issuance-pending"
         ? <p className={styles.pendingNotice}>학생 상세의 ‘계정 발급’ 또는 계정 목록의 ‘미발급 계정 발급’에서 활성화할 수 있습니다.</p>
         : <section className={styles.passwordReset}>
-          <div><strong>임시 비밀번호 재발급</strong><span>기존 비밀번호와 로그인 세션을 즉시 폐기합니다.</span></div>
+          <span>재발급하면 기존 비밀번호를 쓸 수 없고 모든 기기에서 로그아웃됩니다.</span>
           <ReissuePasswordAction
+            studentStatus={account.status}
             name={account.studentName}
             savedLoginId={account.loginId}
             draftLoginId={next}
@@ -89,7 +89,7 @@ export function StudentAccountModal({ account, isPending, onClose, onReissueTemp
         </section>}
       {error && <p className={styles.error} role="alert">{error}</p>}
       <div className={styles.actions}><button className="ghost-button" disabled={isPending} onClick={requestClose} type="button">취소</button><button className="primary-button" disabled={isPending || !next} onClick={() => void save()} type="button">{isPending ? "처리 중" : "저장"}</button></div>
-      <DeleteAccountAction accountId={account.id} version={version} name={account.studentName} loginId={account.loginId} isStudent disabled={isPending} onDelete={onDelete} onDeleted={onClose} />
+      <div className={styles.deletion}><DeleteAccountAction accountId={account.id} version={version} name={account.studentName} loginId={account.loginId} isStudent disabled={isPending} onDelete={onDelete} onDeleted={onClose} /></div>
     </Modal>
   );
 }
