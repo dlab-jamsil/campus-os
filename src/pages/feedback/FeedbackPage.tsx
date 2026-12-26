@@ -82,6 +82,21 @@ export function FeedbackPage(props: Props) {
   const [revision, setRevision] = useState(0);
   const { confirmDiscard } = useDiscardConfirmation();
   const semesterId = (semesters.some((item) => item.id === semester) ? semester : "") || semesters.find((item) => item.status === "current")?.id || semesters[0]?.id;
+  const [schedule, setSchedule] = useState<Awaited<ReturnType<ReportReviewAccess["classes"]>>>([]);
+  const showClasses = view === "progress" || view === "notice";
+  useEffect(() => {
+    setSchedule([]);
+    if (!showClasses || !semesterId) return;
+    const controller = new AbortController();
+    props.reportReview.classes(semesterId, controller.signal)
+      .then(items => { if (!controller.signal.aborted) setSchedule(items); })
+      .catch(() => { /* 수업 시간이 없어도 리포트에 있는 반은 선택할 수 있다. */ });
+    return () => controller.abort();
+  }, [props.reportReview, semesterId, showClasses]);
+  const classInfo = {
+    schedule: schedule.filter(item => item.semesterId === semesterId),
+    targets: targets.filter(target => target.semester.id === semesterId),
+  };
   const inSemester = targets.filter((target) => target.semester.id === semesterId && (view === "report" || workflowOpen(target) || !!target.phases.find((item) => item.phase === phase)?.feedbackId));
   const scoped = inSemester.filter((target) => `${target.student.name} ${target.course.name} ${target.instructor?.name ?? ""}`.includes(search.trim()));
   const filtered = scoped.filter((target) => view === "report" || status === "all" || target.phases.find((item) => item.phase === phase)?.status === status);
@@ -108,8 +123,8 @@ export function FeedbackPage(props: Props) {
         <FormField label="학기"><SelectControl aria-label="피드백 학기" disabled={pending} value={semesterId ?? ""} onChange={(event) => change(() => navigate({ semester: event.target.value, enrollment: null }))}>{semesters.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</SelectControl></FormField>
         <SegmentedControl ariaLabel={view === "feedback" ? "피드백 단계" : "리포트 유형"} options={phases} value={phase} onChange={(value) => change(() => navigate(view === "feedback" ? { phase: wirePhase[value], enrollment: null } : { phase: wirePhase[value] }))} />
       </div>
-      {view === "progress" && canWrite && semesterId ? <ReportProgressPanel key={`${semesterId}:${phase}`} access={props.reportReview} semesterId={semesterId} semesterName={semesters.find((item) => item.id === semesterId)?.name ?? ""} phase={wirePhase[phase]} phaseLabel={phaseLabel} canReview={props.canReviewReports} onOpen={(row) => openReport(row.enrollmentId)} />
-        : view === "notice" && canWrite && semesterId ? <ReportNoticePanel key={`${semesterId}:${phase}`} access={props.reportNotices} semesterId={semesterId} semesterName={semesters.find((item) => item.id === semesterId)?.name ?? ""} phase={wirePhase[phase]} phaseLabel={phaseLabel} canIssue={props.isAdmin} /> : <div className={styles.layout}>
+      {view === "progress" && canWrite && semesterId ? <ReportProgressPanel classInfo={classInfo} key={`${semesterId}:${phase}`} access={props.reportReview} semesterId={semesterId} semesterName={semesters.find((item) => item.id === semesterId)?.name ?? ""} phase={wirePhase[phase]} phaseLabel={phaseLabel} canReview={props.canReviewReports} onOpen={(row) => openReport(row.enrollmentId)} />
+        : view === "notice" && canWrite && semesterId ? <ReportNoticePanel classInfo={classInfo} key={`${semesterId}:${phase}`} access={props.reportNotices} semesterId={semesterId} semesterName={semesters.find((item) => item.id === semesterId)?.name ?? ""} phase={wirePhase[phase]} phaseLabel={phaseLabel} canIssue={props.isAdmin} /> : <div className={styles.layout}>
         <aside className={`section-panel ${styles.list}`} aria-label="피드백 대상">
           <FormField label="대상 검색"><TextInput aria-label="피드백 대상 검색" disabled={pending} value={search} onChange={(event) => { const value = event.target.value; change(() => { setSearch(value); if (selected) navigate({ enrollment: null }); }); }} placeholder="학생, 과정, 강사 검색" /></FormField>
           {view === "feedback" && <div className={styles.filters}>{statuses.map(([value, label]) => <button key={value} disabled={pending} aria-pressed={status === value} onClick={() => change(() => setStatus(value))} type="button">{label} {scoped.filter((item) => value === "all" || item.phases.find((part) => part.phase === phase)?.status === value).length}</button>)}</div>}

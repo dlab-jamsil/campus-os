@@ -1,7 +1,7 @@
 import { RefreshCw, Send } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { FilterChip } from "../../shared/ui/FilterChip";
-import { FormField, SelectControl } from "../../shared/ui/FormControls";
+import { ReportClassPicker, reportClasses, type ClassInfo } from "./ReportClassPicker";
 import { IconButton } from "../../shared/ui/IconButton";
 import { LoadingSkeleton } from "../../shared/ui/LoadingSkeleton";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
@@ -11,7 +11,7 @@ import { ReportMessageDialog } from "./ReportMessageDialog";
 import { ReportNoticeBatchModal } from "./ReportNoticeBatchModal";
 import styles from "./ReportNoticePanel.module.css";
 
-type Props = { access: ReportNoticeAccess; semesterId: string; semesterName: string; phase: ReportNoticePhase; phaseLabel: string; canIssue: boolean };
+type Props = { classInfo: ClassInfo; access: ReportNoticeAccess; semesterId: string; semesterName: string; phase: ReportNoticePhase; phaseLabel: string; canIssue: boolean };
 type NoticeFilter = "all" | "ready" | "failed" | "notified" | "unpublished";
 const filters: readonly [NoticeFilter, string, (row: ReportNoticeRow) => boolean][] = [
   ["all", "전체", () => true],
@@ -24,7 +24,7 @@ const filters: readonly [NoticeFilter, string, (row: ReportNoticeRow) => boolean
 const noticedAt = (value: string) => new Date(value).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
 /** 공개한 리포트의 보호자 안내 현황. 학생별 보내기와 반 전체 보내기를 제공하며 성공 표시는 서버 결과로만 한다. */
-export function ReportNoticePanel({ access, semesterId, semesterName, phase, phaseLabel, canIssue }: Props) {
+export function ReportNoticePanel({ classInfo, access, semesterId, semesterName, phase, phaseLabel, canIssue }: Props) {
   const [rows, setRows] = useState<ReportNoticeRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -43,15 +43,15 @@ export function ReportNoticePanel({ access, semesterId, semesterName, phase, pha
       .catch(() => { if (!controller.signal.aborted) { setError(true); setLoading(false); } });
     return () => controller.abort();
   }, [access, semesterId, phase, reload]);
-  const classes = useMemo(() => [...new Map(rows.map(row => [row.classId, row.className])).entries()], [rows]);
-  const selectedClass = classes.length === 1 ? classes[0][0] : classes.some(([id]) => id === classId) ? classId : "all";
+  const classes = useMemo(() => reportClasses(rows), [rows]);
+  const selectedClass = classes.length === 1 ? classes[0].id : classes.some(item => item.id === classId) ? classId : "all";
   const classRows = selectedClass === "all" ? rows : rows.filter(row => row.classId === selectedClass);
   const visible = classRows.filter(filters.find(([value]) => value === filter)![2]);
-  const className = classes.find(([id]) => id === selectedClass)?.[1] ?? "";
+  const className = classes.find(item => item.id === selectedClass)?.name ?? "";
 
   return <section className={`section-panel ${styles.panel}`} aria-label="리포트 안내" data-testid="report-notice-panel">
     <div className={styles.controls}>
-      <FormField className={styles.classField} label="반"><SelectControl aria-label="리포트 안내 반" value={selectedClass} disabled={classes.length <= 1} onChange={event => setClassId(event.target.value)}>{classes.length !== 1 && <option value="all">전체 반</option>}{classes.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</SelectControl></FormField>
+      <ReportClassPicker info={classInfo} classes={classes} label="리포트 안내 반" value={selectedClass} onChange={setClassId} />
       <div className={styles.primary}>
         <IconButton label="리포트 안내 목록 다시 불러오기" disabled={loading} onClick={() => setReload(value => value + 1)}><RefreshCw aria-hidden="true" size={18} /></IconButton>
         <button className={["primary-button", styles.send].join(" ")} type="button" disabled={selectedClass === "all" || loading || error || !complete} onClick={() => setBatchOpen(true)}><Send aria-hidden="true" size={16} />반 전체에 안내 보내기</button>

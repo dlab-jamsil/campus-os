@@ -8,7 +8,7 @@ import type { BatchDraftResult, ReportProgressRow, ReportReviewAccess } from "..
 import type { ReportPhase } from "../../../entities/report-template/models";
 import { AsyncStateNotice } from "../../../shared/ui/AsyncStateNotice";
 import { FilterChip } from "../../../shared/ui/FilterChip";
-import { FormField, SelectControl } from "../../../shared/ui/FormControls";
+import { ReportClassPicker, reportClasses, type ClassInfo } from "../ReportClassPicker";
 import { IconButton } from "../../../shared/ui/IconButton";
 import { LoadingSkeleton } from "../../../shared/ui/LoadingSkeleton";
 import { useConfirmation } from "../../../shared/ui/useConfirmation";
@@ -16,7 +16,7 @@ import { ReportProgressRows } from "./ReportProgressRows";
 import { useReportProgress } from "./useReportProgress";
 import styles from "./ReportProgressPanel.module.css";
 
-type Props = {
+type Props = { classInfo: ClassInfo;
   access: ReportReviewAccess;
   semesterId: string;
   semesterName: string;
@@ -36,10 +36,10 @@ const batchErrors: Record<string, string> = {
 const batchResultMessage = (created: number, existing: number) => `초안 ${created}개를 만들었어요. 이미 있던 리포트 ${existing}개는 그대로 뒀어요.`;
 
 /** 학기·유형·반별 리포트 작성 현황. 상태별 개수는 서버 counts를 그대로 쓰고 반 단위 초안은 서버 결과로만 알린다. */
-export function ReportProgressPanel({ access, semesterId, semesterName, phase, phaseLabel, canReview, onOpen }: Props) {
+export function ReportProgressPanel({ classInfo, access, semesterId, semesterName, phase, phaseLabel, canReview, onOpen }: Props) {
   const [classId, setClassId] = useState("all");
   const [filter, setFilter] = useState<Filter>("all");
-  const [classes, setClasses] = useState<[string, string][]>([]);
+  const [classes, setClasses] = useState<ReturnType<typeof reportClasses>>([]);
   const [creating, setCreating] = useState(false);
   const [batchMessage, setBatchMessage] = useState<BatchMessage | null>(null);
   const messageRef = useRef<HTMLParagraphElement>(null);
@@ -49,13 +49,13 @@ export function ReportProgressPanel({ access, semesterId, semesterName, phase, p
   // The class options come only from an all-classes answer; a single class answer would shrink the list to that class.
   useEffect(() => {
     if (!data || progress.classId !== undefined) return;
-    const next = [...new Map(data.rows.map(row => [row.classId, row.className])).entries()];
+    const next = reportClasses(data.rows);
     setClasses(next);
-    if (next.length === 1) setClassId(next[0][0]);
+    if (next.length === 1) setClassId(next[0].id);
   }, [data, progress.classId]);
   useEffect(() => { if (batchMessage) messageRef.current?.focus({ preventScroll: true }); }, [batchMessage]);
 
-  const className = classes.find(([id]) => id === classId)?.[1] ?? "";
+  const className = classes.find(item => item.id === classId)?.name ?? "";
   const counts = data?.counts;
   const visible = data ? data.rows.filter(row => filter === "all" || row.status === filter) : [];
   const notStarted = counts?.NOT_STARTED ?? 0;
@@ -90,7 +90,7 @@ export function ReportProgressPanel({ access, semesterId, semesterName, phase, p
 
   return <section className={`section-panel ${styles.panel}`} aria-label={`${phaseLabel} 리포트 작성 현황`} data-testid="report-progress-panel" aria-busy={progress.loading || creating}>
     <div className={styles.controls}>
-      <FormField className={styles.classField} label="반"><SelectControl aria-label="작성 현황 반" value={classId} disabled={classes.length <= 1 || creating} onChange={event => { setClassId(event.target.value); setBatchMessage(null); }}>{classes.length !== 1 && <option value="all">전체 반</option>}{classes.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</SelectControl></FormField>
+      <ReportClassPicker info={classInfo} classes={classes} label="작성 현황 반" value={classId} disabled={creating} onChange={id => { setClassId(id); setBatchMessage(null); }} />
       <div className={styles.primary}>
         <IconButton label="작성 현황 다시 불러오기" disabled={progress.loading || creating} onClick={() => void progress.reload()}><RefreshCw aria-hidden="true" size={18} /></IconButton>
         <button className={`primary-button ${styles.create}`} type="button" disabled={classId === "all" || !notStarted || progress.loading || !!progress.error || creating} onClick={() => void createDrafts()}><FilePlus2 aria-hidden="true" size={16} />반 전체 초안 만들기</button>

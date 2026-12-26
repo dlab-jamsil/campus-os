@@ -36,7 +36,8 @@ for (const width of [1280, 768, 390]) test(`${width}px 작성 현황은 서버 �
   await expect(panel).toContainText("반을 고르면 작성 전 학생의 초안을 한 번에 만들 수 있어요.");
   await expect(panel.getByRole("button", { name: "담당학생03 학기 중 리포트 검토하기" })).toBeVisible();
 
-  await panel.getByLabel("작성 현황 반").selectOption({ label: "토요 파이썬 10:00" });
+  await panel.getByLabel("작성 현황 반").click();
+  await page.getByRole("dialog", { name: "반 선택" }).getByText("토요 파이썬 10:00", { exact: true }).click();
   await expect(panel.getByRole("listitem")).toHaveCount(5);
   expect(mock.calls.filter(call => call.path.endsWith("/portal-reports")).at(-1)?.query).toContain("classId=3");
   await expectCounts(page, { 전체: 5, "작성 전": 2, 공개됨: 0 });
@@ -69,7 +70,8 @@ test("반 전체 초안이 거절되면 아무것도 만들지 않았다고 알�
   await installReportReviewMock(page, { batchFailure: "PORTAL_REPORT_GOAL_PLAN_REQUIRED" });
   await page.goto("/feedback"); await loginAs(page, "Young 강사");
   const panel = page.getByTestId("report-progress-panel");
-  await panel.getByLabel("작성 현황 반").selectOption({ label: "토요 파이썬 10:00" });
+  await panel.getByLabel("작성 현황 반").click();
+  await page.getByRole("dialog", { name: "반 선택" }).getByText("토요 파이썬 10:00", { exact: true }).click();
   await panel.getByRole("button", { name: "반 전체 초안 만들기" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "2명 초안 만들기" }).click();
   await expect(panel.getByRole("alert")).toContainText("수업 학기 학습 목표를 먼저 확정해 주세요.");
@@ -210,17 +212,19 @@ test("작성 현황 반 필터는 전체 반으로 돌아와 다른 반을 고�
   const panel = page.getByTestId("report-progress-panel");
   const select = panel.getByLabel("작성 현황 반");
   await expect(panel.getByRole("listitem")).toHaveCount(7);
-  await select.selectOption({ label: "토요 파이썬 10:00" });
+  await select.click();
+  await page.getByRole("dialog", { name: "반 선택" }).getByText("토요 파이썬 10:00", { exact: true }).click();
   await expect(panel.getByRole("listitem")).toHaveCount(5);
   await expectCounts(page, { 전체: 5 });
   await expect(select).toBeEnabled();
-  await select.selectOption({ label: "전체 반" });
+  await select.click();
+  await page.getByRole("dialog", { name: "반 선택" }).getByText("전체 반", { exact: true }).click();
   await expect(panel.getByRole("listitem")).toHaveCount(7);
   await expectCounts(page, { 전체: 7 });
   await expect(select).toBeEnabled();
-  await expect(select).toHaveValue("all");
-  await expect(select.locator("option")).toHaveText(["전체 반", "토요 파이썬 10:00", "평일 스크래치 기초반 오후 4시"]);
-  await select.selectOption({ label: "평일 스크래치 기초반 오후 4시" });
+  await expect(select).toContainText("전체 반");
+  await select.click();
+  await page.getByRole("dialog", { name: "반 선택" }).getByText("평일 스크래치 기초반 오후 4시", { exact: true }).click();
   await expect(panel.getByRole("listitem")).toHaveCount(2);
   await expectCounts(page, { 전체: 2, "작성 전": 1, 공개됨: 1 });
 });
@@ -229,7 +233,8 @@ test("반 전체 초안 응답을 받지 못하면 결과를 단정하지 않고
   await installReportReviewMock(page, { batchAnswer: "lost" });
   await page.goto("/feedback"); await loginAs(page, "관리자");
   const panel = page.getByTestId("report-progress-panel");
-  await panel.getByLabel("작성 현황 반").selectOption({ label: "토요 파이썬 10:00" });
+  await panel.getByLabel("작성 현황 반").click();
+  await page.getByRole("dialog", { name: "반 선택" }).getByText("토요 파이썬 10:00", { exact: true }).click();
   await expectCounts(page, { "작성 전": 2 });
   await panel.getByRole("button", { name: "반 전체 초안 만들기" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "2명 초안 만들기" }).click();
@@ -243,7 +248,8 @@ test("반 전체 초안 응답이 200이지만 읽을 수 없으면 만들지 �
   await installReportReviewMock(page, { batchAnswer: "corrupt" });
   await page.goto("/feedback"); await loginAs(page, "관리자");
   const panel = page.getByTestId("report-progress-panel");
-  await panel.getByLabel("작성 현황 반").selectOption({ label: "토요 파이썬 10:00" });
+  await panel.getByLabel("작성 현황 반").click();
+  await page.getByRole("dialog", { name: "반 선택" }).getByText("토요 파이썬 10:00", { exact: true }).click();
   await expectCounts(page, { "작성 전": 2 });
   await panel.getByRole("button", { name: "반 전체 초안 만들기" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "2명 초안 만들기" }).click();
@@ -256,7 +262,8 @@ test("반 전체 초안 응답을 잃고 다시 불러오기도 실패하면 이
   await installReportReviewMock(page, { batchAnswer: "lost", progressFailsAfterBatch: true });
   await page.goto("/feedback"); await loginAs(page, "관리자");
   const panel = page.getByTestId("report-progress-panel");
-  await panel.getByLabel("작성 현황 반").selectOption({ label: "토요 파이썬 10:00" });
+  await panel.getByLabel("작성 현황 반").click();
+  await page.getByRole("dialog", { name: "반 선택" }).getByText("토요 파이썬 10:00", { exact: true }).click();
   await expectCounts(page, { "작성 전": 2 });
   await panel.getByRole("button", { name: "반 전체 초안 만들기" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "2명 초안 만들기" }).click();
@@ -433,4 +440,39 @@ for (const width of [1280, 768, 390]) test(`${width}px 검토 버튼은 저장 �
   for (const item of await panel.getByRole("checkbox").all()) { const b = await item.boundingBox(); expect(b!.x).toBeGreaterThanOrEqual(0); }
   expect(await noOverflow(page)).toBe(true);
   await capture(page, `229-review-policy-${width}`);
+});
+
+for (const width of [390, 768, 1280]) test(`${width}px 반 검색은 선생님과 생략된 학생을 찾고 키보드로 선택한다`, async ({ page }, info) => {
+  await page.setViewportSize({ width, height: heights[width] });
+  await installReportReviewMock(page);
+  await page.route("**/academic/classes?*", route => route.fulfill({ json: [
+    { id: 3, semesterId: 101, courseId: 71, learningStageId: 91, name: "토요 파이썬", instructorId: 2, dayOfWeek: "SATURDAY", startTime: "10:00:00", room: null, version: 3 },
+  ] }));
+  await page.goto("/feedback");
+  await loginAs(page, "관리자");
+  const trigger = page.getByLabel("작성 현황 반");
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "반 선택" });
+  const search = dialog.getByLabel("반 검색");
+  await expect(search).toBeFocused();
+  await expect(dialog).toContainText("토요일");
+  await expect(dialog).toContainText("외 2명");
+  await expect(dialog).not.toContainText("담당학생07");
+  await expect(dialog).toContainText("Young 선생님");
+  await expect.poll(() => dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().bottom <= innerHeight)).toBe(true);
+  await page.screenshot({ path: info.outputPath("picker.png"), animations: "disabled" });
+  await search.fill("없는반");
+  await expect(dialog.getByRole("status")).toBeVisible();
+  await search.fill("young");
+  await expect(dialog).toContainText("토요 파이썬");
+  await search.fill("담당학생07");
+  await expect(dialog).toContainText("담당학생07");
+  await search.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(trigger).toContainText("토요 파이썬");
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toContainText("토요 파이썬");
 });

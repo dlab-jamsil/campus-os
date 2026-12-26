@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { AuthenticatedRequester } from "../../entities/schedule/api/schedule-repository";
+import { getAcademicClasses, type AuthenticatedRequester } from "../../entities/schedule/api/schedule-repository";
 import { createBatchDrafts, getReportProgress, getReviewPolicy, saveReviewPolicy } from "../../entities/portal-report/review-api";
 import type { ReportReviewAccess } from "../../entities/portal-report/review-models";
 
@@ -8,6 +8,7 @@ export function useReportReviewState(requester: AuthenticatedRequester | null): 
   return useMemo(() => {
     const authorized = () => { if (!requester) throw new Error("리포트에 접근할 권한이 없습니다."); return requester; };
     return {
+      classes: (semesterId, signal) => getAcademicClasses(authorized(), semesterId, signal),
       progress: query => getReportProgress(authorized(), query),
       batchDrafts: input => createBatchDrafts(authorized(), input),
       policy: () => getReviewPolicy(authorized()),
