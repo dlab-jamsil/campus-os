@@ -80,3 +80,12 @@ export async function convertCounselingLead(requester: AuthenticatedRequester, l
   if (typeof dto.studentId !== "number" || typeof dto.version !== "number") throw new Error("학생 전환 응답 형식이 올바르지 않습니다.");
   return dto as { leadId: number; studentId: number; alreadyConverted: boolean; version: number; enrollmentId: number | null };
 }
+
+export async function revealCounselingPhone(requester: AuthenticatedRequester, leadId: number) {
+  const response = await requester.request(`/v1/consultation-leads/${leadId}/contact-reveal`, { method: "POST" });
+  const contact = asObject(response.data, "보호자 연락처");
+  if (contact.leadId !== leadId || typeof contact.phone !== "string" || !/^\+?\d{7,15}$/.test(contact.phone)) {
+    throw new Error("보호자 번호를 확인할 수 없습니다.");
+  }
+  return contact.phone;
+}
