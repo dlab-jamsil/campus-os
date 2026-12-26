@@ -13,7 +13,7 @@ async function openReport(page: Page, phase: "학기 초" | "학기 중" | "학�
   await phaseTab(page, phase).click();
 }
 async function start(page: Page) {
-  await page.getByRole("button", { name: "양식으로 작성 시작", exact: true }).click();
+  await page.getByRole("button", { name: "작성하기", exact: true }).click();
   await expect(page.getByRole("button", { name: "리포트 저장", exact: true })).toBeDisabled();
 }
 async function saveAndPublish(page: Page) {
@@ -188,13 +188,13 @@ test("기존 세 칸 리포트는 기존 편집기로 열고, 양식이 없으�
   await expect(page.getByLabel("학습 (필수)", { exact: true })).toHaveValue("기존 형식 학습");
   await expect(page.getByText("학기 마무리 · 기존 세 칸 형식")).toBeVisible();
   await phaseTab(page, "학기 초").click();
-  await page.getByRole("button", { name: "양식으로 작성 시작", exact: true }).click();
+  await page.getByRole("button", { name: "작성하기", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("게시된 리포트 양식이 없어요");
   await page.getByRole("button", { name: "기존 세 칸 형식으로 작성", exact: true }).click();
   await expect(page.getByLabel("학습 (필수)", { exact: true })).toHaveValue("");
 
   await phaseTab(page, "학기 중").click();
-  await page.getByRole("button", { name: "양식으로 작성 시작", exact: true }).click();
+  await page.getByRole("button", { name: "작성하기", exact: true }).click();
   mock.rejected("MIDDLE", "출결 기간을 다시 확인해 주세요.");
   await phaseTab(page, "학기 초").click(); await phaseTab(page, "학기 중").click();
   const review = page.getByRole("region", { name: "반려 사유" });
@@ -248,8 +248,8 @@ test("세 칸으로 쓰던 중 다른 곳에서 양식 리포트를 만들면 �
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const mock = await installReportBlockMock(page, { missingTemplate: ["BEGINNING"] });
   await openReport(page, "학기 초");
-  await page.getByRole("button", { name: "양식으로 작성 시작", exact: true }).click();
-  await expect(page.getByRole("button", { name: "양식으로 작성 시작", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "작성하기", exact: true }).click();
+  await expect(page.getByRole("button", { name: "작성하기", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "기존 세 칸 형식으로 작성", exact: true }).click();
   for (const label of ["학습", "성장", "다음 방향"]) await page.getByLabel(`${label} (필수)`, { exact: true }).fill(`${label}: 세 칸으로 쓴 내용`);
   mock.createdElsewhere("BEGINNING");

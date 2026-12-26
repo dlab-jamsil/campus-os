@@ -104,6 +104,16 @@ export function FeedbackPage(props: Props) {
   const requestedMissing = view === "report" && !!selected && !isLoading && !inSemester.some((item) => item.enrollmentId === selected);
   // 주소에 수강이 있으면 검색·상태 필터와 관계없이 그 수강을 연다. 없을 때만 목록의 첫 대상을 연다.
   const target = requestedMissing ? undefined : (selected ? inSemester.find((item) => item.enrollmentId === selected) : undefined) ?? filtered[0];
+  const studentList = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = studentList.current;
+    const active = list?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]');
+    if (!list || !active) return;
+    const bounds = list.getBoundingClientRect();
+    const row = active.getBoundingClientRect();
+    if (row.top < bounds.top) list.scrollTop += row.top - bounds.top;
+    else if (row.bottom > bounds.bottom) list.scrollTop += row.bottom - bounds.bottom;
+  }, [target?.enrollmentId, view, search, status]);
   const openReport = (enrollmentId: string) => change(() => {
     setSearch("");
     navigate({ view: "report", enrollment: enrollmentId, semester: semesterId ?? null, phase: wirePhase[phase] }, true);
@@ -128,7 +138,7 @@ export function FeedbackPage(props: Props) {
         <aside className={`section-panel ${styles.list}`} aria-label="피드백 대상">
           <FormField label="대상 검색"><TextInput aria-label="피드백 대상 검색" disabled={pending} value={search} onChange={(event) => { const value = event.target.value; change(() => { setSearch(value); if (selected) navigate({ enrollment: null }); }); }} placeholder="학생, 과정, 강사 검색" /></FormField>
           {view === "feedback" && <div className={styles.filters}>{statuses.map(([value, label]) => <button key={value} disabled={pending} aria-pressed={status === value} onClick={() => change(() => setStatus(value))} type="button">{label} {scoped.filter((item) => value === "all" || item.phases.find((part) => part.phase === phase)?.status === value).length}</button>)}</div>}
-          <div className={styles.rows}>{filtered.map((item) => { const part = item.phases.find((row) => row.phase === phase); return <button key={item.enrollmentId} disabled={pending} aria-pressed={target?.enrollmentId === item.enrollmentId} onClick={() => change(() => navigate({ enrollment: item.enrollmentId }))} type="button"><span><strong>{item.student.name}</strong><small>{item.course.name} · {item.instructor?.name ?? "미배정"}</small></span>{view === "feedback" && part && <em>{statusLabel(part.status, part.statusLabel)}</em>}</button>; })}</div>
+          <div ref={studentList} className={styles.rows} role="region" aria-label="학생 목록" tabIndex={0}>{filtered.map((item) => { const part = item.phases.find((row) => row.phase === phase); return <button key={item.enrollmentId} disabled={pending} aria-pressed={target?.enrollmentId === item.enrollmentId} onClick={() => change(() => navigate({ enrollment: item.enrollmentId }))} type="button"><span><strong>{item.student.name}</strong><small>{item.course.name} · {item.instructor?.name ?? "미배정"}</small></span>{view === "feedback" && part && <em>{statusLabel(part.status, part.statusLabel)}</em>}</button>; })}</div>
           {!filtered.length && <p role="status">조건에 맞는 피드백 대상이 없습니다.</p>}
         </aside>
         <div className={styles.workspace} data-testid="feedback-workspace">
