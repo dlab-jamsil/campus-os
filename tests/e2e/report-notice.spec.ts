@@ -27,7 +27,8 @@ for (const width of [1280, 768, 390]) test(`${width}px 반 전체 리포트 안�
   const send = panel.getByRole("button", { name: "반 전체에 안내 보내기" });
   await expect(send).toBeDisabled();
   await expect(panel).toContainText("반을 고르면 그 반 보호자에게 한 번에 보낼 수 있어요.");
-  await panel.getByLabel("리포트 안내 반").selectOption({ label: "토요 파이썬 10:00" });
+  await panel.getByLabel("리포트 안내 반").click();
+  await page.getByRole("dialog", { name: "반 선택" }).getByText("토요 파이썬 10:00", { exact: true }).click();
   await expect(panel.getByRole("listitem")).toHaveCount(5);
   await expect(panel.getByRole("group", { name: "안내 상태" })).toContainText("안내 전3");
   await expect(panel.getByRole("group", { name: "안내 상태" })).toContainText("발송 실패1");
@@ -121,7 +122,8 @@ test("결과를 받지 못한 반 전체 보내기는 같은 요청 키로 다�
   const mock = await installReportNoticeMock(page, { batchNetworkFailureOnce: true });
   await page.goto("/feedback"); await loginAs(page, "관리자");
   const panel = await openNotices(page);
-  await panel.getByLabel("리포트 안내 반").selectOption({ label: "토요 파이썬 10:00" });
+  await panel.getByLabel("리포트 안내 반").click();
+  await page.getByRole("dialog", { name: "반 선택" }).getByText("토요 파이썬 10:00", { exact: true }).click();
   await panel.getByRole("button", { name: "반 전체에 안내 보내기" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "3명에게 보내기" }).click();
@@ -137,7 +139,8 @@ test("서버가 처리한 뒤 응답이 끊긴 반 전체 보내기는 같은 �
   const mock = await installReportNoticeMock(page, { batchLostAfterProcessingOnce: true });
   await page.goto("/feedback"); await loginAs(page, "관리자");
   const panel = await openNotices(page);
-  await panel.getByLabel("리포트 안내 반").selectOption({ label: "토요 파이썬 10:00" });
+  await panel.getByLabel("리포트 안내 반").click();
+  await page.getByRole("dialog", { name: "반 선택" }).getByText("토요 파이썬 10:00", { exact: true }).click();
   await panel.getByRole("button", { name: "반 전체에 안내 보내기" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "3명에게 보내기" }).click();
@@ -162,7 +165,8 @@ for (const width of [1280, 390]) test(`${width}px 응답이 끊긴 뒤 결과를
   await installReportNoticeMock(page, { batchLostAfterProcessingOnce: "UNKNOWN" });
   await page.goto("/feedback"); await loginAs(page, "관리자");
   const panel = await openNotices(page);
-  await panel.getByLabel("리포트 안내 반").selectOption({ label: "토요 파이썬 10:00" });
+  await panel.getByLabel("리포트 안내 반").click();
+  await page.getByRole("dialog", { name: "반 선택" }).getByText("토요 파이썬 10:00", { exact: true }).click();
   await panel.getByRole("button", { name: "반 전체에 안내 보내기" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "3명에게 보내기" }).click();
@@ -186,7 +190,8 @@ test("다시 보낸 안내가 실패한 학생은 발송 실패 필터에 나오
   const mock = await installReportNoticeMock(page, { resentFailure: true });
   await page.goto("/feedback"); await loginAs(page, "관리자");
   const panel = await openNotices(page);
-  await panel.getByLabel("리포트 안내 반").selectOption({ label: "토요 파이썬 10:00" });
+  await panel.getByLabel("리포트 안내 반").click();
+  await page.getByRole("dialog", { name: "반 선택" }).getByText("토요 파이썬 10:00", { exact: true }).click();
   await panel.getByRole("group", { name: "안내 상태" }).getByRole("button", { name: /발송 실패/ }).click();
   await expect(panel.getByRole("listitem")).toHaveCount(2);
   await expect(panel.getByRole("listitem").filter({ hasText: "샘플학생02" })).toContainText("발송 실패");
@@ -205,7 +210,8 @@ test("목록을 끝까지 읽지 못하면 반 전체 보내기를 막고 이유
   const mock = await installReportNoticeMock(page, { total: 250 });
   await page.goto("/feedback"); await loginAs(page, "관리자");
   const panel = await openNotices(page);
-  await panel.getByLabel("리포트 안내 반").selectOption({ label: "토요 파이썬 10:00" });
+  await panel.getByLabel("리포트 안내 반").click();
+  await page.getByRole("dialog", { name: "반 선택" }).getByText("토요 파이썬 10:00", { exact: true }).click();
   await expect(panel.getByRole("alert")).toContainText("목록을 모두 불러오지 못했어요.");
   await expect(panel.getByRole("button", { name: "반 전체에 안내 보내기" })).toBeDisabled();
   await expect(panel.getByRole("button", { name: "샘플학생01 리포트 안내 보내기" })).toBeEnabled();
@@ -216,7 +222,8 @@ test("반 전체 보내기 거절은 이유를 알리고 결과를 만들지 않
   await installReportNoticeMock(page, { batchStatus: 422 });
   await page.goto("/feedback"); await loginAs(page, "관리자");
   const panel = await openNotices(page);
-  await panel.getByLabel("리포트 안내 반").selectOption({ label: "토요 파이썬 10:00" });
+  await panel.getByLabel("리포트 안내 반").click();
+  await page.getByRole("dialog", { name: "반 선택" }).getByText("토요 파이썬 10:00", { exact: true }).click();
   await panel.getByRole("button", { name: "반 전체에 안내 보내기" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "3명에게 보내기" }).click();
   await expect(page.getByRole("dialog").getByRole("alert")).toContainText("한 번에 100명까지 보낼 수 있어요.");
@@ -226,7 +233,8 @@ test("담당 강사는 새 링크 만료 일시 없이 유효한 링크가 있�
   const mock = await installReportNoticeMock(page);
   await page.goto("/feedback"); await loginWithCredentials(page, "young");
   const panel = await openNotices(page);
-  await panel.getByLabel("리포트 안내 반").selectOption({ label: "평일 스크래치 기초반 오후 4시" });
+  await panel.getByLabel("리포트 안내 반").click();
+  await page.getByRole("dialog", { name: "반 선택" }).getByText("평일 스크래치 기초반 오후 4시", { exact: true }).click();
   await panel.getByRole("button", { name: "반 전체에 안내 보내기" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("새 링크 만료 일시 (선택)")).toHaveCount(0);

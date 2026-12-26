@@ -30,6 +30,7 @@ export type ReviewPolicy = { version: number; phases: { phase: ReportPhase; revi
 
 /** 작성 현황·일괄 초안·검토 설정. 서버가 담당 반·FEEDBACK_WRITE·관리자 권한을 다시 확인한다. */
 export type ReportReviewAccess = {
+  classes: (semesterId: string, signal: AbortSignal) => Promise<import("../schedule/api/schedule-repository").ScheduleClass[]>;
   progress: (query: ReportProgressQuery) => Promise<ReportProgress>;
   batchDrafts: (input: BatchDraftInput) => Promise<BatchDraftResult>;
   policy: () => Promise<ReviewPolicy>;

@@ -3,6 +3,7 @@ import { useRef } from "react";
 import styles from "./SearchField.module.css";
 
 type SearchFieldProps = {
+  inputRef?: React.RefObject<HTMLInputElement | null>;
   label: string;
   placeholder: string;
   value: string;
@@ -11,8 +12,9 @@ type SearchFieldProps = {
   className?: string;
 };
 
-export function SearchField({ label, placeholder, value, onChange, maxLength, className }: SearchFieldProps) {
-  const input = useRef<HTMLInputElement>(null);
+export function SearchField({ inputRef, label, placeholder, value, onChange, maxLength, className }: SearchFieldProps) {
+  const localRef = useRef<HTMLInputElement>(null);
+  const input = inputRef ?? localRef;
   return (
     <div className={[styles.field, className].filter(Boolean).join(" ")}>
       <Search aria-hidden="true" size={17} />
