@@ -39,6 +39,7 @@ type CounselingPageProps = {
   leads: CounselingLead[];
   onAssign: (id: number | null) => Promise<unknown>;
   onChangeStatus: (input: { status: LeadStatus; nextContactAt: string | null }) => Promise<unknown>;
+  onRevealPhone: (leadId: number) => Promise<string>;
   onCompleteContact: () => Promise<unknown>;
   onConvert: (classId: number) => Promise<unknown>;
   onCreate: (input: CreateCounselingLeadInput) => Promise<unknown>;
@@ -48,7 +49,7 @@ type CounselingPageProps = {
   selectedId: number | null;
 };
 
-export function CounselingPage({ assignees, classOptions, courseOptions, conflictId, createError, detail, error, isLoading, isPending, leads, onAssign, onChangeStatus, onCompleteContact, onConvert, onCreate, onRetry, onSaveMemo, onSelect, selectedId }: CounselingPageProps) {
+export function CounselingPage({ assignees, classOptions, courseOptions, conflictId, createError, detail, error, isLoading, isPending, leads, onAssign, onChangeStatus, onCompleteContact, onRevealPhone, onConvert, onCreate, onRetry, onSaveMemo, onSelect, selectedId }: CounselingPageProps) {
   const hasDirty = useHasUnsavedChanges();
   const { confirmDiscard } = useDiscardConfirmation();
   const [createOpen, setCreateOpen] = useState(false);
@@ -190,7 +191,7 @@ export function CounselingPage({ assignees, classOptions, courseOptions, conflic
         }, discardPrompts.move)}><ArrowLeft aria-hidden="true" size={17} />상담 목록</button>
         {error && <div role="alert"><p>상담 상세를 불러오지 못했습니다.</p><button className="ghost-button" onClick={() => selectedId ? void onSelect(selectedId) : onRetry()} type="button">상세 다시 불러오기</button></div>}
         {isLoading && !detail && <LoadingSkeleton label="상담 상세를 불러오는 중" />}
-        {detail && detail.lead.leadId === selectedId && <CounselingDetailPanel key={detail.lead.leadId} matchesFilter={lead => matches(lead, search) && inStatus(lead, statusFilter)} onEdit={() => setOpenedId(selectedId)} assignees={assignees} classOptions={classOptions} detail={detail} onAssign={onAssign} onChangeStatus={onChangeStatus} onCompleteContact={onCompleteContact} onConvert={onConvert} onSaveMemo={onSaveMemo} />}
+        {detail && detail.lead.leadId === selectedId && <CounselingDetailPanel onRevealPhone={onRevealPhone} key={detail.lead.leadId} matchesFilter={lead => matches(lead, search) && inStatus(lead, statusFilter)} onEdit={() => setOpenedId(selectedId)} assignees={assignees} classOptions={classOptions} detail={detail} onAssign={onAssign} onChangeStatus={onChangeStatus} onCompleteContact={onCompleteContact} onConvert={onConvert} onSaveMemo={onSaveMemo} />}
       </div>}
       {createOpen && <CounselingCreateModal assignees={assignees} courses={courseOptions} error={createError} isPending={isPending} onClose={() => setCreateOpen(false)} onCreate={onCreate} />}
     </section>

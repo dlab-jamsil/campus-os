@@ -411,6 +411,7 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
     }
     if (path.endsWith("/consultation-leads") && request.method() === "POST") { const body = request.postDataJSON() as Record<string, unknown>; counselingMutations.push(body); const saved = { ...counselingLead, ...body, leadId: 33, maskedPhone: "010-****-9999", interestedCourseName: Number(body.interestedCourseId) === 71 ? "Python C1" : null, recommendedCourseName: Number(body.recommendedCourseId) === 71 ? "Python C1" : null, status: "NEW", version: 0 }; counselingLeads = [saved as typeof counselingLead, ...counselingLeads]; return route.fulfill({ status: 201, json: { lead: saved, notes: [], contacts: [] } }); }
     if (path.endsWith("/consultation-leads/31") && request.method() === "GET") return route.fulfill({ json: { lead: counselingLead, notes: counselingNotes, contacts: counselingContacts } });
+    if (path.endsWith("/consultation-leads/32") && request.method() === "GET") return route.fulfill({ json: { lead: counselingLeads.find(lead => lead.leadId === 32), notes: [], contacts: [] } });
     if (path.endsWith("/consultation-leads/33") && request.method() === "GET") return route.fulfill({ json: { lead: counselingLeads[0], notes: [], contacts: [] } });
     if (path.endsWith("/consultation-leads/31/notes") && request.method() === "POST") {
       if (counselingConflict === "note") {

@@ -16,7 +16,7 @@ import styles from "./CounselingDetailPanel.module.css";
 const toLocalInput = (value: string | null) => { if (!value) return ""; const date = new Date(value); return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 const toInstant = (value: string) => value ? new Date(value).toISOString() : null;
 
-export function CounselingDetailPanel({ matchesFilter, onEdit, assignees, classOptions, detail, onAssign, onChangeStatus, onCompleteContact, onConvert, onSaveMemo }: {
+export function CounselingDetailPanel({ matchesFilter, onEdit, assignees, classOptions, detail, onAssign, onChangeStatus, onCompleteContact, onRevealPhone, onConvert, onSaveMemo }: {
   matchesFilter: (lead: CounselingLead) => boolean;
   onEdit: () => void;
   assignees: CounselingAssignee[];
@@ -24,6 +24,7 @@ export function CounselingDetailPanel({ matchesFilter, onEdit, assignees, classO
   detail: CounselingDetail;
   onAssign: (id: number | null) => Promise<unknown>;
   onChangeStatus: (input: { status: LeadStatus; nextContactAt: string | null }) => Promise<unknown>;
+  onRevealPhone: (leadId: number) => Promise<string>;
   onCompleteContact: () => Promise<unknown>;
   onConvert: (classId: number) => Promise<unknown>;
   onSaveMemo: (memo: string) => Promise<unknown>;
@@ -82,7 +83,9 @@ export function CounselingDetailPanel({ matchesFilter, onEdit, assignees, classO
       </dl>
 
       <section className={styles.contactCard} aria-label="보호자 정보">
-        <div><span>보호자</span><strong>{guardianRole({ relationship: detail.lead.guardianRelationship })}</strong><em>{detail.lead.maskedPhone ?? "익명화됨"}</em></div>
+        <div><span>보호자</span><strong>{guardianRole({ relationship: detail.lead.guardianRelationship })}</strong>{detail.lead.maskedPhone
+          ? <ContactPhone key={detail.lead.maskedPhone} masked={detail.lead.maskedPhone} load={() => onRevealPhone(detail.lead.leadId)} />
+          : <em>익명화됨</em>}</div>
         <StatusBadge status={detail.lead.fit ? counselingFitLabels[detail.lead.fit] : "미정"} />
       </section>
       <section className={styles.detailBlock}><strong>추천·상담 메모</strong><p>{detail.lead.recommendationNote ?? "기록된 추천 메모가 없습니다."}</p></section>
@@ -115,4 +118,27 @@ export function CounselingDetailPanel({ matchesFilter, onEdit, assignees, classO
       </fieldset>}
     </article>
   );
+}
+
+function ContactPhone({ masked, load }: { masked: string; load: () => Promise<string> }) {
+  const [phone, setPhone] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  async function toggle() {
+    if (phone) { setPhone(""); return; }
+    setLoading(true);
+    setError("");
+    try { setPhone(await load()); }
+    catch (cause) {
+      setError(cause && typeof cause === "object" && "status" in cause && cause.status === 403
+        ? "보호자 번호를 볼 권한이 없습니다." : "번호를 불러오지 못했습니다. 다시 시도해 주세요.");
+    } finally { setLoading(false); }
+  }
+  return <div className={styles.phone}>
+    <span aria-live="polite">{phone ? <a href={`tel:${phone}`}>{phone.replace(/^(01\d)(\d{3,4})(\d{4})$/, "$1-$2-$3")}</a> : masked}</span>
+    <button className="ghost-button" disabled={loading} type="button" onClick={() => void toggle()}>
+      {loading ? "불러오는 중" : phone ? "번호 가리기" : error ? "다시 시도" : "번호 보기"}
+    </button>
+    {error && <span role="alert">{error}</span>}
+  </div>;
 }

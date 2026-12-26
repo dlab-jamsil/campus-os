@@ -196,3 +196,16 @@
 @media (pointer: coarse), (max-width: 900px) {
   .editHeading button { min-width: var(--control-touch-height); min-height: var(--control-touch-height); }
 }
+
+.phone {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-body);
+  overflow-wrap: anywhere;
+}
+
+.phone a { color: var(--ink); text-decoration: underline; }
+.phone [role="alert"] { flex-basis: 100%; color: var(--status-action-ink); }
