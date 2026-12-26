@@ -51,10 +51,10 @@ export function PortalReportWorkspace({ target, phase, access, canReview, onPend
   if (report?.contentSchema === 1 || state.legacy) return <PortalReportEditor key={`${report?.id ?? "new"}:${reload}`} target={target} phase={phase} initialReport={report?.contentSchema === 1 ? report : null} access={access} canReview={canReview} onPending={onPending} onSchemaChanged={reopen} renderReview={renderReview} />;
   return <article className={`section-panel ${styles.panel}`} aria-labelledby="report-start-title">
     <header className={styles.header}><h2 id="report-start-title">{target.student.name} · {phaseLabel} 리포트</h2><p className={styles.meta}>{target.semester.name} · {target.course.name} · 담당 {target.instructor?.name ?? "미배정"}</p></header>
-    <p>아직 작성한 {phaseLabel} 리포트가 없어요. 관리자가 게시한 양식과 확정된 수업 학기 학습 목표로 초안을 만들어요.</p>
+    <p>게시된 양식과 이번 학기에 확정한 학습 목표로 초안을 만들어요.</p>
     {startError && <p className={styles.alert} role="alert">{startError.message}</p>}
     <div className={styles.actions}>
-      {!startError?.templateMissing && <button type="button" className="primary-button" disabled={starting} onClick={() => void start()}>양식으로 작성 시작</button>}
+      {!startError?.templateMissing && <button type="button" className="primary-button" disabled={starting} onClick={() => void start()}>작성하기</button>}
       {startError?.templateMissing && <button type="button" className="primary-button" disabled={starting} onClick={() => setState({ kind: "ready", report: null, legacy: true })}>기존 세 칸 형식으로 작성</button>}
     </div>
     <p className={styles.meta}>학부모 포털에 공개하는 리포트예요. 공개해도 문자는 보내지 않아요.</p>

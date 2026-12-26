@@ -77,6 +77,30 @@ test("반 전체 초안이 거절되면 아무것도 만들지 않았다고 알�
   await expectCounts(page, { "작성 전": 2 });
 });
 
+for (const width of [1280, 768, 390]) {
+  test(`${width}px에서 학생 목록만 스크롤해도 검색과 작성 위치가 유지된다`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: heights[width] });
+    await installAuthMock(page, { manyFeedbackTargets: true });
+    await installReportReviewMock(page);
+    await page.goto("/feedback?view=report&phase=MIDDLE&enrollment=51");
+    await loginAs(page, "관리자");
+    const list = page.getByRole("region", { name: "학생 목록" });
+    const search = page.getByLabel("피드백 대상 검색");
+    const write = page.getByRole("button", { name: "작성하기", exact: true });
+    await expect(write).toBeVisible();
+    await expect(list.getByRole("button")).toHaveCount(12);
+    const positions = () => Promise.all([search, write].map(control => control.evaluate(el => el.getBoundingClientRect().top)));
+    const before = await positions();
+    await list.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect.poll(() => list.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+    expect(await positions()).toEqual(before);
+    await expect(list.getByRole("button").last()).toBeInViewport({ ratio: 0.99 });
+    await page.screenshot({ path: info.outputPath(`students-${width}.png`), animations: "disabled" });
+    await list.getByRole("button", { name: /^담당학생12/ }).click();
+    await expect(page).toHaveURL(/enrollment=62/);
+  });
+}
+
 test("작성 현황에서 연 리포트는 강사가 검토를 요청하고 승인 필요 유형은 공개를 막는다", async ({ page }) => {
   const mock = await installReportReviewMock(page, { reviewRequired: ["MIDDLE"] });
   await page.goto("/feedback"); await loginAs(page, "Young 강사");
@@ -84,7 +108,7 @@ test("작성 현황에서 연 리포트는 강사가 검토를 요청하고 승�
   await page.getByRole("button", { name: "샘플학생01 학기 중 리포트 작성하기" }).click();
   await expect(page.getByRole("tab", { name: "포털 리포트", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page).toHaveURL(/view=report.*enrollment=51/);
-  await page.getByRole("button", { name: "양식으로 작성 시작", exact: true }).click();
+  await page.getByRole("button", { name: "작성하기", exact: true }).click();
   const footer = page.locator("[data-report-footer]");
   await expect(footer.getByRole("button", { name: "승인", exact: true })).toHaveCount(0);
   await expect(footer.getByRole("button", { name: "반려", exact: true })).toHaveCount(0);

@@ -382,7 +382,7 @@ for (const width of [390, 768, 1280]) test(`학생 상세 피드백은 지난 �
   if (process.env.REPORT_REVIEW_SHOTS) { await report.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.REPORT_REVIEW_SHOTS}/229-student-feedback-${width}.png` }); }
   await open.click();
   await expect(page).toHaveURL(/\/feedback\?.*view=report.*enrollment=51/);
-  await expect(page.getByRole("button", { name: "양식으로 작성 시작", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "작성하기", exact: true })).toBeVisible();
 });
 
 test("피드백 작성 권한이 없는 강사의 학생 상세에는 리포트 이동 버튼이 없다", async ({ page }) => {

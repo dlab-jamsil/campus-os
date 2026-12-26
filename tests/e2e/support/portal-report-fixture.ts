@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 
 /** Without a published template the start panel offers the three-section editor. */
 export async function openLegacyReport(page: Page) {
-  await page.getByRole("button", { name: "양식으로 작성 시작", exact: true }).click();
+  await page.getByRole("button", { name: "작성하기", exact: true }).click();
   await page.getByRole("button", { name: "기존 세 칸 형식으로 작성", exact: true }).click();
   await expect(page.getByLabel("학습 (필수)", { exact: true })).toBeVisible();
 }
