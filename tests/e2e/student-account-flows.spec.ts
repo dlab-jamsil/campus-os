@@ -233,8 +233,13 @@ for (const size of [{ width: 390, height: 844 }, { width: 768, height: 1024 }, {
     await expect(page.getByRole("row", { name: /샘플학생01/ })).toContainText("student-new");
     await manage.click();
     await reset.click();
-    const confirmation = page.getByRole("dialog", { name: "student-new 계정의 임시 비밀번호를 다시 발급할까요?" });
+    const confirmation = page.getByRole("dialog", { name: "임시 비밀번호를 재발급할까요?" });
+    await expect(confirmation).toContainText("샘플학생01 학생 (아이디 student-new)");
+    await expect(confirmation).toContainText("모든 기기에서 로그아웃");
     await expect(confirmation.getByRole("button", { name: "취소" })).toBeFocused();
+    await confirmation.getByRole("button", { name: "취소" }).click();
+    await expect(reset).toBeFocused();
+    await reset.click();
     await page.screenshot({ path: info.outputPath(`student-confirm-${size.width}.png`), animations: "disabled" });
     await confirmation.getByRole("button", { name: "재발급" }).click();
     await expect(page.getByLabel("student-new 임시 비밀번호")).toHaveText("Reset12345");
@@ -445,6 +450,31 @@ test("재발급 요청 중 계정 화면을 벗어나도 전역 modal이 1회 �
   await expect(page.getByText("Reset12345")).toHaveCount(0);
 });
 
+test("좁은 화면에서도 긴 학생 아이디가 재발급 확인 창과 결과 창 안에 보인다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installAccountApi(page);
+  await page.goto("/accounts");
+  await login(page);
+  const manage = page.getByRole("button", { name: "샘플학생01 계정 관리" });
+  await manage.click();
+  const id = "a".repeat(100);
+  const dialog = page.getByRole("dialog", { name: "샘플학생01" });
+  await dialog.getByLabel("로그인 아이디").fill(id);
+  await dialog.getByRole("button", { name: "저장", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await manage.click();
+  await dialog.getByRole("button", { name: "임시 비밀번호 재발급" }).click();
+  const confirmation = page.getByRole("dialog", { name: "임시 비밀번호를 재발급할까요?" });
+  await expect(confirmation).toContainText(id);
+  expect(await confirmation.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await confirmation.getByRole("button", { name: "재발급" }).click();
+  const result = page.getByRole("dialog", { name: "임시 비밀번호를 재발급했습니다" });
+  await expect(result).toContainText(id);
+  expect(await result.getByText(id, { exact: true }).evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await result.getByRole("button", { name: "확인 후 닫기" }).click();
+  await expect(result).toBeHidden();
+});
+
 test("잠긴 계정 재발급으로 필터 목록에서 제거돼도 전역 modal은 비밀번호를 유지한다", async ({ page }) => {
   await installAccountApi(page);
   await page.goto("/accounts");
@@ -455,6 +485,7 @@ test("잠긴 계정 재발급으로 필터 목록에서 제거돼도 전역 moda
   await page.getByLabel("계정 상태", { exact: true }).selectOption("locked");
   await page.getByRole("button", { name: "샘플학생01 계정 관리" }).click();
   await page.getByRole("button", { name: "임시 비밀번호 재발급" }).click();
+  await expect(page.getByRole("dialog", { name: "임시 비밀번호를 재발급할까요?" })).toContainText("계정 잠금이 해제됩니다.");
   await page.getByRole("button", { name: "재발급", exact: true }).click();
 
   await expect(page.getByLabel("sample-student 임시 비밀번호")).toHaveText("Reset12345");
