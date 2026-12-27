@@ -2,6 +2,8 @@
 
 ## 미출시
 
+- 새 상담에 코딩 경험과 체험 수업 일시를 기록하고, 최초 문의 때 추천한 수업을 유지한 채 상담 후 추천 수업과 적합도를 수정할 수 있다. ([#184](https://github.com/dlab-jamsil/campus-os/issues/184))
+
 - 운영 도우미 권한이 사라지면 이전 대화와 확인 카드를 화면에서 지운다. 설정에 용도를 안내하고, 전송과 등록을 재시도할 때 같은 요청으로 처리하는지 검사한다. ([#249](https://github.com/dlab-jamsil/campus-os/issues/249))
 
 - 상담 상세에서 필요할 때 보호자 번호를 확인하고 다시 가릴 수 있다. ([#183](https://github.com/dlab-jamsil/campus-os/issues/183))

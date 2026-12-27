@@ -79,7 +79,7 @@ test("선택 상자는 공용 화살표를, 라디오·체크박스는 선택 �
   await page.goto("/counseling");
   await page.getByRole("button", { name: /새 상담 등록/ }).click();
   const dialog = page.getByRole("dialog");
-  for (const control of [dialog.getByLabel("담당자"), dialog.getByLabel("다음 연락")]) {
+  for (const control of [dialog.getByLabel("문의 경로"), dialog.getByLabel("체험 수업 일시")]) {
     await expect(control).toHaveCSS("font-weight", "400");
     expect(Math.round((await control.boundingBox())!.height)).toBe(40);
   }

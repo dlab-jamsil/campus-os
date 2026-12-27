@@ -1,7 +1,10 @@
 import type { AuthenticatedRequester } from "../../schedule/api/schedule-repository";
 
 export type LeadStatus = "NEW" | "TRIAL_SCHEDULED" | "FOLLOW_UP" | "CONVERTED" | "ON_HOLD" | "CLOSED";
+type LastContact = { type: "PHONE" | "SMS"; occurredAt: string };
 export type CounselingLead = {
+  createdAt: string; codingExperience: string | null; trialClassAt: string | null;
+  lastTrialGuideContact: LastContact | null; lastFollowUpContact: LastContact | null;
   leadId: number; studentName: string; grade: string | null; guardianName: string | null; guardianRelationship: string | null;
   maskedPhone: string | null; interestedCourseId: number | null; interestedCourseName: string | null; preferredSchedule: string | null;
   source: string | null; fit: "HIGH" | "MEDIUM" | "LOW" | null; recommendedCourseId: number | null;
@@ -10,11 +13,13 @@ export type CounselingLead = {
   convertedStudentId: number | null; version: number; updatedAt: string;
 };
 export type CounselingNote = { noteId: number; authorAccountId: number; authorName: string; content: string; recordedAt: string };
-export type CounselingContact = { contactId: number; authorAccountId: number; authorName: string; type: string; direction: string; outcome: string; content: string | null; occurredAt: string };
+export type CounselingContact = { purpose: "TRIAL_GUIDE" | "FOLLOW_UP" | null; contactId: number; authorAccountId: number; authorName: string; type: string; direction: string; outcome: string; content: string | null; occurredAt: string };
 export type CounselingDetail = { lead: CounselingLead; notes: CounselingNote[]; contacts: CounselingContact[] };
 export type CounselingPage = { items: CounselingLead[]; page: number; size: number; totalElements: number; totalPages: number; statusCounts: Partial<Record<LeadStatus, number>> };
 export type CounselingAssignee = { accountId: number; displayName: string; role: string };
+export type CounselingResult = Pick<CounselingLead, "fit" | "recommendedCourseId" | "recommendationNote">;
 export type CreateCounselingLeadInput = {
+  codingExperience: string | null; trialClassAt: string | null;
   studentName: string; grade: string | null; guardianName: string | null; guardianRelationship: string | null;
   guardianPhone: string; interestedCourseId: number | null; preferredSchedule: string | null; source: string | null;
   fit: CounselingLead["fit"]; recommendedCourseId: number | null; recommendationNote: string | null;
@@ -53,12 +58,25 @@ export async function createCounselingLead(requester: AuthenticatedRequester, in
   const response = await requester.request("/v1/consultation-leads", { method: "POST", body: {
     ...input,
     studentName: input.studentName.trim(),
+    codingExperience: input.codingExperience?.trim() || null,
     grade: input.grade?.trim() || null,
     guardianName: input.guardianName?.trim() || null,
     guardianPhone: input.guardianPhone.trim(),
     preferredSchedule: input.preferredSchedule?.trim() || null,
     source: input.source?.trim() || null,
     recommendationNote: input.recommendationNote?.trim() || null,
+  } });
+  return parseDetail(response.data);
+}
+export async function updateCounselingResult(requester: AuthenticatedRequester, lead: CounselingLead, result: CounselingResult) {
+  // 전체 교체이므로 최초 문의와 기존 배정은 유지하고 전화번호는 변경하지 않는다.
+  const response = await requester.request(`/v1/consultation-leads/${lead.leadId}`, { method: "PUT", body: {
+    version: lead.version, studentName: lead.studentName, grade: lead.grade,
+    guardianName: lead.guardianName, guardianRelationship: lead.guardianRelationship, guardianPhone: null,
+    interestedCourseId: lead.interestedCourseId, preferredSchedule: lead.preferredSchedule, source: lead.source,
+    codingExperience: lead.codingExperience, trialClassAt: lead.trialClassAt,
+    assigneeAccountId: lead.assigneeAccountId, nextContactAt: lead.nextContactAt,
+    fit: result.fit, recommendedCourseId: result.recommendedCourseId, recommendationNote: result.recommendationNote?.trim() || null,
   } });
   return parseDetail(response.data);
 }

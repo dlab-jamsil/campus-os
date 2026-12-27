@@ -183,18 +183,68 @@ test("피드백 조회 오류는 다시 불러오기 전까지 이력을 보여 
   await expect(page.getByRole("article", { name: "피드백 상세" })).toContainText("학기 초 적응 상태를 기록한 초안입니다.");
 });
 
-test("상담 다음 연락의 현지 시각을 instant로 저장한다", async ({ page }) => {
-  await page.goto("/counseling"); await loginAs(page, "관리자");
-  await page.getByRole("button", { name: "상담 수정", exact: true }).click();
-  await page.getByLabel("다음 연락 일시").fill("2026-12-04T14:30");
-  const request = page.waitForRequest(request => request.url().endsWith("/consultation-leads/31/status") && request.method() === "PATCH");
-  await page.getByRole("button", { name: "다음 연락 저장" }).click();
-  const mutation = (await request).postDataJSON();
-  // The browser's local datetime is serialized without changing the intended instant.
-  const expected = await page.evaluate(() => new Date("2026-12-04T14:30").toISOString());
-  expect(mutation.nextContactAt).toBe(expected);
-  await expect(page.getByLabel("다음 연락 일시")).toHaveValue("2026-12-04T14:30");
-  await expect(page.getByRole("button", { name: "다음 연락 저장" })).toBeDisabled();
+test.describe("해외 브라우저", () => {
+  test.use({ timezoneId: "America/New_York" });
+  test("체험 수업의 한국 시각을 instant로 저장한다", async ({ page }) => {
+    await page.goto("/counseling"); await loginAs(page, "관리자");
+    await page.getByRole("button", { name: "새 상담 등록" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("학생 이름").fill("체험학생");
+    await dialog.getByLabel("보호자 연락처").fill("010-0000-9999");
+    await dialog.getByLabel("체험 수업 일시").fill("2026-12-04T14:30");
+    const request = page.waitForRequest(request => request.url().endsWith("/consultation-leads") && request.method() === "POST");
+    await dialog.getByRole("button", { name: "상담 등록", exact: true }).click();
+    expect((await request).postDataJSON().trialClassAt).toBe("2026-12-04T05:30:00.000Z");
+    await expect(page.getByTestId("counseling-detail")).toContainText("오후 2:30");
+  });
+});
+
+test("상담 결과 충돌 후 초안으로 재시도하고 최초 문의를 유지한 채 다시 수정한다", async ({ page }) => {
+  await page.unroute("**/api/v1/**");
+  await installAuthMock(page, { includeSecondCurriculumCourse: true });
+  await page.goto("/counseling");
+  const loaded = page.waitForResponse(response => response.url().endsWith("/consultation-leads/31"));
+  await loginAs(page, "관리자");
+  const detail = await (await loaded).json();
+  let attempts = 0;
+  await page.route("**/api/v1/consultation-leads/31", async route => {
+    if (route.request().method() === "PUT") {
+      const body = route.request().postDataJSON();
+      expect(body).toMatchObject({ version: detail.lead.version, interestedCourseId: 71, guardianPhone: null, source: detail.lead.source });
+      detail.lead.version++;
+      if (++attempts === 1) {
+        detail.lead.source = "기존 직접 입력";
+        return route.fulfill({ status: 409, json: { code: "LEAD_VERSION_CONFLICT" } });
+      }
+      Object.assign(detail.lead, { recommendedCourseId: body.recommendedCourseId, recommendedCourseName: "Python C2", fit: body.fit, recommendationNote: body.recommendationNote });
+    }
+    return route.fulfill({ json: detail });
+  });
+  const panel = page.getByTestId("counseling-detail");
+  await panel.getByRole("button", { name: "상담 수정" }).press("Enter");
+  const course = panel.getByLabel("추천 수업");
+  await course.selectOption("72");
+  await panel.getByLabel("수업 적합도").selectOption("MEDIUM");
+  const reason = panel.getByLabel("추천 사유");
+  await reason.fill("반복문까지 익혔습니다.");
+  const save = panel.getByRole("button", { name: "상담 결과 저장" });
+  await save.press("Enter");
+  await expect(panel.getByRole("alert")).toBeVisible();
+  await expect(panel).toContainText("기존 직접 입력");
+  await expect(reason).toHaveValue("반복문까지 익혔습니다.");
+  await expect(course).toHaveValue("72");
+  await save.press("Enter");
+  await expect(panel).toContainText("Python C2");
+  await expect(panel).toContainText("Python C1");
+  await expect(panel).toContainText("수업 적합도 보통");
+  await panel.getByRole("button", { name: "편집 닫기" }).click();
+  await panel.getByRole("button", { name: "상담 수정" }).click();
+  await reason.fill("심화 과정 권장");
+  await save.click();
+  await expect(save).toBeDisabled();
+  await panel.getByRole("button", { name: "편집 닫기" }).click();
+  await expect(panel).toContainText("심화 과정 권장");
+  expect(attempts).toBe(3);
 });
 
 for (const clear of [true, false]) test(clear ? "늦은 상담 상세 응답이 해제한 선택을 되살리지 않는다" : "늦은 상담 상세 응답이 새로 고른 대상을 덮지 않는다", async ({ page }) => {

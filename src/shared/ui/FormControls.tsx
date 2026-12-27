@@ -18,7 +18,7 @@ export function FormField({ children, className, label }: {
 
 type TextInputType = "date" | "datetime-local" | "email" | "number" | "password" | "search" | "tel" | "text" | "time" | "url";
 
-export function TextInput({ className, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { type?: TextInputType }) {
+export function TextInput({ className, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { ref?: Ref<HTMLInputElement>; type?: TextInputType }) {
   return <input className={classes(styles.control, className)} {...props} />;
 }
 
