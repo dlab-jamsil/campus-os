@@ -161,7 +161,7 @@ test("관리자는 공지를 등록하고 모든 역할은 대시보드에서 �
   await expect(page.getByRole("button", { name: "공지 등록", exact: true })).toHaveCount(0);
 });
 
-test("상담 화면은 동명이인을 leadId로 구분하고 메모·연락·상태·담당자를 서버에 저장한다", async ({ page }) => {
+test("상담 화면은 동명이인을 leadId로 구분하고 메모·연락·상태를 서버에 저장한다", async ({ page }) => {
   await page.goto("/"); await loginAs(page, "관리자");
   await page.getByRole("link", { name: "상담 관리", exact: true }).click();
   await expect(page.getByRole("button", { name: /상담학생/ }).filter({ hasText: "상담학생" })).toHaveCount(2);
@@ -169,8 +169,6 @@ test("상담 화면은 동명이인을 leadId로 구분하고 메모·연락·�
   await page.getByLabel("상담 메모 입력").fill("체험 시간을 확정했습니다.");
   await page.getByRole("button", { name: "메모 저장" }).click();
   await expect(page.locator("span").filter({ hasText: "체험 시간을 확정했습니다." })).toBeVisible();
-  await page.getByLabel("상담 담당자").selectOption("7");
-  await expect(page.getByText("Julie", { exact: true }).first()).toBeVisible();
   await page.getByLabel("상세 상담 상태").selectOption("ON_HOLD");
   await expect(page.getByText("보류", { exact: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "연락 완료" }).click();
@@ -190,13 +188,17 @@ test("관리자는 목록에서 새 상담 등록 모달을 열고 최초 문의
   await expect(page.getByText("수업 적합도 높음", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "새 상담 등록", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "새 상담 등록" });
+  await expect(dialog.getByLabel("학생 이름")).toBeFocused();
   await dialog.getByLabel("학생 이름").fill("신규학생");
   await dialog.getByLabel("보호자 연락처").fill("010-0000-9999");
-  await dialog.getByLabel("수업 적합도").selectOption("MEDIUM");
+  await expect(dialog.getByLabel("수업 적합도")).toHaveCount(0);
+  await expect(dialog.getByLabel("문의 경로")).toHaveValue("네이버");
+  await dialog.getByLabel("보호자 이름").fill("신규보호자");
+  await dialog.getByLabel("코딩 경험").fill("스크래치");
   await dialog.getByRole("button", { name: "상담 등록", exact: true }).click();
   await expect(page.getByText("새 상담을 등록했습니다.")).toBeVisible();
   await expect(page.getByRole("button", { name: /신규학생/ }).filter({ hasText: "신규학생" })).toBeVisible();
-  expect(mock.getCounselingMutations()).toEqual([expect.objectContaining({ studentName: "신규학생", guardianPhone: "010-0000-9999", fit: "MEDIUM" })]);
+  expect(mock.getCounselingMutations()).toEqual([expect.objectContaining({ studentName: "신규학생", guardianPhone: "010-0000-9999", fit: null, guardianName: "신규보호자", codingExperience: "스크래치", source: "네이버" })]);
 });
 
 test("상담 version 충돌은 성공으로 표시하지 않고 서버 상세를 다시 조회한다", async ({ page }) => {

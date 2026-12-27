@@ -26,5 +26,5 @@ export const counselingLaneOf = (status: LeadStatus) => counselingLanes.find((la
 export const counselingFitLabels = { HIGH: "수업 적합도 높음", MEDIUM: "수업 적합도 보통", LOW: "수업 적합도 낮음" } as const;
 
 export const formatCounselingDate = (value: string | null) => value
-  ? new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value))
+  ? new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium", timeStyle: "short" }).format(new Date(value))
   : "미정";

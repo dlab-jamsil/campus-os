@@ -3,7 +3,7 @@ import { ArrowLeft, Columns3, List, MessageSquarePlus, RotateCcw } from "lucide-
 import { IconButton } from "../../shared/ui/IconButton";
 import { useDiscardConfirmation, useHasUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
 import { useEffect, useRef, useState } from "react";
-import type { CounselingAssignee, CounselingDetail, CounselingLead, CreateCounselingLeadInput, LeadStatus } from "../../entities/counseling/api/counseling-repository";
+import type { CounselingResult, CounselingDetail, CounselingLead, CreateCounselingLeadInput, LeadStatus } from "../../entities/counseling/api/counseling-repository";
 import { FormField, TextInput } from "../../shared/ui/FormControls";
 import { SegmentedControl, type SegmentOption } from "../../shared/ui/SegmentedControl";
 import { CounselingDetailPanel } from "./CounselingDetailPanel";
@@ -27,7 +27,6 @@ function LeadRow({ lead, onOpen, selected }: { lead: CounselingLead; onOpen: (ro
 type StatusFilter = CounselingLaneId | "ALL";
 
 type CounselingPageProps = {
-  assignees: CounselingAssignee[];
   classOptions: Array<{ id: number; label: string; description?: string }>;
   courseOptions: Array<{ id: number; label: string }>;
   conflictId: number | null;
@@ -37,7 +36,7 @@ type CounselingPageProps = {
   isLoading: boolean;
   isPending: boolean;
   leads: CounselingLead[];
-  onAssign: (id: number | null) => Promise<unknown>;
+  onSaveResult: (result: CounselingResult) => Promise<unknown>;
   onChangeStatus: (input: { status: LeadStatus; nextContactAt: string | null }) => Promise<unknown>;
   onRevealPhone: (leadId: number) => Promise<string>;
   onCompleteContact: () => Promise<unknown>;
@@ -49,7 +48,7 @@ type CounselingPageProps = {
   selectedId: number | null;
 };
 
-export function CounselingPage({ assignees, classOptions, courseOptions, conflictId, createError, detail, error, isLoading, isPending, leads, onAssign, onChangeStatus, onCompleteContact, onRevealPhone, onConvert, onCreate, onRetry, onSaveMemo, onSelect, selectedId }: CounselingPageProps) {
+export function CounselingPage({ classOptions, courseOptions, conflictId, createError, detail, error, isLoading, isPending, leads, onSaveResult, onChangeStatus, onCompleteContact, onRevealPhone, onConvert, onCreate, onRetry, onSaveMemo, onSelect, selectedId }: CounselingPageProps) {
   const hasDirty = useHasUnsavedChanges();
   const { confirmDiscard } = useDiscardConfirmation();
   const [createOpen, setCreateOpen] = useState(false);
@@ -191,9 +190,9 @@ export function CounselingPage({ assignees, classOptions, courseOptions, conflic
         }, discardPrompts.move)}><ArrowLeft aria-hidden="true" size={17} />상담 목록</button>
         {error && <div role="alert"><p>상담 상세를 불러오지 못했습니다.</p><button className="ghost-button" onClick={() => selectedId ? void onSelect(selectedId) : onRetry()} type="button">상세 다시 불러오기</button></div>}
         {isLoading && !detail && <LoadingSkeleton label="상담 상세를 불러오는 중" />}
-        {detail && detail.lead.leadId === selectedId && <CounselingDetailPanel onRevealPhone={onRevealPhone} key={detail.lead.leadId} matchesFilter={lead => matches(lead, search) && inStatus(lead, statusFilter)} onEdit={() => setOpenedId(selectedId)} assignees={assignees} classOptions={classOptions} detail={detail} onAssign={onAssign} onChangeStatus={onChangeStatus} onCompleteContact={onCompleteContact} onConvert={onConvert} onSaveMemo={onSaveMemo} />}
+        {detail && detail.lead.leadId === selectedId && <CounselingDetailPanel onRevealPhone={onRevealPhone} key={detail.lead.leadId} matchesFilter={lead => matches(lead, search) && inStatus(lead, statusFilter)} onEdit={() => setOpenedId(selectedId)} courseOptions={courseOptions} classOptions={classOptions} detail={detail} onSaveResult={onSaveResult} onChangeStatus={onChangeStatus} onCompleteContact={onCompleteContact} onConvert={onConvert} onSaveMemo={onSaveMemo} />}
       </div>}
-      {createOpen && <CounselingCreateModal assignees={assignees} courses={courseOptions} error={createError} isPending={isPending} onClose={() => setCreateOpen(false)} onCreate={onCreate} />}
+      {createOpen && <CounselingCreateModal courses={courseOptions} error={createError} isPending={isPending} onClose={() => setCreateOpen(false)} onCreate={onCreate} />}
     </section>
   );
 }

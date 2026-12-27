@@ -455,16 +455,17 @@ BE [#504](https://github.com/dlab-jamsil/dlab-jamsil-campus_backend/issues/504) 
 
 ### 상담 읽기와 편집
 
-- 기존 `GET /v1/consultation-leads?page=0&size=100`, `GET /v1/consultation-leads/{id}`,
-  `GET /v1/consultation-leads/assignees`를 사용한다. 목록은 기존 첫 100건 범위이고
+- `GET /v1/consultation-leads?page=0&size=100`과 `GET /v1/consultation-leads/{id}`를 사용한다. 목록은 기존 첫 100건 범위이고
   카드의 여섯 상태는 서버 `NEW`, `TRIAL_SCHEDULED`, `FOLLOW_UP`, `CONVERTED`, `ON_HOLD`, `CLOSED`와 일치한다.
 - 상세는 기본 읽기 화면이며 편집 전환 뒤 기존 notes POST, contacts POST, status PATCH,
-  assignment PATCH, conversion POST를 실행한다. 메모는 `{content}`, 상태는
-  `{version, status, nextContactAt}`, 담당은 `{version, assigneeAccountId}`, 전환은 `{version, classId}`다.
-- 다음 연락 입력은 사용자 시간대의 `datetime-local`을 ISO instant로 변환한다. 비우면 `null`을 보낸다.
+  conversion POST를 실행한다. 메모는 `{content}`, 상태는
+  `{version, status, nextContactAt}`, 전환은 `{version, classId}`다.
+- #184는 BE #494 이후 배포한다. 최초 문의 POST는 `interestedCourseId`, `codingExperience`(최대 500자), `trialClassAt`(한국 시각을 ISO instant로 변환, 미정이면 null)을 받는다.
+- 상담 결과는 `PUT /v1/consultation-leads/{id}`로 저장한다. 상세 응답의 version 및 문의 정보, 기존 보호자 관계, 담당자와 다음 연락을 보존하고 추천 수업(`recommendedCourseId`), 적합도(`fit`), 추천 사유(`recommendationNote`)를 보낸다. 전화번호 변경이 없으므로 `guardianPhone`은 null로 보낸다.
+- 상세에서 `lastFollowUpContact.occurredAt`으로 상담 후 연락 일시를 확인한다.
   연락 완료는 기존 전화 연락 기록 명령이며 문자 발송 명령이 아니다.
 - 조회 오류에 재시도를 제공하고 선택이 바뀐 뒤 늦게 도착한 이전 상세 응답은 버린다.
-  기존 409 재조회와 오류 안내를 유지하고 메모·다음 연락의 미저장 변경은 이동 전에 확인한다.
+  기존 409 재조회와 오류 안내를 유지하고 메모·상담 결과의 미저장 변경은 이동 전에 확인한다.
 
 ### 학기 피드백
 
