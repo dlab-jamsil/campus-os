@@ -5,7 +5,7 @@ import { expect, installAuthMock, loginAs, test } from "./support/core-flow-fixt
 const pythonCode = '# 이름을 받아 인사해요.\ndef greet(name):\n    message = "안녕하세요!"\n    return message + name\n\nprint(greet("예시"))\n';
 const plainCode = `긴 줄도 원문 그대로 읽습니다: ${"sample_".repeat(45)}\n<img src=x onerror=alert(1)>`;
 
-for (const width of [1280, 768, 390]) test(`${width}px 읽기 전용 Python 예시의 색·들여쓰기·복사·긴 줄을 유지한다`, async ({ page }) => {
+for (const width of [1280, 768, 390]) test(`${width}px 본문 Python 예시의 색·들여쓰기·복사·긴 줄을 유지한다`, async ({ page }) => {
   await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
   const original = JSON.parse(readFileSync(new URL("../api/fixtures/lesson-page.json", import.meta.url), "utf8")).content[0];
   const unit = { ...original.units[0], contentBlocks: [
@@ -62,6 +62,21 @@ for (const width of [1280, 768, 390]) test(`${width}px 읽기 전용 Python 예�
     document.querySelectorAll("*").forEach(element => { element.scrollTop = 0; element.scrollLeft = 0; }); window.scrollTo(0, 0);
   });
   await page.screenshot({ path: `.impeccable/review/code-sample-${width}.png`, animations: "disabled" });
+  const example = reader.getByRole("group", { name: "예제 1 · Python" });
+  const requests: unknown[] = [];
+  await page.route("**/code-runs", route => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({ json: { ok: true, message: "", output: "42", state: {} } });
+  });
+  await example.getByText("수정", { exact: true }).click();
+  await example.getByLabel("Python 코드 예시 수정").fill("print(42)");
+  await example.getByRole("button", { name: "실행", exact: true }).click();
+  await expect(example.getByRole("status")).toContainText("42");
+  expect(requests).toEqual([{ unitId: 401, language: "python", blockId: "sample", code: "print(42)", input: "" }]);
+  await example.getByText("원본으로").click();
+  await expect(example.getByRole("status")).toBeEmpty();
+  await example.getByText("수정 끝내기").click();
+  expect(await code.textContent()).toBe(pythonCode);
 });
 
 test("Markdown 미리보기와 저장 후 교안에도 언어별 예시 테마를 적용한다", async ({ page }) => {
