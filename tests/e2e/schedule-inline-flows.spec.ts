@@ -181,3 +181,44 @@ test("학생 칸에서 한글 조합, 동명이인 선택, 미등록 이름의 E
   await input.press("Escape");
   await expect(editor).toHaveCount(0);
 });
+
+for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
+  test(`${viewport.width}px 명단에서 제외할 때 취소하거나 적용 범위를 확인하고 한 번만 저장한다`, async ({ page }, info) => {
+    await page.setViewportSize(viewport);
+    const writes: unknown[] = [];
+    await page.route(/\/academic\/classes\/46007\/(sessions\/46009\/students\/4|enrollment-removals)$/, async route => {
+      writes.push(route.request().postDataJSON());
+      if (route.request().url().endsWith("enrollment-removals")) return route.fallback();
+      await route.fulfill({ status: 204 });
+    });
+    await page.goto("/schedule");
+    await loginAs(page, "관리자");
+    await page.getByRole("tab", { name: "오늘 수업" }).click();
+    const card = page.getByRole("group", { name: "토요 파이썬 수업", exact: true });
+    await card.getByRole("button", { name: "학생 명단 편집" }).click();
+    const dialog = page.getByRole("dialog");
+    const today = card.getByRole("button", { name: /샘플학생01 초5 오늘 명단에서 제외/ });
+    await today.click();
+    await expect(dialog.getByRole("button", { name: "취소", exact: true })).toBeFocused();
+    await expect(dialog).toContainText("정규 수강은 유지됩니다");
+    await page.keyboard.press("Escape");
+    await expect(today).toBeFocused();
+    expect(writes).toEqual([]);
+    await today.click();
+    await dialog.getByRole("button", { name: "오늘만 제외" }).click();
+    await expect.poll(() => writes).toEqual([{ included: false }]);
+    await card.getByRole("button", { name: "정규 수강", exact: true }).click();
+    const regular = card.getByRole("button", { name: /샘플학생01 초5 정규 수강에서 제외/ });
+    await regular.click();
+    await expect(dialog).toContainText("샘플학생01 초5");
+    await expect(dialog).toContainText("토요 파이썬");
+    await page.screenshot({ path: info.outputPath("roster-confirm.png") });
+    await dialog.getByRole("button", { name: "취소", exact: true }).click();
+    await expect(regular).toBeFocused();
+    expect(writes).toHaveLength(1);
+    await regular.click();
+    await dialog.getByRole("button", { name: "정규 수강 종료", exact: true }).click();
+    await expect.poll(() => writes.length).toBe(2);
+    expect(writes[1]).toMatchObject({ source: { enrollmentId: 902, sourceVersion: 4 }, effectiveDate: "2026-08-22" });
+  });
+}

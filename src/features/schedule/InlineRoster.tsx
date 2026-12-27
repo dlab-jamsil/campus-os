@@ -1,5 +1,6 @@
 import { StudentLink } from "../../entities/StudyLinks";
 import { ChevronLeft, ChevronRight, Users, Plus, X } from "lucide-react";
+import { useConfirmation } from "../../shared/ui/useConfirmation";
 import { IconButton } from "../../shared/ui/IconButton";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ClassRoster, EnrollmentCandidatePage } from "../../entities/schedule/api/student-assignment-repository";
@@ -52,6 +53,7 @@ export function InlineRoster({ open, onOpen, onClose, slot, ...props }: Props & 
 }
 
 function RosterEditor({ classId, className, sessionId, roster, commands, onClose }: Props & { onClose: () => void }) {
+  const confirm = useConfirmation();
   const [scope, setScope] = useState<"session" | "regular">(sessionId ? "session" : "regular");
   const targetSession = scope === "session" ? sessionId : undefined;
   const [regular, setRegular] = useState<ClassRoster | null>(null);
@@ -144,6 +146,20 @@ function RosterEditor({ classId, className, sessionId, roster, commands, onClose
       requestAnimationFrame(() => (input.current ?? addButton.current)?.focus({ preventScroll: true }));
     }
   };
+  const requestRemoval = async (id: string) => {
+    const student = members.find((member) => member.id === id);
+    if (!student || busy.current) return;
+    const label = [student.name, student.grade].filter(Boolean).join(" ");
+    const approved = await confirm({
+      title: targetSession ? "오늘 수업에서만 제외할까요?" : "정규 수강을 종료할까요?",
+      description: targetSession
+        ? `${label} 학생을 오늘 ‘${className}’ 수업에서만 제외합니다. 정규 수강은 유지됩니다.`
+        : `${label} 학생의 ‘${className}’ 정규 수강을 오늘부터 종료합니다. 이후 수업 명단에서도 빠집니다.`,
+      confirmLabel: targetSession ? "오늘만 제외" : "정규 수강 종료",
+      destructive: true,
+    });
+    if (approved) await write("remove", id);
+  };
   const choose = (i: number) => {
     if (i < 0 || !ready || busy.current) return;
     if (i === candidates.length && canCreate) void write("temporary");
@@ -168,7 +184,7 @@ function RosterEditor({ classId, className, sessionId, roster, commands, onClose
     <div className={styles.members}>
       <RosterNames roster={members} removal={{
         label: targetSession ? "오늘 명단에서 제외" : "정규 수강에서 제외",
-        pending, onRemove: (id) => void write("remove", id),
+        pending, onRemove: (id) => void requestRemoval(id),
       }} />
       {!adding && <button type="button" ref={addButton} className={styles.addStudent} disabled={pending}
         onClick={() => setAdding(true)}><Plus size={14} aria-hidden="true" />학생 추가</button>}
