@@ -130,3 +130,16 @@
   margin: 0;
   padding: 0;
 }
+
+.explanationPane[data-reading-first] > * { max-width: 72ch; margin-inline: auto; }
+.readingEnd { height: 1px; }
+@media (max-width: 900px) {
+  .studyWorkspace .expanded {
+    grid-template-rows: max-content 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .expanded > [data-activity], .expanded > [data-activity] * { overscroll-behavior-y: auto; }
+  .expanded > .explanationPane { overflow: visible; }
+  .studyWorkspace .expanded > [data-activity] { display: flex; flex-direction: column; }
+}

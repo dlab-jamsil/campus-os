@@ -262,6 +262,7 @@ test("채점 가능한 문제가 없으면 준비 중 안내를 하고 축하하
   let submissions = 0;
   await page.route("**/api/v1/lessons/201/units/401/answers", route => { submissions++; return route.abort(); });
   await page.goto("/lessons?collection=601&chapter=201&page=401"); await loginAs(page, "샘플학생01");
+  await page.getByRole("region", { name: "교안 설명", exact: true }).press("End");
   await expect(page.getByRole("status").filter({ hasText: "선생님이 준비 중인 문제예요. 다른 문제를 풀어 보세요." })).toBeVisible();
   await expect(page.getByRole("button", { name: "채점하기", exact: true })).toBeDisabled();
   await expect(page.getByRole("status", { name: "이 페이지의 실습을 통과했어요!" })).toHaveCount(0);

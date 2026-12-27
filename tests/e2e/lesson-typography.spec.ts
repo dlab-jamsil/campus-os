@@ -1,5 +1,4 @@
 import { openExerciseSettings, openPaper } from "./support/lesson-authoring";
-import { showReaderPane } from "./support/lesson-reader-pane";
 import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { expect, loginAs, test } from "./support/core-flow-fixture";
@@ -69,18 +68,18 @@ for (const width of [1280, 768, 390]) test(`${width}px 교안의 한글·강조�
   await expectRenderedWebFont(page, body.locator("code"), /D2Coding/i);
   await expectRenderedWebFont(page, reader.locator("pre code").first(), /D2Coding/i);
   await expectRenderedWebFont(page, reader.getByText("예시\nHello, Python!", { exact: true }), /D2Coding/i);
-  await showReaderPane(page);
+  await reader.press("End");
+  await page.locator(".cm-line").first().scrollIntoViewIfNeeded();
   await expectRenderedWebFont(page, page.locator(".cm-line").first(), /D2Coding/i);
   expect(fonts.every(url => new URL(url).origin === new URL(page.url()).origin)).toBe(true);
   const subsets = fonts.filter(url => url.includes("PretendardVariable.subset"));
   expect(subsets.length).toBeGreaterThan(0); expect(subsets.length).toBeLessThan(92);
-  await showReaderPane(page, "교안");
+  await reader.scrollIntoViewIfNeeded();
   const longCode = reader.getByLabel("Text 코드 예시", { exact: true });
   expect(await longCode.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: `.impeccable/review/lesson-type-${width}.png`, animations: "disabled" });
   if (width === 390) {
-    await showReaderPane(page);
     await page.locator(".cm-editor").scrollIntoViewIfNeeded();
     await page.screenshot({ path: ".impeccable/review/lesson-type-practice-390.png", animations: "disabled" });
   }
