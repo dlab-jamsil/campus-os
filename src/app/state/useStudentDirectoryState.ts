@@ -25,12 +25,13 @@ import type { FeedbackContact, FeedbackDeliveryHistory } from "../../entities/fe
 
 const emptyPage = { labelStudent: studentLabels([]), items: [] as StudentDirectoryItem[], page: 0, size: 20, totalElements: 0, totalPages: 0 };
 
-export function useStudentDirectoryState(onNotify: (message: string) => void, requester: StudentRequester | null) {
+export function useStudentDirectoryState(onNotify: (message: string) => void, requester: StudentRequester | null, isStudentDirectoryPage: boolean) {
   const labels = useRef<StudentLabeler | null>(null);
   const [pageResult, setPageResult] = useState(emptyPage);
   const [keyword, setKeywordState] = useState("");
   const [grade, setGradeState] = useState("");
-  const [status, setStatusState] = useState<StudentStatusDto | undefined>();
+  const [selectedStatus, setStatusState] = useState<StudentStatusDto | undefined>("ACTIVE");
+  const status = isStudentDirectoryPage ? selectedStatus : undefined;
   const [page, setPageState] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<StudentDetail | null>(null);
@@ -56,7 +57,14 @@ export function useStudentDirectoryState(onNotify: (message: string) => void, re
 
   const setKeyword = useCallback((next: string) => { setKeywordState(next); setPageState(0); }, []);
   const setGrade = useCallback((next: string) => { setGradeState(next); setPageState(0); }, []);
-  const setStatus = useCallback((next?: StudentStatusDto) => { setStatusState(next); setPageState(0); }, []);
+  const setStatus = useCallback((next?: StudentStatusDto) => {
+    if (next === status) return;
+    spreadsheetControllerRef.current?.abort();
+    setSpreadsheetItems([]);
+    setPageResult(emptyPage);
+    setStatusState(next);
+    setPageState(0);
+  }, [status]);
   const setPage = useCallback((next: number) => setPageState(Math.max(0, next)), []);
   const select = useCallback((id: string | null) => { setSelectedId(id); setDetail(null); setError(null); }, []);
   const retry = useCallback(() => setRetryKey((key) => key + 1), []);

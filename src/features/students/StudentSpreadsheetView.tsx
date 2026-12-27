@@ -1,6 +1,7 @@
 import { StudentLink } from "../../entities/StudyLinks";
 import { Search } from "lucide-react";
 import type { StudentDetail, StudentDirectoryItem } from "../../entities/student/api/student-directory-mapper";
+import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { IconButton } from "../../shared/ui/IconButton";
 import { guardianRole } from "../../entities/guardian/guardian-display";
 import styles from "./StudentSpreadsheetView.module.css";
@@ -40,7 +41,7 @@ export function StudentSpreadsheetView({ details, error, isLoading, onRetry, onS
             <td>{detail ? join(guardians.map((item) => item.phone), "-") : student.primaryGuardian?.phone ?? "-"}</td>
             <td>{join(student.enrollments.map((item) => item.className), "수강 없음")}</td><td>{join(student.enrollments.map((item) => item.courseName), "수강 없음")}</td>
             <td>{join(student.enrollments.map((item) => item.instructor?.name))}</td><td>{join(student.progresses.map((item) => item.stage?.name), "단계 미등록")}</td>
-            <td>{student.statusLabel}</td><td>{student.feedbackStatusLabel}</td><td>{detail?.memo ?? student.latestMemo ?? "-"}</td>
+            <td><StatusBadge status={student.statusLabel} /></td><td>{student.feedbackStatusLabel}</td><td>{detail?.memo ?? student.latestMemo ?? "-"}</td>
             <td><IconButton label={`${student.name} 상세 열기`} onClick={() => onSelect(student.id)}><Search aria-hidden="true" size={16} /></IconButton></td>
           </tr>;
         })}</tbody>

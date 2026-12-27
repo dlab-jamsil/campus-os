@@ -30,7 +30,7 @@ async function expectReadableBadges(page: import("@playwright/test").Page) {
   }
 }
 
-test("정상 운영 상태는 중립색이고 처리할 상태만 강조색으로 표시한다", async ({ page }) => {
+test("운영 중인 과정은 중립색으로, 재원생은 녹색으로 표시한다", async ({ page }) => {
   await page.goto("/curriculum?view=catalog");
   await loginAs(page, "관리자");
   await expect(page.locator('.status-badge[data-status="운영 중"]').first()).toHaveAttribute("data-tone", "neutral");
@@ -47,7 +47,7 @@ test("정상 운영 상태는 중립색이고 처리할 상태만 강조색으�
   await expectReadableBadges(page);
 
   await page.goto("/students");
-  await expect(page.locator('.status-badge[data-status="재원"]').first()).toHaveAttribute("data-tone", "neutral");
+  await expect(page.locator('.status-badge[data-status="재원"]').first()).toHaveAttribute("data-tone", "done");
   // 학생 목록은 피드백 상태 배지 대신 서버 기준 미작성 건수 열을 표시한다.
   const studentTable = page.getByRole("table", { name: "학생 목록", exact: true });
   await expect(studentTable.getByText("미작성 피드백", { exact: true })).toBeVisible();
@@ -59,10 +59,10 @@ test("상태 전체 의미로 준비·대기·진행·완료를 구분하고 알
   await page.goto("/dashboard");
   await loginAs(page, "관리자");
   const groups = {
-    neutral: ["미게시", "비공개", "미공유", "미배정", "미완료", "준비 전", "수집 전", "초안 있음", "초안 없음", "발송 안 함", "보강 안 함", "운영 중", "사용 중", "재원", "휴원", "퇴원", "종료", "보관됨", "알 수 없는 상태", "게시 취소", "발급 취소", "완료 아님", "미게시 v2", "게시 v2 검토 대기", "새로운 오류 정책"],
+    neutral: ["미게시", "비공개", "미공유", "미배정", "미완료", "준비 전", "수집 전", "초안 있음", "초안 없음", "발송 안 함", "보강 안 함", "운영 중", "사용 중", "퇴원", "종료", "보관됨", "알 수 없는 상태", "게시 취소", "발급 취소", "완료 아님", "미게시 v2", "게시 v2 검토 대기", "새로운 오류 정책"],
     warn: ["발급 전", "준비 중", "대기", "안내 대기", "작성 필요", "미확인", "미도착", "지각", "후속 연락", "부분 확인", "임시 원생", "수업 적합도 낮음"],
-    progress: ["보강", "보강 예정", "작성 중", "응시 중", "전송 중", "발송 중", "처리 중", "수집 중", "편집 중", "예정", "응시 예정", "체험 예정", "발송 예정", "신규 문의"],
-    done: ["게시", "게시됨", "게시 v1", "게시 v12", "발급", "공개", "학생 공개", "공유", "배정", "완료", "확인 완료", "수집 완료", "안내 완료", "전송 완료", "발송 완료", "연락 완료", "출석", "성공", "등록 전환", "수업 적합도 높음", "취득"],
+    progress: ["휴원", "보강", "보강 예정", "작성 중", "응시 중", "전송 중", "발송 중", "처리 중", "수집 중", "편집 중", "예정", "응시 예정", "체험 예정", "발송 예정", "신규 문의"],
+    done: ["재원", "게시", "게시됨", "게시 v1", "게시 v12", "발급", "공개", "학생 공개", "공유", "배정", "완료", "확인 완료", "수집 완료", "안내 완료", "전송 완료", "발송 완료", "연락 완료", "출석", "성공", "등록 전환", "수업 적합도 높음", "취득"],
     action: ["확인 필요", "확인 대기", "검토 필요", "전송 확인 필요", "전송 실패", "발송 실패", "일부 실패", "실패", "오류", "잠김", "만료", "결석"],
   };
   const tones = await page.evaluate(async (labels) => {

@@ -2,6 +2,8 @@
 
 ## 미출시
 
+- 학생 관리에서 재원생을 먼저 보여 주고 목록과 전체 정보에서 재원과 퇴원을 다른 색으로 표시한다. ([#256](https://github.com/dlab-jamsil/campus-os/issues/256))
+
 - 상담 목록에서 진행 중인 문의를 먼저 보고 체험 안내와 상담 후 연락을 문자·전화별로 기록한다. 문의일과 체험일, 두 연락의 최근 날짜와 방법을 목록에서 확인할 수 있다. ([#185](https://github.com/dlab-jamsil/campus-os/issues/185))
 
 - 새 상담에 코딩 경험과 체험 수업 일시를 기록하고, 최초 문의 때 추천한 수업을 유지한 채 상담 후 추천 수업과 적합도를 수정할 수 있다. ([#184](https://github.com/dlab-jamsil/campus-os/issues/184))

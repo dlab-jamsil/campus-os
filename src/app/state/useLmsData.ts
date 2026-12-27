@@ -74,6 +74,7 @@ export function useLmsData(
     showCourseMap: boolean;
     curriculumBoard: CurriculumBoardAccess | null;
     dashboard: { includeAnnouncements: boolean; pageRequester: AuthenticatedRequester | null; notificationRequester: AuthenticatedRequester | null; scopeKey: string | null };
+    isStudentDirectoryPage: boolean;
     directoryRequester: AuthenticatedRequester | null;
     studentSummaryRequester: AuthenticatedRequester | null;
     /** 학생 화면에서 결석 예정을 읽는다. 출결 변경 권한이 있을 때만 전달한다. */
@@ -104,7 +105,7 @@ export function useLmsData(
     operationRequester, schedule, teacherRequester } = access;
   const attendanceState = useAttendanceState(onNotify, attendanceRequester);
   const dashboardState = useDashboardState(dashboard, attendanceRequester);
-  const studentDirectory = useStudentDirectoryState(onNotify, directoryRequester);
+  const studentDirectory = useStudentDirectoryState(onNotify, directoryRequester, access.isStudentDirectoryPage);
   const feedbackState = useFeedbackState(onNotify, feedbackRequester);
   const scheduleState = useScheduleState(onNotify, schedule?.requester ?? null, schedule?.role ?? "admin", schedule?.canEdit ?? false, () => {
     studentDirectory.query.retry();
