@@ -181,3 +181,13 @@
 .disclosure{border:1px solid var(--line);border-radius:8px}.disclosure summary{padding:10px 14px;font-weight:700;cursor:pointer}.disclosure>div{display:grid;gap:12px;padding:0 14px 12px}.projectLink{display:flex;align-items:center;gap:14px;background:#ecf2e5;color:#254b3b;border:1px solid #b4c4ad;border-radius:8px;padding:14px;text-decoration:none}.projectLink span{flex:1;font-size:13px}.projectLink strong{display:block;font-size:17px}
 .codeBlock[data-presentation=idle] pre { background: #f7f8fb; color: #233047; border: 1px solid var(--line); }
 .codeBlock[data-presentation=idle] pre span { color: inherit; }
+
+.exampleBar, .exampleBar > span { display: flex; flex-wrap: wrap; }
+.exampleBar > span { gap: 6px; margin-left: auto; }
+.exampleBar button:last-child { background: var(--code-action-ink); color: var(--code-surface); }
+.exampleBar button:disabled { opacity: .65; cursor: default; }
+.exampleField { display: block; width: 100%; resize: vertical; padding: 12px 14px; border: 1px solid var(--code-action-line); font: 16px/1.6 "Campus Lesson Mono", monospace; background: var(--code-surface); color: var(--code-action-ink); }
+.exampleInput, .exampleResult:not(:empty) { border-top: 1px solid var(--code-border); color: var(--code-action-ink); font-size: 14px; }
+.exampleInput summary, .exampleResult strong { display: block; padding: 10px 14px; }
+.exampleInput summary { display: list-item; cursor: pointer; }
+.exampleResult pre { max-height: 16rem; overflow: auto; }

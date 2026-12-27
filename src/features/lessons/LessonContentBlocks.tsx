@@ -1,3 +1,4 @@
+import { InlineExample } from "./InlineExample";
 import { LessonDialogue } from "./LessonDialogue";
 import { Link, useLocation } from "react-router-dom";
 import { MessageCircle, CornerDownRight, PanelsTopLeft } from "lucide-react";
@@ -39,6 +40,13 @@ export function LessonContentBlocks({ blocks, lessonId, onRunCode, onSelectCode,
             return <List style={alignment} className={styles.list} key={block.id}>{block.items.map((item, index) => <li key={`${block.id}-${index}`}><LessonInlineText text={item} /></li>)}</List>;
           }
           case "code":
+            if (block.purpose === "example" && lessonId && unitId && onRunCode &&
+              (block.language === "python" || block.language === "javascript" || block.language === "typescript")) {
+              return <InlineExample key={JSON.stringify([lessonId, unitId, block.id, block.language, block.code])}
+                lessonId={lessonId} unitId={unitId} blockId={block.id} language={block.language} original={block.code}
+                title={`예제 ${blocks.slice(0, blockIndex + 1).filter(item => item.type === "code").length} · ${languageLabels[block.language]}`}
+                label={`${languageLabels[block.language]} 코드 예시`} presentation={block.presentation} onRun={onRunCode} />;
+            }
             if (block.purpose !== "example" && block.language === "python" && lessonId && unitId && onRunCode) return <ExecutableCodeBlock blockId={block.id} initialCode={block.code} key={block.id} language={block.language} lessonId={lessonId} onRun={onRunCode} unitId={unitId} />;
             return <div className={styles.codeBlock} data-presentation={block.presentation} key={block.id}><div><strong>예제 {blocks.slice(0, blockIndex + 1).filter(item => item.type === "code").length} · {languageLabels[block.language] ?? block.language}</strong>{onSelectCode && block.purpose !== "example" && <button className={styles.openPractice} onClick={() => onSelectCode(block.id)} type="button">이 코드 실습</button>}</div><pre aria-label={`${languageLabels[block.language]} 코드 예시`} tabIndex={0}><HighlightedLessonCode code={block.code} language={block.language} /></pre></div>;
           case "divider": return <hr className={styles.divider} key={block.id} />;
