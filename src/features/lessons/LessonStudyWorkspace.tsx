@@ -1,3 +1,4 @@
+import { useReadingReveal } from "./useReadingReveal";
 import { webExample, webTemplate } from "./web-lab";
 import { lazyWithRetry } from "../../shared/lib/lazy-with-retry";
 import { Suspense, useMemo, useContext, useEffect, useRef, useState } from "react";
@@ -19,8 +20,9 @@ import { OptionalImage } from "../../shared/ui/OptionalImage";
 const WebLab = lazyWithRetry(() => import("./WebLab"));
 const celebrationImage = brandAssetUrl("images/lessons/celebration.png");
 
-export function LessonStudyWorkspace({ children, allowResubmit, unit, blocks, courseId, lessonId, onRunCode, onSubmitCode, onSubmitted, pageLabel, pageTitle, runtimeQuery, correctSubmissionBlockIds, submissionBlockIds, readyQuestionBlockIds, tutoring, unitId }: {
+export function LessonStudyWorkspace({ children, reviewed, allowResubmit, unit, blocks, courseId, lessonId, onRunCode, onSubmitCode, onSubmitted, pageLabel, pageTitle, runtimeQuery, correctSubmissionBlockIds, submissionBlockIds, readyQuestionBlockIds, tutoring, unitId }: {
   children: React.ReactNode;
+  reviewed: boolean;
   unit: LessonUnit;
   allowResubmit?: boolean;
   blocks: LessonContentBlock[];
@@ -38,7 +40,7 @@ export function LessonStudyWorkspace({ children, allowResubmit, unit, blocks, co
   tutoring?: LessonTutoringAccess;
   unitId?: string;
 }) {
-  const { answers, isStudent } = useContext(LessonLearningContext);
+  const { answers, isStudent, readingHintKey } = useContext(LessonLearningContext);
   const original = blocks.filter(isLessonExercise);
   const practice = original.length === 1 ? original[0] : undefined;
   const template = webTemplate(blocks);
@@ -56,6 +58,11 @@ export function LessonStudyWorkspace({ children, allowResubmit, unit, blocks, co
   const selectedId = exercises.some(b => b.id === selection) ? selection : exercises[0]?.id ?? "";
   const [mobilePane, setMobilePane] = useState<"reading" | "activity">(initial ? "activity" : "reading");
 
+  const reveal = useReadingReveal(
+    isStudent && !initial && !reviewed && !!readingBlocks.length && !!exercises.length,
+    readingHintKey && unitId ? `${readingHintKey}:activity:${lessonId}:${unitId}` : undefined,
+  );
+  const showActivity = exercises.length > 0 && !reveal.waiting;
   const passedSubmission = useRef(false);
   const [celebrating, setCelebrating] = useState(false);
 
@@ -77,17 +84,18 @@ export function LessonStudyWorkspace({ children, allowResubmit, unit, blocks, co
   const gradedProblems = assessed.some(block => block.type === "code" || block.kind !== "essay");
   const successLabel = gradedProblems ? "실습 통과" : "활동 완료";
   return <div className={styles.studyWorkspace}>
-    {exercises.length > 0 && <div className={styles.paneSwitch} role="group" aria-label="학습 영역">
+    {showActivity && !reveal.expanded && <div className={styles.paneSwitch} role="group" aria-label="학습 영역">
       <button type="button" aria-pressed={mobilePane === "reading"} onClick={() => setMobilePane("reading")}>교안</button>
       <button type="button" aria-pressed={mobilePane === "activity"} onClick={() => setMobilePane("activity")}>실습</button>
     </div>}
-    <ClassroomPanes split={exercises.length > 0} activityOnly={exercises.length > 0 && mobilePane === "activity"}>
-    <section data-paper tabIndex={0} aria-label="교안 설명" className={styles.explanationPane}>
+    <ClassroomPanes className={reveal.expanded ? styles.expanded : ""} split={showActivity} activityOnly={showActivity && mobilePane === "activity"}>
+    <section ref={reveal.paper} data-reading-first={reveal.waiting || undefined} data-paper tabIndex={0} aria-label="교안 설명" className={styles.explanationPane}>
       <header className={styles.workspaceUnitHeading}><span>{pageLabel}</span><h3 style={heading?.align ? {textAlign:heading.align} : undefined}><LessonInlineText text={heading?.text || pageTitle || "제목 없는 페이지"}/></h3>{unit.settings?.subtitle && <p>{unit.settings.subtitle}</p>}{unit.settings && (!isStudent || unit.settings.graded) && ["code","quiz"].includes(unit.settings.lessonType) && <small>{unit.settings.graded ? "성적 반영" : "성적 제외"}</small>}</header>
       <LessonContentBlocks onRunCode={onRunCode} blocks={readingBlocks} lessonId={lessonId} unitId={unitId} />
       {children}
+      {reveal.waiting && <div ref={reveal.end} className={styles.readingEnd} />}
     </section>
-    {exercises.length > 0 && <aside data-activity tabIndex={0} aria-label="문제 풀이" className={`${exerciseStyles.pane} ${exerciseStyles.studyPane}`}>
+    {showActivity && <aside data-activity tabIndex={0} aria-label="문제 풀이" className={`${exerciseStyles.pane} ${exerciseStyles.studyPane}`}>
         <div className={exerciseStyles.heading} data-single={exercises.length === 1}><h3>{exercises.find(b=>b.id===selectedId)?.type === "code" ? "코드 실습" : "문제 풀이"}</h3>{isStudent && assessed.length > 0 && <span className={exerciseStyles.progressBadge} data-passed={allCorrect} aria-live="polite">{allCorrect && <CircleCheck size={17} aria-hidden="true"/>}{allCorrect ? successLabel + " · " : ""}{solved.length} / {assessed.length}{gradedProblems ? " 정답" : " 완료"}</span>}</div>
         <LessonExerciseTabs blocks={exercises} selectedId={selectedId} onSelect={setSelectedId} solved={solved}>{block => block === web && source
           ? <Suspense fallback={<p>웹 실습 준비 중…</p>}><WebLab active={selectedId === web.id} example={source} key={unitId + web.id} /></Suspense>
