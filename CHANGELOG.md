@@ -9,6 +9,8 @@
 - 운영 도우미 권한이 사라지면 이전 대화와 확인 카드를 화면에서 지운다. 설정에 용도를 안내하고, 전송과 등록을 재시도할 때 같은 요청으로 처리하는지 검사한다. ([#249](https://github.com/dlab-jamsil/campus-os/issues/249))
 
 - 상담 상세에서 필요할 때 보호자 번호를 확인하고 다시 가릴 수 있다. ([#183](https://github.com/dlab-jamsil/campus-os/issues/183))
+- 편집기·라우터·아이콘과 Vite를 업데이트했다. 브라우저 테스트는 Playwright 1.66에 맞춰 `npx playwright install chromium`으로 Chromium을 설치한 뒤 실행한다. ([#252](https://github.com/dlab-jamsil/campus-os/issues/252))
+
 
 - 운영 도우미를 켠 캠퍼스의 관리자와 출결 담당 직원은 대화로 학생의 출결을 조회하고, 학생과 수업을 확인한 뒤 결석 예정을 등록하거나 취소할 수 있다. ([#236](https://github.com/dlab-jamsil/campus-os/issues/236))
 - 서버에 새 AI 사용 목적이 생겨도 설정 화면과 AI 사용량이 깨지지 않는다. 관리자는 `운영 도우미`를 허용할 용도로 켜고 끌 수 있고, 화면이 아직 모르는 목적은 켜진 상태 그대로 저장되며 사용량 표에는 `기타 AI 기능` 한 행으로 합쳐 보인다. AI 상태의 예산 상태를 알 수 없으면 예산 소진으로 단정하지 않고 확인할 수 없다고 안내한다. ([#234](https://github.com/dlab-jamsil/campus-os/issues/234))
