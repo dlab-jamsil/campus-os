@@ -19,7 +19,7 @@ export function useOpsAssistant(access: { requester: AssistantRequester; scopeKe
   const [isLoading, setLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [revision, setRevision] = useState(0);
-  const [blocked, setBlocked] = useState<"disabled" | "forbidden" | null>(null);
+  const [blocked, setBlocked] = useState<OpsAssistantAccess["blocked"]>(null);
   const [entries, setEntries] = useState<AssistantEntry[]>([]);
   const [actions, setActions] = useState<Record<string, AssistantActionState>>({});
   const [selections, setSelections] = useState<Record<string, string>>({});
@@ -31,12 +31,24 @@ export function useOpsAssistant(access: { requester: AssistantRequester; scopeKe
   const actionsRef = useRef(actions);
   actionsRef.current = actions;
 
-  useEffect(() => {
-    setActiveRepository(repository);
+  const resetConversation = useCallback(() => {
     generation.current += 1;
     conversation.current = null; confirmIds.current = {};
     setEntries([]); setActions({}); setSelections({});
-  }, [repository]);
+  }, []);
+
+  useEffect(() => {
+    setActiveRepository(repository);
+    resetConversation();
+  }, [repository, resetConversation]);
+
+  // 권한을 다시 확인해도 이전 대화의 후보나 확인 카드가 되살아나지 않게 한다.
+  const blockIfDenied = useCallback(({ kind }: ReturnType<typeof assistantFailure>) => {
+    if (kind !== "disabled" && kind !== "forbidden" && kind !== "action-forbidden") return false;
+    resetConversation();
+    setBlocked(kind);
+    return true;
+  }, [resetConversation]);
 
   useEffect(() => {
     setStatus(null); setError(null); setBlocked(null); setLoading(false);
@@ -67,14 +79,17 @@ export function useOpsAssistant(access: { requester: AssistantRequester; scopeKe
     const stale = Object.values(actionsRef.current).some(item => item.card.status === "PROPOSED" && !item.outcome && item.card.id !== latestActionId);
     if (!stale) return;
     const run = generation.current;
-    const turns = await repository.getConversation(conversation.current).then(value => value.turns).catch(() => null);
+    const turns = await repository.getConversation(conversation.current).then(value => value.turns).catch((cause: unknown) => {
+      if (run === generation.current) blockIfDenied(assistantFailure(cause));
+      return null;
+    });
     if (!turns || run !== generation.current) return;
     setActions(current => {
       const next = { ...current };
       for (const turn of turns) if (turn.action && next[turn.action.id] && !next[turn.action.id].outcome) next[turn.action.id] = { ...next[turn.action.id], card: turn.action };
       return next;
     });
-  }, [repository]);
+  }, [blockIfDenied, repository]);
 
   const deliver = useCallback(async (clientMessageId: string, text: string, input: AssistantMessageInput) => {
     if (!repository) return;
@@ -96,13 +111,13 @@ export function useOpsAssistant(access: { requester: AssistantRequester; scopeKe
     } catch (cause) {
       if (run !== generation.current) return;
       const failure = assistantFailure(cause);
-      if (failure.kind === "disabled" || failure.kind === "forbidden") setBlocked(failure.kind);
+      if (blockIfDenied(failure)) return;
       if (failure.kind === "notice-required") setStatus(current => current && { ...current, noticeAcknowledged: false });
       if (failure.kind === "conversation-gone") conversation.current = null;
       if ("selection" in input && failure.kind === "choice-stale") setSelections(current => ({ ...current, [input.selection.choiceSetId]: "" }));
       setEntries(current => current.map(entry => entry.key === key && entry.kind === "outgoing" ? { ...entry, state: "failed", failure } : entry));
     }
-  }, [absorbTurn, repository, syncOpenCards]);
+  }, [absorbTurn, blockIfDenied, repository, syncOpenCards]);
 
   const isSending = entries.some(entry => entry.kind === "outgoing" && entry.state === "sending");
   const send = useCallback((text: string) => {
@@ -146,6 +161,7 @@ export function useOpsAssistant(access: { requester: AssistantRequester; scopeKe
     }).catch((cause: unknown) => {
       if (run !== generation.current) return;
       const failure = assistantFailure(cause);
+      if (blockIfDenied(failure)) return;
       if (failure.kind === "action-expired") {
         setActions(current => ({ ...current, [actionId]: { ...current[actionId], pending: null, failure: null, card: { ...current[actionId].card, status: "EXPIRED" } } }));
         return;
@@ -154,7 +170,7 @@ export function useOpsAssistant(access: { requester: AssistantRequester; scopeKe
       patchAction(actionId, { pending: null, failure });
       if (failure.kind === "action-resolved") executed.current();
     });
-  }, [patchAction, repository]);
+  }, [blockIfDenied, patchAction, repository]);
 
   const cancel = useCallback((actionId: string) => {
     const state = actionsRef.current[actionId];
@@ -167,30 +183,33 @@ export function useOpsAssistant(access: { requester: AssistantRequester; scopeKe
     }).catch((cause: unknown) => {
       if (run !== generation.current) return;
       const failure = assistantFailure(cause);
+      if (blockIfDenied(failure)) return;
       if (failure.kind === "action-expired") { patchAction(actionId, { pending: null, card: { ...state.card, status: "EXPIRED" } }); return; }
       patchAction(actionId, { pending: null, failure });
       if (failure.kind === "action-resolved") executed.current();
     });
-  }, [patchAction, repository]);
+  }, [blockIfDenied, patchAction, repository]);
 
   const clear = useCallback(async () => {
     if (!repository) return;
     const run = generation.current;
     const id = conversation.current;
     if (id) await repository.deleteConversation(id).catch((cause: unknown) => {
+      if (run === generation.current && blockIfDenied(assistantFailure(cause))) throw cause;
       // 이미 지워졌거나 만료된 대화는 지운 것으로 본다.
       if (!(isApiError(cause) && (cause.status === 404 || cause.status === 410))) throw cause;
     });
     if (run !== generation.current) return;
-    generation.current += 1;
-    conversation.current = null; confirmIds.current = {};
-    setEntries([]); setActions({}); setSelections({});
-  }, [repository]);
+    resetConversation();
+  }, [blockIfDenied, repository, resetConversation]);
 
   const acknowledge = useCallback(async () => {
     if (!repository) throw new Error("도우미를 사용할 수 없어요.");
     const run = generation.current;
-    await repository.acknowledgeNotice();
+    await repository.acknowledgeNotice().catch((cause: unknown) => {
+      if (run === generation.current) blockIfDenied(assistantFailure(cause));
+      throw cause;
+    });
     if (run !== generation.current) return;
     setStatus(current => current && { ...current, noticeAcknowledged: true });
   }, [repository]);

@@ -38,7 +38,6 @@ function Preview({ state, access, busy }: { state: AssistantActionState; access:
     UNKNOWN: "출결 화면에서 처리 결과를 확인해 주세요.",
     PROPOSED: expired ? "확인 시간이 지났습니다. 다시 요청해 주세요." : null,
   }[status];
-  if (failure?.kind === "action-forbidden" || failure?.kind === "forbidden") return <p role="alert">이 요청을 처리할 권한이 없습니다.</p>;
   if (failure?.kind === "action-not-found") return <p role="alert">요청을 찾을 수 없습니다. 다시 질문해 주세요.</p>;
   if (failure?.kind === "action-resolved") return <p role="status">이미 처리된 요청입니다. <Link to="/attendance">출결 확인</Link></p>;
   if (message) return <p role="status">{message} {status === "EXECUTED" && <Link to={outcome?.result?.link ?? "/attendance"}>출결 보기</Link>}</p>;
@@ -95,7 +94,7 @@ export function OpsAssistant({ access }: { access: OpsAssistantAccess }) {
         <button type="button" aria-label="닫기" onClick={() => dialog.current?.close()}><X aria-hidden size={20} /></button>
       </header>
       {failure && <p role="alert">{failure}</p>}
-      {deleting ? <section className={styles.notice}>
+      {deleting && !access.blocked ? <section className={styles.notice}>
         <strong>대화를 삭제할까요?</strong>
         <p>확인하지 않은 요청은 만료됩니다. 이미 변경한 출결은 그대로 남습니다.</p>
         <div className={styles.row}>
@@ -103,7 +102,7 @@ export function OpsAssistant({ access }: { access: OpsAssistantAccess }) {
           <button type="button" disabled={pending} onClick={() => void perform(true)}>삭제</button>
         </div>
       </section> : access.blocked ? <section className={styles.notice}>
-        <p>{access.blocked === "disabled" ? "운영 도우미가 꺼져 있습니다." : "운영 도우미를 사용할 권한이 없습니다."}</p>
+        <p role="alert">{{ disabled: "운영 도우미가 꺼져 있습니다.", forbidden: "운영 도우미를 사용할 권한이 없습니다.", "action-forbidden": "이 요청을 처리할 권한이 없습니다." }[access.blocked]}</p>
         <button type="button" onClick={access.status.retry}>다시 확인</button>
       </section> : !acknowledged ? <section className={styles.notice}>
         <strong>AI를 사용하기 전에</strong>

@@ -2,6 +2,8 @@
 
 ## 미출시
 
+- 운영 도우미 권한이 사라지면 이전 대화와 확인 카드를 화면에서 지운다. 설정에 용도를 안내하고, 전송과 등록을 재시도할 때 같은 요청으로 처리하는지 검사한다. ([#249](https://github.com/dlab-jamsil/campus-os/issues/249))
+
 - 상담 상세에서 필요할 때 보호자 번호를 확인하고 다시 가릴 수 있다. ([#183](https://github.com/dlab-jamsil/campus-os/issues/183))
 
 - 운영 도우미를 켠 캠퍼스의 관리자와 출결 담당 직원은 대화로 학생의 출결을 조회하고, 학생과 수업을 확인한 뒤 결석 예정을 등록하거나 취소할 수 있다. ([#236](https://github.com/dlab-jamsil/campus-os/issues/236))
