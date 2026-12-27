@@ -58,3 +58,36 @@ test("메뉴를 옮겼다 돌아오면 학생 검색을 비운다", async ({ pag
   await page.getByRole("link", { name: "학생 관리", exact: true }).click();
   await expect(search).toHaveValue("");
 });
+
+for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
+  test(`${viewport.width}px 재원생을 먼저 조회하고 퇴원생과 전체 상태를 구분한다`, async ({ page }, info) => {
+    await page.setViewportSize(viewport);
+    await page.route("**/api/v1/students?*", route => {
+      const status = new URL(route.request().url()).searchParams.get("status");
+      const items = ["ACTIVE", "WITHDRAWN"].map((value, index) => ({
+        studentId: 4 + index, name: "예시학생" + (index + 1), grade: "초5", status: value,
+        primaryGuardianRelationId: null, primaryGuardianId: null, primaryGuardianName: null, primaryGuardianPhone: null,
+        activeEnrollments: [], progressSummaries: [], feedbackStatus: "DRAFT", latestMemo: null,
+      })).filter(item => !status || item.status === status);
+      return route.fulfill({ json: { items, page: 0, size: 20, totalElements: items.length, totalPages: 1 } });
+    });
+    await page.goto("/students");
+    await loginAs(page, "관리자");
+    const filter = page.getByLabel("학생 상태 필터");
+    const active = page.locator('[data-status="재원"]');
+    const withdrawn = page.locator('[data-status="퇴원"]');
+    await expect(filter).toHaveValue("ACTIVE");
+    await expect(active).toBeVisible();
+    await expect(withdrawn).toHaveCount(0);
+    await filter.selectOption("WITHDRAWN");
+    await expect(withdrawn).toBeVisible();
+    await expect(active).toHaveCount(0);
+    await filter.selectOption("");
+    await expect(active).toHaveAttribute("data-tone", "done");
+    await expect(withdrawn).toHaveAttribute("data-tone", "neutral");
+    await page.screenshot({ path: info.outputPath("student-status.png"), fullPage: true });
+    await page.getByRole("button", { name: "전체 정보", exact: true }).click();
+    await expect(page.locator('td [data-status="재원"]')).toBeVisible();
+    await expect(page.locator('td [data-status="퇴원"]')).toBeVisible();
+  });
+}

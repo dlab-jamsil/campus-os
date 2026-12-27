@@ -84,6 +84,7 @@ export function App() {
       scopeKey: authenticated ? `${authenticated.id}:${authenticated.role}:${authenticated.campusId}` : null,
     },
     directoryRequester,
+    isStudentDirectoryPage: activePage === "students",
     studentSummaryRequester: activePage === "students" ? directoryRequester : null,
     plannedAbsenceRequester: activePage === "students" && directoryRequester && accountPermissions.attendanceManage ? directoryRequester : null,
     returnAlertRequester: authenticated && activePage === "dashboard" && canRequestStudentDirectory(authenticated) ? service : null,
