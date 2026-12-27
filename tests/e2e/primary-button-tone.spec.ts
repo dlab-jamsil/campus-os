@@ -6,6 +6,12 @@ const inkHover = "rgb(35, 42, 52)";
 const brand = "rgb(208, 58, 24)";
 const brandHover = "rgb(169, 52, 25)";
 
+async function expectFocusOutline(button: Locator) {
+  await expect(button).toHaveCSS("outline-color", "rgb(40, 120, 216)");
+  await expect(button).toHaveCSS("outline-style", "solid");
+  await expect(button).toHaveCSS("outline-width", "2px");
+}
+
 async function expectButton(button: Locator, background: string, minHeight = 40, color = "rgb(255, 255, 255)") {
   await expect(button).toBeVisible();
   await expect(button).toHaveCSS("background-color", background);
@@ -90,7 +96,7 @@ test("일반·아이콘 주 버튼은 먹색이고 명시한 브랜드 변형만
   for (let index = 0; index < 4; index++) {
     const button = buttons.nth(index);
     await expect(button).toBeFocused();
-    await expect(button).toHaveCSS("outline", "rgb(40, 120, 216) solid 2px");
+    await expectFocusOutline(button);
     await expectButton(button, index % 2 ? brand : ink);
     await button.hover();
     await expectButton(button, hasTouch ? (index % 2 ? brand : ink) : (index % 2 ? brandHover : inkHover));
@@ -174,7 +180,7 @@ for (const width of [1280, 390]) test.describe(`${width}px 기본 주 버튼`, (
     await expectButton(confirm, "rgb(255, 247, 246)", minHeight, "rgb(143, 45, 37)");
     await expectAligned(cancel, confirm);
     await page.keyboard.press("Tab"); await expect(confirm).toBeFocused();
-    await expect(confirm).toHaveCSS("outline", "rgb(40, 120, 216) solid 2px");
+    await expectFocusOutline(confirm);
     await page.screenshot({ path: testInfo.outputPath("course-confirm.png") });
     await page.keyboard.press("Escape"); await expect(deactivate).toBeFocused();
   });
