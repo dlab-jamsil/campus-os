@@ -199,6 +199,7 @@ refresh token은 `sessionStorage`에 즉시 교체해 새로고침을 복원한�
 - 저장은 직전 조회의 revision/version을 보내고 충돌을 성공으로 표시하지 않는다. 초안과
   학생 공개는 별도의 서버 상태 및 공개 범위로 검증하며, 클라이언트 라벨만으로 공개 여부를
   결정하지 않는다.
+- 페이지의 선택 필드 `studyOptions`는 `showExercisesImmediately`(기본 false), `openOnReview`, `allowExampleRun`, `allowExampleEdit`(나머지 기본 true)를 함께 보낸다. 생략하면 기존 값을 유지한다. 서버는 실행을 끈 예제와 수정이 금지된 예제의 원본과 다른 코드를 거부한다.
 - 기존 페이지 저장은 `PUT /v1/lessons/{lessonId}/units/{unitId}`에 `{ version, unit }`을 보낸다.
   `unit`은 해당 페이지의 ID·sequence·title·contentSchemaVersion·contentBlocks·attachments·
   gradingRules·answerRules를 담으며 응답은 최신 version을 가진 챕터 전체 `Lesson`이다.

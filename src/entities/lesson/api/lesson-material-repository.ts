@@ -292,6 +292,7 @@ export const unitBody = (unit: LessonUnit) => {
   const answerRules = unit.answerRules?.filter(rule => questionIds.has(rule.blockId)) ?? [];
   return {
     ...(optionalNumericId(unit.id) ? { id: optionalNumericId(unit.id) } : {}),
+    ...(unit.studyOptions ? { studyOptions: unit.studyOptions } : {}),
     ...(unit.settings ? {settings:unit.settings} : {}),
     sequence: unit.sequence,
     title: unit.title.trim(),

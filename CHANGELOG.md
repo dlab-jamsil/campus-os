@@ -2,6 +2,8 @@
 
 ## 미출시
 
+- 강사가 교안 페이지마다 문제를 보여 줄 시점과 예제 실행·수정 허용 여부를 정할 수 있다. ([#263](https://github.com/dlab-jamsil/campus-os/issues/263))
+
 - 처음 보는 긴 교안은 본문 끝에서 문제를 펼치고 복습할 때는 바로 보여 준다. ([#262](https://github.com/dlab-jamsil/campus-os/issues/262))
 
 - 교안 본문에서 예제 코드를 수정하고 실행 결과를 바로 확인할 수 있다. ([#261](https://github.com/dlab-jamsil/campus-os/issues/261))

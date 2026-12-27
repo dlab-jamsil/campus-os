@@ -208,7 +208,7 @@ export function LessonEditor({ previousChapter, nextChapter, moving, chapterActi
             }} />
           </>}
           <LessonPageTools last={units.length <= 1} onResources={() => setResourcesOpen(true)} onSettings={() => setChapterSettingsOpen(true)} onAdd={addUnit} onDelete={deleteSelectedUnit}/>
-        <LessonPageSettingsFields unit={selectedUnit} onChange={settings => updateSelectedUnit(unit=>({...unit,settings}))}
+        <LessonPageSettingsFields unit={selectedUnit} onStudyChange={studyOptions => updateSelectedUnit(unit => ({ ...unit, studyOptions }))} onChange={settings => updateSelectedUnit(unit=>({...unit,settings}))}
           restoring={!draft.base.units?.some(unit => unit.id === selectedUnit.id) || (!draft.pageDirty(selectedUnit) && !guide.dirty) || draft.saving || guide.busy} onRestore={async () => {
             if (selectedUnit.id && await draft.restorePage(selectedUnit.id, () => confirm({title:"이 레슨을 되돌릴까요?",description:"이 페이지의 본문·유형·문법·성적 설정과 해설을 마지막 저장 상태로 되돌립니다.",confirmLabel:"되돌리기"}))) guide.discard();
           }}/>

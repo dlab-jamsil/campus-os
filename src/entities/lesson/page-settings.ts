@@ -1,5 +1,13 @@
 import type { LessonUnit } from "../models";
 
+export const defaultStudyOptions = {
+  showExercisesImmediately: false,
+  allowExampleRun: true,
+  allowExampleEdit: true,
+  openOnReview: true,
+};
+export type LessonStudyOptions = typeof defaultStudyOptions;
+
 export const lessonTypes = [
   "book",
   "practice",
