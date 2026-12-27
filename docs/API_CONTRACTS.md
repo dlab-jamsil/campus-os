@@ -455,7 +455,7 @@ BE [#504](https://github.com/dlab-jamsil/dlab-jamsil-campus_backend/issues/504) 
 
 ### 상담 읽기와 편집
 
-- `GET /v1/consultation-leads?page=0&size=100`과 `GET /v1/consultation-leads/{id}`를 사용한다. 목록은 기존 첫 100건 범위이고
+- `GET /v1/consultation-leads?page={page}&size=100`과 `GET /v1/consultation-leads/{id}`를 사용한다. 검색과 탭 건수는 모든 페이지를 읽어 leadId로 중복을 제거한 목록을 기준으로 한다.
   카드의 여섯 상태는 서버 `NEW`, `TRIAL_SCHEDULED`, `FOLLOW_UP`, `CONVERTED`, `ON_HOLD`, `CLOSED`와 일치한다.
 - 상세는 기본 읽기 화면이며 편집 전환 뒤 기존 notes POST, contacts POST, status PATCH,
   conversion POST를 실행한다. 메모는 `{content}`, 상태는
@@ -463,7 +463,8 @@ BE [#504](https://github.com/dlab-jamsil/dlab-jamsil-campus_backend/issues/504) 
 - #184는 BE #494 이후 배포한다. 최초 문의 POST는 `interestedCourseId`, `codingExperience`(최대 500자), `trialClassAt`(한국 시각을 ISO instant로 변환, 미정이면 null)을 받는다.
 - 상담 결과는 `PUT /v1/consultation-leads/{id}`로 저장한다. 상세 응답의 version 및 문의 정보, 기존 보호자 관계, 담당자와 다음 연락을 보존하고 추천 수업(`recommendedCourseId`), 적합도(`fit`), 추천 사유(`recommendationNote`)를 보낸다. 전화번호 변경이 없으므로 `guardianPhone`은 null로 보낸다.
 - 상세에서 `lastFollowUpContact.occurredAt`으로 상담 후 연락 일시를 확인한다.
-  연락 완료는 기존 전화 연락 기록 명령이며 문자 발송 명령이 아니다.
+- #185는 BE #494의 목록 응답에서 문의일(createdAt), 체험일(trialClassAt), 체험 안내(lastTrialGuideContact)와 상담 후 연락(lastFollowUpContact)의 type 및 occurredAt을 읽는다. null은 연락 전, 필드 누락은 확인 불가로 표시한다.
+- contacts POST는 연락 목적(purpose는 TRIAL_GUIDE 또는 FOLLOW_UP), 방법(type은 PHONE 또는 SMS), direction=OUTBOUND, outcome=COMPLETED와 기존 version, nextContactAt을 보낸다. occurredAt은 오늘이면 현재 시각, 지난 날짜면 한국 시간 자정의 ISO instant로 저장한다. 실제 문자 발송이나 전화 연결은 하지 않는다.
 - 조회 오류에 재시도를 제공하고 선택이 바뀐 뒤 늦게 도착한 이전 상세 응답은 버린다.
   기존 409 재조회와 오류 안내를 유지하고 메모·상담 결과의 미저장 변경은 이동 전에 확인한다.
 

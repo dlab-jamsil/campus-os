@@ -38,9 +38,9 @@ test("정상 운영 상태는 중립색이고 처리할 상태만 강조색으�
 
   await page.goto("/counseling");
   // 상담 진행 상태는 보드 업무 열·카드의 원래 상태와 상세 문구로, 수업 적합도는 배지로 표시한다.
-  const inquiryLane = page.getByRole("region", { name: /^신규 문의/ });
-  await expect(inquiryLane.getByRole("button").first()).toHaveAttribute("aria-current", "true");
-  await expect(inquiryLane.getByRole("button").first()).toContainText("후속 연락");
+  const counselingList = page.getByRole("region", { name: "상담 목록" });
+  await expect(counselingList.getByRole("button").first()).toHaveAttribute("aria-current", "true");
+  await expect(counselingList.getByRole("button").first()).toContainText("후속 연락");
   const counselingDetail = page.getByTestId("counseling-detail");
   await expect(counselingDetail.getByText("후속 연락", { exact: true })).toBeVisible();
   await expect(counselingDetail.locator('.status-badge[data-status="수업 적합도 높음"]')).toHaveAttribute("data-tone", "done");

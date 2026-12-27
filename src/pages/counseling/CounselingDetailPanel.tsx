@@ -1,12 +1,13 @@
+import { getKoreaDateTimeParts, formatKoreaShortDate } from "../../shared/lib/korea-date";
 import { X, Pencil, MoreHorizontal } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
 import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
 import { PermanentDeleteButton } from "../../entities/deletion/ui/PermanentDeleteButton";
 import { useActionFeedback } from "../../shared/ui/useActionFeedback";
 import { useContext, useEffect, useState } from "react";
-import type { CounselingResult, CounselingDetail, CounselingLead, LeadStatus } from "../../entities/counseling/api/counseling-repository";
+import type { CounselingResult, CounselingContactInput, CounselingDetail, CounselingLead, LeadStatus } from "../../entities/counseling/api/counseling-repository";
 import { SearchableSelect } from "../../shared/ui/SearchableSelect";
-import { FormField, SelectControl, TextareaControl } from "../../shared/ui/FormControls";
+import { FormField, SelectControl, TextInput, TextareaControl } from "../../shared/ui/FormControls";
 import { DeletionContext } from "../../entities/deletion/model/deletion-context";
 import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { counselingFitLabels, counselingStatuses, counselingStatusLabels, formatCounselingDate } from "./counseling-view";
@@ -22,7 +23,7 @@ export function CounselingDetailPanel({ matchesFilter, onEdit, courseOptions, cl
   onSaveResult: (result: CounselingResult) => Promise<unknown>;
   onChangeStatus: (input: { status: LeadStatus; nextContactAt: string | null }) => Promise<unknown>;
   onRevealPhone: (leadId: number) => Promise<string>;
-  onCompleteContact: () => Promise<unknown>;
+  onCompleteContact: (input: CounselingContactInput) => Promise<unknown>;
   onConvert: (classId: number) => Promise<unknown>;
   onSaveMemo: (memo: string) => Promise<unknown>;
 }) {
@@ -31,6 +32,9 @@ export function CounselingDetailPanel({ matchesFilter, onEdit, courseOptions, cl
   const feedback = useActionFeedback();
   const [editing, setEditing] = useState(false);
   const [pending, setPending] = useState(false);
+  const [contact, setContact] = useState<Partial<CounselingContactInput>>({});
+  const today = getKoreaDateTimeParts().date;
+  const contactDate = contact.occurredAt ?? today;
   const [memoDraft, setMemoDraft] = useState("");
   const [draft, setDraft] = useState<Partial<CounselingResult>>({});
   const { lead } = detail;
@@ -44,7 +48,7 @@ export function CounselingDetailPanel({ matchesFilter, onEdit, courseOptions, cl
     setConversionClassId("");
   }, [detail.lead.leadId]);
 
-  const { confirmDiscard, rememberField } = useUnsavedChanges(editing && (!!memoDraft.trim() || resultChanged));
+  const { confirmDiscard, rememberField } = useUnsavedChanges(editing && (!!memoDraft.trim() || resultChanged || Object.keys(contact).length > 0));
   const run = async (action: () => Promise<unknown>) => { if (pending) return; setPending(true); try { await feedback.run(action); } finally { setPending(false); } };
   const runChange = (patch: Partial<CounselingLead>, action: () => Promise<unknown>) => {
     if (matchesFilter({ ...detail.lead, ...patch })) void run(action);
@@ -52,7 +56,9 @@ export function CounselingDetailPanel({ matchesFilter, onEdit, courseOptions, cl
   };
   const logs = [
     ...detail.notes.map((note) => ({ id: `n-${note.noteId}`, at: note.recordedAt, text: `${note.authorName} · ${note.content}` })),
-    ...detail.contacts.map((contact) => ({ id: `c-${contact.contactId}`, at: contact.occurredAt, text: `${contact.authorName} · ${contact.outcome}${contact.content ? ` · ${contact.content}` : ""}` })),
+    ...detail.contacts.map((contact) => ({ id: `c-${contact.contactId}`, at: contact.occurredAt, dateOnly: !!contact.purpose, text: `${contact.authorName} · ${contact.purpose
+      ? (contact.purpose === "TRIAL_GUIDE" ? "체험 안내" : "상담 후 연락") + (contact.type === "SMS" ? " 문자" : " 전화")
+      : contact.outcome === "CONNECTED" ? "통화 완료" : contact.outcome}${contact.content ? ` · ${contact.content}` : ""}` })),
   ].sort((a, b) => b.at.localeCompare(a.at));
 
   return (
@@ -61,6 +67,7 @@ export function CounselingDetailPanel({ matchesFilter, onEdit, courseOptions, cl
         <h3>{detail.lead.studentName}{editing && " 상담 수정"}</h3>
         <IconButton label={editing ? "편집 닫기" : "상담 수정"} disabled={pending} onClick={() => {
           if (editing) confirmDiscard(() => {
+            setContact({});
             setMemoDraft("");
             setDraft({});
             setConversionClassId("");
@@ -82,7 +89,7 @@ export function CounselingDetailPanel({ matchesFilter, onEdit, courseOptions, cl
         <div><dt>희망 시간</dt><dd>{lead.preferredSchedule ?? "미정"}</dd></div>
         <div><dt>체험 수업 일시</dt><dd>{formatCounselingDate(lead.trialClassAt)}</dd></div>
         <div><dt>문의 경로</dt><dd>{lead.source ?? "미정"}</dd></div>
-        <div><dt>상담 후 연락</dt><dd>{lead.lastFollowUpContact ? formatCounselingDate(lead.lastFollowUpContact.occurredAt) : "기록 없음"}</dd></div>
+        <div><dt>상담 후 연락</dt><dd>{lead.lastFollowUpContact ? formatKoreaShortDate(lead.lastFollowUpContact.occurredAt) : "기록 없음"}</dd></div>
       </dl>
       {lead.codingExperience && <section className={styles.detailBlock}><strong>코딩 경험</strong><p>{lead.codingExperience}</p></section>}
 
@@ -93,9 +100,36 @@ export function CounselingDetailPanel({ matchesFilter, onEdit, courseOptions, cl
         <StatusBadge status={detail.lead.fit ? counselingFitLabels[detail.lead.fit] : "미정"} />
       </section>
       {!editing && lead.recommendationNote && <section className={styles.detailBlock}><strong>추천 사유</strong><p>{lead.recommendationNote}</p></section>}
-      <section className={styles.log}><strong>진행 기록</strong><div>{logs.map((log) => <span key={log.id}>{formatCounselingDate(log.at)} · {log.text}</span>)}</div></section>
+      <section className={styles.log}><strong>진행 기록</strong><div>{logs.map((log) => <span key={log.id}>{"dateOnly" in log && log.dateOnly ? formatKoreaShortDate(log.at) : formatCounselingDate(log.at)} · {log.text}</span>)}</div></section>
 
       {editing && <fieldset onFocusCapture={rememberField} className={styles.editor} disabled={pending}><legend className={styles.editorLegend}>상담 편집</legend>
+      <form className={styles.actionSection} aria-label="연락 기록" onSubmit={event => {
+        event.preventDefault();
+        const { type, purpose } = contact;
+        if (!type || !purpose) return;
+        const occurredAt = contactDate === getKoreaDateTimeParts().date
+          ? new Date().toISOString() : new Date(contactDate + "T00:00:00+09:00").toISOString();
+        void run(async () => { await onCompleteContact({ type, purpose, occurredAt }); setContact({}); });
+      }}>
+        <h4>연락 기록</h4>
+        <div className={styles.managementGrid}>
+          <FormField label="연락 목적">
+            <SelectControl required value={contact.purpose ?? ""} onChange={event => setContact({ ...contact, purpose: event.target.value as CounselingContactInput["purpose"] })}>
+              <option value="" disabled>선택</option><option value="TRIAL_GUIDE">체험 안내</option><option value="FOLLOW_UP">상담 후 연락</option>
+            </SelectControl>
+          </FormField>
+          <FormField label="연락 방법">
+            <SelectControl required value={contact.type ?? ""} onChange={event => setContact({ ...contact, type: event.target.value as CounselingContactInput["type"] })}>
+              <option value="" disabled>선택</option><option value="SMS">문자</option><option value="PHONE">전화</option>
+            </SelectControl>
+          </FormField>
+          <FormField label="연락한 날짜" className={styles.fullField}>
+            <TextInput required type="date" max={today} value={contactDate} onChange={event => setContact({ ...contact, occurredAt: event.target.value })} />
+          </FormField>
+        </div>
+        <button className="primary-button" type="submit" disabled={!contact.type || !contact.purpose || !contactDate}>연락 기록 저장</button>
+      </form>
+
       <section className={styles.actionSection} aria-labelledby="counseling-result-heading">
         <h4 id="counseling-result-heading">상담 결과</h4>
         <div className={styles.managementGrid}>
@@ -131,8 +165,7 @@ export function CounselingDetailPanel({ matchesFilter, onEdit, courseOptions, cl
 
       <section className={styles.actionSection} aria-labelledby="counseling-management-heading">
         <h4 id="counseling-management-heading">상담 관리</h4>
-        <FormField label="상태"><SelectControl aria-label="상세 상담 상태" onChange={(event) => { const status = event.target.value as LeadStatus; runChange({ status }, () => onChangeStatus({ status, nextContactAt: lead.nextContactAt })); }} value={lead.status}>{counselingStatuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</SelectControl></FormField>
-        <button className="ghost-button" onClick={() => void run(onCompleteContact)} type="button">연락 완료</button>
+        <FormField label="상태"><SelectControl aria-label="상세 상담 상태" onChange={(event) => { const status = event.target.value as LeadStatus; runChange({ status }, () => onChangeStatus({ status, nextContactAt: lead.nextContactAt })); }} value={lead.status}>{counselingStatuses.filter(([value]) => value !== "FOLLOW_UP" || value === lead.status).map(([value, label]) => <option disabled={value === "FOLLOW_UP"} key={value} value={value}>{label}</option>)}</SelectControl></FormField>
       </section>
       </fieldset>}
     </article>

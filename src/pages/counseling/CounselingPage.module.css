@@ -11,18 +11,14 @@
 }
 
 .commandBar { display: flex; justify-content: end; gap: 8px; margin-bottom: 12px; }
-.filters, .statusField { display: grid; gap: 8px; }
-.filters { margin-bottom: 16px; gap: 12px; }
-.statusField > span { color: var(--muted); font-size: 12px; font-weight: 600; }
-.statusField [role="group"] { flex-wrap: wrap; overflow: visible; }
-.statusField button { min-height: var(--control-height); }
+.filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 8px; }
 .list { container-type: inline-size; }
 .laneHeader, .laneEmpty, .page .back { display: none; }
 .detail { position: sticky; top: 24px; min-width: 0; }
 .closed { margin-top: 12px; }
 .leadRow {
   display: grid;
-  grid-template-columns: 1fr 72px 1.2fr 1fr;
+  grid-template-columns: 1.2fr 64px .75fr .75fr 1.1fr 1.1fr;
   align-items: center;
   gap: 8px;
   width: 100%;
@@ -32,12 +28,14 @@
   background: var(--surface);
   color: var(--ink);
   text-align: left;
+  font-size: 14px;
   overflow-wrap: anywhere;
 }
 .leadRow:hover { background: var(--soft); }
 .leadStatus { justify-self: start; font-size: 12px; color: var(--muted); font-weight: 600; }
-.followUp { text-align: right; }
-@container (max-width: 510px) {
+.leadRow > span { display: grid; gap: 4px; min-width: 0; }
+.leadRow small { color: var(--muted); font-size: 12px; }
+@container (max-width: 530px) {
   .leadStatus { justify-self: end; }
   .leadRow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -53,7 +51,7 @@
   .page[data-board="true"] .laneHeader, .page[data-board="true"] .laneEmpty { display: block; color: var(--muted); font-size: 12px; }
   .laneHeader h3 { margin: 0 0 4px; color: var(--ink); font-size: 14px; }
   .page[data-board="true"] .board .leadRow { grid-template-columns: minmax(0, 1fr); }
-  .page[data-board="true"] .followUp { text-align: left; }
+
 }
 @media (max-width: 1279px) {
   .commandBar .viewToggle { display: none; }
@@ -66,16 +64,6 @@
 }
 @media (pointer: coarse), (max-width: 900px) {
   .page button, .page .filters input, .page input, .page select { min-height: var(--control-touch-height); }
-}
-
-.identity, .course, .followUp { display: grid; gap: 4px; min-width: 0; }
-.identity small,
-.course small,
-.followUp time,
-.followUp em {
-  color: var(--muted);
-  font-size: 12px;
-  font-style: normal;
 }
 
 .empty {

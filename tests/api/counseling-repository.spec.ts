@@ -16,10 +16,11 @@ test("상담 목록과 상세는 leadId, 마스킹 연락처와 version을 보�
 test("메모·연락·상태·담당자 명령은 이름이 아닌 leadId와 version을 사용한다", async () => {
   const calls: Array<{ path: string; body: unknown }> = [];
   const requester: AuthenticatedRequester = { async request<T>(path, options) { calls.push({ path, body: options?.body }); return response<T>(detail); } };
-  await addCounselingNote(requester, 31, "체험 안내"); await addCounselingContact(requester, lead);
+  await addCounselingNote(requester, 31, "체험 안내"); await addCounselingContact(requester, { ...lead, nextContactAt: "2026-08-28T03:00:00Z" },
+    { purpose: "FOLLOW_UP", type: "PHONE", occurredAt: "2026-08-25T03:00:00Z" });
   await changeCounselingStatus(requester, lead, "ON_HOLD", null); await assignCounselingLead(requester, lead, 7);
   expect(calls[0]).toEqual({ path: "/v1/consultation-leads/31/notes", body: { content: "체험 안내" } });
-  expect(calls[1].body).toMatchObject({ version: 4, type: "PHONE", outcome: "CONNECTED" });
+  expect(calls[1].body).toMatchObject({ version: 4, type: "PHONE", purpose: "FOLLOW_UP", direction: "OUTBOUND", outcome: "COMPLETED", nextContactAt: "2026-08-28T03:00:00Z" });
   expect(calls[2].body).toEqual({ version: 4, status: "ON_HOLD", nextContactAt: null });
   expect(calls[3].body).toEqual({ version: 4, assigneeAccountId: 7 });
 });
@@ -49,4 +50,12 @@ test("상담 결과 저장은 최초 문의와 기존 배정을 보존하고 전
     return response<T>(detail);
   } };
   await updateCounselingResult(requester, { ...lead, nextContactAt: "2026-08-30T01:00:00Z" }, { fit: "MEDIUM", recommendedCourseId: 72, recommendationNote: " 심화 " });
+});
+
+test("상담 상태별 목록은 첫 페이지 이후의 학생도 한 번씩 표시한다", async () => {
+  const requester: AuthenticatedRequester = { async request<T>(path) {
+    const items = path.includes("page=0") ? [lead] : [lead, { ...lead, leadId: 32, status: "CLOSED" }];
+    return response<T>({ items, totalPages: 2 });
+  } };
+  await expect(getCounselingLeads(requester)).resolves.toMatchObject({ items: [{ leadId: 31 }, { leadId: 32 }] });
 });
