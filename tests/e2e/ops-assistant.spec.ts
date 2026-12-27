@@ -33,6 +33,7 @@ async function setup(page: Page, mode = "on") {
         title: "가상바다 학생의 결석 예정을 취소할까요?", description: "당일 출결 화면의 결석 예정 표시가 사라집니다.",
       } });
       if ((mode === "choice" || mode === "duplicate") && !request.postDataJSON().selection) return reply({ ...turn, text: "학생을 골라 주세요.", choices: { choiceSetId: "set", options: [{ optionKey: "a", label: "가상바다 · 초4" }, { optionKey: "b", label: mode === "duplicate" ? "가상바다 · 초4" : "가상바다 · 초5" }] } });
+      if (mode === "ASSISTANT_LIMIT_EXCEEDED") return reply({ ...turn, text: "도우미 사용 한도를 넘었습니다. 출결 화면에서 처리해 주세요.", errorCode: mode, fallbackLink: "/attendance" });
       if (mode.startsWith("ASSISTANT_")) return reply({ ...turn, text: "출결 화면에서 확인해 주세요.", errorCode: mode, fallbackLink: "/attendance" });
       return reply({ ...turn, id: 2, text: "아래 내용을 확인해 주세요.", action: card(1) });
     }
@@ -116,6 +117,10 @@ for (const mode of ["off", "teacher"]) test(`미사용 계정 ${mode}`, async ({
 
 for (const mode of ["ASSISTANT_TIMEOUT", "ASSISTANT_LIMIT_EXCEEDED", "ASSISTANT_UNAVAILABLE"]) test(mode, async ({ page }) => {
   await setup(page, mode);
+  if (mode === "ASSISTANT_LIMIT_EXCEEDED") {
+    await expect(page.getByText(/사용 한도를 넘었습니다/)).toBeVisible();
+    await expect(page.getByRole("button", { name: /다시 시도|결석 예정 등록/ })).toHaveCount(0);
+  }
   await expect(page.getByRole("link", { name: "출결 보기" })).toHaveAttribute("href", "/attendance");
 });
 
@@ -155,4 +160,70 @@ for (const [mode, message] of [
   await dialog.getByRole("button", { name: button }).click();
   await expect(dialog.getByText(message, { exact: false })).toBeVisible();
   await expect(dialog.getByRole("button", { name: /취소|결석 예정 등록/ })).toHaveCount(0);
+});
+
+for (const code of ["ASSISTANT_DISABLED", "ASSISTANT_FORBIDDEN", "ASSISTANT_ACTION_FORBIDDEN"]) test("이전 미리보기를 다시 실행할 수 없음 " + code, async ({ page }) => {
+  const calls = await setup(page);
+  const dialog = page.getByRole("dialog");
+  const register = dialog.getByRole("button", { name: "결석 예정 등록" });
+  await expect(register).toBeVisible();
+  let confirmations = 0;
+  page.on("request", request => { if (request.url().endsWith("/confirm")) confirmations++; });
+  const action = code === "ASSISTANT_ACTION_FORBIDDEN";
+  await page.route(action ? "**/assistant/actions/*/confirm" : "**/assistant/conversations/*/messages",
+    route => route.fulfill({ status: 403, json: { code } }));
+  if (action) await register.click();
+  else {
+    const input = dialog.getByLabel("도우미에게 질문");
+    await input.fill("다시 확인해 줘");
+    await input.press("Enter");
+  }
+  await expect(dialog.getByRole("alert")).toContainText(code === "ASSISTANT_DISABLED" ? "꺼져 있습니다" : "권한이 없습니다");
+  await expect(dialog.getByLabel("도우미에게 질문")).toHaveCount(0);
+  await expect(register).toHaveCount(0);
+  await dialog.getByRole("button", { name: "다시 확인" }).click();
+  await expect.poll(() => calls.filter(path => path === "assistant/status").length).toBeGreaterThan(1);
+  const launch = page.getByRole("button", { name: "운영 도우미" });
+  await expect(dialog).toBeHidden();
+  await launch.click();
+  await expect(dialog.getByLabel("도우미에게 질문")).toBeVisible();
+  await expect(dialog.getByText(/가상바다/)).toHaveCount(0);
+  await expect(register).toHaveCount(0);
+  expect(confirmations).toBe(action ? 1 : 0);
+});
+
+for (const stage of ["messages", "confirm", "timeout"]) test("재시도할 때 같은 요청 ID를 사용한다 " + stage, async ({ page }) => {
+  const calls = await setup(page);
+  const dialog = page.getByRole("dialog");
+  const register = dialog.getByRole("button", { name: "결석 예정 등록" });
+  await expect(register).toBeVisible();
+  const bodies: Record<string, string>[] = [];
+  const message = stage !== "confirm";
+  if (stage === "timeout") await page.clock.install();
+  await page.route("**/assistant/**/" + (message ? "messages" : "confirm"), async route => {
+    bodies.push(route.request().postDataJSON());
+    if (bodies.length === 1 && stage === "timeout") {
+      await page.clock.fastForward(31_000);
+      return route.abort();
+    }
+    if (bodies.length === 1) return route.fulfill({ status: 409, json: {
+      code: message ? "ASSISTANT_TURN_IN_PROGRESS" : "ASSISTANT_CONFIRM_RETRY",
+    } });
+    return route.fulfill({ json: message
+      ? { id: 3, role: "ASSISTANT", text: "확인했습니다.", createdAt: new Date().toISOString() }
+      : { status: "EXECUTED" } });
+  });
+  if (message) {
+    const input = dialog.getByLabel("도우미에게 질문");
+    await input.fill("출결 확인");
+    await input.press("Enter");
+  } else await register.click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  if (stage === "timeout") await expect(dialog.getByRole("alert")).toContainText("응답 시간이 초과되었습니다.");
+  await (message ? dialog.getByRole("button", { name: "다시 시도" }) : register).click();
+  await expect(dialog.getByText(message ? "확인했습니다." : "결석 예정을 등록했습니다.")).toBeVisible();
+  expect(bodies).toHaveLength(2);
+  expect(bodies[0][message ? "clientMessageId" : "clientRequestId"]).toBeTruthy();
+  expect(bodies[1]).toEqual(bodies[0]);
+  expect(calls.filter(path => path === "assistant/conversations")).toHaveLength(1);
 });

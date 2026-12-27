@@ -68,11 +68,12 @@ export function AiAssistSettings({ api, value, change }: {
     </div>
     <fieldset className={styles.options} aria-describedby={value.otherPurposes.length > 0 ? "ai-other-purposes" : undefined}><legend>허용할 용도</legend>
       {purposes.map(item => <label className={styles.choice} key={item}>
-        <input type="checkbox" checked={value.purposes.includes(item)}
+        <input type="checkbox" aria-describedby={item === "OPS_ASSISTANT" ? "ops-purpose" : undefined} checked={value.purposes.includes(item)}
           onChange={event => change({ ...value, purposes: event.target.checked
             ? [...value.purposes, item] : value.purposes.filter(p => p !== item) })} />
         {purposeLabels[item]}
       </label>)}
+      <small id="ops-purpose">운영 도우미에서는 출결을 조회하고 결석 예정을 등록하거나 취소할 수 있습니다.</small>
       {value.otherPurposes.length > 0 && <small id="ai-other-purposes">{otherPurposeLabel} {value.otherPurposes.length}개는 켜진 상태 그대로 저장됩니다. 모두 끄려면 이 캠퍼스에서 AI 사용을 해제하세요.</small>}
     </fieldset>
     <div className={styles.limits}>

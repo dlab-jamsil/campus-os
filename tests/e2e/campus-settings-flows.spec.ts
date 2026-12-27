@@ -664,6 +664,7 @@ test("새 AI 목적이 섞인 응답에도 설정과 사용량을 보여 주고 
     const panel = page.getByRole("region", { name: "AI 작성 도우미" });
     await expect(panel.getByRole("status")).toContainText("현재 상태 · 사용 가능");
     await expect(panel.getByLabel("운영 도우미", { exact: true })).toBeChecked();
+    await expect(panel.getByLabel("운영 도우미", { exact: true })).toHaveAccessibleDescription(/출결을 조회하고 결석 예정/);
     await expect(panel.getByLabel("문자 초안", { exact: true })).toBeChecked();
     const note = panel.getByText("기타 AI 기능 1개는 켜진 상태 그대로 저장됩니다. 모두 끄려면 이 캠퍼스에서 AI 사용을 해제하세요.");
     await expect(note).toBeVisible();
@@ -676,7 +677,7 @@ test("새 AI 목적이 섞인 응답에도 설정과 사용량을 보여 주고 
     expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     if (process.env.CAPTURE_REVIEW) {
       await panel.scrollIntoViewIfNeeded();
-      await panel.screenshot({ path: `docs/reviews/234/ai-settings-${width}.png`, animations: "disabled" });
+      await panel.screenshot({ path: `docs/reviews/249/ai-settings-${width}.png`, animations: "disabled" });
     }
   }
   await page.getByLabel("운영 도우미", { exact: true }).uncheck();

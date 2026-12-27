@@ -103,7 +103,7 @@ export type AssistantActionState = {
 export type OpsAssistantAccess = {
   status: { data: AssistantStatus | null; isLoading: boolean; error: Error | null; retry: () => void };
   /** 대화 중 서버가 꺼짐·권한 없음으로 거절했다. 상태를 다시 읽으면 풀린다. */
-  blocked: "disabled" | "forbidden" | null;
+  blocked: "disabled" | "forbidden" | "action-forbidden" | null;
   entries: AssistantEntry[];
   actions: Record<string, AssistantActionState>;
   /** 이미 고른 후보 선택 세트와 고른 라벨. */
