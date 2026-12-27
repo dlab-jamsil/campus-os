@@ -113,3 +113,32 @@ test("단축키 표를 같은 키캡으로 보고 편집에서 조합키를 넣�
     "3px",
   );
 });
+
+for (const width of [390, 768, 1280]) test(`${width}px 문제와 예제 설정만 저장해 다시 연다`, async ({ page }) => {
+  await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
+  const data = await installDocumentLesson(page);
+  await page.goto("/lessons?collection=601&chapter=201&page=401");
+  await loginAs(page, "관리자");
+  const header = page.getByTestId("lesson-book-header");
+  const edit = async () => {
+    await header.getByRole("button", { name: "챕터 편집" }).click();
+    await page.getByRole("button", { name: /^페이지 설정:/ }).click();
+  };
+  await edit();
+  const timing = page.getByRole("combobox", { name: "문제 표시" });
+  await expect(timing).toHaveValue("end");
+  await page.getByLabel("복습할 때 바로 표시").uncheck();
+  await page.getByLabel("예제 수정 허용").uncheck();
+  await page.screenshot({ path: `.impeccable/review/study-options-${width}.png` });
+  await timing.selectOption("always");
+  await page.getByLabel("예제 실행 허용").uncheck();
+  await expect(page.getByLabel("예제 수정 허용")).toHaveCount(0);
+  await header.getByRole("button", { name: "저장", exact: true }).click();
+  await expect.poll(() => data.getLesson().units[0].studyOptions).toEqual({
+    showExercisesImmediately: true, allowExampleRun: false, allowExampleEdit: false, openOnReview: false,
+  });
+  await header.getByRole("button", { name: "보기 화면" }).click();
+  await edit();
+  await expect(timing).toHaveValue("always");
+  await expect(page.getByLabel("예제 실행 허용")).not.toBeChecked();
+});

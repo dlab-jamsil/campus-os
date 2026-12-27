@@ -4,6 +4,7 @@ import { HighlightedLessonCode } from "./HighlightedLessonCode";
 import styles from "./LessonContentBlocks.module.css";
 
 type Props = Omit<LessonCodeRunInput, "code" | "input"> & {
+  editable: boolean;
   title: string;
   label: string;
   presentation?: string;
@@ -11,7 +12,7 @@ type Props = Omit<LessonCodeRunInput, "code" | "input"> & {
   onRun: (input: LessonCodeRunInput) => Promise<LessonCodeRunResult>;
 };
 
-export function InlineExample({ title, label, presentation, original, onRun, ...target }: Props) {
+export function InlineExample({ editable, title, label, presentation, original, onRun, ...target }: Props) {
   const [code, setCode] = useState(original);
   const [editing, setEditing] = useState(false);
   const [input, setInput] = useState("");
@@ -36,7 +37,7 @@ export function InlineExample({ title, label, presentation, original, onRun, ...
       <span>
         {code !== original && <button type="button" className={styles.openPractice} disabled={busy}
           onClick={() => { setCode(original); setResult(undefined); }}>원본으로</button>}
-        <button className={styles.openPractice} type="button" onClick={() => setEditing(!editing)}>{editing ? "수정 끝내기" : "수정"}</button>
+        {editable && <button className={styles.openPractice} type="button" onClick={() => setEditing(!editing)}>{editing ? "수정 끝내기" : "수정"}</button>}
         <button className={styles.openPractice} type="button" disabled={busy || !code.trim()} onClick={run}>{busy ? "실행 중" : "실행"}</button>
       </span>
     </div>

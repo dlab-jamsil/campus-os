@@ -369,6 +369,7 @@ export type LessonTutoringAccess = {
 };
 
 export type LessonUnit = {
+  studyOptions?: import("./lesson/page-settings").LessonStudyOptions;
   settings?: import("./lesson/page-settings").LessonPageSettings;
   id?: string;
   sequence: number;

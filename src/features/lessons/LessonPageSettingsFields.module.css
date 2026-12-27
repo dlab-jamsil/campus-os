@@ -77,3 +77,25 @@
   .toggle { min-height: 44px; }
   .toggle span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
+.options {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+@media (max-width: 640px) {
+  .options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 8px;
+  }
+  .options .graded { white-space: normal; }
+}
+.options .graded input[type="checkbox"] {
+  flex: 0 0 17px;
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  margin: 0;
+}

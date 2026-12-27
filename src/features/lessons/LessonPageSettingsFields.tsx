@@ -2,6 +2,8 @@ import { ChevronDown, RotateCcw, Settings2 } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
 import type { LessonUnit } from "../../entities/models";
 import {
+  defaultStudyOptions,
+  type LessonStudyOptions,
   pageSettings,
   lessonTypes,
   lessonTypeLabels,
@@ -13,14 +15,17 @@ import styles from "./LessonPageSettingsFields.module.css";
 export function LessonPageSettingsFields({
   unit,
   onChange,
+  onStudyChange,
   onRestore,
   restoring,
 }: {
   unit: LessonUnit;
   onChange: (settings: LessonPageSettings) => void;
+  onStudyChange: (options: LessonStudyOptions) => void;
   onRestore: () => void;
   restoring: boolean;
 }) {
+  const options = unit.studyOptions ?? defaultStudyOptions;
   const settings = pageSettings(unit);
   // 본문이 첫 화면 위쪽에서 시작하도록 페이지 설정은 제목 줄의 요약 버튼 뒤로 접습니다.
   const [open, setOpen] = useState(false);
@@ -79,6 +84,30 @@ export function LessonPageSettingsFields({
         disabled={restoring}
         onClick={onRestore}
 ><RotateCcw aria-hidden="true" size={17} /></IconButton>
+      <div className={styles.options}>
+        <label>문제 표시
+          <select value={options.showExercisesImmediately ? "always" : "end"}
+            onChange={event => onStudyChange({ ...options, showExercisesImmediately: event.target.value === "always" })}>
+            <option value="end">본문 끝에서</option>
+            <option value="always">처음부터</option>
+          </select>
+        </label>
+        {!options.showExercisesImmediately && <label className={styles.graded}>
+          <input type="checkbox" checked={options.openOnReview}
+            onChange={event => onStudyChange({ ...options, openOnReview: event.target.checked })} />
+          복습할 때 바로 표시
+        </label>}
+        <label className={styles.graded}>
+          <input type="checkbox" checked={options.allowExampleRun}
+            onChange={event => onStudyChange({ ...options, allowExampleRun: event.target.checked })} />
+          예제 실행 허용
+        </label>
+        {options.allowExampleRun && <label className={styles.graded}>
+          <input type="checkbox" checked={options.allowExampleEdit}
+            onChange={event => onStudyChange({ ...options, allowExampleEdit: event.target.checked })} />
+          예제 수정 허용
+        </label>}
+      </div>
     </div>}
   </>);
 }

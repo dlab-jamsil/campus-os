@@ -35,6 +35,7 @@ export type LessonAttachmentUploadDto = {
 };
 export type LessonUnitDto = {
   settings?: LessonPageSettings;
+  studyOptions?: import("../page-settings").LessonStudyOptions;
   answerRules?: LessonAnswerRule[] | null;
   id: number; sequence: number; title: string; content: string | null;
   contentSchemaVersion: 1 | null; contentBlocks: LessonContentBlock[] | null; attachments: LessonAttachmentDto[];
@@ -111,6 +112,16 @@ export const parseLessonAttachmentUploadDto = (value: unknown, path = "response"
   };
 };
 
+function parseStudyOptions(value: unknown, path: string) {
+  const options = asRecord(value, path);
+  return {
+    showExercisesImmediately: asBoolean(options.showExercisesImmediately, path + ".showExercisesImmediately"),
+    allowExampleRun: asBoolean(options.allowExampleRun, path + ".allowExampleRun"),
+    allowExampleEdit: asBoolean(options.allowExampleEdit, path + ".allowExampleEdit"),
+    openOnReview: asBoolean(options.openOnReview, path + ".openOnReview"),
+  };
+}
+
 const parsePageSettings = (value: unknown, path: string): LessonPageSettings | undefined => {
   if (value == null) return undefined;
   const settings = asRecord(value, path);
@@ -126,6 +137,7 @@ const parseUnit = (value: unknown, path: string): LessonUnitDto => {
   const contentBlocks = parseLessonBlocks(item.contentBlocks, `${path}.contentBlocks`);
   if ((schema === null) !== (contentBlocks === null)) throw new WireContractError(path, "contentSchemaVersion and contentBlocks together");
   return {
+    ...(item.studyOptions == null ? {} : { studyOptions: parseStudyOptions(item.studyOptions, path + ".studyOptions") }),
     ...(item.settings == null ? {} : {settings: parsePageSettings(item.settings,path+".settings")}),
     id: asId(item.id, `${path}.id`), sequence: asId(item.sequence, `${path}.sequence`),
     title: asString(item.title, `${path}.title`), content: asNullableString(item.content, `${path}.content`),

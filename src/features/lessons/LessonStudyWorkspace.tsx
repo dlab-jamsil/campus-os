@@ -58,9 +58,10 @@ export function LessonStudyWorkspace({ children, reviewed, allowResubmit, unit, 
   const selectedId = exercises.some(b => b.id === selection) ? selection : exercises[0]?.id ?? "";
   const [mobilePane, setMobilePane] = useState<"reading" | "activity">(initial ? "activity" : "reading");
 
+  const reviewOpens = unit.studyOptions?.openOnReview !== false;
   const reveal = useReadingReveal(
-    isStudent && !initial && !reviewed && !!readingBlocks.length && !!exercises.length,
-    readingHintKey && unitId ? `${readingHintKey}:activity:${lessonId}:${unitId}` : undefined,
+    isStudent && !initial && !unit.studyOptions?.showExercisesImmediately && !(reviewOpens && reviewed) && !!readingBlocks.length && !!exercises.length,
+    reviewOpens && readingHintKey && unitId ? `${readingHintKey}:activity:${lessonId}:${unitId}` : undefined,
   );
   const showActivity = exercises.length > 0 && !reveal.waiting;
   const passedSubmission = useRef(false);
@@ -91,7 +92,7 @@ export function LessonStudyWorkspace({ children, reviewed, allowResubmit, unit, 
     <ClassroomPanes className={reveal.expanded ? styles.expanded : ""} split={showActivity} activityOnly={showActivity && mobilePane === "activity"}>
     <section ref={reveal.paper} data-reading-first={reveal.waiting || undefined} data-paper tabIndex={0} aria-label="교안 설명" className={styles.explanationPane}>
       <header className={styles.workspaceUnitHeading}><span>{pageLabel}</span><h3 style={heading?.align ? {textAlign:heading.align} : undefined}><LessonInlineText text={heading?.text || pageTitle || "제목 없는 페이지"}/></h3>{unit.settings?.subtitle && <p>{unit.settings.subtitle}</p>}{unit.settings && (!isStudent || unit.settings.graded) && ["code","quiz"].includes(unit.settings.lessonType) && <small>{unit.settings.graded ? "성적 반영" : "성적 제외"}</small>}</header>
-      <LessonContentBlocks onRunCode={onRunCode} blocks={readingBlocks} lessonId={lessonId} unitId={unitId} />
+      <LessonContentBlocks studyOptions={unit.studyOptions} onRunCode={onRunCode} blocks={readingBlocks} lessonId={lessonId} unitId={unitId} />
       {children}
       {reveal.waiting && <div ref={reveal.end} className={styles.readingEnd} />}
     </section>

@@ -12,6 +12,7 @@ const legacyBlocks = (unitId: number, content: string | null): LessonContentBloc
   : [];
 
 const mapUnit = (unit: LessonUnitDto): LessonUnit => ({
+  ...(unit.studyOptions ? { studyOptions: unit.studyOptions } : {}),
   ...(unit.settings ? {settings:unit.settings} : {}),
   id: String(unit.id),
   sequence: unit.sequence,
