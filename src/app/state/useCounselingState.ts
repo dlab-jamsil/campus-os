@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { revealCounselingPhone, addCounselingContact, addCounselingNote, updateCounselingResult, changeCounselingStatus, convertCounselingLead, createCounselingLead, getCounselingDetail, getCounselingLeads, type CounselingResult, type CounselingDetail, type CounselingLead, type CounselingPage, type CreateCounselingLeadInput, type LeadStatus } from "../../entities/counseling/api/counseling-repository";
+import { revealCounselingPhone, activeCounseling, type CounselingContactInput, addCounselingContact, addCounselingNote, updateCounselingResult, changeCounselingStatus, convertCounselingLead, createCounselingLead, getCounselingDetail, getCounselingLeads, type CounselingResult, type CounselingDetail, type CounselingLead, type CounselingPage, type CreateCounselingLeadInput, type LeadStatus } from "../../entities/counseling/api/counseling-repository";
 import type { AuthenticatedRequester } from "../../entities/schedule/api/schedule-repository";
 import { useAsyncCommand } from "./async-command";
 
@@ -18,7 +18,7 @@ export function useCounselingState(onNotify: (message: string) => void, requeste
     const request = ++generation.current;
     const nextPage = await getCounselingLeads(activeRequester);
     if (request !== generation.current) return;
-    const nextId = preferredId && nextPage.items.some((item) => item.leadId === preferredId) ? preferredId : nextPage.items[0]?.leadId ?? null;
+    const nextId = preferredId && nextPage.items.some((item) => item.leadId === preferredId) ? preferredId : nextPage.items.find(lead => activeCounseling(lead.status))?.leadId ?? null;
     setConflictId(conflict ? preferredId : null);
     setPage(nextPage); setSelectedId(nextId);
     selected.current = nextId;
@@ -31,7 +31,7 @@ export function useCounselingState(onNotify: (message: string) => void, requeste
     if (!requester) { selected.current = null; setIsLoading(false); setPage(emptyPage); setDetail(null); setSelectedId(null); setError(null); return; }
     const controller = new AbortController(); setIsLoading(true); setError(null);
     getCounselingLeads(requester, controller.signal).then(async (nextPage) => {
-      if (controller.signal.aborted || request !== generation.current) return; const nextId = nextPage.items[0]?.leadId ?? null;
+      if (controller.signal.aborted || request !== generation.current) return; const nextId = nextPage.items.find(lead => activeCounseling(lead.status))?.leadId ?? null;
       setPage(nextPage); setSelectedId(nextId); selected.current = nextId; const nextDetail = nextId ? await getCounselingDetail(requester, nextId, controller.signal) : null; if (!controller.signal.aborted && request === generation.current) setDetail(nextDetail);
     }).catch((cause) => { if (!controller.signal.aborted && request === generation.current) setError(asError(cause)); }).finally(() => { if (!controller.signal.aborted && request === generation.current) setIsLoading(false); });
     return () => { controller.abort(); generation.current += 1; };
@@ -59,7 +59,8 @@ export function useCounselingState(onNotify: (message: string) => void, requeste
     catch (cause) { if (cause && typeof cause === "object" && "status" in cause && cause.status === 409 && selected.current === detail.lead.leadId) await reload(requester, detail.lead.leadId, true); throw cause; }
   };
   const saveMemo = useAsyncCommand((content: string) => canonical((lead) => addCounselingNote(requester!, lead.leadId, content), "상담 메모를 저장했습니다."));
-  const completeContact = useAsyncCommand<void>(async () => { await canonical((lead) => addCounselingContact(requester!, lead), "연락 완료로 기록했습니다."); });
+  const completeContact = useAsyncCommand((input: CounselingContactInput) =>
+    canonical(lead => addCounselingContact(requester!, lead, input), "연락을 기록했습니다."));
   const changeStatus = useAsyncCommand((input: { status: LeadStatus; nextContactAt: string | null }) => canonical((lead) => changeCounselingStatus(requester!, lead, input.status, input.nextContactAt), "상담 상태를 변경했습니다."));
   const saveResult = useAsyncCommand((result: CounselingResult) => canonical((lead) => updateCounselingResult(requester!, lead, result), "상담 결과를 저장했습니다."));
   const convert = useAsyncCommand(async (classId: number) => { if (!requester || !detail) throw new Error("상담 API에 연결되어 있지 않습니다."); const result = await convertCounselingLead(requester, detail.lead, classId); if (selected.current === detail.lead.leadId) await reload(requester, detail.lead.leadId); onNotify(result.alreadyConverted ? "이미 전환된 학생 정보를 확인했습니다." : "정식 학생으로 전환했습니다."); return result; });

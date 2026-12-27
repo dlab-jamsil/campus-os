@@ -41,12 +41,27 @@ const parseDetail = (value: unknown): CounselingDetail => {
   return { lead: parseLead(dto.lead), notes: dto.notes as CounselingNote[], contacts: dto.contacts as CounselingContact[] };
 };
 
-export async function getCounselingLeads(requester: AuthenticatedRequester, signal?: AbortSignal) {
-  const response = await requester.request("/v1/consultation-leads?page=0&size=100", { signal });
+export const activeCounseling = (status: LeadStatus) =>
+  status === "NEW" || status === "TRIAL_SCHEDULED" || status === "FOLLOW_UP";
+
+async function getPage(requester: AuthenticatedRequester, page: number, signal?: AbortSignal) {
+  const response = await requester.request(`/v1/consultation-leads?page=${page}&size=100`, { signal });
   const dto = asObject(response.data, "상담 목록");
   if (!Array.isArray(dto.items)) throw new Error("상담 목록 응답 형식이 올바르지 않습니다.");
   return { ...dto, items: dto.items.map(parseLead) } as CounselingPage;
 }
+export async function getCounselingLeads(requester: AuthenticatedRequester, signal?: AbortSignal) {
+  const first = await getPage(requester, 0, signal);
+  if (first.totalPages <= 1) return first;
+  // 검색과 상태별 건수가 같은 집합을 보도록 모든 페이지를 읽고, 조회 중 순서가 바뀐 항목은 한 번만 표시한다.
+  const items = new Map(first.items.map(lead => [lead.leadId, lead]));
+  for (let page = 1; page < first.totalPages; page++) {
+    const next = await getPage(requester, page, signal);
+    for (const lead of next.items) items.set(lead.leadId, lead);
+  }
+  return { ...first, items: [...items.values()] };
+}
+
 export async function getCounselingDetail(requester: AuthenticatedRequester, leadId: number, signal?: AbortSignal) {
   const response = await requester.request(`/v1/consultation-leads/${leadId}`, { signal }); return parseDetail(response.data);
 }
@@ -83,9 +98,16 @@ export async function updateCounselingResult(requester: AuthenticatedRequester, 
 export async function addCounselingNote(requester: AuthenticatedRequester, leadId: number, content: string) {
   const response = await requester.request(`/v1/consultation-leads/${leadId}/notes`, { method: "POST", body: { content } }); return parseDetail(response.data);
 }
-export async function addCounselingContact(requester: AuthenticatedRequester, lead: CounselingLead) {
-  const response = await requester.request(`/v1/consultation-leads/${lead.leadId}/contacts`, { method: "POST", body: { version: lead.version, type: "PHONE", direction: "OUTBOUND", outcome: "CONNECTED", occurredAt: new Date().toISOString(), nextContactAt: null } }); return parseDetail(response.data);
+export type CounselingContactInput = LastContact & { purpose: NonNullable<CounselingContact["purpose"]> };
+
+export async function addCounselingContact(requester: AuthenticatedRequester, lead: CounselingLead, input: CounselingContactInput) {
+  const response = await requester.request(`/v1/consultation-leads/${lead.leadId}/contacts`, {
+    method: "POST",
+    body: { ...input, version: lead.version, direction: "OUTBOUND", outcome: "COMPLETED", nextContactAt: lead.nextContactAt },
+  });
+  return parseDetail(response.data);
 }
+
 export async function changeCounselingStatus(requester: AuthenticatedRequester, lead: CounselingLead, status: LeadStatus, nextContactAt: string | null) {
   const response = await requester.request(`/v1/consultation-leads/${lead.leadId}/status`, { method: "PATCH", body: { version: lead.version, status, nextContactAt } }); return parseDetail(response.data);
 }

@@ -169,15 +169,37 @@ test("상담 화면은 동명이인을 leadId로 구분하고 메모·연락·�
   await page.getByLabel("상담 메모 입력").fill("체험 시간을 확정했습니다.");
   await page.getByRole("button", { name: "메모 저장" }).click();
   await expect(page.locator("span").filter({ hasText: "체험 시간을 확정했습니다." })).toBeVisible();
+  const row = page.locator(".selected-row[aria-current=true]");
+  await expect(row).toContainText("아직 안 함");
+  await expect(page.getByLabel("상세 상담 상태").locator('[value="FOLLOW_UP"]')).toBeDisabled();
+  await page.getByLabel("연락 목적").selectOption("TRIAL_GUIDE");
+  await page.getByLabel("연락 방법").selectOption("SMS");
+  await page.getByLabel("연락한 날짜").fill("2025-12-23");
+  const save = page.getByRole("button", { name: "연락 기록 저장" });
+  const post = page.waitForRequest(request => request.url().endsWith("/consultation-leads/31/contacts"));
+  await save.click();
+  expect((await post).postDataJSON()).toMatchObject({ purpose: "TRIAL_GUIDE", type: "SMS", occurredAt: "2025-12-22T15:00:00.000Z" });
+  await expect(row).toContainText("12/23 문자");
+  await expect(row).toContainText("아직 안 함");
+  await page.getByLabel("연락 목적").selectOption("FOLLOW_UP");
+  await page.getByLabel("연락 방법").selectOption("PHONE");
+  await page.getByLabel("연락한 날짜").fill("2025-12-24");
+  await save.click();
+  await expect(row).toContainText("12/24 전화");
+  await expect(row).toContainText("12/23 문자");
+  await expect(row).not.toContainText("아직 안 함");
   await page.getByLabel("상세 상담 상태").selectOption("ON_HOLD");
-  await expect(page.getByText("보류", { exact: true }).first()).toBeVisible();
-  await page.getByRole("button", { name: "연락 완료" }).click();
-  await expect(page.getByText(/CONNECTED/)).toBeVisible();
+  await page.getByRole("tab", { name: "보류 1" }).click();
+  await page.locator(".selected-row").click();
+  await page.getByRole("button", { name: "상담 수정", exact: true }).click();
   const conversion = page.getByRole("combobox", { name: "학생 전환 수업" });
   await conversion.fill("토요 파이썬");
   await page.getByRole("option", { name: /토요 파이썬/ }).click();
   await expect(conversion).toHaveValue(/토요 파이썬/);
   await page.getByRole("button", { name: "정식 학생으로 전환" }).click();
+  await page.getByRole("tab", { name: "등록 전환 1" }).click();
+  await page.locator(".selected-row").click();
+  await page.getByRole("button", { name: "상담 수정", exact: true }).click();
   await expect(page.getByRole("button", { name: "전환 완료" })).toBeDisabled();
 });
 
@@ -215,7 +237,7 @@ test("상담 메모 저장 충돌로 상태 필터를 벗어나도 초안을 다
   await installAuthMock(page, { counselingConflictOnce: "note" });
   await page.goto("/counseling"); await loginAs(page, "관리자");
   await page.getByLabel("상담 검색").fill("Python");
-  await page.getByRole("button", { name: /^신규 문의 / }).click();
+  await page.getByRole("tab", { name: /^진행 중 / }).click();
   await page.getByRole("button", { name: "상담 수정" }).click();
   const memo = page.getByLabel("상담 메모 입력");
   await memo.fill("다시 저장할 메모");
@@ -231,13 +253,13 @@ test("상담 메모 저장 충돌로 상태 필터를 벗어나도 초안을 다
 
 test("상담 상태 변경에서 닫기를 선택하면 변경을 저장하고 필터 밖 상세를 닫는다", async ({ page }) => {
   await page.goto("/counseling"); await loginAs(page, "관리자");
-  await page.getByRole("button", { name: /^신규 문의 / }).click();
+  await page.getByRole("tab", { name: /^진행 중 / }).click();
   await page.getByRole("button", { name: "상담 수정" }).click();
   await page.getByLabel("상담 메모 입력").fill("버릴 메모");
   await page.getByLabel("상세 상담 상태").selectOption("ON_HOLD");
   await page.getByRole("dialog").getByRole("button", { name: "닫기", exact: true }).click();
   await expect(page.getByTestId("counseling-detail")).toHaveCount(0);
-  await page.getByRole("button", { name: "보류 1" }).click();
+  await page.getByRole("tab", { name: "보류 1" }).click();
   await page.locator(".selected-row").click();
   await page.getByRole("button", { name: "상담 수정" }).click();
   await expect(page.getByLabel("상세 상담 상태")).toHaveValue("ON_HOLD");
@@ -256,12 +278,12 @@ test("상담 검색과 상태 변경으로 선택을 벗어나기 전에 초안�
   await dialog.getByRole("button", { name: "계속 작성" }).click();
   await expect(search).toHaveValue("");
   await expect(page.getByLabel("상담 메모 입력")).toHaveValue("초안");
-  await page.getByRole("button", { name: /^신규 문의 / }).click();
+  await page.getByRole("tab", { name: /^진행 중 / }).click();
   await page.getByLabel("상세 상담 상태").selectOption("ON_HOLD");
   await dialog.getByRole("button", { name: "계속 작성" }).click();
   await expect(page.getByLabel("상세 상담 상태")).toHaveValue("FOLLOW_UP");
   await expect(page.getByLabel("상담 메모 입력")).toHaveValue("초안");
-  await page.getByRole("button", { name: "체험 예정 0" }).click();
+  await page.getByRole("tab", { name: "종료" }).click();
   await dialog.getByRole("button", { name: "닫기", exact: true }).click();
   await expect(detail).toHaveCount(0);
   await page.getByRole("button", { name: "필터 초기화" }).click();
@@ -279,17 +301,36 @@ test("상담 검색과 상태 필터는 결과가 없을 때 복구 가능한 �
   await page.getByRole("button", { name: "필터 초기화" }).click();
   await expect(page.getByRole("button", { name: /상담학생/ }).filter({ hasText: "상담학생" })).toHaveCount(2);
 
-  await page.getByLabel("상담 상태", { exact: true }).getByRole("button", { name: "체험 예정 0" }).click();
+  await page.getByLabel("상담 상태", { exact: true }).getByRole("tab", { name: "종료" }).click();
   await expect(page.getByText("조건에 맞는 상담이 없습니다.")).toBeVisible();
 });
 
 async function mockCounselingList(page: import("@playwright/test").Page, statuses: string[]) {
   const base = { grade: "초5", guardianName: null, guardianRelationship: "FATHER", maskedPhone: "010-****-1234", interestedCourseId: 71, interestedCourseName: "Python C1", preferredSchedule: "토요일 오전", source: "검색", fit: "HIGH", recommendedCourseId: 71, recommendedCourseName: "Python C1", recommendationNote: null, assigneeAccountId: 2, assigneeName: "Young", nextContactAt: "2026-08-26T01:00:00Z", convertedStudentId: null, version: 1, updatedAt: "2026-08-25T01:00:00Z" };
 
-  const items = statuses.map((status, index) => ({ ...base, leadId: 60 + index, studentName: statuses.length > 10 ? `상담학생 ${index + 1}` : `단계학생${status}`, status }));
+  const items = statuses.map((status, index) => ({ ...base,
+    createdAt: "2026-08-24T17:00:00Z", trialClassAt: "2026-08-29T01:00:00Z",
+    lastTrialGuideContact: index % 2 ? null : { type: "SMS", occurredAt: "2026-08-26T01:00:00Z" },
+    lastFollowUpContact: null, leadId: 60 + index, studentName: statuses.length > 10 ? `상담학생 ${index + 1}` : `단계학생${status}`, status }));
   await page.route("**/api/v1/consultation-leads?*", route => route.fulfill({ json: { items, page: 0, size: 100, totalElements: items.length, totalPages: 1, statusCounts: {} } }));
   await page.route(/\/api\/v1\/consultation-leads\/\d+$/, route => route.fulfill({ json: { lead: items.find(item => route.request().url().endsWith(`/${item.leadId}`)), notes: [], contacts: [] } }));
 }
+
+test("상담 탭은 진행 중인 세 상태를 먼저 보여 주고 방향키로 다른 상태로 이동한다", async ({ page }) => {
+  await mockCounselingList(page, ["CLOSED", "NEW", "FOLLOW_UP", "TRIAL_SCHEDULED", "ON_HOLD", "CONVERTED"]);
+  await page.goto("/counseling"); await loginAs(page, "관리자");
+  const active = page.getByRole("tab", { name: "진행 중 3", selected: true });
+  await expect(active).toBeVisible();
+  const list = page.getByRole("region", { name: "상담 목록" });
+  await expect(list.locator("[data-status]")).toHaveText(["신규 문의", "후속 연락", "체험 예정"]);
+  await expect(list.locator(".selected-row[aria-current=true]")).toContainText("8/25");
+  await active.focus();
+  for (const name of ["등록 전환", "보류", "종료"]) {
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("tab", { name: name + " 1", selected: true })).toBeFocused();
+    await expect(list.locator("[data-status]")).toHaveText([name]);
+  }
+});
 
 test("상담 보드는 6개 상태를 4개 업무 열로 묶고 종료 건은 보드 아래 접힌 영역으로 분리한다", async ({ page }) => {
   await mockCounselingList(page, ["NEW", "FOLLOW_UP", "TRIAL_SCHEDULED", "ON_HOLD", "CLOSED"]);
@@ -339,9 +380,9 @@ test("상담 보드는 6개 상태를 4개 업무 열로 묶고 종료 건은 �
   await page.getByRole("region", { name: "종료한 상담" }).getByRole("button", { name: /단계학생CLOSED/ }).click();
   await page.getByRole("button", { name: "상담 수정", exact: true }).click();
   await expect(page.getByLabel("상세 상담 상태")).toHaveValue("CLOSED");
-  await expect(page.getByLabel("상세 상담 상태").locator("option")).toHaveCount(6);
+  await expect(page.getByLabel("상세 상담 상태").locator("option")).toHaveCount(5);
 
-  await page.getByLabel("상담 상태", { exact: true }).getByRole("button", { name: "보류 1" }).click();
+  await page.getByLabel("상담 상태", { exact: true }).getByRole("tab", { name: "보류 1" }).click();
   await expect(lanes).toHaveCount(1);
   await expect(page.getByRole("button", { name: /종료 \d+건/ })).toHaveCount(0);
 });

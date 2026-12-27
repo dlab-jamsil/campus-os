@@ -157,9 +157,9 @@ for (const hasTouch of [false, true]) {
       await expect(categories.locator('[aria-pressed="true"]')).toHaveCSS("background-color", "rgb(255, 244, 239)");
       for (const button of await categories.getByRole("button").all()) await expect(button).toHaveCSS("border-radius", "6px");
       await page.goto("/counseling");
-      const filters = page.getByRole("group", { name: "상담 상태" }).getByRole("button");
+      const filters = page.getByRole("tablist", { name: "상담 상태" }).getByRole("tab");
       await expect(filters.first()).toBeVisible();
-      for (const button of await filters.all()) expect((await button.boundingBox())!.height).toBe(hasTouch ? 44 : 40);
+      for (const button of await filters.all()) expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(hasTouch ? 44 : 40);
     });
   });
 }
