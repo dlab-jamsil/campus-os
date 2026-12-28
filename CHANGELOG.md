@@ -2,6 +2,8 @@
 
 ## 미출시
 
+- 관리자가 시간표에서 퇴원생과 같은 이름을 입력하면 기존 학생의 재등록과 동명이인 임시 등록을 구분해 선택할 수 있다. ([#267](https://github.com/dlab-jamsil/campus-os/issues/267))
+
 - 강사가 교안 페이지마다 문제를 보여 줄 시점과 예제 실행·수정 허용 여부를 정할 수 있다. ([#263](https://github.com/dlab-jamsil/campus-os/issues/263))
 
 - 처음 보는 긴 교안은 본문 끝에서 문제를 펼치고 복습할 때는 바로 보여 준다. ([#262](https://github.com/dlab-jamsil/campus-os/issues/262))

@@ -221,8 +221,11 @@ export function useScheduleState(
     onNotify(`${input.confirmationName} 학기를 시간표에서 삭제했습니다. 기존 기록은 보존됩니다.`);
   });
   const loadRoster = useAsyncCommand(async (classId: string) => getClassRoster(requireRequester(), classId));
-  const searchEnrollmentCandidates = useAsyncCommand(async (input: CandidateSearch) =>
-    getEnrollmentCandidates(requireRequester(), input));
+  const searchEnrollmentCandidates = useAsyncCommand(async (input: CandidateSearch) => {
+    const result = await getEnrollmentCandidates(requireRequester(), input);
+    if (role === "admin") return result;
+    return { ...result, withdrawnMatches: [], canCreateSeparateTemporary: false };
+  });
   const addTemporary = useAsyncCommand(async (input: TemporaryStudentInput) => {
     await createTemporaryStudent(requireRequester(), input);
     retry();

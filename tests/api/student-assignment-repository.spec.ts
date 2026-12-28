@@ -19,6 +19,7 @@ test("학생 배정 조회는 현재 명단과 명시적인 기존 수강 versio
   const candidates = await getEnrollmentCandidates(requester, { classId: "42", query: "김" });
 
   expect(roster).toMatchObject({ activeCount: 1, items: [expect.objectContaining({ enrollmentId: "902" })] });
+  expect(candidates).toMatchObject({ withdrawnMatches: [], canCreateSeparateTemporary: false });
   expect(candidates.items[0]).toMatchObject({ studentId: "5", timeConflict: true, activeEnrollments: [{ enrollmentId: "901", enrollmentVersion: 3 }] });
 });
 
@@ -48,4 +49,19 @@ test("기존 수강의 기본 시작일은 명단을 막지 않고 미등록으�
   const roster = await getClassRoster(requester, "42");
   expect(roster.activeCount).toBe(1);
   expect(roster.items[0]).toMatchObject({ studentName: "박파이썬", effectiveFrom: null });
+});
+
+test("퇴원생 동명 검색은 학년이 비어 있어도 표시하고 별도 임시 등록 허용 여부는 엄격히 검사한다", async () => {
+  const result = {
+    page: 0, size: 12, totalElements: 0, totalPages: 0, content: [],
+    withdrawnMatches: [{ studentId: 4, name: "샘플학생" }, { studentId: 5, name: "샘플학생", grade: null }],
+  };
+  const search = (extra: object) => getEnrollmentCandidates({
+    async request<T>() { return response({ ...result, ...extra } as T); },
+  }, { classId: "42", query: "샘플학생" });
+  expect(await search({})).toMatchObject({
+    withdrawnMatches: [{ studentId: "4", grade: null }, { studentId: "5", grade: null }],
+    canCreateSeparateTemporary: false,
+  });
+  await expect(search({ canCreateSeparateTemporary: "false" })).rejects.toThrow();
 });

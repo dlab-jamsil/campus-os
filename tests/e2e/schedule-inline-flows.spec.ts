@@ -1,3 +1,4 @@
+import { installLifecycleMock, lifecyclePeriod, lifecycleSnapshot } from "./support/student-lifecycle-fixture";
 import { expect, installAuthMock, loginAs, test } from "./support/core-flow-fixture";
 
 test.beforeEach(async ({ page }) => {
@@ -173,6 +174,7 @@ test("학생 칸에서 한글 조합, 동명이인 선택, 미등록 이름의 E
   await input.press("Enter");
   await expect.poll(() => writes.length).toBe(2);
   expect(writes[1].body).toMatchObject({ name: "새원생", sessionId: 46009 });
+  expect(writes[1].body).not.toHaveProperty("confirmNewStudent");
   await editor.getByRole("button", { name: "정규 수강", exact: true }).click();
   await input.fill("새정규");
   await input.press("Enter");
@@ -220,5 +222,72 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     await dialog.getByRole("button", { name: "정규 수강 종료", exact: true }).click();
     await expect.poll(() => writes.length).toBe(2);
     expect(writes[1]).toMatchObject({ source: { enrollmentId: 902, sourceVersion: 4 }, effectiveDate: "2026-08-22" });
+  });
+}
+
+for (const width of [1280, 768, 390]) {
+  test(`${width}px 퇴원생 동명 검색에서 재등록과 별개 임시 등록을 명시적으로 선택한다`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
+    const lifecycle = await installLifecycleMock(page, {
+      ...lifecycleSnapshot(), status: "WITHDRAWN", enrollments: [],
+      periods: [{ ...lifecyclePeriod, kind: "WITHDRAWAL", state: "ACTIVE", startDate: "2026-08-01", returnDate: null, holdSeat: false, enrollments: [] }],
+    });
+    const writes: Record<string, unknown>[] = [];
+    await page.route("**/academic/classes/46007/enrollment-candidates?**", async (route) => {
+      const name = new URL(route.request().url()).searchParams.get("query");
+      const content = name === "동명학생" ? [{ studentId: 22, name, grade: "초5", timeConflict: false, activeEnrollments: [] }] : [];
+      await route.fulfill({ json: {
+        content, page: 0, size: 12, totalElements: content.length, totalPages: content.length, canCreateTemporary: false,
+        withdrawnMatches: name ? [{ studentId: 4, name, grade: "초4" }] : [], canCreateSeparateTemporary: !content.length,
+      } });
+    });
+    await page.route(/\/academic\/classes\/46007\/(temporary-students|sessions\/46009\/students\/\d+)$/, async (route) => {
+      writes.push(route.request().postDataJSON());
+      await route.fulfill({ status: 204 });
+    });
+    await page.goto("/schedule");
+    await loginAs(page, "관리자");
+    await page.getByRole("tab", { name: "오늘 수업" }).click();
+    await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: "학생 명단 편집" }).click();
+    const editor = page.getByRole("group", { name: "토요 파이썬 학생 편집" });
+    await editor.getByRole("button", { name: "학생 추가", exact: true }).click();
+    const input = editor.getByRole("combobox");
+    const link = editor.getByRole("link", { name: /학생 정보에서 재등록/ });
+    const separate = editor.getByRole("button", { name: "다른 학생으로 임시 등록" });
+    await input.fill("동명학생");
+    await input.press("Enter");
+    await expect(link).toBeVisible();
+    await expect(separate).toHaveCount(0);
+    await expect(editor.getByRole("option")).toHaveAttribute("aria-selected", "false");
+    await input.fill("샘플학생");
+    await input.press("Enter");
+    await expect(separate).toBeVisible();
+    await input.press("Tab");
+    await expect(link).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(separate).toBeFocused();
+    await editor.evaluate(el => el.scrollIntoView({ block: "center" }));
+    expect(await editor.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath("withdrawn-" + width + ".png") });
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("button", { name: "취소" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(separate).toBeFocused();
+    expect(writes).toEqual([]);
+    if (width === 768) {
+      await link.press("Enter");
+      await expect(page).toHaveURL(/students\?student=4&view=profile/);
+      await page.getByRole("button", { name: "재등록", exact: true }).click();
+      await expect(dialog).toContainText("종료된 수강");
+      expect(lifecycle.requests).toEqual([]);
+      return;
+    }
+    if (width === 390) await editor.getByRole("button", { name: "정규 수강", exact: true }).click();
+    await separate.click();
+    await expect(dialog).toContainText(width === 390 ? "정규 수강생" : "오늘 수업에만");
+    await dialog.getByRole("button", { name: "임시 원생 추가" }).click();
+    await expect(input).toHaveValue("");
+    expect(writes).toEqual([{ name: "샘플학생", sessionId: width === 390 ? null : 46009, confirmNewStudent: true, idempotencyKey: expect.any(String) }]);
   });
 }
