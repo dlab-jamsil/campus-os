@@ -48,7 +48,7 @@
     "@tiptap/react": "^3.35.3",
     "@tiptap/starter-kit": "^3.35.3",
     "@uiw/react-codemirror": "^4.25.14",
-    "dompurify": "^3.5.1",
+    "dompurify": "^3.5.2",
     "fflate": "^0.8.4",
     "lucide-react": "^1.92.0",
     "quickjs-emscripten-core": "0.32.0",
