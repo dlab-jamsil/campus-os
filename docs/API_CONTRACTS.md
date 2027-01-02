@@ -797,3 +797,7 @@ null, 미래의 알 수 없는 값은 UNKNOWN으로 처리한다. null/UNKNOWN�
 ## 운영 도우미
 
 [대화 API](https://github.com/dlab-jamsil/dlab-jamsil-campus_backend/blob/5d5cdeb2/docs/ASSISTANT_API.md)와 [확인·취소 API](https://github.com/dlab-jamsil/dlab-jamsil-campus_backend/blob/5d5cdeb2/docs/ASSISTANT_TOOLS.md)를 따른다. 첫 안내 확인은 기존 작성 도우미의 PUT 요청을 공유한다. 전송 재시도는 같은 메시지 식별자를 유지하며, 확인 시 409 STALE이면 새 카드에서 다시 확인한다. 알 수 없는 행동은 실행하지 않는다. 확인 요청을 재시도할 때도 같은 요청 식별자를 쓴다. 대화 중 사용 중지나 권한 거절 응답을 받으면 화면에서 대화와 확인 카드를 비운다. 권한을 다시 확인해도 이전 요청은 복원하지 않는다.
+
+### 관리자 수강 변경 이력
+
+관리자만 POST `/v1/academic/enrollment-history/search`에 빈 객체 또는 date, student, className, action, cursor를 보낸다. 날짜는 캠퍼스 기준 변경일이다. 최신순 최대 30개 items와 다음 요청의 nextCursor를 받는다. 필터를 바꾸면 처음부터 조회한다. 이름과 명단 상태는 조회 시점 기준이며 회차 이력은 기록 도입 이후부터 제공한다.
