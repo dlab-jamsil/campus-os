@@ -5,6 +5,7 @@ import { expect, test as base } from "@playwright/test";
 export { expect };
 
 export type AuthMockOptions = {
+  constructorExample?: boolean;
   /** 보호자 성함을 받지 않은 학원 데이터: 이름 없음과 이관 자리표시 값 */
   unnamedGuardians?: boolean;
   assessmentSubmitDelayMs?: number;
@@ -240,7 +241,7 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
     { id: 402, sequence: 2, title: "생성자와 self", content: null, contentSchemaVersion: 1, contentBlocks: [
       { id: "constructor-heading", type: "heading", level: 2, text: "생성자로 값 준비하기" },
       { id: "constructor-body", type: "paragraph", text: "__init__은 객체가 만들어질 때 값을 준비합니다." },
-      { id: "constructor-code", type: "code", language: "python", code: "def __init__(self, name):\n    self.name = name" },
+      { id: "constructor-code", ...(options.constructorExample ? { purpose: "example" } : {}), type: "code", language: "python", code: "def __init__(self, name):\n    self.name = name" },
     ], attachments: [], gradingRules: null },
     { id: 403, sequence: 3, title: "메서드 만들기", content: null, contentSchemaVersion: 1, contentBlocks: [
       { id: "method-heading", type: "heading", level: 2, text: "객체의 동작 표현하기" },
@@ -797,7 +798,7 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
       }))});
     }
     if (path.endsWith("/lessons/201/progress") && request.method() === "GET") {
-      return route.fulfill({ json: { lessonId: 201, units: lessonUnitProgress } });
+      return route.fulfill({ json: { lessonId: 201, units: lessonUnitProgress.map(unit => ({ ...unit, guideAvailable: unit.attemptCount > 0 })) } });
     }
     if (path.endsWith("/lessons/202/progress") && request.method() === "GET") {
       return route.fulfill({ json: { lessonId: 202, units: secondLessonUnitProgress } });
@@ -815,7 +816,7 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
       const unitId = Number(lessonCompletionMatch[1]);
       const completedIndex = lessonUnitProgress.findIndex((unit) => unit.unitId === unitId);
       lessonUnitProgress = lessonUnitProgress.map((unit, index) => unit.unitId === unitId ? { ...unit, finalResult: "READ", completedAt: "2026-09-10T01:00:00Z" } : index === completedIndex + 1 ? { ...unit, canProceed: true } : unit);
-      return route.fulfill({ json: { lessonId: 201, units: lessonUnitProgress } });
+      return route.fulfill({ json: { lessonId: 201, units: lessonUnitProgress.map(unit => ({ ...unit, guideAvailable: unit.attemptCount > 0 })) } });
     }
     if (path.endsWith("/lessons/201/code-runs") && request.method() === "POST") {
       const body = request.postDataJSON() as { code: string; language: string };

@@ -1,3 +1,6 @@
+import type { StudioApi } from "../../entities/lesson/classroom-studio";
+import { isLessonPracticeCode } from "../../entities/lesson/code-purpose";
+import { ClassroomGuide } from "./ClassroomGuide";
 import { isLessonExercise } from "../../entities/lesson/exercises";
 import { visibleLessonBlocks } from "../../entities/lesson/page-settings";
 import { useContext } from "react";
@@ -11,7 +14,8 @@ import { StatusBadge } from "../../shared/ui/StatusBadge";
 import { LessonStudyWorkspace } from "./LessonStudyWorkspace";
 import styles from "./LessonPreviews.module.css";
 
-export function StudentLessonPreview({ activeUnitId, lesson, onActiveUnitChange, onCompleteUnit, onLoadProgress, onProgressChange, onRunCode, onSubmitCode, runtimeQuery, tutoring }: {
+export function StudentLessonPreview({ studio, activeUnitId, lesson, onActiveUnitChange, onCompleteUnit, onLoadProgress, onProgressChange, onRunCode, onSubmitCode, runtimeQuery, tutoring }: {
+  studio?: StudioApi | null;
   activeUnitId?: string | null;
   lesson: Lesson;
   onActiveUnitChange?: (unitId: string, replace?: boolean) => void;
@@ -121,7 +125,10 @@ export function StudentLessonPreview({ activeUnitId, lesson, onActiveUnitChange,
         {activeUnit && (!onLoadProgress || activeProgress) && <StudentLessonUnit blocks={blocks} courseId={lesson.courseId} index={activeUnitIndex} lessonId={lesson.id} onRunCode={onRunCode} onSubmitCode={onSubmitCode} onSubmitted={onLoadProgress ? applySubmission : undefined} progress={activeProgress} runtimeQuery={runtimeQuery} total={units.length} tutoring={tutoring} unit={activeUnit}/>}
         {activeProgress && (
           <div aria-label="학습 상태" className={styles.statusBar}>
-            {!activeProgress.completedAt && activeProgress.completionType === "READING" && <CompletionAction key={activeUnit.id} hasActivity={hasActivity} exercise={blocks.some(isLessonExercise)} hintKey={learning.readingHintKey} saving={isCompleting} onComplete={continueLearning} />}
+            {activeProgress.guideAvailable && studio && activeUnit.id && <ClassroomGuide key={activeUnit.id} api={studio} unit={activeUnit.id} editable={false} />}
+            {!activeProgress.completedAt && activeProgress.completionType === "READING" && (blocks.some(isLessonPracticeCode)
+              ? <span>자동 채점이 없는 실습입니다. 작성한 코드를 선생님께 보여 주세요.</span>
+              : <CompletionAction key={activeUnit.id} hasActivity={hasActivity} exercise={blocks.some(isLessonExercise)} hintKey={learning.readingHintKey} saving={isCompleting} onComplete={continueLearning} />)}
             {activeProgress.completedAt && <span className={styles.lessonComplete}><CheckCircle2 aria-hidden="true" size={17} /> {activeProgress.finalResult === "INCORRECT" || activeProgress.finalResult === "EXECUTION_ERROR" || activeProgress.answers?.some(a => a.status === "INCORRECT" || a.status === "REVISION") ? "제출 완료" : "페이지 완료"}</span>}
             {!activeProgress.completedAt && activeProgress.answers?.some(a => a.status === "PENDING") && <span>선생님 확인 대기</span>}
           </div>

@@ -191,3 +191,9 @@
 .exampleInput summary, .exampleResult strong { display: block; padding: 10px 14px; }
 .exampleInput summary { display: list-item; cursor: pointer; }
 .exampleResult pre { max-height: 16rem; overflow: auto; }
+
+.exampleEditor { display: flex; min-width: 0; }
+.exampleTerminal { background: var(--code-header-surface); color: var(--code-action-ink); padding-top: 10px; }
+.exampleTerminal strong { margin-inline: 12px; font-size: 14px; }
+.exampleTerminal > div { min-height: 5rem; max-height: 16rem; }
+.exampleTerminal + .exampleResult { padding: 8px 12px; }
