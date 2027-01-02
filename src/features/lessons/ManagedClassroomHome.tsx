@@ -213,7 +213,7 @@ export function ManagedClassroomHome({ tab, onTab, onOpenLearningPage, isPending
     {tab === "settings" && <>{settings}{footer}</>}
     {tab === "objectives" && objectives && <LessonObjectives access={objectives} collectionId={collection.id} chapters={chapters} onDirtyChange={setObjectivesDirty}
       onNotify={message => { clearNotice(); notify(message); }} onError={message => { dismiss(); setError(message); }}/>}
-    {tab === "learning" && <LessonLearningOverview lessons={chapters} collectionId={collection.id} classes={courseLinks?.classes ?? []} onOpenPage={onOpenLearningPage} emptyState={<LessonLearningEmpty collection={collection} access={courseLinks}/>}/>}
+    {tab === "learning" && <LessonLearningOverview objectives={objectives} lessons={chapters} collectionId={collection.id} classes={courseLinks?.classes ?? []} onOpenPage={onOpenLearningPage} emptyState={<LessonLearningEmpty collection={collection} access={courseLinks}/>}/>}
     {progress && <p className={styles.hint} role="status">{progress}</p>}
     {error ? <ToastNotice persistent message={error} onClose={() => setError("")}/> : toast}
   </section>;

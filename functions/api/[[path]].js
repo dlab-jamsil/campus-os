@@ -1,3 +1,4 @@
+import { studentSession } from "../../functions-lib/student-session.js";
 import { parentDevice } from "../../functions-lib/parent-device.js";
 
 const REQUEST_HEADERS_NOT_FORWARDED = [
@@ -137,6 +138,15 @@ export const proxyCloudRunRequest = async (request, rawOrigin, requestFetch = fe
 
 export const onRequest = async ({ request, env }) => {
   try {
+    if (/^\/api\/v1\/student-session\/(start|resume|studio|logout)$/.test(new URL(request.url).pathname)) {
+      return await studentSession(request, env, (path, init) => {
+        const target = new Request(new URL("/api/v1" + path, request.url), init);
+        const ip = request.headers.get("cf-connecting-ip");
+        if (ip) target.headers.set("cf-connecting-ip", ip);
+        const upstream = createCloudRunRequest(target, env.CLOUD_RUN_API_ORIGIN, env.CAMPUS_PROXY_SHARED_SECRET);
+        return fetch(new Request(upstream, { redirect: "manual" }));
+      });
+    }
     return await proxyCloudRunRequest(request, env.CLOUD_RUN_API_ORIGIN, fetch, env.CAMPUS_PROXY_SHARED_SECRET);
   } catch {
     return Response.json(

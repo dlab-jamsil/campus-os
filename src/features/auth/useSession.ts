@@ -2,15 +2,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LoginRequestDto } from "../../entities/session/api/auth-dto";
 import type { AuthenticatedAccount } from "../../entities/session/api/auth-mapper";
 import type { ChangePasswordInput } from "../../entities/account/api/current-account-repository";
-import { apiClient } from "../../shared/api/api-config";
+import { apiClient, apiBaseUrl } from "../../shared/api/api-config";
 import { isApiError } from "../../shared/api/api-error";
 import { SessionExpiredError, SessionService } from "./model/session-service";
 import { createSessionRefreshTokenStore } from "./model/session-token-store";
 
 export type SessionPhase = "restoring" | "anonymous" | "password-change-required" | "authenticated";
 
+export const sharedStudentLogin = import.meta.env.VITE_STUDENT_SSO === "true" &&
+  import.meta.env.VITE_CAMPUS_ORIGIN === window.location.origin && apiBaseUrl === "/api";
+
 export function useSession() {
-  const service = useMemo(() => new SessionService(apiClient, createSessionRefreshTokenStore()), []);
+  const service = useMemo(() => new SessionService(apiClient, createSessionRefreshTokenStore(), sharedStudentLogin), []);
   const [phase, setPhase] = useState<SessionPhase>("restoring");
   const [account, setAccount] = useState<AuthenticatedAccount | null>(null);
   const [notice, setNotice] = useState("");
@@ -63,6 +66,33 @@ export function useSession() {
     };
   }, [account, phase, service]);
 
+  useEffect(() => {
+    if (!sharedStudentLogin || phase === "restoring") return;
+    let active = true;
+    let pending = false;
+    const sync = async () => {
+      if (pending || document.hidden) return;
+      pending = true;
+      try {
+        const changed = await service.browserChanged();
+        if (active && changed) window.location.reload();
+      } catch {
+        if (active && account?.role === "student") window.location.reload();
+      } finally { pending = false; }
+    };
+    const timer = window.setInterval(sync, 30000);
+    window.addEventListener("focus", sync);
+    window.addEventListener("pageshow", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", sync);
+      window.removeEventListener("pageshow", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [account, phase, service]);
+
   const login = useCallback(async (credentials: LoginRequestDto) => {
     setNotice("");
     try {
@@ -79,11 +109,15 @@ export function useSession() {
   }, [service]);
 
   const logout = useCallback(async (message = "") => {
+    try { await service.logout(); }
+    catch {
+      window.alert("로그아웃하지 못했습니다. 네트워크를 확인하고 다시 시도해 주세요.");
+      return;
+    }
     setAccount(null);
     setPhase("anonymous");
     setNotice(message);
     lastRevalidationAt.current = 0;
-    await service.logout();
   }, [service]);
 
   const changePassword = useCallback(async (input: ChangePasswordInput) => {

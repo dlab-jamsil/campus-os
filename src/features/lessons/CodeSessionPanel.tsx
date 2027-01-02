@@ -22,25 +22,18 @@ export function CodeSessionWorkspace({ editor, actions, feedback, session, gui, 
   const id = useId();
   const workspace = useRef<HTMLDivElement>(null);
   const consoleBody = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+
   const drag = useRef<{ y: number; split: number; height: number } | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [split, setSplit] = useState(55);
   const [tab, setTab] = useState<"console" | "screen">("console");
-  const [input, setInput] = useState("");
+
   const [fit, setFit] = useState(true);
   const started = useRef(false);
   useEffect(() => {
-    if (running && !started.current) { setTab(gui ? "screen" : "console"); setInput(""); }
+    if (running && !started.current) { setTab(gui ? "screen" : "console"); }
     started.current = running;
   }, [running, gui]);
-  useEffect(() => {
-    if (tab === "console" && session.ready && document.activeElement?.getAttribute("role") !== "tab") inputRef.current?.focus({ preventScroll: true });
-  }, [session.ready, tab]);
-  useEffect(() => {
-    const pane = consoleBody.current;
-    if (pane) pane.scrollTop = pane.scrollHeight;
-  }, [output, running, tab]);
   const resize = (value: number) => setSplit(Math.max(25, Math.min(75, value)));
   return <div className={styles.workspace} ref={workspace} style={{ gridTemplateRows: expanded ? "0 0 auto minmax(160px, 1fr)" : `minmax(120px, ${split}fr) 12px auto minmax(160px, ${100 - split}fr)` }}>
     <div className={styles.editor} hidden={expanded}><div className={styles.file}>main.py</div>{editor}</div>
@@ -69,12 +62,7 @@ export function CodeSessionWorkspace({ editor, actions, feedback, session, gui, 
         <button type="button" onClick={() => { setExpanded(false); requestAnimationFrame(() => workspace.current?.querySelector<HTMLElement>('[contenteditable="true"]')?.focus()); }}>코드 수정</button>
       </div>}
       <div role="tabpanel" id={`${id}-console`} aria-labelledby={`${id}-console-tab`} hidden={tab !== "console"} className={styles.console}>
-        <div className={styles.consoleBody} ref={consoleBody} aria-label="터미널" tabIndex={0} onClick={() => { if (session.ready && !window.getSelection()?.toString()) inputRef.current?.focus(); }}>
-          <span className={styles.output}>{output || (!running ? "실행 버튼을 눌러 코드를 확인하세요.\n" : "")}</span>
-          {running && <input ref={inputRef} className={styles.consoleInput} style={{ width: `${Math.max(8, input.length + 2)}ch` }} aria-label="콘솔 입력" autoComplete="off" spellCheck={false} maxLength={1000} value={input} disabled={!session.ready} onChange={event => setInput(event.target.value)} onKeyDown={event => {
-            if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); if (session.send(input)) setInput(""); }
-          }} />}
-        </div>
+        <CodeTerminal session={session} output={output} running={running} visible={tab === "console"} consoleBody={consoleBody} />
       </div>
       <div role="tabpanel" id={`${id}-screen`} aria-labelledby={`${id}-screen-tab`} hidden={tab !== "screen"} className={styles.gui}>
         <div className={styles.screen} ref={session.screen} aria-label="Python 실행 화면" />
@@ -82,4 +70,27 @@ export function CodeSessionWorkspace({ editor, actions, feedback, session, gui, 
       </div>
     </section>
   </div>;
+}
+
+export function CodeTerminal({ session, output, running, visible = true, consoleBody }: {
+  session: Session; output: string; running: boolean; visible?: boolean; consoleBody: React.RefObject<HTMLDivElement | null>;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [input, setInput] = useState("");
+  useEffect(() => { if (!running) setInput(""); }, [running]);
+  useEffect(() => {
+    if (visible && session.ready && document.activeElement?.getAttribute("role") !== "tab") inputRef.current?.focus();
+  }, [session.ready, visible]);
+  useEffect(() => {
+    const pane = consoleBody.current;
+    if (pane) pane.scrollTop = pane.scrollHeight;
+  }, [output, running, visible]);
+  return (
+        <div className={styles.consoleBody} ref={consoleBody} aria-label="터미널" tabIndex={0} onClick={() => { if (session.ready && !window.getSelection()?.toString()) inputRef.current?.focus(); }}>
+          <span className={styles.output}>{output || (!running ? "실행 버튼을 눌러 코드를 확인하세요.\n" : "")}</span>
+          {running && <input ref={inputRef} className={styles.consoleInput} style={{ width: `${Math.max(8, input.length + 2)}ch` }} aria-label="콘솔 입력" autoComplete="off" spellCheck={false} maxLength={1000} value={input} disabled={!session.ready} onChange={event => setInput(event.target.value)} onKeyDown={event => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); if (session.send(input)) setInput(""); }
+          }} />}
+        </div>
+  );
 }

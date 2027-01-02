@@ -40,7 +40,7 @@ export function usePythonPracticeConnect(requester: PythonPracticeRequester | nu
     publish({ status: "checking" });
     let leaving = false;
     try {
-      const integration = await getPythonPracticeIntegration(requester);
+      const integration = await getPythonPracticeIntegration(requester, undefined, request.clientId);
       if (!integration.enabled) return publish({ status: "denied", reason: "disabled" });
       if (!integration.allowed) return publish({ status: "denied", reason: pythonPracticeDenialFromCode(integration.reasonCode) ?? "role-not-allowed" });
       // 설정 조회 중에 화면이 무효화(뒤로 가기 복귀·계정 변경·언마운트)됐으면 발급하지 않는다.
@@ -48,6 +48,10 @@ export function usePythonPracticeConnect(requester: PythonPracticeRequester | nu
       const authorization = await createPythonPracticeAuthorization(requester, request);
       if (!isTrustedPythonPracticeRedirect(authorization.redirectUrl, integration.origin)) throw new UntrustedRedirectError();
       if (current !== generation.current) return;
+      if (request.clientId === "ai-studio") {
+        const url = new URL(authorization.redirectUrl);
+        if (url.pathname !== "/campus/callback" || url.hash || url.searchParams.get("state") !== request.state || !/^[A-Za-z0-9_-]{43}$/.test(url.searchParams.get("code") ?? "")) throw new UntrustedRedirectError();
+      }
       leaving = true;
       publish({ status: "redirecting" });
       navigate(authorization.redirectUrl);

@@ -172,6 +172,7 @@ export const parseLessonProgressDto = (value: unknown) => {
         canProceed: asBoolean(unit.canProceed, `${path}.canProceed`),
         completionType: asEnum(unit.completionType, completionTypes, `${path}.completionType`),
         correctSubmissionBlockIds: unit.correctSubmissionBlockIds === undefined ? undefined : parseTextList(unit.correctSubmissionBlockIds, `${path}.correctSubmissionBlockIds`),
+        guideAvailable: unit.guideAvailable === true,
         latestCorrectSubmissionBlockIds: unit.latestCorrectSubmissionBlockIds === undefined ? undefined : parseTextList(unit.latestCorrectSubmissionBlockIds, `${path}.latestCorrectSubmissionBlockIds`),
         readyQuestionBlockIds: unit.readyQuestionBlockIds === undefined ? undefined : asArray(unit.readyQuestionBlockIds, `${path}.readyQuestionBlockIds`).map((id, i) => asString(id, `${path}.readyQuestionBlockIds[${i}]`)),
         submissionBlockIds: asArray(unit.submissionBlockIds, `${path}.submissionBlockIds`).map((blockId, blockIndex) => asString(blockId, `${path}.submissionBlockIds[${blockIndex}]`)),

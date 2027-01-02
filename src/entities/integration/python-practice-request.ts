@@ -41,14 +41,15 @@ const single = (params: URLSearchParams, name: string) => {
 };
 
 /** 연결 화면 쿼리를 인가 요청으로 바꾼다. 누락·중복·형식 오류는 어떤 값이 틀렸는지 밝히지 않고 null을 돌려준다. */
-export const parsePythonPracticeAuthorizationRequest = (search: string): PythonPracticeAuthorizationRequest | null => {
+export const parsePythonPracticeAuthorizationRequest = (search: string, expected: PythonPracticeAuthorizationRequest["clientId"] = PYTHON_PRACTICE_CLIENT_ID): PythonPracticeAuthorizationRequest | null => {
   const params = new URLSearchParams(search);
   const clientId = single(params, "client_id");
   const state = single(params, "state");
   const codeChallenge = single(params, "code_challenge");
   const codeChallengeMethod = single(params, "code_challenge_method");
   const returnPath = single(params, "return");
-  if (clientId !== PYTHON_PRACTICE_CLIENT_ID) return null;
+  if (clientId !== expected) return null;
+  if (clientId === "ai-studio" && (returnPath !== "/" || state?.length !== 43)) return null;
   if (!state || state.length < 43 || state.length > 128 || !BASE64URL.test(state)) return null;
   if (!codeChallenge || codeChallenge.length !== 43 || !BASE64URL.test(codeChallenge)) return null;
   if (codeChallengeMethod !== "S256") return null;

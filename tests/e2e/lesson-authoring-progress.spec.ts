@@ -3,15 +3,27 @@ import { showReaderPane } from "./support/lesson-reader-pane";
 import { expect, installAuthMock, loginAs, test } from "./support/core-flow-fixture";
 
 test("실행은 채점하지 않고 직접 제출한 결과와 진도를 새로고침 뒤에도 표시한다", async ({ page }) => {
+  await page.unroute("**/api/v1/**");
+  await installAuthMock(page, { constructorExample: true });
   await page.goto("/lessons?lesson=201");
   await loginAs(page, "샘플학생01");
   const runner = page.getByLabel("Python 코드 실행기").first();
+  const guide = page.getByRole("button", { name: "해설", exact: true });
+  await expect(guide).toHaveCount(0);
+  const editor = runner.getByLabel("실행할 Python 코드");
+  await editor.fill("");
+  await editor.pressSequentially("if True:");
+  await editor.press("Enter");
+  await expect.poll(() => editor.locator(".cm-line").last().textContent()).toBe("    ");
+  await editor.press("Tab");
+  await expect.poll(() => editor.locator(".cm-line").last().textContent()).toBe("        ");
   await runner.getByLabel("실행할 Python 코드").fill("print('hello')");
   await runner.getByRole("button", { name: "실행", exact: true }).click();
   await expect(runner.getByLabel("터미널")).toContainText("실행을 마쳤습니다.");
   await expect(runner.getByLabel("제출 결과")).toHaveCount(0);
   await runner.getByRole("button", { name: "채점하기", exact: true }).click();
   await expect(runner.getByLabel("제출 결과")).toContainText("다시 풀기");
+  await expect(guide).toBeVisible();
   await page.goto("/lessons");
   const card = page.getByRole("button", { name: /파이썬 기초 학습 순서/ });
   // 제출 기록만 있고 완료가 없으면 0%로 진행 중입니다. 진도를 못 불러온 상태와 구분합니다.
@@ -58,12 +70,6 @@ test("실행은 채점하지 않고 직접 제출한 결과와 진도를 새로�
   await page.keyboard.press("Escape");
   const complete = page.getByRole("button", { name: "읽기 완료", exact: true });
   const hint = page.getByText(/다 읽었다면/);
-  await expect(complete).toHaveCount(0);
-  await expect(hint).toHaveCount(0);
-  await page.getByRole("button", { name: "실습 완료", exact: true }).click();
-  await expect(page.getByLabel("학습 상태")).toHaveText("페이지 완료");
-  await page.getByRole("button", { name: "다음 페이지", exact: true }).click();
-  await expect(page).toHaveURL(/page=403/);
   await expect(complete).toHaveAccessibleDescription(/진도를 저장하세요/);
   for (const width of [1280, 768, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
@@ -81,6 +87,10 @@ test("실행은 채점하지 않고 직접 제출한 결과와 진도를 새로�
   await complete.press("Enter");
   await expect(page.getByLabel("학습 상태")).toHaveText("페이지 완료");
   await expect(hint).toHaveCount(0);
+  await page.getByRole("button", { name: "다음 페이지", exact: true }).click();
+  await expect(page).toHaveURL(/page=403/);
+  await complete.click();
+  await expect(page.getByLabel("학습 상태")).toHaveText("페이지 완료");
   await page.getByRole("button", { name: "다음 페이지", exact: true }).click();
   await page.setViewportSize({ width: 1280, height: 720 });
   await expect(page).toHaveURL(/page=404/);

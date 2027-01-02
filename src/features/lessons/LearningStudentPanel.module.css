@@ -39,3 +39,8 @@
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; }
 @media (prefers-reduced-motion: no-preference) { .panel[data-sheet] { animation: rise var(--motion-enter) var(--ease-settle); } }
 @keyframes rise { from { transform: translateY(16px); } }
+
+.evidence { overflow-wrap: anywhere; font-size: var(--text-body-sm); }
+.evidence > div { padding-block: var(--space-2); border-bottom: 1px solid var(--line); }
+.evidence p { color: var(--muted); margin: 4px 0; }
+.evidence button { display: block; text-align: left; font-weight: 500; }

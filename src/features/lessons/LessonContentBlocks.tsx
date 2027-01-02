@@ -19,7 +19,7 @@ const languageLabels: Record<string, string> = {
   text: "Text",
 };
 
-export function LessonContentBlocks({ studyOptions, blocks, lessonId, onRunCode, onSelectCode, unitId }: { studyOptions?: import("../../entities/lesson/page-settings").LessonStudyOptions; blocks: LessonContentBlock[]; lessonId?: string; onRunCode?: (input: LessonCodeRunInput) => Promise<LessonCodeRunResult>; onSelectCode?: (id: string) => void; unitId?: string }) {
+export function LessonContentBlocks({ runtimeQuery, studyOptions, blocks, lessonId, onRunCode, onSelectCode, unitId }: { runtimeQuery?: import("../../entities/models").LessonCodeRuntimeQuery; studyOptions?: import("../../entities/lesson/page-settings").LessonStudyOptions; blocks: LessonContentBlock[]; lessonId?: string; onRunCode?: (input: LessonCodeRunInput) => Promise<LessonCodeRunResult>; onSelectCode?: (id: string) => void; unitId?: string }) {
   const location = useLocation();
   const collection = new URLSearchParams(location.search).get("collection");
   if (blocks.length === 0) return <p className={styles.empty}>아직 작성된 본문이 없습니다.</p>;
@@ -42,7 +42,7 @@ export function LessonContentBlocks({ studyOptions, blocks, lessonId, onRunCode,
           case "code":
             if (studyOptions?.allowExampleRun !== false && block.purpose === "example" && lessonId && unitId && onRunCode &&
               (block.language === "python" || block.language === "javascript" || block.language === "typescript")) {
-              return <InlineExample editable={studyOptions?.allowExampleEdit !== false} key={JSON.stringify([studyOptions?.allowExampleEdit, lessonId, unitId, block.id, block.language, block.code])}
+              return <InlineExample runtimeQuery={runtimeQuery} editable={studyOptions?.allowExampleEdit !== false} key={JSON.stringify([studyOptions?.allowExampleEdit, lessonId, unitId, block.id, block.language, block.code])}
                 lessonId={lessonId} unitId={unitId} blockId={block.id} language={block.language} original={block.code}
                 title={`예제 ${blocks.slice(0, blockIndex + 1).filter(item => item.type === "code").length} · ${languageLabels[block.language]}`}
                 label={`${languageLabels[block.language]} 코드 예시`} presentation={block.presentation} onRun={onRunCode} />;

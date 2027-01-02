@@ -16,6 +16,23 @@ for (const width of [1280, 768, 390]) test(`${width}px 본문 Python 예시의 �
     { id: "empty", type: "code", purpose: "example", language: "python", code: "" },
   ], gradingRules: null, completionType: "READING" };
   await page.route("**/api/v1/lessons?*", route => route.fulfill({ json: { content: [{ ...original, units: [unit] }], page: 0, size: 100, totalElements: 1, totalPages: 1 } }));
+  await page.route("**/api/v1/lesson-code-runtimes", route => route.fulfill({ json: [{ version: "2026-09-01", language: "python", mode: "execution", available: true, interactive: true, failureCode: null, limits: {} }] }));
+  await page.route("**/api/v1/lessons/*/code-sessions", route => {
+    expect(route.request().postDataJSON()).toMatchObject({ unitId: 401, gui: false, screen: [1024, 768] });
+    return route.fulfill({ json: { ticket: "a".repeat(43), websocketPath: "/v1/lesson-code-sessions/ws", expiresInSeconds: 60 } });
+  });
+  await page.routeWebSocket("**/v1/lesson-code-sessions/ws", ws => {
+    ws.send(JSON.stringify({ type: "ready", gui: false }));
+    ws.send(JSON.stringify({ type: "stdout", text: "이름: " }));
+    ws.onMessage(message => {
+      const value = JSON.parse(String(message));
+      if (value.type === "stdin") {
+        expect(value.text).toBe("학생\n");
+        ws.send(JSON.stringify({ type: "stdout", text: "안녕 학생\n" }));
+        ws.send(JSON.stringify({ type: "exit", code: 0, reason: "exit" }));
+      }
+    });
+  });
   await page.goto("/lessons?collection=601&chapter=201&page=401"); await loginAs(page, "샘플학생01");
   const reader = page.getByRole("region", { name: "교안 설명", exact: true });
   const sample = reader.locator("pre").first();
@@ -63,16 +80,16 @@ for (const width of [1280, 768, 390]) test(`${width}px 본문 Python 예시의 �
   });
   await page.screenshot({ path: `.impeccable/review/code-sample-${width}.png`, animations: "disabled" });
   const example = reader.getByRole("group", { name: "예제 1 · Python" });
-  const requests: unknown[] = [];
-  await page.route("**/code-runs", route => {
-    requests.push(route.request().postDataJSON());
-    return route.fulfill({ json: { ok: true, message: "", output: "42", state: {} } });
-  });
   await example.getByText("수정", { exact: true }).click();
-  await example.getByLabel("Python 코드 예시 수정").fill("print(42)");
+  const editor = example.getByLabel("Python 코드 예시 수정");
+  await editor.fill("name = input('이름: ')\nprint('안녕', name)");
   await example.getByRole("button", { name: "실행", exact: true }).click();
-  await expect(example.getByRole("status")).toContainText("42");
-  expect(requests).toEqual([{ unitId: 401, language: "python", blockId: "sample", code: "print(42)", input: "" }]);
+  const input = example.getByLabel("콘솔 입력", { exact: true });
+  await input.fill("학생");
+  await example.evaluate(el => el.scrollIntoView({ block: "center" }));
+  await page.screenshot({ path: `test-results/example-${width}.png` });
+  await input.press("Enter");
+  await expect(example.getByLabel("터미널")).toContainText("이름: 학생\n안녕 학생");
   await example.getByText("원본으로").click();
   await expect(example.getByRole("status")).toBeEmpty();
   await example.getByText("수정 끝내기").click();
