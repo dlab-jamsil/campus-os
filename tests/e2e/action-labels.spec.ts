@@ -19,6 +19,7 @@ for (const width of [390, 768, 1280]) {
       await loginAs(page, "관리자");
       const button = (label: string | RegExp) => page.getByRole("button", { name: label, exact: true });
       if (path === "messages") await page.getByRole("tab", { name: "템플릿", exact: true }).click();
+      if (path === "operations" && width <= 1000) await button("기록 쓰기").click();
       if (path === "schedule") await button("토요일").click();
       await page.waitForLoadState("networkidle");
       const height = width <= 900 ? 44 : 40;

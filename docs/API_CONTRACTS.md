@@ -795,3 +795,7 @@ null, 미래의 알 수 없는 값은 UNKNOWN으로 처리한다. null/UNKNOWN�
 
 ### 학생 표와 결제 연락처 (#269)
 기존 권한·캠퍼스 범위에서 GET /v1/students의 items에 schoolName, phone, email, memo, paymentPhone, scratchId, githubUrl(각 nullable 문자열), activeEnrollments[].classTimes(요일과 시각 문자열 배열)를 받는다. 상세 조회에서도 paymentPhone을 받고 POST /v1/students 및 PUT /v1/students/{id}에 선택 문자열로 보낸다. 생략하면 유지하고 빈 문자열로 지운다. 서버의 권한별 마스킹을 그대로 표시한다. 비밀번호는 다루지 않는다. 백엔드 #573 배포 후 사용한다.
+
+### 관리자 수강 변경 이력
+
+관리자만 POST `/v1/academic/enrollment-history/search`에 빈 객체 또는 date, student, className, action, cursor를 보낸다. 날짜는 캠퍼스 기준 변경일이다. 최신순 최대 30개 items와 다음 요청의 nextCursor를 받는다. 필터를 바꾸면 처음부터 조회한다. 이름과 명단 상태는 조회 시점 기준이며 회차 이력은 기록 도입 이후부터 제공한다.
