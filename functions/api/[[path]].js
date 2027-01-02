@@ -144,7 +144,7 @@ export const onRequest = async ({ request, env }) => {
         const ip = request.headers.get("cf-connecting-ip");
         if (ip) target.headers.set("cf-connecting-ip", ip);
         const upstream = createCloudRunRequest(target, env.CLOUD_RUN_API_ORIGIN, env.CAMPUS_PROXY_SHARED_SECRET);
-        return fetch(new Request(upstream, { redirect: "error" }));
+        return fetch(new Request(upstream, { redirect: "manual" }));
       });
     }
     return await proxyCloudRunRequest(request, env.CLOUD_RUN_API_ORIGIN, fetch, env.CAMPUS_PROXY_SHARED_SECRET);
