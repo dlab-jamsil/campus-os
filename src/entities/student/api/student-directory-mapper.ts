@@ -22,7 +22,7 @@ const relationshipMap: Record<GuardianRelationshipDto, { value: GuardianRelation
 };
 
 const mapEnrollment = (item: StudentDirectoryItemDto["activeEnrollments"][number]) => ({
-  id: String(item.enrollmentId), status: item.enrollmentStatus.toLowerCase(), classId: String(item.classId), className: item.className,
+  classTimes: item.classTimes, id: String(item.enrollmentId), status: item.enrollmentStatus.toLowerCase(), classId: String(item.classId), className: item.className,
   courseId: String(item.courseId), courseName: item.courseName,
   instructor: item.instructorId === null ? null : { id: String(item.instructorId), name: item.instructorName ?? "이름 미등록" },
 });
@@ -34,6 +34,7 @@ export type StudentDirectoryItem = ReturnType<typeof mapStudentDirectoryItem>;
 export const mapStudentDirectoryItem = (dto: StudentDirectoryItemDto) => ({
   id: String(dto.studentId), name: dto.name, grade: dto.grade ?? "학년 미등록",
   status: statusMap[dto.status].value, statusLabel: statusMap[dto.status].label,
+  paymentPhone: dto.paymentPhone, scratchId: dto.scratchId, githubUrl: dto.githubUrl, phone: dto.phone, email: dto.email, schoolName: dto.schoolName, memo: dto.memo,
   primaryGuardian: dto.primaryGuardianId === null || dto.primaryGuardianRelationId === null ? null : {
     relationId: String(dto.primaryGuardianRelationId), guardianId: String(dto.primaryGuardianId),
     name: dto.primaryGuardianName?.trim() || null, displayName: guardianDisplayName({ name: dto.primaryGuardianName, relationship: dto.primaryGuardianRelationship }),
@@ -47,7 +48,7 @@ export const mapStudentDirectoryItem = (dto: StudentDirectoryItemDto) => ({
 export type StudentDetail = ReturnType<typeof mapStudentDetail>;
 export const mapStudentDetail = (dto: StudentDetailDto) => ({
   id: String(dto.studentId), name: dto.name, birthDate: dto.birthDate, schoolName: dto.schoolName, grade: dto.grade,
-  phone: dto.phone, email: dto.email, address: dto.address, memo: dto.memo,
+  paymentPhone: dto.paymentPhone, phone: dto.phone, email: dto.email, address: dto.address, memo: dto.memo,
   status: statusMap[dto.status].value, statusLabel: statusMap[dto.status].label,
   guardians: dto.guardians.map((guardian) => ({
     relationId: String(guardian.relationId), guardianId: String(guardian.guardianId), name: guardian.name?.trim() || null,

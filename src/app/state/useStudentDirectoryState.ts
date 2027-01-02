@@ -47,7 +47,6 @@ export function useStudentDirectoryState(onNotify: (message: string) => void, re
   const [messageHistory, setMessageHistory] = useState<FeedbackDeliveryHistory[]>([]);
   const [contactHistory, setContactHistory] = useState<FeedbackContact[]>([]);
   const [spreadsheetItems, setSpreadsheetItems] = useState<StudentDirectoryItem[]>([]);
-  const [spreadsheetDetails, setSpreadsheetDetails] = useState<Record<string, StudentDetail>>({});
   const [spreadsheetLoading, setSpreadsheetLoading] = useState(false);
   const [spreadsheetError, setSpreadsheetError] = useState<Error | null>(null);
   const spreadsheetControllerRef = useRef<AbortController | null>(null);
@@ -74,31 +73,25 @@ export function useStudentDirectoryState(onNotify: (message: string) => void, re
     const controller = new AbortController();
     spreadsheetControllerRef.current = controller;
     setSpreadsheetItems([]);
-    setSpreadsheetDetails({});
     setSpreadsheetLoading(true);
     setSpreadsheetError(null);
     try {
       const allItems = await getAllStudentDirectoryItems(requester, controller.signal, filters);
       if (controller.signal.aborted) return;
       setSpreadsheetItems(allItems);
-      const results = await Promise.allSettled(allItems.map((item) => getStudentDetail(requester, item.id, controller.signal)));
-      if (controller.signal.aborted) return;
-      const loaded = results.flatMap((result) => result.status === "fulfilled" ? [result.value] : []);
-      setSpreadsheetDetails(Object.fromEntries(loaded.map((item) => [item.id, item])));
-      if (results.some((result) => result.status === "rejected")) setSpreadsheetError(new Error("일부 학생의 상세 정보를 불러오지 못했습니다."));
     } catch (cause) {
       if (isApiError(cause) && cause.kind === "aborted") return;
       if (!controller.signal.aborted) setSpreadsheetError(cause instanceof Error ? cause : new Error("엑셀 모드 정보를 불러오지 못했습니다."));
     } finally {
       if (!controller.signal.aborted) setSpreadsheetLoading(false);
     }
-  }, [requester]);
+  }, [requester, retryKey]);
 
   useEffect(() => {
     if (!requester) {
       spreadsheetControllerRef.current?.abort();
       setPageResult(emptyPage); setDetail(null); setError(null); setIsLoading(false); setDetailLoading(false);
-      setSpreadsheetItems([]); setSpreadsheetDetails({}); setSpreadsheetError(null); setSpreadsheetLoading(false);
+      setSpreadsheetItems([]); setSpreadsheetError(null); setSpreadsheetLoading(false);
       return;
     }
     const controller = new AbortController();
@@ -237,7 +230,7 @@ export function useStudentDirectoryState(onNotify: (message: string) => void, re
 
   return {
     query: { data: { ...pageResult, detail, selectedId, filters: { keyword, grade, status } }, isLoading, isInitialLoading: isLoading && pageResult === emptyPage, detailLoading, error, retry, select, setKeyword, setGrade, setStatus, setPage,
-      spreadsheet: { data: { items: spreadsheetItems, details: spreadsheetDetails }, isLoading: spreadsheetLoading, error: spreadsheetError, load: loadSpreadsheet },
+      spreadsheet: { data: { items: spreadsheetItems }, isLoading: spreadsheetLoading, error: spreadsheetError, load: loadSpreadsheet },
       operations: { data: operations, isLoading: operationsLoading, error: operationsError, retry: () => setOperationRetryKey((key) => key + 1) }, messageHistory, contactHistory },
     commands: { create, updateProfile, replaceGuardians, addClass, changeSmsConsent },
   };

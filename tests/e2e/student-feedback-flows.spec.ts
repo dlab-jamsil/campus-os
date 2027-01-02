@@ -23,7 +23,8 @@ test("관리자는 엑셀 모드에서 전체 학생 상세 셀을 한 번에 �
   await page.getByRole("button", { name: "전체 정보", exact: true }).click();
   const table = page.getByRole("table", { name: "학생 정보 엑셀 모드" });
   await expect(table).toBeVisible();
-  await expect(table.getByRole("columnheader", { name: "생년월일" })).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: "생년월일" })).toHaveCount(0);
+  for (const value of ["토 10:00", "practice", "https://github.com/example", "010-0000-3456"]) await expect(table.getByRole("cell", { name: value }).first()).toBeVisible();
   await expect(table.getByRole("cell", { name: "010-0000-2222" })).toBeVisible();
   await expect(table.getByRole("cell", { name: "010-0000-2223" })).toBeVisible();
 
@@ -59,6 +60,7 @@ test("관리자는 stable student ID로 기본정보와 보호자 관계를 별�
   await page.getByRole("button", { name: "기본정보 수정", exact: true }).click();
   await expect(page.getByLabel(/보호자 .* 이메일/)).toHaveCount(0);
   await expect(page.getByLabel("이메일", { exact: true })).toBeVisible();
+  await page.getByLabel("결제 연락처", { exact: true }).fill("010-0000-3456");
   await page.getByLabel("이름", { exact: true }).fill("변경된 학생");
   await page.getByRole("button", { name: "변경 내용 확인", exact: true }).click();
   await page.getByRole("button", { name: "변경 사항 저장", exact: true }).click();
@@ -69,7 +71,7 @@ test("관리자는 stable student ID로 기본정보와 보호자 관계를 별�
   await page.getByRole("button", { name: "변경 내용 확인", exact: true }).click();
   await page.getByRole("button", { name: "변경 사항 저장", exact: true }).click();
   await expect.poll(() => mock.getStudentMutations()).toEqual([
-    expect.objectContaining({ path: "/api/v1/students/4", body: expect.objectContaining({ name: "변경된 학생" }) }),
+    expect.objectContaining({ path: "/api/v1/students/4", body: expect.objectContaining({ paymentPhone: "010-0000-3456", name: "변경된 학생" }) }),
     expect.objectContaining({ path: "/api/v1/students/4/guardians", body: expect.objectContaining({ guardians: expect.arrayContaining([expect.objectContaining({ guardianId: 41, relationship: "FATHER" })]) }) }),
   ]);
 });

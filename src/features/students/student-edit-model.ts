@@ -11,7 +11,7 @@ export type StudentEditControl = {
 };
 export const profileDraft = (student: StudentDetail): StudentProfileInput => ({
   id: student.id, name: student.name, birthDate: student.birthDate, schoolName: student.schoolName,
-  grade: student.grade, phone: student.phone, email: student.email, address: student.address, memo: student.memo,
+  grade: student.grade, paymentPhone: student.paymentPhone, phone: student.phone, email: student.email, address: student.address, memo: student.memo,
 });
 export const guardianDraft = (student: StudentDetail): GuardianRelationInput[] => student.guardians.map(guardian => ({
   guardianId: guardian.guardianId, name: guardian.name, phone: guardian.phone, contactMemo: guardian.contactMemo,
