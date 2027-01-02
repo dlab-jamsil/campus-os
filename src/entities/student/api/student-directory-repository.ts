@@ -5,7 +5,7 @@ import { asId, asRecord } from "../../../shared/api/wire-contract";
 
 export type StudentRequester = { request<T>(path: string, options?: ApiRequestOptions): Promise<ApiResponse<T>> };
 export type StudentDirectoryQuery = { keyword?: string; status?: StudentStatusDto; grade?: string; instructorId?: string; stageId?: string; page: number; size?: number; signal?: AbortSignal };
-export type StudentProfileInput = Pick<StudentDetail, "name" | "birthDate" | "schoolName" | "grade" | "phone" | "email" | "address" | "memo"> & { id: string; status?: StudentStatusDto; confirmRegistration?: boolean };
+export type StudentProfileInput = Pick<StudentDetail, "name" | "birthDate" | "schoolName" | "grade" | "phone" | "email" | "address" | "memo"> & { id: string; paymentPhone?: string | null; status?: StudentStatusDto; confirmRegistration?: boolean };
 export type GuardianRelationInput = { guardianId?: string; name?: string | null; phone?: string; contactMemo?: string | null; relationship: GuardianRelationshipDto; primary: boolean };
 export type StudentOnboardingInput = Omit<StudentProfileInput, "id" | "confirmRegistration" | "status"> & { status: StudentStatusDto; classId: string; initialStageId: string | null; firstClassDate?: string; guardians: GuardianRelationInput[] };
 
@@ -64,6 +64,7 @@ const optionalName = (name: string | null | undefined) => name === undefined ? u
 export const createStudent = async (requester: StudentRequester, input: StudentOnboardingInput) => {
   const response = await requester.request(`/v1/students`, { method: "POST", body: {
     name: input.name, birthDate: input.birthDate, schoolName: input.schoolName, grade: input.grade,
+    ...(input.paymentPhone != null ? { paymentPhone: input.paymentPhone.trim() } : {}),
     phone: input.phone, email: input.email, address: input.address, memo: input.memo, status: input.status,
     classId: Number(input.classId), initialStageId: input.initialStageId ? Number(input.initialStageId) : null,
     ...(input.firstClassDate ? { firstClassDate: input.firstClassDate } : {}),
@@ -76,6 +77,7 @@ export const createStudent = async (requester: StudentRequester, input: StudentO
 export const updateStudentProfile = async (requester: StudentRequester, input: StudentProfileInput) => {
   await requester.request(`/v1/students/${encodeURIComponent(input.id)}`, { method: "PUT", body: {
     name: input.name, birthDate: input.birthDate, schoolName: input.schoolName, grade: input.grade,
+    ...(input.paymentPhone != null ? { paymentPhone: input.paymentPhone.trim() } : {}),
     phone: input.phone, email: input.email, address: input.address, memo: input.memo,
     ...(input.status !== undefined ? { status: input.status === "TEMPORARY" ? "ACTIVE" : input.status } : {}),
     ...(input.confirmRegistration && { confirmRegistration: true }),

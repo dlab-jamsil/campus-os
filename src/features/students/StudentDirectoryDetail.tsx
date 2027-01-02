@@ -95,7 +95,7 @@ export function StudentDirectoryDetail({ editControl, lifecycleActions, prominen
           </article>{feedbackPanel}{operationPanel}
         </>}
         {tab === "info" && <article className={styles.panel}><div className="section-heading"><h3>학생 기본정보</h3>{canManage && <IconButton label="기본정보 수정" onClick={() => startEditing("profile")}><Pencil aria-hidden="true" size={17} /></IconButton>}</div>
-          <dl className={styles.readGrid}>{[["이름", student.name], ["상태", student.statusLabel], ["학교", student.schoolName], ["학년", schoolGrade(student.grade ?? "", student.status)], ["생년월일", student.birthDate], ["학생 연락처", student.phone], ["이메일", student.email], ["주소", student.address], ["내부 메모", student.memo]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "—"}</dd></div>)}</dl>
+          <dl className={styles.readGrid}>{[["이름", student.name], ["상태", student.statusLabel], ["학교", student.schoolName], ["학년", schoolGrade(student.grade ?? "", student.status)], ["생년월일", student.birthDate], ["학생 연락처", student.phone], ["결제 연락처", student.paymentPhone], ["이메일", student.email], ["주소", student.address], ["내부 메모", student.memo]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "—"}</dd></div>)}</dl>
         </article>}
       </div>}
     </>}

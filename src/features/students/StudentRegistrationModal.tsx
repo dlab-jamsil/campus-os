@@ -26,6 +26,7 @@ export function StudentRegistrationModal({ classes, error, isPending, onClose, o
   onSubmit: (input: StudentOnboardingInput) => Promise<void>; stages: StageOption[];
 }) {
   const [name, setName] = useState("");
+  const [paymentPhone, setPaymentPhone] = useState("");
   const [birthDate, setBirthDate] = useState("");
   const [schoolName, setSchoolName] = useState("");
   const [grade, setGrade] = useState("");
@@ -37,7 +38,7 @@ export function StudentRegistrationModal({ classes, error, isPending, onClose, o
   const [memo, setMemo] = useState("");
   const [primary, setPrimary] = useState<GuardianDraft>(emptyGuardian("MOTHER"));
   const [additional, setAdditional] = useState<GuardianDraft | null>(null);
-  const dirty = Boolean(name || birthDate || schoolName || grade || classId || initialStageId || memo || status !== "ACTIVE" || firstClassDate !== today || primary.phone || primary.contactMemo || primary.relationship !== "MOTHER" || additional);
+  const dirty = Boolean(paymentPhone || name || birthDate || schoolName || grade || classId || initialStageId || memo || status !== "ACTIVE" || firstClassDate !== today || primary.phone || primary.contactMemo || primary.relationship !== "MOTHER" || additional);
   const { confirmDiscard } = useUnsavedChanges(dirty);
   const close = () => confirmDiscard(onClose);
   const selectedClass = classes.find((item) => item.id === classId);
@@ -47,7 +48,7 @@ export function StudentRegistrationModal({ classes, error, isPending, onClose, o
   const availableStages = useMemo(() => stages.filter((stage) => stage.courseId === selectedClass?.courseId), [selectedClass?.courseId, stages]);
   const phoneValid = (phone: string) => /^01[016789]-?\d{3,4}-?\d{4}$/.test(phone);
   const additionalValid = !additional || (!additional.contactMemo.trim() && !additional.phone.trim()) || phoneValid(additional.phone);
-  const canSubmit = Boolean(name.trim() && grade && classId && firstClassDate >= today && phoneValid(primary.phone) && additionalValid);
+  const canSubmit = Boolean(name.trim() && grade && classId && firstClassDate >= today && phoneValid(primary.phone) && additionalValid && (!paymentPhone || phoneValid(paymentPhone)));
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -55,7 +56,7 @@ export function StudentRegistrationModal({ classes, error, isPending, onClose, o
     const guardianInputs = [primary, ...(additional?.phone.trim() ? [additional] : [])];
     await onSubmit({
       name: name.trim(), birthDate: birthDate ? birthDate as StudentOnboardingInput["birthDate"] : null,
-      schoolName: schoolName.trim() || null, grade, phone: null, email: null, address: null, memo: memo.trim() || null,
+      schoolName: schoolName.trim() || null, grade, paymentPhone: paymentPhone || null, phone: null, email: null, address: null, memo: memo.trim() || null,
       status, classId, initialStageId: initialStageId || null, firstClassDate,
       guardians: guardianInputs.map((guardian, index) => ({ name: null, phone: guardian.phone.trim(),
         contactMemo: guardian.contactMemo.trim() || null,
@@ -74,6 +75,7 @@ export function StudentRegistrationModal({ classes, error, isPending, onClose, o
       <fieldset disabled={isPending} className={styles.fields}><div className={styles.profileGrid}>
         <label><span>학생명 (필수)</span><input aria-label="학생명" required autoFocus onChange={(event) => setName(event.target.value)} value={name} /></label>
         <label><span>학년 (필수)</span><select aria-label="학년" required onChange={(event) => setGrade(event.target.value)} value={grade}><option value="">학년 선택</option>{gradeOptions.map((item) => <option key={item}>{item}</option>)}</select></label>
+        <label><span>결제 연락처</span><input inputMode="tel" onChange={event => setPaymentPhone(event.target.value)} value={paymentPhone} aria-invalid={!!paymentPhone && !phoneValid(paymentPhone)} />{paymentPhone && !phoneValid(paymentPhone) && <small>휴대폰 번호를 확인해 주세요.</small>}</label>
         <label><span>생년월일</span><input onChange={(event) => setBirthDate(event.target.value)} type="date" value={birthDate} /></label>
         <label><span>학교</span><input onChange={(event) => setSchoolName(event.target.value)} value={schoolName} /></label>
         <label><span>최초 반 (필수)</span><select required aria-label="최초 반" onChange={(event) => { setClassId(event.target.value); setInitialStageId(""); }} value={classId}><option value="">반 선택</option>{classes.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.courseName}</option>)}</select></label>

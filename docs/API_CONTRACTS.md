@@ -792,3 +792,6 @@ null, 미래의 알 수 없는 값은 UNKNOWN으로 처리한다. null/UNKNOWN�
 ## 운영 도우미
 
 [대화 API](https://github.com/dlab-jamsil/dlab-jamsil-campus_backend/blob/5d5cdeb2/docs/ASSISTANT_API.md)와 [확인·취소 API](https://github.com/dlab-jamsil/dlab-jamsil-campus_backend/blob/5d5cdeb2/docs/ASSISTANT_TOOLS.md)를 따른다. 첫 안내 확인은 기존 작성 도우미의 PUT 요청을 공유한다. 전송 재시도는 같은 메시지 식별자를 유지하며, 확인 시 409 STALE이면 새 카드에서 다시 확인한다. 알 수 없는 행동은 실행하지 않는다. 확인 요청을 재시도할 때도 같은 요청 식별자를 쓴다. 대화 중 사용 중지나 권한 거절 응답을 받으면 화면에서 대화와 확인 카드를 비운다. 권한을 다시 확인해도 이전 요청은 복원하지 않는다.
+
+### 학생 표와 결제 연락처 (#269)
+기존 권한·캠퍼스 범위에서 GET /v1/students의 items에 schoolName, phone, email, memo, paymentPhone, scratchId, githubUrl(각 nullable 문자열), activeEnrollments[].classTimes(요일과 시각 문자열 배열)를 받는다. 상세 조회에서도 paymentPhone을 받고 POST /v1/students 및 PUT /v1/students/{id}에 선택 문자열로 보낸다. 생략하면 유지하고 빈 문자열로 지운다. 서버의 권한별 마스킹을 그대로 표시한다. 비밀번호는 다루지 않는다. 백엔드 #573 배포 후 사용한다.
