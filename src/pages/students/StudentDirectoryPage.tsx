@@ -1,3 +1,5 @@
+import type { SendStudentChange } from "../../entities/student/api/student-grid-repository";
+import { StudentGrid } from "../../features/students/StudentGrid";
 import { gradeOptions, schoolGrade } from "../../entities/student/school-year";
 import type { StudentLabeler } from "../../entities/student/student-label";
 import { List, Table2, UserPlus } from "lucide-react";
@@ -97,6 +99,7 @@ type Props = {
     operations: { data: { items: StudentOperation[]; totalElements: number }; isLoading: boolean; error: Error | null; retry: () => void }; messageHistory: FeedbackDeliveryHistory[]; contactHistory: FeedbackContact[];
   };
   commands: {
+    grid: { execute: SendStudentChange };
     addClass: { execute: (input: { studentId: string; classId: string; effectiveDate: string; idempotencyKey: string }) => Promise<void>; isPending: boolean };
     create: { execute: (input: StudentOnboardingInput) => Promise<string>; isPending: boolean; error: Error | null };
     updateProfile: { execute: (input: StudentProfileInput) => Promise<void>; isPending: boolean };
@@ -121,6 +124,7 @@ export function StudentDirectoryPage({ feedbackReports, assessment, stageNames, 
   const registrationSelection = useRef(false);
   useEffect(() => { if (registrationSelection.current && selectedId) { registrationSelection.current = false; const next = new URLSearchParams(searchParams); next.set("student", selectedId); setSearchParams(next, { replace: true }); } }, [selectedId, searchParams, setSearchParams]);
   const [registeredId, setRegisteredId] = useState<string | null>(null);
+  const [grid, setGrid] = useState<"create" | StudentDirectoryItem[] | null>(null);
   const [registrationOpen, setRegistrationOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "spreadsheet">(canManage ? "spreadsheet" : "list");
   const registrationClasses = useMemo(() => [...new Map([...registrationSessions].sort((a, b) => a.date.localeCompare(b.date)).map((session) => [session.classId, { lastSessionDate: session.date, id: session.classId, name: session.className, courseId: session.courseId, courseName: session.courseName }])).values()], [registrationSessions]);
@@ -153,7 +157,7 @@ export function StudentDirectoryPage({ feedbackReports, assessment, stageNames, 
       <AsyncStateNotice error={query.error} isLoading={query.isInitialLoading} isPending={false} onRetry={query.retry} />
       <p className={styles.resultsSummary} role="status">{query.isLoading ? "검색 중" : `${totalElements}명`}{operationSummary.list.data?.scope === "ASSIGNED" && " · 담당 학생 기준"}</p>
       {operationSummary.list.error && <OperationFailure error={operationSummary.list.error} onRetry={operationSummary.list.retry} />}
-      {!query.isLoading && items.length === 0 ? <div className="empty-state">권한 범위와 조건에 맞는 학생이 없습니다.</div> : viewMode === "spreadsheet" ? <StudentSpreadsheetView error={query.spreadsheet.error} isLoading={query.spreadsheet.isLoading} onRetry={() => query.spreadsheet.load(filters)} onSelect={selectStudent} rows={query.spreadsheet.data.items} /> : <div className={styles.table} role="table" aria-label="학생 목록">
+      {!query.isLoading && items.length === 0 ? <div className="empty-state">권한 범위와 조건에 맞는 학생이 없습니다.</div> : viewMode === "spreadsheet" ? <StudentSpreadsheetView onEdit={canManage && !query.isLoading ? setGrid : undefined} error={query.spreadsheet.error} isLoading={query.spreadsheet.isLoading} onRetry={() => query.spreadsheet.load(filters)} onSelect={selectStudent} rows={query.spreadsheet.data.items} /> : <div className={styles.table} role="table" aria-label="학생 목록">
         <div className={styles.head} role="row"><span>학생</span><span>보호자</span><span>수강 과정</span><span>단계</span><span>상태</span><span>최근 4주 출결{operationSummary.list.data?.items[0] && <small>{operationSummary.list.data.items[0].attendanceSummary.from} ~ {operationSummary.list.data.items[0].attendanceSummary.to}</small>}</span><span>미작성 피드백</span></div>
         {items.map((student) => {
           const { data, error, isLoading } = operationSummary.list;
@@ -174,6 +178,12 @@ export function StudentDirectoryPage({ feedbackReports, assessment, stageNames, 
       {viewMode === "list" && <Pagination className={styles.pagination} label="학생 목록 페이지" onPageChange={query.setPage} page={page} totalPages={totalPages} />}
     </article>
     {selectedPanel && <aside className={styles.detail} aria-label="학생 읽기 패널">{selectedPanel}</aside>}</div>
-    {registrationOpen && <StudentRegistrationModal sessions={registrationSessions} seatHolds={lifecycle.canManage ? lifecycle.seatHolds : undefined} classes={registrationClasses} error={commands.create.error} isPending={commands.create.isPending} onClose={() => setRegistrationOpen(false)} onSubmit={async (input) => { registrationSelection.current = true; try { const id = await commands.create.execute(input); setRegisteredId(id); setRegistrationOpen(false); } catch (error) { registrationSelection.current = false; throw error; } }} stages={registrationStages} />}
+    {grid && canManage && <StudentGrid students={grid === "create" ? undefined : grid}
+      classes={registrationClasses} stages={registrationStages} seatHolds={lifecycle.canManage ? lifecycle.seatHolds : undefined}
+      send={commands.grid.execute} onClose={refresh => {
+        setGrid(null);
+        if (refresh) query.retry();
+      }} />}
+    {registrationOpen && <StudentRegistrationModal onMultiple={() => { setRegistrationOpen(false); setGrid("create"); }} sessions={registrationSessions} seatHolds={lifecycle.canManage ? lifecycle.seatHolds : undefined} classes={registrationClasses} error={commands.create.error} isPending={commands.create.isPending} onClose={() => setRegistrationOpen(false)} onSubmit={async (input) => { registrationSelection.current = true; try { const id = await commands.create.execute(input); setRegisteredId(id); setRegistrationOpen(false); } catch (error) { registrationSelection.current = false; throw error; } }} stages={registrationStages} />}
   </section>;
 }

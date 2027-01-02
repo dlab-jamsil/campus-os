@@ -1,3 +1,4 @@
+import { runStudentGridChange, type StudentGridChange } from "../../entities/student/api/student-grid-repository";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { studentLabels, type StudentLabeler } from "../../entities/student/student-label";
 import { changeEnrollments } from "../../entities/schedule/api/student-assignment-repository";
@@ -174,6 +175,10 @@ export function useStudentDirectoryState(onNotify: (message: string) => void, re
     return () => controller.abort();
   }, [requester, retryKey, selectedId]);
 
+  const grid = useAsyncCommand(async (change: StudentGridChange) => {
+    if (!requester) throw new Error("학생 API에 연결되어 있지 않습니다.");
+    return runStudentGridChange(requester, change);
+  });
   const create = useAsyncCommand(async (input: StudentOnboardingInput) => {
     if (!requester) throw new Error("학생 API에 연결되어 있지 않습니다.");
     const studentId = await createStudent(requester, input);
@@ -238,6 +243,6 @@ export function useStudentDirectoryState(onNotify: (message: string) => void, re
     query: { data: { ...pageResult, detail, selectedId, filters: { keyword, grade, status } }, isLoading, isInitialLoading: isLoading && pageResult === emptyPage, detailLoading, error, retry, select, setKeyword, setGrade, setStatus, setPage,
       spreadsheet: { data: { items: spreadsheetItems }, isLoading: spreadsheetLoading, error: spreadsheetError, load: loadSpreadsheet },
       operations: { data: operations, isLoading: operationsLoading, error: operationsError, retry: () => setOperationRetryKey((key) => key + 1) }, messageHistory, contactHistory },
-    commands: { create, updateProfile, replaceGuardians, addClass, changeSmsConsent },
+    commands: { grid, create, updateProfile, replaceGuardians, addClass, changeSmsConsent },
   };
 }

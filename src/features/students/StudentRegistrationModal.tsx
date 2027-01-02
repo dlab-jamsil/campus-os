@@ -20,8 +20,8 @@ const relationships: { value: GuardianRelationshipDto; label: string }[] = [
 ];
 const emptyGuardian = (relationship: GuardianRelationshipDto): GuardianDraft => ({ phone: "", contactMemo: "", relationship });
 
-export function StudentRegistrationModal({ classes, error, isPending, onClose, onSubmit, stages, sessions = [], seatHolds }: {
-  classes: ClassOption[]; error: Error | null; isPending: boolean; onClose: () => void;
+export function StudentRegistrationModal({ onMultiple, classes, error, isPending, onClose, onSubmit, stages, sessions = [], seatHolds }: {
+  onMultiple: () => void; classes: ClassOption[]; error: Error | null; isPending: boolean; onClose: () => void;
   sessions?: ScheduleSession[]; seatHolds?: SeatHoldLoader;
   onSubmit: (input: StudentOnboardingInput) => Promise<void>; stages: StageOption[];
 }) {
@@ -70,7 +70,7 @@ export function StudentRegistrationModal({ classes, error, isPending, onClose, o
     <label className={styles.wide}><span>연락 메모</span><input aria-label={`${prefix} 연락 메모`} onChange={(event) => onChange({ ...guardian, contactMemo: event.target.value })} value={guardian.contactMemo} /></label>
   </div>;
 
-  return <Modal ariaLabel="학생 등록" placement="drawer" className={styles.modal} dismissible={!isPending} onClose={close} title="학생 등록">
+  return <Modal headerAction={<button className="ghost-button" disabled={isPending} onClick={() => confirmDiscard(onMultiple)} type="button">여러 명 등록</button>} ariaLabel="학생 등록" placement="drawer" className={styles.modal} dismissible={!isPending} onClose={close} title="학생 등록">
     <form className={styles.form} onSubmit={(event) => void submit(event).catch(() => undefined)}>
       <fieldset disabled={isPending} className={styles.fields}><div className={styles.profileGrid}>
         <label><span>학생명 (필수)</span><input aria-label="학생명" required autoFocus onChange={(event) => setName(event.target.value)} value={name} /></label>

@@ -11,6 +11,7 @@ type Props = {
   error: Error | null;
   isLoading: boolean;
   onRetry: () => void;
+  onEdit?: (students: StudentDirectoryItem[]) => void;
   onSelect: (id: string) => void;
   rows: StudentDirectoryItem[];
 };
@@ -51,7 +52,7 @@ function copyText(value: string) {
   return /^\s*[=+@-]/.test(text) && text !== "-" ? "'" + text : text;
 }
 
-export function StudentSpreadsheetView({ error, isLoading, onRetry, onSelect, rows }: Props) {
+export function StudentSpreadsheetView({ error, isLoading, onRetry, onEdit, onSelect, rows }: Props) {
   const [columns, setColumns] = useState<readonly Column[]>(studentColumns);
   const [order, setOrder] = useState<string[]>([]);
   const [sort, setSort] = useState<{ column: Column; desc: boolean }>();
@@ -123,6 +124,8 @@ export function StudentSpreadsheetView({ error, isLoading, onRetry, onSelect, ro
       {error && <span className={styles.error} role="alert">학생 정보를 불러오지 못했습니다.<button onClick={onRetry} type="button">다시 불러오기</button></span>}
       <button type="button" className="ghost-button" disabled={!order.length && !sort && columns === studentColumns}
         onClick={() => { setSort(undefined); setOrder([]); setColumns(studentColumns); select(undefined); }}>초기화</button>
+      {onEdit && data.length > 0 && !isLoading && !error &&
+        <button className="ghost-button" type="button" onClick={() => onEdit(data.map(row => row.student))}>수정하기</button>}
     </div>
     <div className={styles.track} ref={top} onScroll={e => { shell.current!.scrollLeft = e.currentTarget.scrollLeft; }}><div /></div>
     <div className={styles.shell} ref={shell} onMouseUpCapture={() => { dragging.current = false; }} tabIndex={0} aria-describedby="spreadsheet-copy-guide"

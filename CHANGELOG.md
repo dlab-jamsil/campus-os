@@ -2,6 +2,7 @@
 
 ## 미출시
 
+- 학생 관리에서 여러 명을 표에 입력해 등록하거나 수정하고, 저장되지 않은 행만 다시 제출할 수 있다. ([#271](https://github.com/dlab-jamsil/campus-os/issues/271))
 - 운영기록, 수업 메모, 진단 테스트 배정과 문자 기록·미리보기에서 학생을 이름으로 검색한다. ([#292](https://github.com/dlab-jamsil/campus-os/issues/292))
 
 - 강사는 교안에서 실시간 연결을 기다리는 동안 학생이 저장한 코드를 읽을 수 있다. ([#294](https://github.com/dlab-jamsil/campus-os/issues/294))
