@@ -131,6 +131,41 @@ test("학생 자동 저장과 교사의 수정·학생별 코드 분리·원격 
   }
 });
 
+test("교안에서 같은 이름과 학년의 학생을 번호로 구분하고 키보드로 선택한다", async ({ page }) => {
+  const roster = Array.from({ length: 18 }, (_, index) => ({
+    studentId: 4 + index, name: index === 0 || index === 17 ? "예시학생" : `학생${index}`, grade: "초5",
+  }));
+  await installAuthMock(page, { capabilities: ["MATERIALS_EDIT"], scheduleRoster: [], tutoringStudents: roster });
+  await page.goto("/lessons?lesson=201"); await loginAs(page, "Young 강사");
+  const runner = page.getByLabel("Python 코드 실행기").first();
+  const picker = runner.getByRole("combobox", { name: "코드를 볼 학생" });
+  await expect(picker).toHaveValue(/학생 번호 4\)/);
+  await picker.press("ArrowDown");
+  await picker.press("End");
+  await expect(runner.getByRole("option").last()).toBeInViewport();
+  await picker.fill("없는학생");
+  await expect(runner.getByText("일치하는 학생이 없습니다.")).toBeVisible();
+  await picker.fill("예시학생");
+  await expect(runner.getByRole("option")).toHaveCount(2);
+  await picker.press("ArrowDown");
+  await picker.press("Enter");
+  await expect(picker).toHaveValue(/학생 번호 21\)/);
+});
+
+test("담당 학생 조회에 실패하면 다시 시도할 수 있고 빈 목록에서는 코드를 열지 않는다", async ({ page }) => {
+  await installAuthMock(page, { capabilities: ["MATERIALS_EDIT"], tutoringStudents: [] });
+  let fail = true;
+  await page.route("**/lesson-tutoring/lessons/201/students", route => fail ? route.fulfill({ status: 503, json: {} }) : route.fallback());
+  await page.goto("/lessons?lesson=201"); await loginAs(page, "Young 강사");
+  const runner = page.getByLabel("Python 코드 실행기").first();
+  const retry = runner.getByRole("button", { name: "학생 목록 다시 불러오기" });
+  await expect(retry).toBeVisible();
+  fail = false;
+  await retry.click();
+  await expect(runner.getByPlaceholder("담당 학생 없음")).toBeDisabled();
+  await expect(runner.getByRole("button", { name: "학생 코드 열기" })).toBeDisabled();
+});
+
 test("학생 코드가 재접속·초기화·새로고침 뒤에도 동기화된다", async ({ tutoring }) => {
   const { student, server } = tutoring;
   const { teacherEditor, studentRunner, studentEditor } = await openStudentDraft(tutoring);
@@ -175,39 +210,4 @@ test("학생 부재 중 교사가 저장한 코드를 재입장 때 복원한다
   await showReaderPane(student);
   await expect(studentRunner.getByRole("status").filter({ hasText: /^코드 저장됨/ })).toBeVisible();
   await expect.poll(() => editorCode(studentEditor)).toBe('print("다음 수업 안내")');
-});
-
-test("교안에서 같은 이름과 학년의 학생을 번호로 구분하고 키보드로 선택한다", async ({ page }) => {
-  const roster = Array.from({ length: 18 }, (_, index) => ({
-    studentId: 4 + index, name: index === 0 || index === 17 ? "예시학생" : `학생${index}`, grade: "초5",
-  }));
-  await installAuthMock(page, { capabilities: ["MATERIALS_EDIT"], scheduleRoster: [], tutoringStudents: roster });
-  await page.goto("/lessons?lesson=201"); await loginAs(page, "Young 강사");
-  const runner = page.getByLabel("Python 코드 실행기").first();
-  const picker = runner.getByRole("combobox", { name: "코드를 볼 학생" });
-  await expect(picker).toHaveValue(/학생 번호 4\)/);
-  await picker.press("ArrowDown");
-  await picker.press("End");
-  await expect(runner.getByRole("option").last()).toBeInViewport();
-  await picker.fill("없는학생");
-  await expect(runner.getByText("일치하는 학생이 없습니다.")).toBeVisible();
-  await picker.fill("예시학생");
-  await expect(runner.getByRole("option")).toHaveCount(2);
-  await picker.press("ArrowDown");
-  await picker.press("Enter");
-  await expect(picker).toHaveValue(/학생 번호 21\)/);
-});
-
-test("담당 학생 조회에 실패하면 다시 시도할 수 있고 빈 목록에서는 코드를 열지 않는다", async ({ page }) => {
-  await installAuthMock(page, { capabilities: ["MATERIALS_EDIT"], tutoringStudents: [] });
-  let fail = true;
-  await page.route("**/lesson-tutoring/lessons/201/students", route => fail ? route.fulfill({ status: 503, json: {} }) : route.fallback());
-  await page.goto("/lessons?lesson=201"); await loginAs(page, "Young 강사");
-  const runner = page.getByLabel("Python 코드 실행기").first();
-  const retry = runner.getByRole("button", { name: "학생 목록 다시 불러오기" });
-  await expect(retry).toBeVisible();
-  fail = false;
-  await retry.click();
-  await expect(runner.getByPlaceholder("담당 학생 없음")).toBeDisabled();
-  await expect(runner.getByRole("button", { name: "학생 코드 열기" })).toBeDisabled();
 });
