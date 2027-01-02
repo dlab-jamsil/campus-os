@@ -88,3 +88,28 @@ test("첨부파일 저장소에는 프록시 비밀과 IP를 전달하지 않는
   expect(requests[1].headers.has("x-campus-client-ip")).toBe(false);
   expect(await response.text()).toBe("file");
 });
+
+test("학생 세션 요청은 리디렉션을 따라가지 않고 잘못된 인증과 서버 장애를 구분한다", async () => {
+  const original = globalThis.fetch;
+  const campus = "https://campus.example.org";
+  try {
+    for (const [status, expected] of [[401, 401], [307, 502]]) {
+      const calls = [];
+      globalThis.fetch = async request => {
+        calls.push([request.url, request.redirect]);
+        return new Response(null, { status, headers: { Location: "https://other.example.org/" } });
+      };
+      const request = new Request(campus + "/api/v1/student-session/start", {
+        method: "POST", headers: { Origin: campus, "Content-Type": "application/json" },
+        body: JSON.stringify({ refreshToken: "a".repeat(43) }),
+      });
+      const result = await onRequest({ request, env: { CAMPUS_ORIGIN: campus, CLOUD_RUN_API_ORIGIN: origin } });
+      expect(calls).toEqual([[origin + "/api/v1/auth/browser/start", "manual"]]);
+      expect(result.status).toBe(expected);
+      expect(result.headers.has("Location")).toBe(false);
+      expect(result.headers.has("Set-Cookie")).toBe(false);
+    }
+  } finally {
+    globalThis.fetch = original;
+  }
+});
