@@ -1,6 +1,5 @@
-.region { display: grid; gap: 8px; min-width: 0; }
+.region { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; min-width: 0; }
 .guide { display: flex; min-height: 28px; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
-.guide kbd { padding: 2px 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 3px; background: #fff; color: var(--ink); font: inherit; }
 .guide [role="alert"] { color: var(--rose-ink); }
 .error { display: inline-flex; align-items: center; gap: 8px; }
 .error button { min-height: 30px; padding: 0 8px; border: 1px solid #e7b9ad; border-radius: 4px; background: #fff; color: var(--rose-ink); cursor: pointer; }
@@ -12,10 +11,23 @@
 .table th:first-child, .table td:first-child { position: sticky; left: 0; z-index: 2; background: #faf9f7; }
 .table thead th:first-child { z-index: 4; background: #2a2724; }
 .table tbody tr:hover td, .table tbody tr:hover th { background: #fff8f4; }
-.table td:last-child { min-width: 54px; width: 54px; text-align: center; }
-.table td button { width: 40px; min-height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: #fff; cursor: pointer; }
-.table td button:hover, .table td button:focus-visible { border-color: var(--brand); background: var(--brand-soft); }
 @media (max-width: 620px) {
-  .guide { align-items: flex-start; flex-direction: column; gap: 4px; }
-  .shell { max-height: calc(100vh - 320px); }
+  .shell { max-height: max(12rem, calc(100vh - 320px)); }
+}
+.track { overflow-x: auto; margin-inline: 1px; }
+.track div { height: 1px; }
+.shell { scroll-padding: 42px 0 0 96px; }
+.table tr > :first-child { min-width: 92px; width: 92px; padding: 2px; text-align: center; }
+.table tr > td:first-child button { display: inline-flex; align-items: center; justify-content: center; width: 42px; min-height: 42px; vertical-align: middle; color: var(--ink); }
+.table thead th { padding-block: 0; }
+.table thead button { width: 100%; display: flex; gap: 6px; justify-content: space-between; align-items: center; min-height: 42px; color: inherit; font: inherit; }
+.table button { border: none; background: transparent; cursor: pointer; }
+.table thead button:hover { text-decoration: underline; }
+.table button[draggable] { cursor: grab; }
+.table button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.table tbody tr [data-selected], .table tbody tr:hover [data-selected] { background: var(--brand-soft); box-shadow: inset 0 0 0 1px var(--brand); }
+.table tbody tr > :not(:first-child) { cursor: cell; }
+@media (max-width: 620px) {
+  .guide { flex-direction: row; align-items: center; }
+  .guide button { flex-shrink: 0; }
 }
