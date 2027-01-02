@@ -1,3 +1,4 @@
+import { schoolGrade } from "../../entities/student/school-year";
 import { studentNumber } from "../../entities/student/student-label";
 import { StudentEnrollments } from "./StudentEnrollments";
 import { ChevronLeft, Pencil } from "lucide-react";
@@ -63,7 +64,7 @@ export function StudentFullProfile({ summaryPanel, editControl, lifecycleActions
     <IconButton plain label="학생 목록" onClick={() => confirmDiscard(onBack)} type="button"><ChevronLeft aria-hidden="true" size={18} /></IconButton>
     <AsyncStateNotice error={error} isLoading={isLoading} isPending={profilePending || guardiansPending} onRetry={onRetry} />
     {student && <>
-      <header className={styles.header}><div><div className={styles.title}><h2 ref={heading} tabIndex={-1}>{student.name}</h2><StatusBadge status={student.statusLabel} /></div><span>{student.grade ?? "학년 미등록"} · {studentNumber(student.id)} · {student.schoolName ?? "학교 미등록"} · 담당 {Array.from(new Set(student.enrollments.map(item => item.instructor?.name).filter(Boolean))).join(", ") || "미배정"}</span></div><div className={styles.headerActions}>{canManage && !editing && <IconButton tone="primary" label="편집" type="button" onClick={() => startEditing("profile")}><Pencil aria-hidden="true" size={18} /></IconButton>}{!editing && lifecycleActions}</div>{!canManage && <p>담당 학생의 연락처는 마스킹되며 기본정보는 읽기만 가능합니다.</p>}</header>
+      <header className={styles.header}><div><div className={styles.title}><h2 ref={heading} tabIndex={-1}>{student.name}</h2><StatusBadge status={student.statusLabel} /></div><span>{schoolGrade(student.grade ?? "학년 미등록", student.status)} · {studentNumber(student.id)} · {student.schoolName ?? "학교 미등록"} · 담당 {Array.from(new Set(student.enrollments.map(item => item.instructor?.name).filter(Boolean))).join(", ") || "미배정"}</span></div><div className={styles.headerActions}>{canManage && !editing && <IconButton tone="primary" label="편집" type="button" onClick={() => startEditing("profile")}><Pencil aria-hidden="true" size={18} /></IconButton>}{!editing && lifecycleActions}</div>{!canManage && <p>담당 학생의 연락처는 마스킹되며 기본정보는 읽기만 가능합니다.</p>}</header>
       {!editing && prominentAccount && accountPanel}
       {!editing && canManage && (student.status === "temporary" || (canManageStatus && student.status === "waiting")) && <StudentRegistrationStatusAction student={student} pending={profilePending} onSave={onSaveProfile} />}
       {!editing && <PageTabs id="student-profile" value={tab} options={profileTabs} controls="student-profile-panel" className={styles.tabs} ariaLabel="학생 프로필 탭" onChange={next => confirmDiscard(() => setTab(next))} />}
@@ -78,7 +79,7 @@ export function StudentFullProfile({ summaryPanel, editControl, lifecycleActions
           </article>{notesPanel}{operationPanel}
         </>}
         {tab === "overview" && <article className={styles.panel}><div className="section-heading"><h3>학생 기본정보</h3>{canManage && <IconButton label="기본정보 수정" onClick={() => startEditing("profile")}><Pencil aria-hidden="true" size={17} /></IconButton>}</div>
-          <dl className={styles.readGrid}>{[["이름", student.name], ["상태", student.statusLabel], ["학교", student.schoolName], ["학년", student.grade], ["생년월일", student.birthDate], ["학생 연락처", student.phone], ["이메일", student.email], ["주소", student.address], ["내부 메모", student.memo]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "—"}</dd></div>)}</dl>
+          <dl className={styles.readGrid}>{[["이름", student.name], ["상태", student.statusLabel], ["학교", student.schoolName], ["학년", schoolGrade(student.grade ?? "", student.status)], ["생년월일", student.birthDate], ["학생 연락처", student.phone], ["이메일", student.email], ["주소", student.address], ["내부 메모", student.memo]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "—"}</dd></div>)}</dl>
         </article>}
         {tab === "portfolio" && portfolioPanel}
         {tab === "attendance" && attendancePanel}
