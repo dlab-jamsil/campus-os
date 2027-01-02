@@ -138,7 +138,7 @@ export const proxyCloudRunRequest = async (request, rawOrigin, requestFetch = fe
 
 export const onRequest = async ({ request, env }) => {
   try {
-    if (/^\/api\/v1\/student-session\/(start|resume|studio|logout)$/.test(new URL(request.url).pathname)) {
+    if (/^\/api\/v1\/student-session\/(start|resume|studio|progress|logout)$/.test(new URL(request.url).pathname)) {
       return await studentSession(request, env, (path, init) => {
         const target = new Request(new URL("/api/v1" + path, request.url), init);
         const ip = request.headers.get("cf-connecting-ip");

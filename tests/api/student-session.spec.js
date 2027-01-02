@@ -45,3 +45,17 @@ test("브라우저 자격 증명은 캠퍼스의 HttpOnly 쿠키에만 전달한
   expect(result.headers.get("Set-Cookie")).toBe("__Host-campus-student=" + token + "; Path=/; HttpOnly; Secure; SameSite=Strict");
   expect(await result.json()).toEqual({ sessionId: expect.stringMatching(/^[a-f0-9]{64}$/) });
 });
+
+test("Studio 저장은 같은 세션에 한정하고 계정 지정과 충돌 덮어쓰기를 막는다", async () => {
+  const sessionId = Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("session:" + token))).toString("hex");
+  expect((await call("progress", campus)).status).toBe(403);
+  expect((await call("progress", studio, null, { sessionId: "old" })).status).toBe(401);
+  const result = await call("progress", studio, async (path, init) => {
+    if (path.endsWith("/resume")) return Response.json({ accessToken: "private" });
+    if (path.endsWith("/ai-studio")) return Response.json({ allowed: true, origin: studio });
+    expect(init.method).toBe("PUT");
+    expect(JSON.parse(init.body)).toEqual({ revision: 1, snapshot: {} });
+    return new Response(null, { status: 409 });
+  }, { sessionId, studentId: 4, revision: 1, snapshot: {} });
+  expect(result.status).toBe(409);
+});
