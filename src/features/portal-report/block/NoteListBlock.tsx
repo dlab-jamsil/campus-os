@@ -1,3 +1,5 @@
+import type { PortalReportAccess, ReportScope } from "../../../entities/portal-report/models";
+import { ReportEvidence } from "../ReportEvidence";
 import { Plus, Trash2 } from "lucide-react";
 import { reportItemLimit, reportItemTextLimit } from "../../../entities/portal-report/block-content";
 import type { ImprovementItem, StrengthItem } from "../../../entities/portal-report/block-models";
@@ -7,7 +9,8 @@ import { IconButton } from "../../../shared/ui/IconButton";
 import type { BlockInputProps } from "./block-input-types";
 import styles from "./ReportBlockInputs.module.css";
 
-type Props = BlockInputProps<"STRENGTHS"> | BlockInputProps<"IMPROVEMENTS">;
+export type NoteEvidence = { scope: ReportScope; load: PortalReportAccess["learningEvidence"] };
+type Props = (BlockInputProps<"STRENGTHS"> | BlockInputProps<"IMPROVEMENTS">) & { evidence?: NoteEvidence };
 
 /** 잘한 점 / 보완할 점. Each row may point to one of the report's fixed goals; improvements need a remedy. */
 export function NoteListBlock(props: Props) {
@@ -32,6 +35,8 @@ export function NoteListBlock(props: Props) {
           ? <><BlockField label="보완할 점" path={`items[${i}].issue`} field={field} count={lengthCount(item.issue, reportItemTextLimit)}><TextareaControl aria-label={`${place} 보완할 점`} rows={2} value={item.issue} disabled={disabled} {...field.attrs(`items[${i}].issue`)} onChange={event => patch(i, { issue: event.target.value })} /></BlockField>
             <BlockField label="지도 방법" path={`items[${i}].remedy`} field={field} count={lengthCount(item.remedy, reportItemTextLimit)}><TextareaControl aria-label={`${place} 지도 방법`} rows={2} value={item.remedy} disabled={disabled} {...field.attrs(`items[${i}].remedy`)} onChange={event => patch(i, { remedy: event.target.value })} /></BlockField></>
           : <BlockField label="내용" path={`items[${i}].text`} field={field} count={lengthCount(item.text, reportItemTextLimit)}><TextareaControl aria-label={`${place} 내용`} rows={2} value={item.text} disabled={disabled} {...field.attrs(`items[${i}].text`)} onChange={event => patch(i, { text: event.target.value })} /></BlockField>}
+        {props.evidence && <ReportEvidence {...props.evidence} label={place} text={"issue" in item ? item.issue : item.text} limit={reportItemTextLimit}
+          disabled={disabled} onChange={text => patch(i, "issue" in item ? { issue: text } : { text })} />}
       </li>;
     })}</ol>}
     <div className={styles.row}><button type="button" className="ghost-button" disabled={disabled || items.length >= max} onClick={add}><Plus aria-hidden="true" size={16} />{label} 추가</button><span className={styles.meta}>{items.length}/{max}개</span></div>

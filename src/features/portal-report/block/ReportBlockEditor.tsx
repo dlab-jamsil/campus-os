@@ -1,3 +1,4 @@
+import { ReportEvidence } from "../ReportEvidence";
 import { useState, type ReactNode } from "react";
 import type { FeedbackTarget } from "../../../entities/feedback/api/feedback-mapper";
 import type { ReportAssistSlot, ReportPeriod } from "../../../entities/portal-report/block-models";
@@ -5,7 +6,7 @@ import { portalReportPhaseLabels, type BlockReport, type PortalReportAccess } fr
 import { reportStatusBadge } from "../../../entities/portal-report/report-status";
 import { reportBlockTypeInfo } from "../../../entities/report-template/config";
 import type { ReportPhase } from "../../../entities/report-template/models";
-import { blockHasMaskToken } from "../../../entities/portal-report/block-content";
+import { blockHasMaskToken, reportTextLimit } from "../../../entities/portal-report/block-content";
 import { StatusBadge } from "../../../shared/ui/StatusBadge";
 import { useConfirmation } from "../../../shared/ui/useConfirmation";
 import { ReportMessageDialog } from "../ReportMessageDialog";
@@ -86,7 +87,10 @@ export function ReportBlockEditor({ target, phase, initialReport, access, canIss
     <div className={styles.blocks}>{blocks.map((block, index) => {
       const section = sectionOf(block.key), errors = fieldErrors.filter(item => item.blockIndex === index);
       return <ReportBlockFrame key={block.key} index={index} section={section} label={labelOf(block.key)} hidden={block.hidden} disabled={busy || !!conflict} errors={errors} masked={blockHasMaskToken(block)} assist={renderAssist?.({ block, section, label: labelOf(block.key), scope: { enrollmentId: scope.enrollmentId, semesterId: scope.semesterId, phase }, disabled: busy || !!conflict, version: report.version, apply: next => draft.update(index, next) })} onHiddenChange={hidden => draft.update(index, { ...block, hidden })}>
-        <ReportBlockInput block={block} section={section} document={document} label={labelOf(block.key)} disabled={busy || !!conflict} field={fieldFeedback(index, errors)} onChange={next => draft.update(index, next)} />
+        <ReportBlockInput block={block} section={section} document={document} label={labelOf(block.key)} disabled={busy || !!conflict} field={fieldFeedback(index, errors)} onChange={next => draft.update(index, next)}
+          evidence={block.hidden ? undefined : { scope, load: access.learningEvidence }} />
+        {block.type === "TEXT" && !block.hidden && <ReportEvidence scope={scope} load={access.learningEvidence} label={labelOf(block.key)} text={block.value.text}
+          limit={section?.config.maxLength ?? reportTextLimit} disabled={busy || !!conflict} onChange={text => draft.update(index, { ...block, value: { text } })} />}
       </ReportBlockFrame>;
     })}</div>
     <footer className={styles.footer} data-report-footer>

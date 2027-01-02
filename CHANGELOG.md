@@ -16,6 +16,7 @@
 - 진도표와 학생 상세에서 학생별 학습 현황을 열어 오늘 활동량과 미해결 문제, 제출한 코드의 변화를 확인할 수 있다. ([#323](https://github.com/dlab-jamsil/campus-os/issues/323))
 - 학생 관리에서 여러 명을 표에 입력해 등록하거나 수정하고, 저장되지 않은 행만 다시 제출할 수 있다. ([#271](https://github.com/dlab-jamsil/campus-os/issues/271))
 - 시간표 수업 칸에서 학생을 추가하면 검색 목록이 닫히고 학생 추가 버튼으로 초점이 돌아간다. ([#301](https://github.com/dlab-jamsil/campus-os/issues/301))
+- 학기 리포트에 이번 학기에 확정한 역량 평가를 선택해 덧붙일 수 있다. 교사용 메모는 본문에 넣지 않는다. ([#326](https://github.com/dlab-jamsil/campus-os/issues/326))
 - 운영기록, 수업 메모, 진단 테스트 배정과 문자 기록·미리보기에서 학생을 이름으로 검색한다. ([#292](https://github.com/dlab-jamsil/campus-os/issues/292))
 
 - 학생 학습 현황에서 교안별 목표와 풀이 기록을 대조하고, 선택적으로 AI 제안을 받은 뒤 교사가 평가를 확정할 수 있다. ([#325](https://github.com/dlab-jamsil/campus-os/issues/325))

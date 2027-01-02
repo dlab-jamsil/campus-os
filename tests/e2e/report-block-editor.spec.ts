@@ -310,3 +310,88 @@ test("적용된 기간이 없는 초안도 처음 날짜와 달라지면 다시 
   await expect(publish).toBeEnabled();
   expect(mock.calls.some(call => call.path.endsWith("/publish"))).toBe(false);
 });
+
+const evidence = [
+  { collectionId: 1, collectionTitle: "기초 프로그래밍", title: "반복문 활용", level: 3, label: "스스로 적용", note: "두 번째 시도에서 범위를 수정함", confirmedAt: "2027-01-02T03:00:00Z" },
+  { collectionId: 2, collectionTitle: "게임 만들기", title: "조건 구분", level: 2, label: "도움을 받아 적용", note: null, confirmedAt: "2027-01-01T03:00:00Z" },
+];
+
+for (const width of [1280, 768, 390]) {
+  test(`${width}px 확정 평가 중 선택한 문구만 기존 초안에 추가하고 메모는 저장하지 않는다`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: heights[width] });
+    const mock = await installReportBlockMock(page);
+    await page.route("**/feedback/enrollments/51/learning-evidence?semesterId=101", route => route.fulfill({ json: { items: evidence } }));
+    await openReport(page, "학기 초"); await start(page);
+    const text = page.getByRole("textbox", { name: "첫 수업 관찰 내용", exact: true });
+    await text.fill("기존 내용");
+    const writes = () => mock.calls.filter(c => c.method !== "GET");
+    const before = writes().length;
+    const trigger = page.getByRole("button", { name: "역량 평가 불러오기" });
+    await trigger.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "확정한 역량 평가" });
+    const add = dialog.getByRole("button", { name: /초안에 추가/ });
+    await expect(add).toBeDisabled();
+    await dialog.getByRole("checkbox", { name: /두 번째 시도/ }).press("Space");
+    await expect(add).toBeEnabled();
+    expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath(`evidence-${width}.png`), animations: "disabled" });
+    await add.press("Enter");
+    await expect(trigger).toBeFocused();
+    await expect(text).toHaveValue("기존 내용\n반복문 활용 — 스스로 적용");
+    expect(writes()).toHaveLength(before);
+    await page.getByRole("button", { name: "리포트 저장", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "리포트를 저장했어요" })).toBeVisible();
+    const saved = JSON.stringify(writes().slice(before));
+    expect(saved).toContain("반복문 활용 — 스스로 적용");
+    expect(saved).not.toContain("두 번째 시도");
+    expect(saved).not.toContain("publish");
+  });
+}
+
+test("기존 형식에서도 권한 오류·조회 실패·빈 목록과 글자 수 초과 시 내용을 보존한다", async ({ page }) => {
+  await installReportBlockMock(page, { existing: { ENDING: "legacy" } });
+  let status = 403, empty = true;
+  await page.route("**/feedback/enrollments/51/learning-evidence?semesterId=101", route => route.fulfill({ status, json: { items: empty ? [] : evidence } }));
+  await openReport(page, "학기 마무리");
+  const trigger = page.getByRole("button", { name: "역량 평가 불러오기" });
+  const text = page.getByLabel("학습 (필수)", { exact: true });
+  await trigger.click();
+  await expect(page.getByText("이 수강의 평가를 볼 수 없습니다.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  status = 500;
+  await trigger.click();
+  await expect(page.getByText("평가를 불러오지 못했습니다.")).toBeVisible();
+  status = 200;
+  await page.getByRole("button", { name: "다시 불러오기" }).click();
+  await expect(page.getByText("이번 학기에 확정한 역량 평가가 없습니다.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(text).toHaveValue("기존 형식 학습");
+  empty = false;
+  await text.fill("가".repeat(1000));
+  await trigger.click();
+  await page.getByRole("checkbox", { name: /반복문 활용/ }).check();
+  await expect(page.getByRole("button", { name: /초안에 추가/ })).toBeDisabled();
+  await page.getByRole("dialog").getByRole("button", { name: "취소" }).click();
+  await expect(text).toHaveValue("가".repeat(1000));
+  await text.fill("직접 작성");
+  await trigger.click();
+  await page.getByRole("checkbox", { name: /조건 구분/ }).check();
+  await page.getByRole("button", { name: /초안에 추가/ }).click();
+  await expect(text).toHaveValue("직접 작성\n조건 구분 — 도움을 받아 적용");
+});
+
+test("학기 중 평가를 보완할 점에 넣어도 지도 방법과 잘한 점을 유지한다", async ({ page }) => {
+  await installReportBlockMock(page);
+  await page.route("**/feedback/enrollments/51/learning-evidence?semesterId=101", route => route.fulfill({ json: { items: evidence } }));
+  await openReport(page, "학기 중"); await start(page);
+  await page.getByRole("button", { name: "잘한 점 추가" }).click();
+  await page.getByLabel("잘한 점 1번 내용").fill("반복문을 잘 활용합니다.");
+  await page.getByRole("button", { name: "보완할 점 추가" }).click();
+  await page.getByLabel("보완할 점 1번 지도 방법").fill("조건식을 나눠 봅니다.");
+  await frame(page, "보완할 점").getByRole("button", { name: "역량 평가 불러오기" }).click();
+  await page.getByRole("checkbox", { name: /조건 구분/ }).check();
+  await page.getByRole("button", { name: /초안에 추가/ }).click();
+  await expect(page.getByLabel("보완할 점 1번 보완할 점")).toHaveValue("조건 구분 — 도움을 받아 적용");
+  await expect(page.getByLabel("보완할 점 1번 지도 방법")).toHaveValue("조건식을 나눠 봅니다.");
+  await expect(page.getByLabel("잘한 점 1번 내용")).toHaveValue("반복문을 잘 활용합니다.");
+});

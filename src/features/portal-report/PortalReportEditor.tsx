@@ -1,3 +1,4 @@
+import { ReportEvidence } from "./ReportEvidence";
 import { ReportMessageDialog } from "./ReportMessageDialog";
 import { useEffect, useRef, useState } from "react";
 import type { FeedbackTarget } from "../../entities/feedback/api/feedback-mapper";
@@ -87,7 +88,10 @@ export function PortalReportEditor({ target, phase, initialReport, access, canRe
     {replaced && <LegacyReplacedPanel sections={content.sections} onOpen={onSchemaChanged} />}
     {review?.history}
     <>
-      <div className={styles.actions}><span className={styles.status}>{reportStatusLabels[report?.status ?? "DRAFT"]}</span>{report && <span className={styles.meta}>작성 {report.authorName}</span>}<button className="ghost-button" type="button" disabled={busy} onClick={() => void run(async () => { setSources(await access.sources(scope)); })}>피드백 불러오기</button></div>
+      <div className={styles.actions}><span className={styles.status}>{reportStatusLabels[report?.status ?? "DRAFT"]}</span>{report && <span className={styles.meta}>작성 {report.authorName}</span>}<button className="ghost-button" type="button" disabled={busy} onClick={() => void run(async () => { setSources(await access.sources(scope)); })}>피드백 불러오기</button>
+        <ReportEvidence scope={scope} load={access.learningEvidence} label={reportSectionLabels.learning} text={content.sections.learning} limit={1000}
+          disabled={busy || replaced || conflict} onChange={learning => setContent(value => ({ ...value, sections: { ...value.sections, learning } }))} />
+      </div>
       {report?.published && report.status !== "PUBLISHED" && <p>기존 공개본은 유지됩니다. 수정본은 다시 공개해야 학부모에게 보입니다.</p>}
       {conflict && <section className={styles.notice}><h3 ref={conflictHeading} tabIndex={-1}>최신 작성본 확인</h3>{!conflictReady && <button type="button" className="ghost-button" disabled={busy} onClick={() => void run(async () => { setReport(await access.load(scope)); setConflictReady(true); })}>최신 작성본 다시 불러오기</button>}{report && Object.entries(reportSectionLabels).map(([key, label]) => <p key={key}><strong>{label}</strong> {report.content.sections[key as keyof typeof reportSectionLabels]}</p>)}<div className={styles.actions}><button type="button" className="ghost-button" disabled={busy || !conflictReady} onClick={() => { setContent(report?.content ?? empty); setConflict(false); }}>최신 내용 사용</button><button type="button" className="ghost-button" disabled={busy || !conflictReady} onClick={() => setConflict(false)}>내 입력으로 계속 작성</button></div></section>}
       <fieldset disabled={busy || replaced} className={styles.fields}>

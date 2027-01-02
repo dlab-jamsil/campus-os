@@ -785,6 +785,12 @@ null, 미래의 알 수 없는 값은 UNKNOWN으로 처리한다. null/UNKNOWN�
 - 초안은 편집할 수 있는 제안으로만 보여 주고 `본문에 넣기`를 눌렀을 때 `INSERTED`, 넣지 않고 버리거나 닫거나 다시 만들면 `DISCARDED`를 `POST /v1/ai-assist/requests/{id}/outcome`로 한 번 기록한다. 계약에 `수정 후 채택` 값이 없어 고친 뒤 넣어도 `INSERTED`다. 기록 실패는 작성 흐름을 막지 않는다.
 - 오류는 코드로만 안내하고 서버 메시지·입력 원문은 화면·오류 정보에 쓰지 않는다. 422 `AI_ASSIST_OUTPUT_REJECTED`·503 `AI_ASSIST_UNAVAILABLE`·`AI_ASSIST_TIMEOUT`·409 `AI_ASSIST_REQUEST_KEY_REUSED`·네트워크 실패는 새 키로 다시 시도할 수 있고, 503 `AI_ASSIST_DISABLED`·422 `AI_ASSIST_INVALID_GLOBAL_BUDGET`·429 `AI_ASSIST_DAILY_LIMIT`·`AI_ASSIST_BUDGET_EXHAUSTED`는 버튼을 막는다. 429 `AI_ASSIST_RATE_LIMITED`는 `Retry-After` 동안만 막는다.
 
+## 학기 리포트 역량 평가
+
+- 담당 작성자가 평가를 불러올 때만 `GET /v1/feedback/enrollments/{enrollmentId}/learning-evidence?semesterId={semesterId}`를 요청한다. 백엔드 #604를 먼저 배포한다.
+- `200 {items: [{collectionId: number, collectionTitle: string, title: string, level: number, label: string, note: string | null, confirmedAt: ISO instant}]}`는 해당 수강·학기의 최신 확정 평가다. 401·403·404는 접근 불가로 처리한다.
+- 교사용 메모는 참고용이다. 선택한 항목명과 등급명만 기존 리포트 저장 API에 본문으로 보낸다.
+
 ## 리포트 초안 도우미
 
 백엔드 [작성 도우미 계약](https://github.com/dlab-jamsil/dlab-jamsil-campus_backend/blob/8d564b6/docs/AI_ASSIST_API.md#post-v1ai-assistreport-drafts)(BE #546)과 같은 커밋의 OpenAPI를 기준으로 한다. 저장소와 오류 정규화는 문자 작성 도우미와 같은 파일을 쓴다.
