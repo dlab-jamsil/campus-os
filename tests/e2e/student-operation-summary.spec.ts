@@ -19,6 +19,7 @@ async function mockSummary(page: Page, options: { status?: number; assigned?: bo
 test("현재 페이지 ID를 한 번 조회하고 분모·네 출결 상태·미작성 수를 표시한다", async ({ page }) => {
   const mock = await mockSummary(page);
   await page.goto("/students"); await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   const row = page.getByRole("row", { name: /샘플학생01/ });
   await expect(row).toContainText("정규 수업 8회");
   await expect(row).toContainText("출석 4 · 지각 1"); await expect(row).toContainText("결석 2 · 미도착 1");
@@ -40,6 +41,7 @@ test("요약 응답을 기다리는 동안 출결과 피드백을 빈 기록으�
   });
   await page.goto("/students");
   await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   const row = page.getByRole("row", { name: /샘플학생01/ });
   try {
     await expect(row.getByText("요약 불러오는 중", { exact: true })).toHaveCount(3);
@@ -53,6 +55,7 @@ test("요약 응답을 기다리는 동안 출결과 피드백을 빈 기록으�
 for (const [status, message] of [[403, "요약을 볼 권한"], [404, "학기 또는 학생"], [500, "서버에서 요약"]] as const) test(`${status} 오류를 구분하고 목록을 보존한 채 재시도한다`, async ({ page }) => {
   const mock = await mockSummary(page, { status });
   await page.goto("/students"); await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: message })).toBeVisible();
   const row = page.getByRole("row", { name: /샘플학생01/ });
   await expect(row.getByText("요약 오류", { exact: true })).toHaveCount(3);
@@ -77,6 +80,7 @@ test("페이지를 바꾸면 새 페이지 학생 ID만 한 번 조회한다", a
     await route.fulfill({ json: { items: [{ studentId: second ? 5 : 4, name: second ? "다음학생" : "샘플학생01", grade: "초5", status: "ACTIVE", primaryGuardianRelationId: null, primaryGuardianId: null, primaryGuardianName: null, primaryGuardianPhone: null, activeEnrollments: [], progressSummaries: [], feedbackStatus: "DRAFT", latestMemo: null }], page: second ? 1 : 0, size: 20, totalElements: 21, totalPages: 2 } });
   });
   await page.goto("/students"); await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   await expect(page.getByRole("row", { name: /샘플학생01/ })).toContainText("정규 수업 8회");
   await page.getByRole("button", { name: "다음 페이지" }).click();
   await expect(page.getByRole("row", { name: /다음학생/ })).toContainText("해당 학기 수강 없음");
@@ -100,6 +104,7 @@ for (const width of [390, 768, 1280]) test(`${width}px 학생 목록은 빈 출�
   await mockSummary(page, { empty: true });
   await page.goto("/students");
   await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   const row = page.getByRole("row", { name: /샘플학생01/ });
   await expect(row).toContainText("학기 정보 확인 필요");
   const missing = row.getByRole("img", { name: "기록 없음" });
@@ -141,6 +146,7 @@ for (const width of [1280, 768, 390]) test(`목록·프로필·휴원·홈 요�
   await page.setViewportSize({ width, height: width === 1280 ? 720 : width === 768 ? 1024 : 844 });
   const mock = await mockSummary(page); await installLifecycleMock(page);
   await page.goto("/students"); await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   const row = page.getByRole("row", { name: /샘플학생01/ });
   await expect(row.getByText("정규 수업 8회")).toBeVisible();
   await expect(row.getByText("미작성 3건")).toBeVisible();

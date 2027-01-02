@@ -36,6 +36,7 @@ test("학생 읽기 패널은 삭제 취소 후 프로필 진입을 유지한다
   let deletes = 0;
   page.on("request", request => { if (request.method() === "DELETE") deletes++; });
   await page.goto("/students"); await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   await page.getByRole("button", { name: "샘플학생01 학생 삭제", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "샘플학생01 삭제", exact: true });

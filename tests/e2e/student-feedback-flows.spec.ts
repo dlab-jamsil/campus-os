@@ -55,7 +55,7 @@ test("관리자는 stable student ID로 기본정보와 보호자 관계를 별�
   const mock = await installAuthMock(page);
   await page.goto("/students");
   await loginAs(page, "관리자");
-  await page.getByRole("row", { name: /샘플학생01/ }).click();
+  await page.getByRole("button", { name: "샘플학생01 상세 열기" }).click();
   await page.getByRole("tab", { name: "기본정보", exact: true }).click();
   await page.getByRole("button", { name: "기본정보 수정", exact: true }).click();
   await expect(page.getByLabel(/보호자 .* 이메일/)).toHaveCount(0);
@@ -65,6 +65,7 @@ test("관리자는 stable student ID로 기본정보와 보호자 관계를 별�
   await page.getByRole("button", { name: "변경 내용 확인", exact: true }).click();
   await page.getByRole("button", { name: "변경 사항 저장", exact: true }).click();
   await expect(page.getByText("변경된 학생 학생 기본정보를 저장했습니다.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "변경된 학생 상세 열기" })).toBeVisible();
   await page.getByRole("tab", { name: "보호자 연락", exact: true }).click();
   await page.getByRole("button", { name: "보호자 정보 수정", exact: true }).click();
   await page.getByLabel("보호자 1 관계").selectOption("FATHER");
@@ -81,6 +82,7 @@ test("학생 상세에서 자격증 이력을 저장하고 별도 화면에서 �
   const mock = await installAuthMock(page);
   await page.goto("/students");
   await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   await page.getByRole("tab", { name: "학습", exact: true }).click();
 
@@ -177,6 +179,7 @@ test("보호자명 없이 학생을 등록하고 이름이 없는 보호자는 �
   const mock = await installAuthMock(page, { unnamedGuardians: true });
   await page.goto("/students");
   await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   const row = page.getByRole("row", { name: /샘플학생01/ });
   const guardian = row.getByText(/^보호자\s*010-0000-5678$/);
   await expect(guardian).toBeVisible();
@@ -219,6 +222,7 @@ test("학생 상세에서 보호자 연락처를 수정하고 피드백 영역�
   const mock = await installAuthMock(page);
   await page.goto("/students");
   await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   await page.getByRole("tab", { name: "보호자 연락", exact: true }).click();
   await expect(page.getByLabel("대표 보호자 정보")).toContainText("어머니");
@@ -240,6 +244,7 @@ test("학생 등록 후에도 보호자를 추가하고 기존 관계를 삭제�
   const mock = await installAuthMock(page);
   await page.goto("/students");
   await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   await page.getByRole("tab", { name: "보호자 연락", exact: true }).click();
 
@@ -266,6 +271,7 @@ test("종료된 수강의 과거 학기 피드백도 학생 이력에서 조회�
   await installAuthMock(page, { includeHistoricalFeedback: true });
   await page.goto("/students");
   await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   await page.getByRole("tab", { name: "보호자 연락", exact: true }).click();
   await page.getByLabel("학생 피드백 학기").selectOption("100");
@@ -283,6 +289,7 @@ test("학생 상세에서 별도 연락을 기록하면 메시지 없이 피드�
   const mock = await installAuthMock(page);
   await page.goto("/students");
   await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   await page.getByRole("tab", { name: "보호자 연락", exact: true }).click();
   await page.getByRole("button", { name: "학기 중" }).click();

@@ -132,6 +132,11 @@ for (const width of [390, 1280]) test(`학생 상세에서 계정을 수정하�
   await loginAs(page, "관리자");
   const panel = page.getByRole("region", { name: "학생 로그인 계정" });
   await expect(panel).toContainText("student-4");
+  const guardian = await page.getByRole("region", { name: "대표 보호자 정보" }).boundingBox();
+  const accountBox = await panel.boundingBox();
+  const courses = await page.getByRole("heading", { name: "현재 수강" }).boundingBox();
+  expect(accountBox!.y).toBeGreaterThanOrEqual(guardian!.y + guardian!.height);
+  expect(courses!.y).toBeGreaterThanOrEqual(accountBox!.y + accountBox!.height);
   const manage = panel.getByRole("button", { name: "계정 관리" });
   await expect(page.getByText("CONSULTATION", { exact: true })).toHaveCount(0);
   await panel.scrollIntoViewIfNeeded();

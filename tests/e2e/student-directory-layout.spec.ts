@@ -13,7 +13,12 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     const search = page.getByRole("textbox", { name: "학생 검색" });
     const grade = page.getByRole("combobox", { name: "학년 필터" });
     const status = page.getByRole("combobox", { name: "학생 상태 필터" });
-    await expect(list).toHaveAttribute("aria-pressed", "true");
+    await expect(spreadsheet).toHaveAttribute("aria-pressed", "true");
+    if (viewport.width === 1280) {
+      await page.getByRole("button", { name: "왼쪽 메뉴 접기" }).press("Enter");
+      await page.getByRole("button", { name: "왼쪽 메뉴 펼치기" }).press("Enter");
+    }
+    await expect(grade.getByRole("option")).toHaveText(["전체", "초등", "중등", "고등"]);
     await expect(page.getByRole("row", { name: /샘플학생01/ })).toBeVisible();
 
     const actionsBox = (await group.boundingBox())!;
@@ -73,6 +78,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     });
     await page.goto("/students");
     await loginAs(page, "관리자");
+    await page.getByRole("button", { name: "목록", exact: true }).click();
     const filter = page.getByLabel("학생 상태 필터");
     const active = page.locator('[data-status="재원"]');
     const withdrawn = page.locator('[data-status="퇴원"]');

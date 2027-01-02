@@ -44,6 +44,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 
     test("학생 수업 변경 창의 이름이 표시 제목과 같다", async ({ page }, testInfo) => {
       await page.goto("/students");
       await loginAs(page, "관리자");
+      await page.getByRole("button", { name: "목록", exact: true }).click();
       await page.getByRole("row", { name: /샘플학생01/ }).click();
       await page.getByRole("tab", { name: "수업·기록" }).click();
       await page.getByRole("button", { name: /수업 변경$/ }).first().click();

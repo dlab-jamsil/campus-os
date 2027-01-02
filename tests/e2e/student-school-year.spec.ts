@@ -21,8 +21,10 @@ for (const width of [390, 768, 1280]) {
     const row = page.getByRole("row", { name: /샘플학생01/ }).first();
     await expect(row).toContainText("예비 초6");
     const filter = page.getByRole("combobox", { name: "학년 필터" });
-    await filter.selectOption("초5");
-    await expect(filter).toHaveValue("초5");
+    const gradeRequest = page.waitForRequest(req => new URL(req.url()).searchParams.get("grade") === "초등");
+    await filter.selectOption("초등");
+    await gradeRequest;
+    await expect(filter).toHaveValue("초등");
     await expect(row).toContainText("예비 초6");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.screenshot({ path: reviewCapture(`282/students-${width}.png`), animations: "disabled" });

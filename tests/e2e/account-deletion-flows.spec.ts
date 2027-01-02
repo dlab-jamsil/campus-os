@@ -82,6 +82,7 @@ test("학생 상세에서 삭제된 로그인 계정을 새로 발급하고 학�
     return created ? route.fulfill({ json: { accountId: 902, studentId: 4, studentName: "샘플학생01", grade: "초5", loginId: "student-4", status: "ACTIVE", version: 0, lastLoginAt: null, instructorName: "Young" } }) : route.fulfill({ status: 404, json: { code: "STUDENT_ACCOUNT_NOT_FOUND" } });
   });
   await page.goto("/students"); await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   const panel = page.getByRole("region", { name: "학생 로그인 계정" });
   await expect(panel).toContainText("연결된 로그인 계정이 없습니다");

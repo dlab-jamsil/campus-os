@@ -47,6 +47,7 @@ test("운영 중인 과정은 중립색으로, 재원생은 녹색으로 표시�
   await expectReadableBadges(page);
 
   await page.goto("/students");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   await expect(page.locator('.status-badge[data-status="재원"]').first()).toHaveAttribute("data-tone", "done");
   // 학생 목록은 피드백 상태 배지 대신 서버 기준 미작성 건수 열을 표시한다.
   const studentTable = page.getByRole("table", { name: "학생 목록", exact: true });

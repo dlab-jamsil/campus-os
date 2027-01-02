@@ -33,6 +33,7 @@ export function App() {
   const { account: session, changePassword, login, logout, notice: sessionNotice, phase: sessionPhase, service } = useSession();
   const [previewRole, setPreviewRole] = useState<UserRole | null>(null);
   const [wideSchedule, setWideSchedule] = useState(false);
+  const [wideStudents, setWideStudents] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const { notify, toast: notice, dismiss } = useToastNotice(session ? `${session.campusId}:${session.id}` : "");
   const role = previewRole ?? session?.role ?? "admin";
@@ -225,8 +226,10 @@ export function App() {
   if (!session) return <><PageLoadSuccess /><LoginPage notice={sessionNotice} onLogin={login} />{secretModal}</>;
   if (location.pathname === "/change-password") return <PasswordChangePage displayName={session.displayName} required={false} onCancel={() => navigate(pagePaths[roleConfig[role].defaultPage])} onChangePassword={changePassword} onLogout={logout} />;
   if (activeExam) return <>{activeExamCompleted ? <AssessmentResultPage attempt={activeExam.attempt} detail={activeExam.detail} onExit={data.testing.query.closeAttempt} /> : <AssessmentExamPage attempt={activeExam.attempt} detail={activeExam.detail} error={data.testing.query.error ?? data.testing.commands.submit.error} isSubmitting={data.testing.commands.submit.isPending} onExit={data.testing.query.closeAttempt} onRefresh={data.testing.query.refreshAttempt} onSaveAnswer={data.testing.commands.saveAnswer.execute} onSubmit={data.testing.commands.submit.execute} />}{toast}{secretModal}</>;
+  const widePage = activePage === "students" ? wideStudents : wideSchedule;
+  const toggleWidth = () => activePage === "students" ? setWideStudents(!wideStudents) : setWideSchedule(!wideSchedule);
   return (
-    <><div data-wide-schedule={activePage === "schedule" && wideSchedule || undefined} className={`${styles.appShell} ${lessonFocus ? styles.lessonFocus : ""}`}>
+    <><div data-wide-schedule={(activePage === "students" || activePage === "schedule") && widePage || undefined} className={`${styles.appShell} ${lessonFocus ? styles.lessonFocus : ""}`}>
       {!lessonFocus && <SkipToContent target="campus-content" />}
       {!lessonFocus && <CampusNavigation
         assistant={data.opsAssistant}
@@ -242,11 +245,11 @@ export function App() {
       <main className={styles.workspace} data-lesson-management={activePage === "lessons" && lessonManagement && lessonSearch.has("collection") && !lessonFocus || undefined} id="campus-content" tabIndex={-1}>
         {!lessonFocus && <header className={styles.topbar}>
           <div className={styles.pageTitle}>
-            {activePage === "schedule" && <button className={`icon-button ${styles.toggleSidebar}`} type="button"
-              aria-label={wideSchedule ? "왼쪽 메뉴 펼치기" : "왼쪽 메뉴 접기"} aria-expanded={!wideSchedule}
-              title={wideSchedule ? "왼쪽 메뉴 펼치기" : "왼쪽 메뉴 접기"} aria-controls="primary-navigation"
-              onClick={() => setWideSchedule(wide => !wide)}>
-              {wideSchedule ? <PanelLeftOpen aria-hidden="true" size={19} /> : <PanelLeftClose aria-hidden="true" size={19} />}
+            {(activePage === "students" || activePage === "schedule") && <button className={`icon-button ${styles.toggleSidebar}`} type="button"
+              aria-label={widePage ? "왼쪽 메뉴 펼치기" : "왼쪽 메뉴 접기"} aria-expanded={!widePage}
+              title={widePage ? "왼쪽 메뉴 펼치기" : "왼쪽 메뉴 접기"} aria-controls="primary-navigation"
+              onClick={() => toggleWidth()}>
+              {widePage ? <PanelLeftOpen aria-hidden="true" size={19} /> : <PanelLeftClose aria-hidden="true" size={19} />}
             </button>}
             <h1 ref={pageHeading} tabIndex={-1}>{currentTitle}</h1>
           </div>
