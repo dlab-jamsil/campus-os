@@ -37,6 +37,8 @@ artifact를 배포하지 않기 때문에 생성 결과가 환경마다 바뀌�
 | 현재 계정 | `GET /v1/accounts/me` | `AccountResponseDto` |
 | 최초 비밀번호 변경 | `PUT /v1/accounts/me/password` | `204 No Content` |
 
+`POST /v1/auth/login`은 다섯 번째 로그인 실패로 잠기는 순간부터 잠금 해제 전까지 비밀번호를 구분하지 않고 `401 ACCOUNT_LOCKED`를 반환한다. 잠금 전 오입력은 `401 HTTP_401`을 유지한다. [연동 이슈](https://github.com/dlab-jamsil/dlab-jamsil-campus_backend/issues/589)
+
 보호 API에는 access token을 Bearer header로 전송한다. refresh와 logout은
 `{ "refreshToken": "..." }` JSON body를 사용한다. token 저장과 회전은 세션 계층이
 소유하며 DTO mapper는 저장소를 선택하지 않는다. access token은 메모리에만 두고 회전한

@@ -39,7 +39,9 @@ export function LessonLibraryContent({ sites, hasSites, collections, visibleColl
   if (loadState.error || loadState.isLoading) return sites;
   if (rows.length === 0 && !hasSites) return <EmptyLessonLibrary searching={Boolean(normalizedQuery)} student />;
 
-  const resume = learning.data?.continue;
+  const candidate = learning.data?.continue;
+  const resume = candidate && rows.some(row => row.collection.id === candidate.collectionId && row.learning?.state === "IN_PROGRESS")
+    ? candidate : null;
   const firstOpen = groups.find(({ state }) => rows.some((row) => (row.learning?.state ?? "NOT_STARTED") === state))?.state;
   const row = (item: Row) => {
     const { collection, chapters, learning: progress } = item;

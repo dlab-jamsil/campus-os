@@ -3,11 +3,14 @@
 ## 미출시
 
 - 캠퍼스 계정으로 AI Studio 교안을 미리 보고 담당 학생의 학습 기록을 확인할 수 있다. ([#313](https://github.com/dlab-jamsil/campus-os/issues/313))
+- 로그인 실패로 계정이 잠기거나 이미 잠긴 계정으로 로그인하면 잠금 상태와 해제 방법을 안내한다. ([#310](https://github.com/dlab-jamsil/campus-os/issues/310))
 - 교안 예제에서 코드 편집과 실시간 입력을 지원하고 들여쓰기를 네 칸으로 맞췄습니다. 학생은 모든 문제를 제출한 뒤 해설을 볼 수 있고 실습을 읽기 완료로 처리할 수 없습니다. ([#305](https://github.com/dlab-jamsil/campus-os/issues/305))
+- 학생 홈에서 처음 보는 교안은 ‘학습 시작’으로 표시하고 진행 중인 교안만 이어서 학습할 수 있다. ([#303](https://github.com/dlab-jamsil/campus-os/issues/303))
 - 진도표에서 학생의 풀이 결과와 평가지표에 연결된 챕터 기록을 확인하고 답안이나 코드로 바로 이동할 수 있다. ([#306](https://github.com/dlab-jamsil/campus-os/issues/306))
 - 캠퍼스와 AI Studio에서 학생 로그인과 로그아웃을 공유할 수 있다. 운영 환경에서 학생 세션을 시작할 때 발생하던 오류를 수정했다. ([#299](https://github.com/dlab-jamsil/campus-os/issues/299))
 
 - 학생 관리에서 여러 명을 표에 입력해 등록하거나 수정하고, 저장되지 않은 행만 다시 제출할 수 있다. ([#271](https://github.com/dlab-jamsil/campus-os/issues/271))
+- 시간표 수업 칸에서 학생을 추가하면 검색 목록이 닫히고 학생 추가 버튼으로 초점이 돌아간다. ([#301](https://github.com/dlab-jamsil/campus-os/issues/301))
 - 운영기록, 수업 메모, 진단 테스트 배정과 문자 기록·미리보기에서 학생을 이름으로 검색한다. ([#292](https://github.com/dlab-jamsil/campus-os/issues/292))
 
 - 강사는 교안에서 실시간 연결을 기다리는 동안 학생이 저장한 코드를 읽을 수 있다. ([#294](https://github.com/dlab-jamsil/campus-os/issues/294))
