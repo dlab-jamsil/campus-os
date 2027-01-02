@@ -109,7 +109,7 @@ export function OperationLogPanel({ onDraftChange, currentAccountId, error, filt
       </aside>}
       <div className={todayOnly ? undefined : layout.main}>
       {todayOnly && !isLoading && !error && <OperationRows currentAccountId={currentAccountId} onConfirm={confirmInHandoffs ? undefined : onConfirmOperationLog} rows={visibleRows} />}
-      {!todayOnly && <button className={layout.toggle} type="button" aria-expanded={composing} onClick={() => setComposing(open => !open)}>
+      {!todayOnly && <button className={layout.toggle} type="button" disabled={isPending} aria-expanded={composing} onClick={() => setComposing(open => !open)}>
         {composing ? "작성 접기" : hasDraft ? "이어서 쓰기" : "기록 쓰기"}
       </button>}
       <fieldset data-collapsed={!todayOnly && !composing} disabled={isPending} className={styles.composer}>
