@@ -826,3 +826,11 @@ GET /v1/students에서 grade는 전체일 때 생략하고 초등, 중등, 고�
 오답이 있어도 해설을 열 수 있다. 해설 조회 권한은 서버에서 다시 확인한다.
 채점 기준 없는 실습은 읽기 완료로 저장하지 않는다.
 본문 Python 예제도 실시간 실행을 지원하는 환경이면 기존 코드 세션과 표준 입출력을 사용한다.
+
+## 학생 학습 현황
+
+교안 관리 권한이 있는 직원이 담당 범위에서 조회한다. 저장소는 `src/entities/lesson/api/student-learning-repository.ts`다.
+
+- `GET /v1/students/{studentId}/learning`의 선택 쿼리 `collectionId`로 교안을 한정한다. 응답의 `collections`는 전체 선택지이고 `pages`는 범위 내 페이지다. 오늘 집계는 서울 기준이며 활동 시간이 null이면 미측정, 0이면 0초로 표시한다.
+- `GET /v1/students/{studentId}/learning/units/{unitId}/attempts`로 문제를 열 때만 제출 기록을 읽는다. 최신순 20건 중 같은 blockId와 kind만 표시하고 hasMore면 수신한 마지막 id를 beforeId로 전달한다. 답안과 피드백은 null일 수 있다. 화면에서 답안 원문을 별도로 저장하지 않는다.
+- 403, 404는 접근할 수 없는 기록으로 알린다. 다른 범위로 이동하면 미완료 요청을 취소한다.

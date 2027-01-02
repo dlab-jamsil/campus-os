@@ -1,4 +1,5 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ChevronLeft, ChevronRight, ArrowUpRight } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
 import type { LearningChapterSummary, LearningSort, LearningStudentRow, LessonListPage } from "../../entities/lesson/learning-summary";
 import { cellLabel, chapterNumber, heatLevel, percent, riskLabel, riskTone } from "./learning-display";
@@ -9,7 +10,8 @@ const sortOptions: { value: LearningSort; label: string }[] = [
   { value: "PROGRESS_ASC", label: "진도 낮은 순" }, { value: "PROGRESS_DESC", label: "진도 높은 순" },
 ];
 
-export function LearningProgressTable({ students, chapters, sort, onSort, onPage, selectedId, onSelect, loading }: {
+export function LearningProgressTable({ origin, students, chapters, sort, onSort, onPage, selectedId, onSelect, loading }: {
+  origin: { collectionId: string; classId: string; query: string };
   students: LessonListPage<LearningStudentRow>; chapters: LearningChapterSummary[]; sort: LearningSort; onSort: (sort: LearningSort) => void;
   onPage: (page: number) => void; selectedId: string; onSelect: (student: LearningStudentRow, trigger: HTMLElement) => void; loading: boolean;
 }) {
@@ -34,7 +36,12 @@ export function LearningProgressTable({ students, chapters, sort, onSort, onPage
             const byChapter = new Map(student.chapterProgress.map(item => [item.chapterId, item]));
             return <tr key={student.studentId} data-selected={student.studentId === selectedId || undefined}>
               <th scope="row" className={styles.studentCell}>
-                <button type="button" className={styles.name} aria-expanded={student.studentId === selectedId} onClick={event => onSelect(student, event.currentTarget)}>{student.name}</button>
+                <div className={styles.rowLinks}><button type="button" className={styles.name} aria-expanded={student.studentId === selectedId} onClick={event => onSelect(student, event.currentTarget)}>{student.name}</button>
+                  <Link aria-label={`${student.name} 학습 현황 자세히 보기`} title="학습 현황 자세히 보기"
+                    to={`/students/${student.studentId}/learning?collectionId=${origin.collectionId}&from=progress`}
+                    state={{ progress: { ...origin, sort, page: students.page, studentId: student.studentId } }}>
+                    <ArrowUpRight size={17} aria-hidden="true" />
+                  </Link></div>
                 <span className={styles.sub}>{student.className}{student.risk && <span className={styles.risk} data-tone={riskTone(student.risk)}>{riskLabel(student)}</span>}</span>
               </th>
               <td className={styles.progressCell}><span className={styles.bar} aria-hidden="true"><i style={{ width: `${percent(student.progressRate)}%` }} /></span><span>{percent(student.progressRate)}%</span>{student.pendingReviewCount > 0 && <span className={styles.pendingCount}>검토 {student.pendingReviewCount}</span>}</td>

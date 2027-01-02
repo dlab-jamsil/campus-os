@@ -1,0 +1,5 @@
+.page { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+.page > a, .page > button { justify-self: start; text-decoration: none; }
+.header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.header h2 { margin: 0; font-size: var(--text-title); overflow-wrap: anywhere; }
+.header button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }

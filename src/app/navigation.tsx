@@ -136,7 +136,10 @@ export const pagePaths: Record<PageId, string> = {
   settings: "/settings",
 };
 
+export const learningStudent = (pathname: string) => /^\/students\/([1-9]\d*)\/learning$/.exec(pathname)?.[1];
+
 export function getPageFromPath(pathname: string): PageId | null {
+  if (learningStudent(pathname)) return "lessons";
   if (pathname === "/") return "dashboard";
   if (pathname.startsWith("/testing/exam/") || pathname.startsWith("/testing/results/")) return "testing";
   return (Object.entries(pagePaths).find(([, path]) => path === pathname)?.[0] as PageId | undefined) ?? null;

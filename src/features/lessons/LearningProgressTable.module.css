@@ -44,3 +44,6 @@ tr[data-selected] > th, tr[data-selected] > td { background: var(--soft); }
   .legend { margin-left: 0; flex-basis: 100%; }
   .studentHead, .studentCell { min-width: 128px; max-width: 148px; }
 }
+.rowLinks { display: flex; gap: var(--space-1); align-items: center; }
+.rowLinks a { display: grid; place-items: center; min-width: 32px; min-height: 32px; color: var(--muted); border-radius: var(--radius-control); }
+.rowLinks a:hover { background: var(--brand-soft); color: var(--ink); }
