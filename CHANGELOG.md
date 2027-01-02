@@ -2,6 +2,8 @@
 
 ## 미출시
 
+- 1~2월 학생 관리에서 재원·휴원 학생의 다음 학년을 예비로 표시하고 편집은 현재 학년으로 유지한다. ([#282](https://github.com/dlab-jamsil/campus-os/issues/282))
+
 - 강사가 교안 페이지마다 문제를 보여 줄 시점과 예제 실행·수정 허용 여부를 정할 수 있다. ([#263](https://github.com/dlab-jamsil/campus-os/issues/263))
 
 - 관리자가 운영기록에서 수강 변경을 최신순으로 읽고 각 기록의 상세 내용과 조회 시점의 명단 상태를 확인할 수 있다. ([#278](https://github.com/dlab-jamsil/campus-os/issues/278))
