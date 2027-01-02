@@ -8,6 +8,8 @@
 
 - 교안 본문에서 예제 코드를 수정하고 실행 결과를 바로 확인할 수 있다. ([#261](https://github.com/dlab-jamsil/campus-os/issues/261))
 
+- 문자 발송 대상을 이름으로 먼저 찾고 반, 학년, 담당 선생님 조건을 펼쳐 선택할 수 있다. ([#280](https://github.com/dlab-jamsil/campus-os/issues/280))
+
 - 학생 관리에서 재원생을 먼저 보여 주고 목록과 전체 정보에서 재원과 퇴원을 다른 색으로 표시한다. ([#256](https://github.com/dlab-jamsil/campus-os/issues/256))
 
 - 상담 목록에서 진행 중인 문의를 먼저 보고 체험 안내와 상담 후 연락을 문자·전화별로 기록한다. 문의일과 체험일, 두 연락의 최근 날짜와 방법을 목록에서 확인할 수 있다. ([#185](https://github.com/dlab-jamsil/campus-os/issues/185))

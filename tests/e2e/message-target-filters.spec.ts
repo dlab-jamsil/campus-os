@@ -8,6 +8,9 @@ async function openComposer(page: Page, count: number) {
   const roster = await installMessageTargetRoster(page, count);
   await page.goto("/messages"); await loginAs(page, "관리자");
   await expect(page.getByRole("list", { name: "발송 대상 학생" }).getByRole("checkbox")).toHaveCount(count);
+  await expect(page.getByLabel("이름 검색")).toBeVisible();
+  await expect(conditionGroup(page, "학년")).toBeHidden();
+  await page.locator("summary").filter({ hasText: "담당 선생님 조건" }).click();
   return { mock, ...roster };
 }
 
