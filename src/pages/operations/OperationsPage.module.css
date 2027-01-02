@@ -2,3 +2,8 @@
   display: grid;
   gap: 18px;
 }
+.page, .page > div { min-width: 0; }
+.switcher { display: flex; gap: 20px; border-bottom: 1px solid var(--line); }
+.switcher button { color: var(--muted); padding: 10px 0; font-weight: 600; border: none; border-bottom: 2px solid transparent; background: transparent; }
+.switcher [aria-pressed=true] { color: var(--brand-strong); border-color: currentColor; }
+.switcher button { min-height: 44px; }

@@ -93,11 +93,14 @@ export function ReportProgressPanel({ classInfo, access, semesterId, semesterNam
       <ReportClassPicker info={classInfo} classes={classes} label="작성 현황 반" value={classId} disabled={creating} onChange={id => { setClassId(id); setBatchMessage(null); }} />
       <div className={styles.primary}>
         <IconButton label="작성 현황 다시 불러오기" disabled={progress.loading || creating} onClick={() => void progress.reload()}><RefreshCw aria-hidden="true" size={18} /></IconButton>
-        <button className={`primary-button ${styles.create}`} type="button" disabled={classId === "all" || !notStarted || progress.loading || !!progress.error || creating} onClick={() => void createDrafts()}><FilePlus2 aria-hidden="true" size={16} />반 전체 초안 만들기</button>
+        {classId !== "all" && <button className={`primary-button ${styles.create}`} type="button" disabled={!notStarted || progress.loading || !!progress.error || creating} onClick={() => void createDrafts()}><FilePlus2 aria-hidden="true" size={16} />반 전체 초안 만들기</button>}
       </div>
     </div>
-    {classId === "all" && classes.length > 1 && <p className={styles.hint}>반을 고르면 작성 전 학생의 초안을 한 번에 만들 수 있어요.</p>}
     {batchMessage && <p ref={messageRef} tabIndex={-1} className={styles.message} data-tone={batchMessage.tone} role={batchMessage.tone}>{batchMessage.text}</p>}
+    {counts && !progress.error && <select className={styles.mobileFilter} aria-label="리포트 상태" value={filter} onChange={event => setFilter(event.target.value as Filter)}>
+      <option value="all">전체 {data.total}명</option>
+      {reportStatusOrder.map(status => <option key={status} value={status}>{reportStatusLabels[status]} {counts[status]}명</option>)}
+    </select>}
     {counts && !progress.error && <div className={styles.filters} role="group" aria-label="리포트 상태">
       <FilterChip pressed={filter === "all"} count={data.total} onClick={() => setFilter("all")}>전체</FilterChip>
       {reportStatusOrder.map(status => <FilterChip key={status} pressed={filter === status} count={counts[status]} onClick={() => setFilter(status)}>{reportStatusLabels[status]}</FilterChip>)}
