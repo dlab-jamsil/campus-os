@@ -1,3 +1,4 @@
+import { AssessmentPanel } from "../../features/student-learning/AssessmentPanel";
 import { ChevronLeft } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
@@ -7,9 +8,9 @@ import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
 import { SegmentedControl } from "../../shared/ui/SegmentedControl";
 import styles from "./StudentLearningPage.module.css";
 
-type Props = { studentId: number; access: StudentLearningAccess | null };
+type Props = { canAssess: boolean; studentId: number; access: StudentLearningAccess | null };
 
-export default function StudentLearningPage({ studentId, access }: Props) {
+export default function StudentLearningPage({ studentId, access, canAssess }: Props) {
   const [params, setParams] = useSearchParams();
   const { state } = useLocation();
   const origin = state?.progress?.collectionId ?? params.get("collectionId");
@@ -44,6 +45,8 @@ export default function StudentLearningPage({ studentId, access }: Props) {
     </header>}
     <AsyncStateNotice isLoading={!current} isPending={false} error={current?.error ?? null} onRetry={() => { setResult(undefined); setRetry(value => value + 1); }} />
     {current?.error && scope && <button type="button" className="ghost-button" onClick={() => changeScope("")}>전체 교안 보기</button>}
+    {canAssess && data && !scope && data.collections.length > 0 && <small>교안을 선택하면 학습 목표별 평가를 볼 수 있습니다.</small>}
+    {canAssess && data && scope && <AssessmentPanel key={studentId + ":" + scope} studentId={studentId} collectionId={Number(scope)} access={access} />}
     {data && <LearningSummary key={scope} data={data} access={access} />}
   </section>;
 }

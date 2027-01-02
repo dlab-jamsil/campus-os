@@ -834,3 +834,11 @@ GET /v1/students에서 grade는 전체일 때 생략하고 초등, 중등, 고�
 - `GET /v1/students/{studentId}/learning`의 선택 쿼리 `collectionId`로 교안을 한정한다. 응답의 `collections`는 전체 선택지이고 `pages`는 범위 내 페이지다. 오늘 집계는 서울 기준이며 활동 시간이 null이면 미측정, 0이면 0초로 표시한다.
 - `GET /v1/students/{studentId}/learning/units/{unitId}/attempts`로 문제를 열 때만 제출 기록을 읽는다. 최신순 20건 중 같은 blockId와 kind만 표시하고 hasMore면 수신한 마지막 id를 beforeId로 전달한다. 답안과 피드백은 null일 수 있다. 화면에서 답안 원문을 별도로 저장하지 않는다.
 - 403, 404는 접근할 수 없는 기록으로 알린다. 다른 범위로 이동하면 미완료 요청을 취소한다.
+
+### 학습 목표별 평가
+
+교안 관리와 피드백 작성 권한이 있는 담당자가 특정 교안을 선택한 뒤 평가를 펼쳐 조회한다. 저장소는 `src/entities/lesson/api/learning-assessment.ts`다.
+
+- `GET /v1/learning-assessments/{studentId}/{collectionId}`의 items에는 목표별 기준, 풀이 근거, AI 제안 및 교사 확정 결과가 담긴다. 풀이 근거가 없으면 평가하지 않는다.
+- 같은 경로의 `POST /suggest`는 직접 요청한 경우에만 objectiveKey, fingerprint를 보낸다. suggestedLevel은 null이면 제안 전, 0이면 미평가다. 교사 평가에 자동으로 채우지 않는다.
+- `PUT /confirm`에는 목표와 근거 식별자 외에 교사가 선택한 level과 1~500자의 note를 보낸다. 두 작업 모두 응답의 전체 items로 갱신한다. 확정 후 근거가 바뀌기 전까지는 읽기만 가능하다. 409 또는 확정 결과 불명 시 다시 조회한 뒤 판단한다.
