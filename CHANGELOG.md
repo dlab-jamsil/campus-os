@@ -2,6 +2,7 @@
 
 ## 미출시
 
+- 시간표 수업 칸에서 학생을 추가하면 검색 목록이 닫히고 학생 추가 버튼으로 초점이 돌아간다. ([#301](https://github.com/dlab-jamsil/campus-os/issues/301))
 - 학생 관리에서 여러 명을 표에 입력해 등록하거나 수정하고, 저장되지 않은 행만 다시 제출할 수 있다. ([#271](https://github.com/dlab-jamsil/campus-os/issues/271))
 - 운영기록, 수업 메모, 진단 테스트 배정과 문자 기록·미리보기에서 학생을 이름으로 검색한다. ([#292](https://github.com/dlab-jamsil/campus-os/issues/292))
 
