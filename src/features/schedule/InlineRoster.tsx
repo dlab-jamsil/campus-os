@@ -1,5 +1,7 @@
+import { EnrollmentConflict, enrollmentConflict, transferPrompt } from "./EnrollmentConflict";
 import { StudentLink } from "../../entities/StudyLinks";
 import { ChevronLeft, ChevronRight, Users, Plus, X } from "lucide-react";
+import { isApiError } from "../../shared/api/api-error";
 import { useConfirmation } from "../../shared/ui/useConfirmation";
 import { IconButton } from "../../shared/ui/IconButton";
 import { useEffect, useId, useRef, useState } from "react";
@@ -116,8 +118,23 @@ function RosterEditor({ classId, className, sessionId, roster, commands, onClose
   const write = async (kind: "add" | "remove" | "temporary" | "separate", studentId?: string) => {
     if (busy.current) return;
     const effectiveDate = getKoreaDateTimeParts().date;
-    const source = regular?.items.find((s) => s.studentId === studentId);
-    const signature = JSON.stringify([kind, classId, targetSession, studentId, source?.enrollmentVersion, name, effectiveDate]);
+    const student = kind === "add" ? candidates.find(s => s.studentId === studentId) : undefined;
+    const conflict = student && enrollmentConflict(student, classId);
+    if (student && conflict) {
+      if (!targetSession && !conflict.source) {
+        setError("겹치는 수업을 확인한 뒤 다시 시도해 주세요.");
+        return;
+      }
+      const approved = await confirm(!targetSession && conflict.source ? transferPrompt(student, conflict.source, className) : {
+        title: "오늘 수업에만 추가할까요?",
+        description: `${student.name} 학생의 수업 시간이 겹칩니다. ‘${className}’에 오늘만 추가하고 기존 정규 수강은 그대로 유지합니다.`,
+        confirmLabel: "오늘만 추가",
+        destructive: false,
+      });
+      if (!approved || busy.current) return;
+    }
+    const source = conflict?.source ?? regular?.items.find((s) => s.studentId === studentId);
+    const signature = JSON.stringify([kind, classId, targetSession, studentId, source?.enrollmentId, source?.enrollmentVersion, name, effectiveDate]);
     if (signature !== attempt.current.signature) attempt.current = { signature, key: crypto.randomUUID() };
     const idempotencyKey = attempt.current.key;
     busy.current = true;
@@ -128,10 +145,10 @@ function RosterEditor({ classId, className, sessionId, roster, commands, onClose
         await commands.addTemporary.execute({ classId, sessionId: targetSession, name, idempotencyKey, confirmNewStudent: kind === "separate" });
       } else if (studentId && targetSession) {
         await commands.changeSessionStudent.execute({ classId, sessionId: targetSession, studentId, included: kind === "add" });
-      } else if (studentId && kind === "add") {
+      } else if (studentId && kind === "add" && !conflict) {
         await commands.updateEnrollments.execute({ kind, classId, studentIds: [studentId], effectiveDate, idempotencyKey });
       } else if (source) {
-        await commands.updateEnrollments.execute({ kind: "remove", classId,
+        await commands.updateEnrollments.execute({ kind: conflict ? "transfer" : "remove", classId,
           sources: [{ enrollmentId: source.enrollmentId, enrollmentVersion: source.enrollmentVersion }], effectiveDate, idempotencyKey });
       }
       attempt.current = { signature: "", key: "" };
@@ -142,7 +159,14 @@ function RosterEditor({ classId, className, sessionId, roster, commands, onClose
       setIndex(-1);
       setRevision((n) => n + 1);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "학생 명단을 저장하지 못했습니다.");
+      if (!targetSession && conflict?.source && isApiError(cause) && cause.status === 409) {
+        setIndex(-1);
+        setEnterKey("");
+        setRevision((n) => n + 1);
+        setError("수강 정보가 변경되었습니다. 최신 명단에서 이동할 반을 다시 확인해 주세요.");
+      } else {
+        setError(cause instanceof Error ? cause.message : "학생 명단을 저장하지 못했습니다.");
+      }
     } finally {
       busy.current = false;
       setPending(false);
@@ -221,7 +245,8 @@ function RosterEditor({ classId, className, sessionId, roster, commands, onClose
       {candidates.map((s, i) => <button key={s.studentId} id={listId + "-" + i} type="button" role="option"
         aria-selected={i === activeIndex} tabIndex={-1} disabled={pending} onClick={() => choose(i)}>
         <strong>{s.name}{s.temporary && <small>임시</small>}</strong>
-        <span>{s.grade} · {s.activeEnrollments.map((e) => e.className).join(", ") || "배정된 반 없음"}{s.timeConflict && " · 정규 시간 겹침"}</span>
+        <span>{s.grade} · {s.activeEnrollments.map((e) => e.className).join(", ") || "배정된 반 없음"}</span>
+        <EnrollmentConflict student={s} targetId={classId} today={Boolean(targetSession)} />
       </button>)}
       {canCreate && <button id={listId + "-" + candidates.length} type="button" role="option" tabIndex={-1}
         aria-selected={activeIndex === candidates.length} disabled={pending} onClick={() => choose(candidates.length)}>

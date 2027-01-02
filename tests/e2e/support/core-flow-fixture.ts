@@ -1220,7 +1220,7 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
     if (path.endsWith("/academic/classes/46007/roster") && request.method() === "GET") return route.fulfill({ json: { classId: 46007, activeCount: assignmentRoster.length, items: assignmentRoster } });
     if (path.endsWith("/academic/classes/46007/enrollment-candidates") && request.method() === "GET") return route.fulfill({ json: {
       content: [
-        { studentId: 5, name: "김코딩", grade: "초6", timeConflict: true, activeEnrollments: [] },
+        { studentId: 5, name: "김코딩", grade: "초6", timeConflict: false, activeEnrollments: [] },
         { studentId: 6, name: "이동학생", grade: "중1", timeConflict: false, activeEnrollments: [{ enrollmentId: 906, enrollmentVersion: 2, classId: 46008, className: "화요 Python C1", dayOfWeek: "TUESDAY", startTime: "16:00:00" }] },
       ], page: 0, size: 30, totalElements: 2, totalPages: 1,
     } });

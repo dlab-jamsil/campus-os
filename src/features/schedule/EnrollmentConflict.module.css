@@ -1,0 +1,11 @@
+strong.warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin-block-start: 3px;
+  color: var(--rose-ink);
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.warning svg { flex: none; margin-top: 2px; }
