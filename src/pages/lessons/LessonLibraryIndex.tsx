@@ -1,6 +1,6 @@
 import { RotateCcw } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import type { CourseDefinition, RoadmapGroup } from "../../entities/models";
 import { LESSON_LIBRARY_PAGE_SIZE, type LessonLibraryAccess, type LessonLibraryQuery, type LessonLibrarySort, type LessonLibraryStatus, type LessonLibrarySummary } from "../../entities/lesson/library-summary";
@@ -14,6 +14,7 @@ import { LessonLibraryRows } from "./LessonLibraryRows";
 import styles from "./LessonLibraryIndex.module.css";
 
 type Props = {
+  tools: ReactNode;
   access: LessonLibraryAccess;
   courses: CourseDefinition[];
   tracks: RoadmapGroup[];
@@ -30,7 +31,7 @@ const statusOptions: { value: Lowercase<LessonLibraryStatus>; label: string }[] 
 const sortOptions: { value: LessonLibrarySort; label: string }[] = [{ value: "UPDATED_DESC", label: "최근 수정순" }, { value: "TITLE", label: "이름순" }];
 const LIST_KEYS = ["q", "course", "status", "sort", "p"] as const;
 
-export function LessonLibraryIndex({ access, courses, tracks, showMineFilter, revision, initialQuery, onOpen }: Props) {
+export function LessonLibraryIndex({ tools, access, courses, tracks, showMineFilter, revision, initialQuery, onOpen }: Props) {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const selectedCourse = params.get("course");
@@ -104,7 +105,8 @@ export function LessonLibraryIndex({ access, courses, tracks, showMineFilter, re
   const start = total ? (data?.page ?? 0) * LESSON_LIBRARY_PAGE_SIZE + 1 : 0;
   const end = data ? Math.min(total, start + data.content.length - 1) : 0;
 
-  return <div className={styles.index} data-testid="lesson-library-index">
+  if (!data && !error) return <AsyncStateNotice error={null} isLoading isPending={false} />;
+  return <>{tools}<div className={styles.index} data-testid="lesson-library-index">
     {data && <LessonLibraryAttention attention={data.attention} onReview={() => void openOldestReview()} onShowAttention={() => update({ status: "attention" })} onShowVisibility={() => navigate("/lessons?view=links&links=attention")} reviewBusy={reviewBusy} reviewError={reviewError} />}
     <div className={styles.toolbar} role="search" aria-label="교안 찾기">
       <label className={styles.search}><span className="sr-only">교안 검색</span><input onChange={event => setSearch(event.target.value)} placeholder="교안 이름 또는 사이트 주소 검색" type="search" value={search} /></label>
@@ -113,7 +115,7 @@ export function LessonLibraryIndex({ access, courses, tracks, showMineFilter, re
       <label className={styles.sort}><span className="sr-only">정렬</span><select onChange={event => update({ sort: event.target.value === "UPDATED_DESC" ? null : event.target.value })} value={sort}>{sortOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
     </div>
     {error ? <AsyncStateNotice error={error} isLoading={false} isPending={false} onRetry={() => setRetryKey(value => value + 1)} />
-      : !data ? <AsyncStateNotice error={null} isLoading isPending={false} />
+      : !data ? null
       : data.content.length === 0 ? <LibraryEmpty filtered={filtered} mine={query.scope === "MINE"} onReset={resetFilters} onShowAll={() => update({ course: null })} />
       : <section aria-busy={loading} aria-label="교안" className={styles.list}>
         <LessonLibraryRows items={data.content} onOpen={id => onOpen({ collection: id })} />
@@ -122,7 +124,7 @@ export function LessonLibraryIndex({ access, courses, tracks, showMineFilter, re
           <Pagination disabled={loading} label="교안 페이지" onPageChange={next => update({ p: next ? String(next + 1) : null })} page={data.page} totalPages={data.totalPages} />
         </div>
       </section>}
-  </div>;
+  </div></>;
 }
 
 function LibraryEmpty({ filtered, mine, onReset, onShowAll }: { filtered: boolean; mine: boolean; onReset: () => void; onShowAll: () => void }) {

@@ -89,7 +89,7 @@ export function useLmsData(
     objective: ObjectiveAccess | null;
     /** 관리자와 강사에게만 전달한다. 서버가 담당 반 여부를 다시 검증한다. */
     classGoalPlan?: ClassGoalPlanAccess | null;
-    lesson: { requester: AuthenticatedRequester; scopeKey: string; canEdit: boolean } | null;
+    lesson: { isStudent: boolean; requester: AuthenticatedRequester; scopeKey: string; canEdit: boolean } | null;
     messageSummary: { requester: AuthenticatedRequester; scopeKey: string } | null;
     message: { requester: AuthenticatedRequester; scopeKey: string; canManageBindings: boolean } | null;
     opsAssistant?: { requester: AuthenticatedRequester; scopeKey: string } | null;
@@ -190,7 +190,7 @@ export function useLmsData(
     reportNotices: useReportNoticeState(feedbackRequester),
     // 검토 설정은 관리자 설정 화면에서도 읽고 저장한다. 서버가 관리자 권한을 다시 확인한다.
     reportReview: useReportReviewState(feedbackRequester ?? campusSettings?.requester ?? null),
-    lessons: { ...useLessonState({ requester: lessonSession?.requester ?? null, scopeKey: lessonSession?.scopeKey ?? null, canEdit: lessonSession?.canEdit ?? false }, curriculum.query.data.courses, curriculum.query.retry), runtimeQuery },
+    lessons: { ...useLessonState({ isStudent: lessonSession?.isStudent ?? false, requester: lessonSession?.requester ?? null, scopeKey: lessonSession?.scopeKey ?? null, canEdit: lessonSession?.canEdit ?? false }, curriculum.query.data.courses, curriculum.query.retry), runtimeQuery },
     messageNotifications: useMessageNotifications(access.messageSummary?.requester ?? null, access.messageSummary?.scopeKey ?? null, messageSession?.canManageBindings ? messageSession.requester : null),
     messages: useMessageState(onNotify, messageSession?.requester ?? null, messageSession?.scopeKey ?? null, messageSession?.canManageBindings ?? false),
     messageTargets: useMessageTargetRoster(messageSession?.requester ?? null, messageSession?.scopeKey ?? null),

@@ -29,7 +29,7 @@ export function PermanentDeleteButton({ input, name, impact, onDeleted }: Props)
       <div className={styles.content} id={descriptionId}>
         <p><strong>{name}</strong> 항목을 삭제합니다.</p>
         <p>{impact}</p>
-        <p className={styles.warning}>삭제하면 되돌릴 수 없습니다. 기록을 남기려면 보관을 사용하세요.</p>
+        <p className={styles.warning}>삭제하면 되돌릴 수 없습니다.{input.target !== "certification" && " 기록을 남기려면 보관을 사용하세요."}</p>
         {feedback.notice}
         <div className={styles.actions}>
           <button className="ghost-button" ref={cancel} disabled={context.isPending} onClick={() => setOpen(false)} type="button">취소</button>

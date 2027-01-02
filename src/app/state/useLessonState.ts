@@ -4,7 +4,7 @@ import { loadSavedLesson as readSavedLesson, saveLessonDraft, type SaveLessonDra
 import { issueLessonCodeSession } from "../../entities/lesson/api/lesson-code-session-repository";
 import type { LessonCodeSessionInput } from "../../entities/lesson/code-session";
 import { useLessonDraftStore } from "./useLessonDraftStore";
-import { getLessonLearning, reviewLessonAnswer, submitLessonAnswer, visitLessonPage } from "../../entities/lesson/api/lesson-learning-repository";
+import { getLessonLearning, recordLessonActivity, reviewLessonAnswer, submitLessonAnswer, visitLessonPage } from "../../entities/lesson/api/lesson-learning-repository";
 import { getLessonLearningSummary, getLessonReviewQueue } from "../../entities/lesson/api/lesson-learning-summary-repository";
 import type { LessonLearningAccess } from "../../entities/lesson/learning";
 import { getLessonLibrarySummary } from "../../entities/lesson/api/lesson-library-repository";
@@ -22,7 +22,7 @@ import { isApiError } from "../../shared/api/api-error";
 import { moveLessonPage, type MoveLessonPage, deleteExternalLesson, deleteLessonChapter, deleteLessonCollection, type DeleteLessonChapterInput, type DeleteLessonCollectionInput } from "../../entities/lesson/api/lesson-management-repository";
 import { useAsyncCommand } from "./async-command";
 
-export type LessonAccess = { requester: LessonRequester | null; scopeKey: string | null; canEdit: boolean };
+export type LessonAccess = { isStudent: boolean; requester: LessonRequester | null; scopeKey: string | null; canEdit: boolean };
 const asError = (cause: unknown, fallback: string) => cause instanceof Error ? cause : new Error(fallback);
 
 export function useLessonState(access: LessonAccess, courses: CourseDefinition[], onCollectionDeleted: () => void) {
@@ -292,13 +292,14 @@ export function useLessonState(access: LessonAccess, courses: CourseDefinition[]
     const connected = () => { if (!requester) throw new Error("로그인이 필요합니다."); return requester; };
     return {
       submit: input => submitLessonAnswer(connected(), input),
+      activity: access.isStudent && scopeKey ? input => recordLessonActivity(connected(), input) : undefined,
       visit: input => visitLessonPage(connected(), input),
       studentDetail: (id, studentId, signal) => { if (!canEdit) throw new Error("학습 현황을 볼 권한이 없습니다."); return getLessonLearning(connected(), id, studentId, signal); },
       summary: (input, signal) => { if (!canEdit) throw new Error("학습 현황을 볼 권한이 없습니다."); return getLessonLearningSummary(connected(), input, signal); },
       reviewQueue: (input, signal) => { if (!canEdit) throw new Error("검토 대기 답안을 볼 권한이 없습니다."); return getLessonReviewQueue(connected(), input, signal); },
       review: input => { if (!canEdit) throw new Error("답안을 확인할 권한이 없습니다."); return reviewLessonAnswer(connected(), input); },
     };
-  }, [requester, canEdit]);
+  }, [requester, canEdit, access.isStudent, scopeKey]);
   const library = useMemo<LessonLibraryAccess>(() => {
     const connected = () => { if (!requester) throw new Error("로그인이 필요합니다."); return requester; };
     return {

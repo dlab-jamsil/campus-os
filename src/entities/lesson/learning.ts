@@ -7,7 +7,15 @@ export type LessonAnswerInput = { lessonId: string; unitId: string; submissionId
 export type LessonLearningPage = { progress: { studentId: string; studentName: string; classNames: string; lessonId: string; chapterTitle: string; unitId: string; pageTitle: string; visitedAt: string | null; completedAt: string | null; attemptCount: number; finalResult: string | null }; answers: LessonAnswer[] };
 export type LessonLearningOverview = { collectionId: string; pages: LessonLearningPage[] };
 export type LessonReviewInput = { collectionId: string; answerId: string; version: number; approved: boolean; feedback: string };
+export type LessonActivity = {
+  lessonId: string;
+  unitId: string;
+  eventId: string;
+  activeSeconds: number;
+  explanationBlockId?: string;
+};
 export type LessonLearningAccess = {
+  activity?: (input: LessonActivity) => Promise<void>;
   submit: (input: LessonAnswerInput) => Promise<LessonAnswer>;
   visit: (input: { lessonId: string; unitId: string }) => Promise<void>;
   /** 학생 상세 전용입니다. 전체 학생×페이지 조회는 요약 API로 대체되었습니다. */
