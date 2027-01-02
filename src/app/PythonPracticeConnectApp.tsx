@@ -24,9 +24,9 @@ export function PythonPracticeConnectApp({ studio = false }: { studio?: boolean 
 
   if (!request) return <PythonPracticeConnectPage displayName={null} onChangePassword={() => undefined} onSwitchAccount={() => undefined} passwordChangeRequired={false} request={null} requester={null} />;
   if (phase === "restoring") return <SessionRestoreGate />;
-  if (!account || phase === "anonymous") return <LoginPage description={studio ? sharedStudentLogin ? "학생 계정으로 로그인하면 AI Studio로 이동해요." : "로그인하고 AI Studio에서 사용할 계정을 확인해 주세요." : "로그인하면 Python 연습으로 이동해요."} notice={notice} onLogin={login} />;
+  if (!account || phase === "anonymous") return <LoginPage description={studio ? sharedStudentLogin ? "캠퍼스 계정으로 AI Studio를 시작해요." : "로그인하고 AI Studio에서 사용할 계정을 확인해 주세요." : "로그인하면 Python 연습으로 이동해요."} notice={notice} onLogin={login} />;
   if (changingPassword || (studio && phase === "password-change-required")) return <PasswordChangePage displayName={account.displayName} keepLocation onChangePassword={changePassword} onLogout={() => logout()} />;
-  if (studio) return <AiStudioConnectPage key={account.id + location.search} displayName={account.displayName} request={request} requester={phase === "authenticated" ? service : null} onSwitchAccount={() => void logout()} />;
+  if (studio) return <AiStudioConnectPage teacher={account.role === "admin" || account.role === "teacher"} key={account.id + location.search} displayName={account.displayName} request={request} requester={phase === "authenticated" ? service : null} onSwitchAccount={() => void logout()} />;
   return <PythonPracticeConnectPage
     displayName={account.displayName}
     onChangePassword={() => setChangingPassword(true)}

@@ -32,7 +32,7 @@ export function LearningSummary({ data, access }: { data: StudentLearning; acces
         <p><strong>{verdict[first.block.status]}</strong>　{first.block.attempts}회 제출　{when(first.block.submittedAt)}</p>
         <button className="primary-button" type="button" onClick={() => open(first)}>최근 답안 보기</button>
         {unresolved.length > 1 && <details><summary>다른 미해결 문제 {unresolved.length - 1}개</summary>
-          {unresolved.slice(1).map(row => <button type="button" key={`${row.page.unitId}:${row.block.blockId}`} onClick={() => open(row)}>{row.page.pageTitle} · {row.label} · {verdict[row.block.status]}</button>)}
+          {unresolved.slice(1).map(row => <button type="button" key={`${row.page.unitId}:${row.block.kind}:${row.block.blockId}`} onClick={() => open(row)}>{row.page.pageTitle} · {row.label} · {verdict[row.block.status]}</button>)}
         </details>}
       </> : <p>{!hasActivity ? "아직 학습 기록이 없습니다." : rows.length ? "최근 답안에 오답이나 수정 요청, 실행 오류가 없습니다." : "제출한 답안이 없어 막힌 문제를 확인할 수 없습니다."}</p>}
     </section>
@@ -48,7 +48,7 @@ export function LearningSummary({ data, access }: { data: StudentLearning; acces
     <section>
       <h3>제출한 문제 <small>최근 제출순</small></h3>
       {!rows.length && <p>제출한 답안이 없습니다.</p>}
-      {rows.slice(0, limit).map(row => <button key={`${row.page.unitId}:${row.block.blockId}`} className={styles.row} type="button" onClick={() => open(row)}>
+      {rows.slice(0, limit).map(row => <button key={`${row.page.unitId}:${row.block.kind}:${row.block.blockId}`} className={styles.row} type="button" onClick={() => open(row)}>
         <span><small>{row.page.chapterTitle} · {row.label}</small>{row.page.pageTitle}<small>{when(row.block.submittedAt)} · {row.block.attempts}회 제출</small></span>
         <b data-help={needsHelp(row.block)}>{verdict[row.block.status]}</b><ChevronRight size={16} aria-hidden="true" />
       </button>)}

@@ -85,3 +85,20 @@ test("권한 오류 뒤에 다시 불러올 수 있다", async ({ page }) => {
   await page.getByRole("button", { name: "다시 불러오기" }).click();
   await expect(page.getByText("최근 답안 보기")).toBeVisible();
 });
+
+test("최근 제출이 모두 다른 문제여도 이전 기록에서 선택한 답안을 찾는다", async ({ page }) => {
+  await page.route("**/v1/students/7001/learning**", route => {
+    const url = route.request().url();
+    if (!url.includes("/attempts")) return route.fulfill({ json: data });
+    const older = url.includes("beforeId=2");
+    return route.fulfill({ json: { hasMore: !older, items: [{
+      ...result, id: older ? 1 : 2, kind: older ? "code" : "essay", answer: older ? "print(1)" : "다른 답안", feedback: null,
+    }] } });
+  });
+  await page.goto("/students/7001/learning");
+  await loginAs(page, "관리자");
+  await page.getByText("최근 답안 보기").click();
+  await expect(page.getByText("다른 답안")).toHaveCount(0);
+  await page.getByRole("button", { name: "이전 제출 더 보기" }).click();
+  await expect(page.getByText("print(1)")).toBeVisible();
+});
