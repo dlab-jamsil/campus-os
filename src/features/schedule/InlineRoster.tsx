@@ -135,6 +135,8 @@ function RosterEditor({ classId, className, sessionId, roster, commands, onClose
           sources: [{ enrollmentId: source.enrollmentId, enrollmentVersion: source.enrollmentVersion }], effectiveDate, idempotencyKey });
       }
       attempt.current = { signature: "", key: "" };
+      if (kind !== "remove") setAdding(false);
+      setEnterKey("");
       setPage(0);
       setQuery("");
       setIndex(-1);

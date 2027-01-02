@@ -134,7 +134,8 @@ test("같은 요일과 시간의 두 수업은 각자 학생 이름표를 담고
   }
 });
 
-test("학생 칸에서 한글 조합, 동명이인 선택, 미등록 이름의 Enter 입력과 적용 범위를 구분한다", async ({ page }) => {
+for (const width of [390, 768, 1280]) test(width + "px 학생 칸에서 한글 조합, 동명이인 선택, 미등록 이름의 Enter 입력과 적용 범위를 구분한다", async ({ page }, info) => {
+  await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
   const writes: Array<{ path: string; body: Record<string, unknown> }> = [];
   await page.route("**/academic/classes/46007/enrollment-candidates?**", async (route) => {
     const query = new URL(route.request().url()).searchParams.get("query");
@@ -152,7 +153,8 @@ test("학생 칸에서 한글 조합, 동명이인 선택, 미등록 이름의 E
   await page.getByRole("tab", { name: "오늘 수업" }).click();
   await page.getByRole("group", { name: "토요 파이썬 수업", exact: true }).getByRole("button", { name: "학생 명단 편집" }).click();
   const editor = page.getByRole("group", { name: "토요 파이썬 학생 편집" });
-  await editor.getByRole("button", { name: "학생 추가", exact: true }).click();
+  const add = editor.getByRole("button", { name: "학생 추가", exact: true });
+  await add.click();
   const input = editor.getByRole("combobox");
   await expect(input).toBeFocused();
   await expect(editor.getByRole("button", { name: "오늘만" })).toHaveAttribute("aria-pressed", "true");
@@ -162,9 +164,19 @@ test("학생 칸에서 한글 조합, 동명이인 선택, 미등록 이름의 E
   expect(writes).toHaveLength(0);
   await input.press("ArrowDown");
   await input.press("ArrowDown");
+  await page.route("**/academic/classes/46007/sessions/46009/students/32", route =>
+    route.fulfill({ status: 409, json: { message: "명단이 변경되었습니다." } }), { times: 1 });
+  await input.press("Enter");
+  await expect(editor.getByRole("alert")).toBeVisible();
+  await expect(input).toHaveValue("김민준");
+  await expect(editor.getByRole("option")).toHaveCount(2);
   await input.press("Enter");
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0]).toEqual({ path: "/api/v1/academic/classes/46007/sessions/46009/students/32", body: { included: true } });
+  await expect(editor.getByRole("listbox")).toHaveCount(0);
+  await expect(add).toBeFocused();
+  await page.screenshot({ path: info.outputPath("added-" + width + ".png") });
+  await add.click();
   await expect(input).toHaveValue("");
   await input.fill("새원생");
   const option = editor.getByRole("option", { name: /새원생.*임시 원생으로 추가/ });
@@ -175,12 +187,15 @@ test("학생 칸에서 한글 조합, 동명이인 선택, 미등록 이름의 E
   await expect.poll(() => writes.length).toBe(2);
   expect(writes[1].body).toMatchObject({ name: "새원생", sessionId: 46009 });
   expect(writes[1].body).not.toHaveProperty("confirmNewStudent");
+  await expect(add).toBeFocused();
   await editor.getByRole("button", { name: "정규 수강", exact: true }).click();
+  await add.click();
   await input.fill("새정규");
   await input.press("Enter");
   await expect.poll(() => writes.length).toBe(3);
   expect(writes[2].body).toMatchObject({ name: "새정규", sessionId: null });
-  await input.press("Escape");
+  await expect(add).toBeFocused();
+  await add.press("Escape");
   await expect(editor).toHaveCount(0);
 });
 
@@ -287,7 +302,8 @@ for (const width of [1280, 768, 390]) {
     await separate.click();
     await expect(dialog).toContainText(width === 390 ? "정규 수강생" : "오늘 수업에만");
     await dialog.getByRole("button", { name: "임시 원생 추가" }).click();
-    await expect(input).toHaveValue("");
+    await expect(editor.getByRole("listbox")).toHaveCount(0);
+    await expect(editor.getByRole("button", { name: "학생 추가", exact: true })).toBeFocused();
     expect(writes).toEqual([{ name: "샘플학생", sessionId: width === 390 ? null : 46009, confirmNewStudent: true, idempotencyKey: expect.any(String) }]);
   });
 }
