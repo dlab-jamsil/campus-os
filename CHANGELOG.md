@@ -20,6 +20,8 @@
 
 - 작은 화면에서 운영기록 검색 조건을 필요할 때 펼칠 수 있다. ([#279](https://github.com/dlab-jamsil/campus-os/issues/279))
 
+- 학생 전체 정보 표에서 행과 열을 옮기고 선택한 칸만 복사할 수 있다. ([#270](https://github.com/dlab-jamsil/campus-os/issues/270))
+
 - 교안 본문에서 예제 코드를 수정하고 실행 결과를 바로 확인할 수 있다. ([#261](https://github.com/dlab-jamsil/campus-os/issues/261))
 
 - 문자 발송 대상을 이름으로 먼저 찾고 반, 학년, 담당 선생님 조건을 펼쳐 선택할 수 있다. ([#280](https://github.com/dlab-jamsil/campus-os/issues/280))
