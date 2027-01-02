@@ -106,6 +106,10 @@ export function useCodeSession() {
     });
   }, [issue]);
   const stop = () => { sequence.current += 1; cleanup.current?.(); };
+  const clear = () => {
+    stop(); screen.current?.replaceChildren();
+    setOutput(""); setStatus(""); setFailed(false);
+  };
   const send = (text: string) => {
     if (!ready || socket.current?.readyState !== WebSocket.OPEN) return false;
     socket.current.send(JSON.stringify({ type: "stdin", text: text + "\n" }));
@@ -113,5 +117,5 @@ export function useCodeSession() {
     return true;
   };
   const scale = (value: boolean) => { fit.current = value; if (display.current) display.current.scaleViewport = value; };
-  return { available: Boolean(issue), start, stop, send, scale, ready, failed, output, status, screen };
+  return { available: Boolean(issue), start, stop, clear, send, scale, ready, failed, output, status, screen };
 }
