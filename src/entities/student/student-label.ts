@@ -21,9 +21,10 @@ export function studentLabels(roster: RosterRow[]) {
     if (!first) firstIds.set(group, student.id);
     else if (first !== student.id) duplicates.add(group);
   }
-  return (row: RosterRow) => {
+  return (row: RosterRow, displayGrade?: string) => {
     const student = identity(row);
-    const { id, name, grade } = student;
+    const { id, name } = student;
+    const grade = displayGrade ?? student.grade;
     const distinct = !!id && duplicates.has(key(student));
     const detail = distinct ? `${grade} · ${studentNumber(id)}` : grade;
     return { distinct, detail, text: distinct ? `${name} · ${detail}` : name };
