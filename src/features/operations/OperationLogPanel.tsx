@@ -1,3 +1,4 @@
+import { StudentSearchSelect } from "../../shared/ui/StudentSearchSelect";
 import { IconButton } from "../../shared/ui/IconButton";
 import { useCommandFeedback } from "../../shared/lib/command-feedback";
 import { useEffect, useRef, useState } from "react";
@@ -94,7 +95,7 @@ export function OperationLogPanel({ onDraftChange, currentAccountId, error, filt
               </button>
             ))}
             <select aria-label="운영기록 유형 필터" onChange={(event) => onUpdateFilters({ type: (event.target.value || undefined) as OperationType | undefined })} value={filters.type ?? ""}><option value="">전체 유형</option>{records.map((item) => <option key={item.type} value={item.type}>{item.label}</option>)}</select>
-            <select aria-label="운영기록 학생 필터" onChange={(event) => onUpdateFilters({ studentId: event.target.value || undefined })} value={filters.studentId ?? ""}><option value="">전체 학생</option>{students.map((student) => <option key={student.id} value={student.id}>{student.name} · {student.grade}</option>)}</select>
+            <StudentSearchSelect ariaLabel="운영기록 학생 필터" students={students} value={filters.studentId ?? ""} clearLabel="전체 학생" onChange={studentId => onUpdateFilters({ studentId: studentId || undefined })} />
             <label>
               <input checked={filters.unconfirmedOnly ?? false} onChange={(event) => onUpdateFilters({ unconfirmedOnly: event.target.checked })} type="checkbox" />
               미확인만

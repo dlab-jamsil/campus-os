@@ -1,3 +1,4 @@
+import { StudentSearchSelect } from "../../shared/ui/StudentSearchSelect";
 import { studentLabels } from "../../entities/student/student-label";
 import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -264,9 +265,7 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
         <span>{isStudentTarget ? `${selectedNames.slice(0, previewNameLimit).join(" · ")}${selectedNames.length > previewNameLimit ? ` 외 ${selectedNames.length - previewNameLimit}명` : ""}` : targetType === "CLASS" ? classes.find((item) => item.id === classId)?.label : targetType === "ABSENT_STUDENTS" ? sessions.find((item) => item.id === sessionId)?.label : studentsLoading || studentsError ? "현재 캠퍼스의 재원생 대표 보호자" : `재원생 ${students.length}명의 대표 보호자`}</span>
         {selectedCount !== null && selectedCount >= 100 && <p role="status">선택한 대상이 {selectedCount}명입니다. 대상을 다시 확인해 주세요. 수신 동의 확인 후 실제 수신자 수는 달라질 수 있습니다.</p>}
         {personalized && previewStudent && <label className={styles.wideField}><span>미리 볼 학생</span>
-          <select value={previewStudent.id} onChange={event => setPreviewStudentId(event.target.value)}>
-            {previewStudents.map(student => <option key={student.id} value={student.id}>{studentLabel(student)}</option>)}
-          </select>
+          <StudentSearchSelect ariaLabel="미리 볼 학생" listPlacement="inline" students={previewStudents.map(student => ({ id: student.id, name: studentLabel(student) }))} value={previewStudent.id} onChange={setPreviewStudentId} />
         </label>}
         <span>{policyLabels[policy]}</span>
         {(!personalized || previewStudent) && <p>{templateId ? previewText(alimtalk && policy === "SMS_ONLY" ? fallback : selectedTemplate?.content ?? "") : content}</p>}
