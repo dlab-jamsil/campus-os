@@ -36,3 +36,11 @@
   .main fieldset > div:last-child { grid-template-columns: 1fr; }
   .record { padding-inline: 0; }
 }
+
+.quick { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.toggle { display: none; }
+@media (max-width: 1000px) {
+  .workspace .toggle { display: block; min-height: 44px; padding: 8px 12px; background: white; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); }
+  .workspace .filters[data-open="false"] > :not(.toggle):not(.quick), .main fieldset[data-collapsed="true"], .filters h3 { display: none; }
+  .filters[data-open="true"] .toggle { margin-bottom: 12px; }
+}

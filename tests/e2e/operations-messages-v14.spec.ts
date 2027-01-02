@@ -41,6 +41,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
   test(`운영·문자 화면 직접 URL과 배치 ${viewport.width}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto("/operations"); await loginAs(page, "관리자");
+    if (viewport.width <= 1000) await page.getByRole("button", { name: "기록 쓰기" }).click();
     await page.getByLabel("공유할 내용").fill("긴 한국어 운영기록을 여러 줄로 입력합니다. 다음 수업 준비물과 보호자 연락 내용을 확인해 주세요.\n둘째 줄도 같은 방향으로 읽을 수 있어야 합니다.");
     await page.screenshot({ path: `/tmp/505-visual/operations-${viewport.width}.png`, fullPage: true });
     await page.getByLabel("공유할 내용").press("Control+Enter");
