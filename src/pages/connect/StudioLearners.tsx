@@ -32,8 +32,14 @@ function work(data: unknown) {
   });
   const bridge = asRecord(snapshot.bridge ?? {});
   const completed = Array.isArray(bridge.done) ? bridge.done.filter(id => Number(id) > 0).length : 0;
-  const drafts = Object.values(asRecord(bridge.drafts ?? {}))
-    .filter((text): text is string => typeof text === "string" && !!text);
+  // Studio의 저장 키는 화면 차시와 다르다. 2단계의 블록 작업공간 JSON은 표시하지 않는다.
+  const lessonOrder = [1, 2, 4, 3, 5, 6, 7, 8, 9, 10, 12, 11, 13, 14, 15];
+  const drafts = Object.entries(asRecord(bridge.drafts ?? {})).flatMap(([key, code]) => {
+    const [id, step] = key.split("/");
+    const lesson = lessonOrder.indexOf(Number(id)) + 1;
+    if (!lesson || !["3", "4", "5"].includes(step) || typeof code !== "string" || !code.trim()) return [];
+    return [{ key, lesson, step, code }];
+  }).sort((a, b) => a.lesson - b.lesson || Number(a.step) - Number(b.step));
   const lab = typeof snapshot.labDraft === "string" ? snapshot.labDraft : "";
   return { completed, drafts, lab, current: asNonNegativeInteger(snapshot.currentMission, "currentMission"), missions };
 }
@@ -73,7 +79,10 @@ export function StudioLearners({ requester }: { requester: PythonPracticeRequest
     {record && <>
       <p role="status">현재 미션 {record.current} · 완료 {record.missions.filter(item => item.done).length}개</p>
       <p>파이썬 첫걸음 · {record.completed}차시 완료</p>
-      {record.drafts.map((code, index) => <pre className={styles.draft} key={index}>{code}</pre>)}
+      {record.drafts.map(({ key, lesson, step, code }) => <article key={key}>
+        <strong>{lesson}차시 · {step}단계{step === "3" ? " 입력값" : ""}</strong>
+        <pre className={styles.draft}>{code}</pre>
+      </article>)}
       {record.lab && <article><strong>연습장</strong><pre className={styles.draft}>{record.lab}</pre></article>}
       {record.missions.map(item => <article key={item.id}>
         <strong>미션 {item.id} · {item.done ? "완료" : item.step + "단계"}</strong>
