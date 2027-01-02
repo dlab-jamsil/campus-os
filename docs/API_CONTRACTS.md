@@ -289,7 +289,9 @@ refresh token은 `sessionStorage`에 즉시 교체해 새로고침을 복원한�
   `POST .../enrollment-removals`를 사용하며 여러 명은 각 `/batch` endpoint를 사용한다.
   이동·제외는 선택한 `source.enrollmentId`와 `sourceVersion`을 명시해 임의의 다른 수강을
   종료하지 않는다. 모든 명령은 `effectiveDate`, 사유 규칙과 `idempotencyKey`를 지킨다.
-- 후보의 `timeConflict`는 저장 차단 오류가 아닌 검토 경고다. 수업 정원이나 초과 경고는
+- 후보의 `timeConflict`는 정규 수업 시간 겹침 경고다. 서버가 학기와 수업 시간 범위를 대조한
+  `activeEnrollments[].timeConflict`가 한 건만 참이며 모든 값이 있는 경우 확인 후 해당 수강을 이동한다.
+  충돌 정보가 불명확하거나 여러 건이면 정규 변경을 막는다. 오늘만 추가는 확인 후 기존 정규 수강을 유지한다. 수업 정원이나 초과 경고는
   요청·응답·화면 계약에 포함하지 않는다. 네트워크 오류나 `409`에서는 선택·적용일·사유를
   유지하고 roster와 후보를 재조회한다.
   같은 요청을 다시 확인할 때는 같은 idempotency key를 재사용한다.

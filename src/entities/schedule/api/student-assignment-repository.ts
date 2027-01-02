@@ -38,6 +38,7 @@ export type ActiveEnrollmentSummary = {
   className: string;
   dayOfWeek: string;
   startTime: string;
+  timeConflict?: boolean;
 };
 
 export type EnrollmentCandidate = {
@@ -118,6 +119,7 @@ const parseActiveEnrollment = (value: unknown, path: string): ActiveEnrollmentSu
     classId: String(asId(record.classId, `${path}.classId`)),
     className: asString(record.className, `${path}.className`),
     dayOfWeek: asString(record.dayOfWeek, `${path}.dayOfWeek`),
+    ...(record.timeConflict === undefined ? {} : { timeConflict: asBoolean(record.timeConflict, path + ".timeConflict") }),
     startTime: asString(record.startTime, `${path}.startTime`),
   };
 };

@@ -1,3 +1,5 @@
+import { EnrollmentConflict, enrollmentConflict, transferPrompt } from "./EnrollmentConflict";
+import { useConfirmation } from "../../shared/ui/useConfirmation";
 import { getKoreaDateTimeParts } from "../../shared/lib/korea-date";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
@@ -36,15 +38,17 @@ export function StudentAssignmentDrawer({ classes, commands, initialClassId, onC
 }) {
   const title = classes.find(item => item.id === initialClassId)?.name ?? "수업";
   return <Modal ariaLabel="시간표 학생 배정" className={styles.drawer} dismissible={!commands.updateEnrollments.isPending} onClose={onClose} title={title}>
-    <AssignmentContent key={initialClassId} initialClassId={initialClassId} commands={commands} onChange={onChange} />
+    <AssignmentContent key={initialClassId} className={title} initialClassId={initialClassId} commands={commands} onChange={onChange} />
   </Modal>;
 }
 
-export function AssignmentContent({ initialClassId: classId, commands, onChange }: {
+export function AssignmentContent({ initialClassId: classId, className, commands, onChange }: {
+  className: string;
   initialClassId: string;
   commands: StudentAssignmentCommands;
   onChange: () => void;
 }) {
+  const confirm = useConfirmation();
   const [adding, setAdding] = useState(false);
   const [selected, setSelected] = useState("");
   const selectedRow = useRef<HTMLLIElement>(null);
@@ -117,10 +121,12 @@ export function AssignmentContent({ initialClassId: classId, commands, onChange 
     void applyChange({ kind: "add", classId, studentIds: [student.studentId], effectiveDate: today(), idempotencyKey: "" });
   };
 
-  const transferStudent = (student: EnrollmentCandidate) => {
+  const transferStudent = async (student: EnrollmentCandidate) => {
+    const conflict = enrollmentConflict(student, classId);
+    if (conflict && (!conflict.source || !await confirm(transferPrompt(student, conflict.source, className)))) return;
     const sourceId = sourceByStudent[student.studentId]
       ?? (student.activeEnrollments.length === 1 ? student.activeEnrollments[0].enrollmentId : "");
-    const source = student.activeEnrollments.find((enrollment) => enrollment.enrollmentId === sourceId);
+    const source = conflict?.source ?? student.activeEnrollments.find((enrollment) => enrollment.enrollmentId === sourceId);
     if (!source) { setError(`${student.name} 학생이 현재 듣는 수업 중 이동할 수업을 선택해 주세요.`); return; }
     void applyChange({
       kind: "transfer", classId, effectiveDate: today(), idempotencyKey: "",
@@ -165,18 +171,19 @@ export function AssignmentContent({ initialClassId: classId, commands, onChange 
       </form>
       {commands.searchEnrollmentCandidates.isPending && !candidates ? <LoadingSkeleton label="학생 검색 중" rows={3} variant="table" /> :
         candidates?.items.length === 0 ? <p>검색 결과가 없습니다.</p> : <ul>{candidates?.items.map(student => {
+          const conflict = enrollmentConflict(student, classId);
           const enrolled = student.activeEnrollments.length > 0;
           const multiple = student.activeEnrollments.length > 1;
           const source = sourceByStudent[student.studentId] ?? "";
           const open = selected === student.studentId;
           return <li key={student.studentId} ref={open ? selectedRow : undefined}>
-            <button type="button" className={styles.row} disabled={pending} aria-expanded={open} onClick={() => setSelected(open ? "" : student.studentId)}>
+            <button type="button" className={styles.row} disabled={pending || Boolean(conflict && !conflict.source)} aria-expanded={conflict ? undefined : open} onClick={() => conflict?.source ? void transferStudent(student) : setSelected(open ? "" : student.studentId)}>
               <span><strong>{student.name}</strong> {student.grade}
               {enrolled && <small>{student.activeEnrollments.map(item => item.className).join(", ")}</small>}
-              {student.timeConflict && <small className={styles.error}>수업 시간 중복 가능</small>}</span>
-              <UserPlus size={16} aria-hidden="true" />
+              <EnrollmentConflict student={student} targetId={classId} /></span>
+              {(!conflict || conflict.source) && <UserPlus size={16} aria-hidden="true" />}
             </button>
-            {open && <>
+            {open && !conflict && <>
               {multiple && <select aria-label={student.name + " 학생이 이동할 기존 수업"} disabled={pending} value={source}
                 onChange={event => setSourceByStudent({ ...sourceByStudent, [student.studentId]: event.target.value })}>
                 <option value="">이동할 경우 기존 수업 선택</option>
