@@ -1,3 +1,4 @@
+import { learningAssessment } from "./learning-assessment";
 import { ApiError } from "../../../shared/api/api-error";
 import {
   asArray, asBoolean, asEnum, asId, asIsoDate, asIsoInstant, asNonNegativeInteger,
@@ -43,6 +44,7 @@ function unavailable(error: unknown): never {
 export function studentLearningAccess(requester: LessonRequester) {
   const path = (studentId: number) => `/v1/students/${asId(studentId, "studentId")}/learning`;
   return {
+    assessment: learningAssessment(requester),
     async summary(studentId: number, collectionId: number | null, signal: AbortSignal) {
       const query = collectionId === null ? "" : `?collectionId=${asId(collectionId, "collectionId")}`;
       const data = asRecord((await requester.request(path(studentId) + query, { signal }).catch(unavailable)).data);
