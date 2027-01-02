@@ -33,6 +33,7 @@ const editorCode = (editor: ReturnType<Page["getByLabel"]>) => editor.evaluate(e
 });
 
 const replaceCode = async (editor: ReturnType<Page["getByLabel"]>, code: string) => {
+  await expect(editor).toHaveAttribute("contenteditable", "true");
   // Let CodeMirror select its document. DOM-based fill can include remote cursor widgets.
   await editor.press("ControlOrMeta+A");
   await editor.page().keyboard.insertText(code);
@@ -210,4 +211,77 @@ test("학생 부재 중 교사가 저장한 코드를 재입장 때 복원한다
   await showReaderPane(student);
   await expect(studentRunner.getByRole("status").filter({ hasText: /^코드 저장됨/ })).toBeVisible();
   await expect.poll(() => editorCode(studentEditor)).toBe('print("다음 수업 안내")');
+});
+
+test("강사가 실시간 연결 전에 학생의 저장 코드를 읽고 연결 뒤 수정한다", async ({ tutoring }) => {
+  const { teacher } = tutoring;
+  let resume!: () => void; const waiting = new Promise<void>(resolve => { resume = resolve; });
+  // Force a second page even with the short fixture history.
+  await teacher.route("**/lesson-tutoring/sessions/*/events?afterRevision=0", route => {
+    const id = new URL(route.request().url()).pathname.split("/").at(-2)!;
+    return route.fulfill({ json: tutoring.server.events.get(id)!.slice(0, 1) });
+  });
+  await teacher.route("**/lesson-tutoring/sessions/*/tickets", async route => {
+    await waiting;
+    await route.fallback();
+  });
+  try {
+    const { teacherRunner, teacherEditor, studentEditor } = await openStudentDraft(tutoring);
+    await expect(teacherEditor).toHaveAttribute("contenteditable", "false");
+    await expect(teacherRunner.getByRole("button", { name: "실행", exact: true })).toBeDisabled();
+    await expect(teacherRunner.getByText(/읽기 전용/)).toBeVisible();
+    await showMobileRunners(tutoring);
+    await expect(teacherRunner.getByText(/읽기 전용/)).toBeVisible();
+    expect(await teacher.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await replaceCode(studentEditor, 'print("연결 중 수정")');
+    await expect.poll(() => savedStudentCode(tutoring.server)).toBe('print("연결 중 수정")');
+    resume();
+    await expect(teacherEditor).toHaveAttribute("contenteditable", "true");
+    await expect.poll(() => editorCode(teacherEditor)).toBe('print("연결 중 수정")');
+    await replaceCode(teacherEditor, 'print("강사 수정")');
+    await expect.poll(() => editorCode(studentEditor)).toBe('print("강사 수정")');
+  } finally { resume(); }
+});
+
+test("빈 이력과 조회 거부 시 이전 코드가 보이지 않고 실제 빈 코드는 열 수 있다", async ({ tutoring }) => {
+  const { teacherRunner, teacherEditor, studentEditor } = await openStudentDraft(tutoring);
+  await expect(teacherEditor).toHaveAttribute("contenteditable", "true");
+  const reopen = teacherRunner.getByRole("button", { name: "학생 코드 열기", exact: true });
+  const history = "**/lesson-tutoring/sessions/*/events?*";
+  await tutoring.teacher.route(history, route => route.fulfill({ json: [] }), { times: 1 });
+  await reopen.click();
+  await expect(teacherRunner.getByText(/저장된 코드 이력을 확인하지 못했습니다/)).toBeVisible();
+  expect(await editorCode(teacherEditor)).toBe("");
+  await expect(teacherEditor).toHaveAttribute("contenteditable", "false");
+  await tutoring.teacher.route("**/lesson-tutoring/sessions/*/tickets", route => route.fulfill({ status: 404, json: {} }), { times: 1 });
+  await reopen.click();
+  await expect(teacherRunner.getByText(/코드를 열 수 없습니다/)).toBeVisible();
+  await expect.poll(() => editorCode(teacherEditor)).toBe("");
+  await studentEditor.press("ControlOrMeta+A");
+  await studentEditor.press("Backspace");
+  await expect.poll(() => savedStudentCode(tutoring.server)).toBe("");
+  await reopen.click();
+  await expect(teacherEditor).toHaveAttribute("contenteditable", "true");
+  expect(await editorCode(teacherEditor)).toBe("");
+});
+
+test("교안 예제로 돌아가면 실행 중이던 학생 코드의 콘솔 출력을 비운다", async ({ tutoring }) => {
+  const { teacher } = tutoring;
+  await teacher.route("**/api/v1/lesson-code-runtimes", route => route.fulfill({ json: [
+    { version: "2026-09-01", language: "python", mode: "execution", available: true, interactive: true, failureCode: null, limits: {} },
+  ] }));
+  await teacher.route("**/api/v1/lessons/*/code-sessions", route => route.fulfill({ json: {
+    ticket: "a".repeat(43), websocketPath: "/v1/lesson-code-sessions/ws", expiresInSeconds: 60,
+  } }));
+  await teacher.routeWebSocket("**/v1/lesson-code-sessions/ws", socket => {
+    socket.send(JSON.stringify({ type: "ready", gui: false }));
+    socket.send(JSON.stringify({ type: "stdout", text: "이전 코드 출력" }));
+  });
+  const { teacherRunner, teacherEditor } = await openStudentDraft(tutoring);
+  await expect(teacherEditor).toHaveAttribute("contenteditable", "true");
+  await teacherRunner.getByRole("button", { name: "실행", exact: true }).click();
+  await expect(teacherRunner.getByLabel("터미널")).toContainText("이전 코드 출력");
+  await teacherRunner.getByRole("button", { name: "교안 예제로 돌아가기" }).click();
+  await expect(teacherRunner.getByLabel("터미널")).not.toContainText("이전 코드 출력");
+  await expect(teacherRunner.getByRole("button", { name: "실행", exact: true })).toBeEnabled();
 });

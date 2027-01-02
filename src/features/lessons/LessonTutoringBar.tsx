@@ -9,7 +9,7 @@ import styles from "./LessonTutoringBar.module.css";
 
 type Props = { access?: LessonTutoringAccess; blockId: string; code: string; initialCode: string; onCodeLoaded: (value: string) => void; onReadyChange: (ready: boolean) => void; onResetBinding: (reset: ((value: string) => void) | null) => void; courseId?: string;
   lessonId: string; unitId?: string;
-  children: (binding?: { extension: Extension; value: string; id: string }, readOnly?: boolean) => ReactNode };
+  children: (binding?: { extension: Extension; value: string; id: string }, readOnly?: boolean, preview?: string) => ReactNode };
 
 export function LessonTutoringBar({ access, blockId, children, initialCode, onCodeLoaded, onReadyChange, onResetBinding, lessonId, unitId }: Props) {
   const workspace = useLessonTutoring({ access, blockId, code: initialCode, lessonId, unitId });
@@ -22,7 +22,7 @@ export function LessonTutoringBar({ access, blockId, children, initialCode, onCo
   const loadedRef = useRef(onCodeLoaded); loadedRef.current = onCodeLoaded;
   const resetRef = useRef(onResetBinding); resetRef.current = onResetBinding;
   const readyRef = useRef(onReadyChange); readyRef.current = onReadyChange;
-  useEffect(() => { readyRef.current(!readOnly); }, [readOnly]);
+  useEffect(() => { readyRef.current(!readOnly); if (readOnly) loadedRef.current(""); }, [readOnly]);
   useEffect(() => { if (workspace.binding) loadedRef.current(workspace.binding.text.toString()); }, [workspace.binding]);
   useEffect(() => {
     const text = workspace.binding?.text;
@@ -41,9 +41,9 @@ export function LessonTutoringBar({ access, blockId, children, initialCode, onCo
       <p className={styles.notice}>{workspace.selected ? `${student?.label ?? "선택한 학생"}의 코드입니다. 수정 내용은 학생에게도 자동 저장됩니다.` : "학생이 접속하지 않아도 저장된 코드를 열고 수정할 수 있습니다."}</p>
     </section>}
     {workspace.selected && <p role="status" className={workspace.error ? styles.error : styles.status}>
-      {workspace.error || (readOnly ? "저장된 코드를 불러오는 중…" : workspace.status === "reconnecting" ? "코드를 다시 연결하고 있습니다. 현재 입력은 유지됩니다." : workspace.saving ? "코드 저장 중…" : "코드 저장됨")}
+      {readOnly && workspace.preview !== undefined ? "저장된 코드입니다. 실시간 연결 전까지 읽기 전용입니다." : workspace.error || (readOnly ? "저장된 코드를 불러오는 중…" : workspace.status === "reconnecting" ? "코드를 다시 연결하고 있습니다. 현재 입력은 유지됩니다." : workspace.saving ? "코드 저장 중…" : "코드 저장됨")}
       {access?.actor.role === "student" && teacherPresent && " · 선생님이 함께 보고 있어요"}
     </p>}
-    {children(workspace.binding ? { extension: workspace.binding.extension, value: workspace.binding.text.toString(), id: workspace.binding.id } : undefined, readOnly)}
+    {children(workspace.binding ? { extension: workspace.binding.extension, value: workspace.binding.text.toString(), id: workspace.binding.id } : undefined, readOnly, readOnly ? workspace.preview ?? "" : undefined)}
   </>;
 }
