@@ -2,11 +2,13 @@
 
 ## 미출시
 
-- 고3은 연초에 예비 대1로 표시하고 학생 등록과 학년 필터에서 대1~대4를 선택할 수 있다. ([#297](https://github.com/dlab-jamsil/campus-os/issues/297))
+- 강사는 교안에서 실시간 연결을 기다리는 동안 학생이 저장한 코드를 읽을 수 있다. ([#294](https://github.com/dlab-jamsil/campus-os/issues/294))
 
 - 1~2월 학생 관리에서 재원·휴원 학생의 다음 학년을 예비로 표시하고 편집은 현재 학년으로 유지한다. ([#282](https://github.com/dlab-jamsil/campus-os/issues/282))
 
 - 강사가 교안 페이지마다 문제를 보여 줄 시점과 예제 실행·수정 허용 여부를 정할 수 있다. ([#263](https://github.com/dlab-jamsil/campus-os/issues/263))
+
+- 고3은 연초에 예비 대1로 표시하고 학생 등록과 학년 필터에서 대1~대4를 선택할 수 있다. ([#297](https://github.com/dlab-jamsil/campus-os/issues/297))
 
 - 관리자가 운영기록에서 수강 변경을 최신순으로 읽고 각 기록의 상세 내용과 조회 시점의 명단 상태를 확인할 수 있다. ([#278](https://github.com/dlab-jamsil/campus-os/issues/278))
 
@@ -15,6 +17,8 @@
 - 작은 화면에서 운영기록 검색 조건을 필요할 때 펼칠 수 있다. ([#279](https://github.com/dlab-jamsil/campus-os/issues/279))
 
 - 교안 본문에서 예제 코드를 수정하고 실행 결과를 바로 확인할 수 있다. ([#261](https://github.com/dlab-jamsil/campus-os/issues/261))
+
+- 문자 발송 대상을 이름으로 먼저 찾고 반, 학년, 담당 선생님 조건을 펼쳐 선택할 수 있다. ([#280](https://github.com/dlab-jamsil/campus-os/issues/280))
 
 - 학생 관리에서 재원생을 먼저 보여 주고 목록과 전체 정보에서 재원과 퇴원을 다른 색으로 표시한다. ([#256](https://github.com/dlab-jamsil/campus-os/issues/256))
 
