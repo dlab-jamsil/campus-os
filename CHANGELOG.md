@@ -4,6 +4,8 @@
 
 - 1~2월 학생 관리에서 재원·휴원 학생의 다음 학년을 예비로 표시하고 편집은 현재 학년으로 유지한다. ([#282](https://github.com/dlab-jamsil/campus-os/issues/282))
 
+- 학생 관리에서 여러 명을 표에 입력해 등록하거나 수정하고, 저장되지 않은 행만 다시 제출할 수 있다. ([#271](https://github.com/dlab-jamsil/campus-os/issues/271))
+
 - 강사가 교안 페이지마다 문제를 보여 줄 시점과 예제 실행·수정 허용 여부를 정할 수 있다. ([#263](https://github.com/dlab-jamsil/campus-os/issues/263))
 
 - 처음 보는 긴 교안은 본문 끝에서 문제를 펼치고 복습할 때는 바로 보여 준다. ([#262](https://github.com/dlab-jamsil/campus-os/issues/262))
