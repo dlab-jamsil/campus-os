@@ -1,3 +1,4 @@
+import type { LearningEvidence } from "../feedback/api/learning-evidence";
 import type { ReportMessageAccess } from "./link-message-models";
 import type { PortfolioWork } from "../portfolio/model";
 import type { ReportPhase } from "../report-template/models";
@@ -19,6 +20,7 @@ export type PortalReportAccess = {
   messages: ReportMessageAccess;
   load: (scope: ReportScope) => Promise<PortalReport | null>;
   works: (scope: ReportScope) => Promise<PortfolioWork[]>;
+  learningEvidence: (enrollmentId: string, semesterId: string, signal: AbortSignal) => Promise<LearningEvidence[]>;
   sources: (scope: ReportScope) => Promise<FeedbackSource[]>;
   save: (scope: ReportScope, content: ReportContent, version: number | null) => Promise<PortalReport>;
   act: (scope: ReportScope, action: "review" | "publish", expectedVersion: number) => Promise<PortalReport>;

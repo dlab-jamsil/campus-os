@@ -1,3 +1,4 @@
+import { getLearningEvidence } from "../../entities/feedback/api/learning-evidence";
 import { getReportRecipients, getReportMessages, sendReportMessage, retryReportMessage } from "../../entities/portal-report/link-message-api";
 import { getMessageTemplates } from "../../entities/messages/api/message-repository";
 import { useMemo } from "react";
@@ -12,6 +13,7 @@ export function usePortalReportState(requester: AuthenticatedRequester | null): 
     const authorized = () => { if (!requester) throw new Error("리포트에 접근할 권한이 없습니다."); return requester; };
     return {
       messages: { recipients: scope => getReportRecipients(authorized(), scope), history: scope => getReportMessages(authorized(), scope), send: (scope, input) => sendReportMessage(authorized(), scope, input), retry: (scope, id) => retryReportMessage(authorized(), scope, id), templates: () => getMessageTemplates(authorized()) },
+      learningEvidence: (enrollmentId, semesterId, signal) => getLearningEvidence(authorized(), enrollmentId, semesterId, signal),
       load: scope => getReport(authorized(), scope), sources: scope => getFeedbackSources(authorized(), scope),
       save: (scope, content, version) => saveReport(authorized(), scope, content, version),
       act: (scope, action, version) => actOnReport(authorized(), scope, action, version),
