@@ -9,7 +9,7 @@ import type { LessonLibraryAccess } from "../../entities/lesson/library-summary"
 import type { RoadmapGroup } from "../../entities/models";
 import type { LoadProgressSummary } from "../../entities/lesson/progress-summary";
 import type { LoadMyLearning } from "../../entities/lesson/my-learning";
-import { UnavailableLesson, type LessonLibraryLoadState } from "./LessonLibraryNotices";
+import { LibraryNotice, UnavailableLesson, type LessonLibraryLoadState } from "./LessonLibraryNotices";
 import { lessonPageNeighbors } from "../../entities/lesson/page-neighbors";
 import { ClassroomCurriculum } from "../../features/lessons/ClassroomCurriculum";
 import { useCurriculumEditor } from "./useCurriculumEditor";
@@ -44,7 +44,6 @@ import { ExternalLessonModal, LessonChapterModal, LessonCollectionModal } from "
 import { StudentLessonPreview } from "../../features/lessons/LessonPreviews";
 import { ExternalLessonDetail, StudentExternalLessonView } from "../../features/lessons/ExternalLessonViews";
 import type { LessonCourseLinkAccess } from "../../features/lessons/LessonCourseLinks";
-import { AsyncStateNotice } from "../../shared/ui/AsyncStateNotice";
 import { Modal } from "../../shared/ui/Modal";
 import { IconButton } from "../../shared/ui/IconButton";
 import styles from "./LessonsPage.module.css";
@@ -313,17 +312,16 @@ export function LessonsPage({ courseLinks, objectives, library, onLoadProgressSu
   } : undefined} />;
 
   if (hasDetailLink) return <UnavailableLesson loadState={loadState} onBack={() => setLocation({}, true)} />;
-  return <section className={styles.workspace} data-testid="lesson-library">
-    {!isStudentMode && <LessonLibraryTools
+  const tools = !isStudentMode && <LessonLibraryTools
       lessons={standaloneExternal} query={searchParams.get("q") ?? query} onEdit={canEditStudio ? setExternalModal : undefined}
       onLinks={courseLinks ? () => setLocation({ view: "links" }) : undefined}
       onProgress={collections.length ? () => collections.length === 1 ? setLocation({ collection: collections[0].id, view: "learning" }) : setChooseProgress(true) : undefined}
-      onRegister={() => setExternalModal("create")} onCreate={() => setCreateCollectionOpen(true)} />}
+      onRegister={() => setExternalModal("create")} onCreate={() => setCreateCollectionOpen(true)} />;
+  return <section className={styles.workspace} data-testid="lesson-library">
     {isStudentMode && progressOverview.error && <div role="alert"><span>{progressOverview.error}</span><button className="ghost-button" onClick={progressOverview.retry} type="button">진도 다시 불러오기</button></div>}
-    <AsyncStateNotice error={loadState.error} isLoading={loadState.isLoading} isPending={false} onRetry={loadState.retry} />
-    {!isStudentMode && library
-      ? <LessonLibraryIndex access={library.access} courses={courseLinks?.courses ?? []} showMineFilter={library.showMineFilter} initialQuery={query} onOpen={setLocation} revision={collections} tracks={library.tracks} />
-      : <LessonLibraryContent sites={<LearningSites staff={false} lessons={standaloneExternal} query={query} />} hasSites={matchingSites(standaloneExternal, query).length > 0} collections={collections} visibleCollections={visibleCollections} visibleLessons={visibleLessons} query={query} loadState={loadState} onLoadMyLearning={onLoadMyLearning} setLocation={setLocation} />}
+    {loadState.isLoading || loadState.error ? <LibraryNotice {...loadState} /> : !isStudentMode && library
+      ? <LessonLibraryIndex tools={tools} access={library.access} courses={courseLinks?.courses ?? []} showMineFilter={library.showMineFilter} initialQuery={query} onOpen={setLocation} revision={collections} tracks={library.tracks} />
+      : <>{tools}<LessonLibraryContent sites={<LearningSites staff={false} lessons={standaloneExternal} query={query} />} hasSites={matchingSites(standaloneExternal, query).length > 0} collections={collections} visibleCollections={visibleCollections} visibleLessons={visibleLessons} query={query} onLoadMyLearning={onLoadMyLearning} setLocation={setLocation} /></>}
     {canEditStudio && chooseProgress && <Modal title="학습 현황을 볼 교안 선택" onClose={() => setChooseProgress(false)}>
       <div className={styles.progressChoices}>{collections.map(item => <button className="ghost-button" type="button" key={item.id} onClick={() => {
         setChooseProgress(false);

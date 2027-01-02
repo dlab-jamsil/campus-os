@@ -1,9 +1,10 @@
+import { LoadingSkeleton } from "../../shared/ui/LoadingSkeleton";
 import { useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { Lesson, LessonCollection } from "../../entities/models";
 import { unitRate, type LoadMyLearning, type MyLearningCollection, type MyLearningState } from "../../entities/lesson/my-learning";
 import { agoLabel } from "../../features/lessons/learning-display";
-import { EmptyLessonLibrary, type LessonLibraryLoadState } from "./LessonLibraryNotices";
+import { EmptyLessonLibrary } from "./LessonLibraryNotices";
 import { useMyLearning } from "./useMyLearning";
 import styles from "./LessonLibraryContent.module.css";
 
@@ -15,7 +16,6 @@ type LessonLibraryContentProps = {
   visibleCollections: LessonCollection[];
   visibleLessons: Lesson[];
   query?: string;
-  loadState: LessonLibraryLoadState;
   onLoadMyLearning?: LoadMyLearning;
   setLocation: (input: { collection?: string; chapter?: string; page?: string; external?: string }) => void;
 };
@@ -30,13 +30,13 @@ const groups: { state: MyLearningState; label: string }[] = [
 
 type Row = { collection: LessonCollection; chapters: Lesson[]; learning?: MyLearningCollection };
 
-export function LessonLibraryContent({ sites, hasSites, collections, visibleCollections, visibleLessons, query, loadState, onLoadMyLearning, setLocation }: LessonLibraryContentProps) {
+export function LessonLibraryContent({ sites, hasSites, collections, visibleCollections, visibleLessons, query, onLoadMyLearning, setLocation }: LessonLibraryContentProps) {
   const learning = useMyLearning(onLoadMyLearning, collections);
   const [toggled, setToggled] = useState<Partial<Record<MyLearningState, boolean>>>({});
   const normalizedQuery = (query ?? "").trim().toLowerCase();
   const rows: Row[] = visibleCollections.map((collection) => ({ collection, chapters: lessonsInCollection(collection, visibleLessons), learning: learning.data?.collections.find((item) => item.collectionId === collection.id) }))
     .filter(({ collection, chapters }) => !normalizedQuery || `${collection.title} ${collection.summary} ${chapters.map((lesson) => `${lesson.title} ${lesson.summary}`).join(" ")}`.toLowerCase().includes(normalizedQuery));
-  if (loadState.error || loadState.isLoading) return sites;
+  if (learning.loading && rows.length) return <LoadingSkeleton />;
   if (rows.length === 0 && !hasSites) return <EmptyLessonLibrary searching={Boolean(normalizedQuery)} student />;
 
   const candidate = learning.data?.continue;
@@ -73,7 +73,6 @@ export function LessonLibraryContent({ sites, hasSites, collections, visibleColl
         <button className="primary-button" type="button" onClick={() => setLocation({ collection: resume.collectionId, chapter: resume.lessonId, page: resume.unitId })}>이어서 학습</button>
       </section>}
       {sites}
-      {learning.loading && <p className={styles.progressNote} role="status">진도를 불러오는 중…</p>}
       {learning.error && <div className={styles.progressNote} role="alert"><span>{learning.error} 교안은 열 수 있습니다.</span><button className="ghost-button" type="button" onClick={learning.retry}>진도 다시 불러오기</button></div>}
       {learning.data ? groups.map(({ state, label }) => {
         const items = rows.filter((item) => (item.learning?.state ?? "NOT_STARTED") === state);
