@@ -4,6 +4,7 @@ import {
   issueLessonTutoringTicket,
   lessonTutoringSocketUrl,
   listLessonCodeEvents,
+  listLessonTutoringStudents,
   parseLessonTutoringSocketMessage,
   type LessonTutoringRequester,
 } from "../../src/entities/lesson/api/lesson-tutoring-repository";
@@ -80,4 +81,19 @@ test("학생 코드 작업 공간은 학생 ID를 추정하지 않고 nullable �
   expect(workspace.instructorAccountId).toBeNull();
   expect(requests[0]).toMatchObject({ path: "/v1/lesson-tutoring/sessions/workspace", options: { method: "POST", body: { lessonId: 201, unitId: 401, initialState: "AQID" } } });
   expect((requests[0].options?.body as { studentId?: number }).studentId).toBeUndefined();
+});
+
+test("교안별 담당 학생은 학년이 없어도 조회하며 잘못된 번호는 거부한다", async () => {
+  const signal = new AbortController().signal;
+  const students = [{ studentId: 4, name: "예시학생", grade: null }, { studentId: 7, name: "다른학생" }];
+  const requester: LessonTutoringRequester = { async request<T>(path, options): Promise<ApiResponse<T>> {
+    expect(path).toBe("/v1/lesson-tutoring/lessons/201/students");
+    expect(options?.signal).toBe(signal);
+    return response(students as T);
+  } };
+  expect(await listLessonTutoringStudents(requester, "201", signal)).toEqual([
+    { id: "4", name: "예시학생", grade: "" }, { id: "7", name: "다른학생", grade: "" },
+  ]);
+  students[0].studentId = -1;
+  await expect(listLessonTutoringStudents(requester, "201", signal)).rejects.toThrow();
 });

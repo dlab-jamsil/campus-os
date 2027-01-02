@@ -241,6 +241,7 @@ refresh token은 `sessionStorage`에 즉시 교체해 새로고침을 복원한�
 - 문서·자르기·준비 상태 계약은 [백엔드 PR #296](https://github.com/dlab-jamsil/dlab-jamsil-campus_backend/pull/296)에 의존한다.
   프론트의 페이지 자동 저장 기반은 [PR #323](https://github.com/dlab-jamsil/dlab-jamsil-campus/pull/323)이다.
   백엔드 런타임을 먼저 반영해야 하며 로컬 계약·브라우저 검증은 운영 배포를 뜻하지 않는다.
+- 강사만 `GET /v1/lesson-tutoring/lessons/{lessonId}/students`로 교안별 담당 학생 목록 `[{studentId, name, grade}]`을 조회한다. 학년은 비어 있을 수 있다. 시간표 조회 기간에 의존하지 않는다.
 - 실시간 튜터링은 `GET/POST /v1/lesson-tutoring/sessions`, 세션별 `tickets`, `end` 계약을 사용한다.
   강사는 현재 담당 수강생만 선택할 수 있고 학생은 본인 세션만 참가한다. 관리자는 세션을 조회·종료할 수
   있어도 코드 연결에는 참여하지 않는다.
