@@ -14,6 +14,12 @@ async function capture(page: Page, name: string, fullPage = true) {
 const phaseButton = (page: Page, name: string) => page.getByRole("group", { name: "리포트 유형" }).getByRole("button", { name, exact: true });
 const chips = (page: Page) => page.getByTestId("report-progress-panel").getByRole("group", { name: "리포트 상태" });
 async function expectCounts(page: Page, expected: Record<string, number>) {
+  if (page.viewportSize()!.width <= 600) {
+    const select = page.getByRole("combobox", { name: "리포트 상태" });
+    await expect(select).toBeVisible();
+    for (const [label, count] of Object.entries(expected)) await expect(select.getByRole("option", { name: `${label} ${count}명`, exact: true })).toHaveCount(1);
+    return;
+  }
   for (const [label, count] of Object.entries(expected)) await expect(chips(page).getByRole("button", { name: label, exact: false }).filter({ hasText: new RegExp(`^${label}${count}$`) })).toHaveCount(1);
 }
 async function openMiddleReport(page: Page, account: "관리자" | "Young 강사") {
@@ -32,8 +38,7 @@ for (const width of [1280, 768, 390]) test(`${width}px 작성 현황은 서버 �
   await expect(panel.getByRole("listitem")).toHaveCount(7);
   await expectCounts(page, { 전체: 7, "작성 전": 3, "작성 중": 1, 반려됨: 1, "검토 요청됨": 1, "검토 완료": 0, 공개됨: 1 });
   const create = panel.getByRole("button", { name: "반 전체 초안 만들기" });
-  await expect(create).toBeDisabled();
-  await expect(panel).toContainText("반을 고르면 작성 전 학생의 초안을 한 번에 만들 수 있어요.");
+  await expect(create).toHaveCount(0);
   await expect(panel.getByRole("button", { name: "담당학생03 학기 중 리포트 검토하기" })).toBeVisible();
 
   await panel.getByLabel("작성 현황 반").click();
@@ -41,9 +46,11 @@ for (const width of [1280, 768, 390]) test(`${width}px 작성 현황은 서버 �
   await expect(panel.getByRole("listitem")).toHaveCount(5);
   expect(mock.calls.filter(call => call.path.endsWith("/portal-reports")).at(-1)?.query).toContain("classId=3");
   await expectCounts(page, { 전체: 5, "작성 전": 2, 공개됨: 0 });
-  await chips(page).getByRole("button", { name: /^작성 전/ }).click();
+  if (width <= 600) await page.getByRole("combobox", { name: "리포트 상태" }).selectOption({ label: "작성 전 2명" });
+  else await chips(page).getByRole("button", { name: /^작성 전/ }).click();
   await expect(panel.getByRole("listitem")).toHaveCount(2);
-  await chips(page).getByRole("button", { name: /^전체/ }).click();
+  if (width <= 600) await page.getByRole("combobox", { name: "리포트 상태" }).selectOption({ label: "전체 5명" });
+  else await chips(page).getByRole("button", { name: /^전체/ }).click();
   for (const item of await panel.getByRole("listitem").all()) {
     const [name, button] = await Promise.all([item.locator("strong").boundingBox(), item.getByRole("button").boundingBox()]);
     expect(name!.x).toBeGreaterThanOrEqual(0); expect(button!.x + button!.width).toBeLessThanOrEqual(width);

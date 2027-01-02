@@ -14,6 +14,7 @@ async function openComposer(page: Page, count = 10) {
 }
 
 async function pickGradeAndFill(page: Page) {
+  await page.locator("summary").filter({ hasText: "담당 선생님 조건" }).click();
   // 초5 in a 10-student roster: 예시학생001 (two guardians) and 예시학생006 (primary only).
   await page.getByRole("group", { name: /^학년/ }).getByRole("button", { name: "초5" }).click();
   await page.getByLabel("제목", { exact: true }).fill("수업 안내");
@@ -28,6 +29,8 @@ test("학생 선택은 하나의 보호자 대상으로 합치고 기본은 대�
   await expect(page.getByRole("radio", { name: "대표 보호자" })).toBeChecked();
 
   await pickGradeAndFill(page);
+  await page.getByRole("button", { name: "대상 변경" }).click();
+  await expect(page.getByRole("article", { name: "발송 대상" })).toBeFocused();
   await page.getByRole("button", { name: "발송 내용 확인" }).click();
   const preview = page.getByRole("region", { name: "발송 전 확인" });
   await expect(preview).toContainText("학생 선택 · 수업 안내");
