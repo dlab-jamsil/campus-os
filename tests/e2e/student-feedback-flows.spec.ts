@@ -131,7 +131,7 @@ test("자격증 관리 목록은 비교 가능한 열과 모바일 의미 라벨
   const table = page.getByRole("table", { name: "자격증 관리 목록" });
   await expect(table).toBeVisible();
   await expect(table.getByRole("columnheader")).toHaveText([
-    "자격증", "연결 과정", "준비 학생", "소개", "상태", "공식 안내", "관리",
+    "자격증", "연결 과정", "준비 학생", "소개", "공식 안내", "관리",
   ]);
   await expect(table.getByRole("row")).toHaveCount(3);
   const informationLink = table.getByRole("link", { name: "열기" }).first();

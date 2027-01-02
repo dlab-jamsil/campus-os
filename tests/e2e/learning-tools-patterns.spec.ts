@@ -46,12 +46,12 @@ for (const width of [1280, 768, 390]) {
     await page.goto("/certifications");
     const table = page.getByRole("table", { name: "자격증 관리 목록" });
     await expect(table).toBeVisible();
-    await page.getByRole("group", { name: "자격증 상태" }).getByRole("button", { name: /사용 중/ }).click();
+    await expect(page.getByRole("group", { name: "자격증 상태" })).toHaveCount(0);
     await expect(table.getByRole("row").filter({ hasText: "COS 3급" })).toBeVisible();
     await fits(page, table);
     const row = table.getByRole("row").filter({ hasText: "COS 3급" });
-    await fits(page, row.getByRole("button", { name: "COS 3급 보관", exact: true }));
-    expect((await row.locator(".status-badge").boundingBox())!.width).toBeLessThan(100);
+    await fits(page, row.getByRole("button", { name: "COS 3급 삭제", exact: true }));
+    await expect(table.getByRole("columnheader", { name: "상태" })).toHaveCount(0);
     await expect(row).toContainText("Python C1");
     await expect(row).toContainText("3명");
     await page.screenshot({ path: info.outputPath(`certifications-${width}.png`), fullPage: true });

@@ -7,18 +7,16 @@ const ink = "rgb(20, 24, 31)";
 const noPageOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 const capture = async (page: Page, name: string) => process.env.CAPTURE_REVIEW && await page.screenshot({ path: `docs/reviews/24-learning-actions/${name}.png`, fullPage: true, animations: "disabled" });
 
-test("자격증 관리 행은 수정·과정 연결·보관은 아이콘 버튼으로 한 줄에 있으며 '관리' 헤더와 왼쪽 끝이 맞고 '보관'은 확인 후에만 저장한다", async ({ page }) => {
+test("자격증 관리 행에서 과정 연결·수정·삭제만 한 줄로 정렬하고 삭제 전 영향을 안내한다", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await installAuthMock(page);
-  const writes: Record<string, unknown>[] = [];
-  page.on("request", (request) => { if (request.method() === "PUT" && /\/api\/v1\/certifications\/\d+$/.test(new URL(request.url()).pathname)) writes.push(request.postDataJSON()); });
   await page.goto("/certifications"); await loginAs(page, "관리자");
   const table = page.getByRole("table", { name: "자격증 관리 목록" });
   const row = table.getByRole("row").filter({ hasText: "COS 3급" });
   const header = (await table.getByRole("columnheader", { name: "관리" }).boundingBox())!;
-  const buttons = [row.getByRole("button", { name: "COS 3급 과정 연결" }), row.getByRole("button", { name: "COS 3급 수정" }), row.getByRole("button", { name: "COS 3급 보관" }), row.getByRole("button", { name: "COS 3급 삭제" })];
+  const buttons = [row.getByRole("button", { name: "COS 3급 과정 연결" }), row.getByRole("button", { name: "COS 3급 수정" }), row.getByRole("button", { name: "COS 3급 삭제" })];
   await expect(buttons[0]).toHaveClass(/icon-button/);
-  await expect(buttons[2]).toHaveAccessibleName("COS 3급 보관");
+  await expect(row.getByRole("button", { name: /보관|다시 사용/ })).toHaveCount(0);
   await expect(buttons[1]).toHaveClass(/icon-button/);
   await expect(buttons[2]).toHaveClass(/icon-button/);
   const boxes = await Promise.all(buttons.map(async (button) => (await button.boundingBox())!));
@@ -27,25 +25,34 @@ test("자격증 관리 행은 수정·과정 연결·보관은 아이콘 버튼�
   for (let index = 1; index < boxes.length; index++) expect(boxes[index].x).toBeGreaterThanOrEqual(boxes[index - 1].x + boxes[index - 1].width);
   expect(Math.abs(boxes[0].x - header.x)).toBeLessThanOrEqual(1);
   const cell = (await row.getByRole("cell").last().boundingBox())!;
-  expect(boxes[3].x + boxes[3].width).toBeLessThanOrEqual(cell.x + cell.width + 1);
+  expect(boxes[2].x + boxes[2].width).toBeLessThanOrEqual(cell.x + cell.width + 1);
   await capture(page, "certification-management-1280");
 
   await buttons[2].click();
-  const dialog = page.getByRole("dialog", { name: "자격증을 보관할까요?" });
-  await expect(dialog).toContainText("기존 준비·취득 기록은 그대로 남고");
-  await dialog.getByRole("button", { name: "취소" }).click();
+  const dialog = page.getByRole("dialog", { name: "COS 3급 삭제" });
+  await expect(dialog).toContainText("취득 기록이 있으면 삭제할 수 없습니다");
+  await expect(dialog).not.toContainText("보관");
+  const cancel = dialog.getByRole("button", { name: "취소" });
+  await expect(cancel).toBeFocused();
+  await cancel.press("Enter");
   await expect(dialog).toHaveCount(0);
-  expect(writes).toEqual([]);
+});
 
-  await buttons[2].click();
-  await dialog.getByRole("button", { name: "보관", exact: true }).click();
-  await expect(row.getByRole("button", { name: "COS 3급 다시 사용" })).toBeVisible();
-  expect(writes).toEqual([expect.objectContaining({ active: false })]);
-  await expect(row.getByText("보관됨", { exact: true })).toBeVisible();
-  // 되돌리기는 확인 없이 바로 저장한다.
-  await row.getByRole("button", { name: "COS 3급 다시 사용" }).click();
-  await expect(row.getByRole("button", { name: "COS 3급 보관" })).toBeVisible();
-  expect(writes.at(-1)).toEqual(expect.objectContaining({ active: true }));
+test("과거 비활성 자격증은 직접 다시 사용한 뒤에만 신청·취득을 등록할 수 있다", async ({ page }) => {
+  const mock = await installAuthMock(page, { inactiveCertification: true });
+  await page.goto("/certifications"); await loginAs(page, "관리자");
+  const row = page.getByRole("row").filter({ hasText: "COS 3급" });
+  const restore = row.getByRole("button", { name: "COS 3급 다시 사용" });
+  const record = row.getByRole("button", { name: "신청·취득 등록" });
+  await expect(restore).toBeVisible();
+  await expect(record).toHaveCount(0);
+  expect(mock.getCertificationMutations()).toEqual([]);
+  await restore.press("Enter");
+  await expect(record).toBeVisible();
+  await expect(restore).toHaveCount(0);
+  expect(mock.getCertificationMutations()).toEqual([expect.objectContaining({
+    method: "PUT", body: expect.objectContaining({ active: true, version: 0 }),
+  })]);
 });
 
 for (const viewport of viewports) {
