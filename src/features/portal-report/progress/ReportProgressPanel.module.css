@@ -6,7 +6,8 @@
 .message { margin: 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius-panel); line-height: 1.5; }
 .message[data-tone="alert"] { border-color: transparent; background: var(--error-soft); color: var(--error); }
 .message:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); }
-.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.filters { display: flex; overflow-x: auto; min-width: 0; gap: 8px; padding-block: 4px; }
+.filters > button { flex: none; white-space: nowrap; }
 .state { margin: 0; padding: 16px 0; color: var(--muted); }
 .rows { display: grid; margin: 0; padding: 0; list-style: none; }
 .row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.2fr) 112px; align-items: center; gap: 12px; min-height: 64px; padding: 12px 0; border-top: 1px solid var(--line); }
@@ -25,7 +26,10 @@
   .action { grid-area: action; align-self: center; }
   .action button, .create { min-height: var(--control-touch-height, 44px); }
 }
+.mobileFilter { display: none; }
 @media (max-width: 600px) {
+  .filters { display: none; }
+  .mobileFilter { display: block; width: 100%; min-height: 44px; padding-inline: 12px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); background-color: white; }
   .panel { padding: 16px; }
   .controls { align-items: stretch; flex-direction: column; }
   .primary { justify-content: space-between; }
