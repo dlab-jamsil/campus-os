@@ -28,7 +28,7 @@ export type ObjectiveDraft = {
   lessonIds: string[];
 };
 
-export const objectiveLimits = { lessons: 100, items: 50, title: 150, description: 1000, label: 40, descriptor: 500, minLevels: 2, maxLevels: 5 } as const;
+export const objectiveLimits = { items: 50, title: 150, description: 1000, label: 40, descriptor: 500, minLevels: 2, maxLevels: 5 } as const;
 // 척도별 기본 단계 이름. 백엔드 계약의 기본 권장은 4단계이며 1이 가장 낮습니다.
 const scaleLabels: Record<number, string[]> = {
   2: ["도달 전", "도달"], 3: ["시작", "보통", "능숙"], 4: ["시작", "보통", "능숙", "탁월"], 5: ["시작", "기초", "보통", "능숙", "탁월"],
@@ -92,7 +92,7 @@ export function validateDrafts(drafts: ObjectiveDraft[]) {
 export function fieldPath(path: string) {
   const rubric = path.match(/^(items\[\d+\]\.rubric\[\d+\])(?:\.(\w+))?/);
   if (rubric) return `${rubric[1]}.${rubric[2] === "descriptor" ? "descriptor" : "label"}`;
-  const field = path.match(/^(items\[\d+\]\.(?:title|description|rubric|lessonIds))/);
+  const field = path.match(/^(items\[\d+\]\.(?:title|description|rubric))/);
   if (field) return field[1];
   return path.match(/^items\[\d+\]/)?.[0] ?? path;
 }

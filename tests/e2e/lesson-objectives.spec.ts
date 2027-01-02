@@ -52,16 +52,11 @@ test("평가지표를 추가하고 입력 오류를 해당 칸에 표시한 뒤 
   await row.getByLabel("단계 수").selectOption("3");
   await expect(row.getByLabel("4단계 이름")).toHaveCount(0);
   await row.getByLabel("3단계 기준").fill("중첩 반복을 설계한다.");
-  // 서버가 거절한 챕터는 관련 챕터 칸에 안내합니다.
-  await row.getByLabel("반복문 프로젝트").check();
-  await panel.getByRole("button", { name: "평가지표 저장", exact: true }).click();
-  await expect(row.getByRole("group", { name: "관련 챕터" })).toContainText("이 교안에 있는 챕터만 선택해 주세요.");
-  await row.getByLabel("반복문 프로젝트").uncheck();
-  await row.getByLabel("객체지향: class와 object").check();
+  await expect(row.getByRole("checkbox")).toHaveCount(0);
   await panel.getByRole("button", { name: "평가지표 저장", exact: true }).click();
   await expect(page.getByText("평가지표를 저장했습니다.")).toBeVisible();
   expect(mock.saves.at(-1)).toEqual({ version: null, items: [{
-    title: "반복문으로 같은 동작을 줄인다", description: "", weight: 1, lessonIds: [201],
+    title: "반복문으로 같은 동작을 줄인다", description: "", weight: 1, lessonIds: [],
     rubric: [{ level: 1, label: "시작", descriptor: "" }, { level: 2, label: "보통", descriptor: "" }, { level: 3, label: "능숙", descriptor: "중첩 반복을 설계한다." }],
   }] });
   await expect(page.getByRole("button", { name: "평가지표", exact: true })).toBeVisible();
@@ -69,12 +64,12 @@ test("평가지표를 추가하고 입력 오류를 해당 칸에 표시한 뒤 
 
   await page.reload();
   await expect(row.getByLabel("제목")).toHaveValue("반복문으로 같은 동작을 줄인다");
-  await expect(row.getByLabel("객체지향: class와 object")).toBeChecked();
+  await expect(row.getByRole("checkbox")).toHaveCount(0);
   await panel.getByRole("button", { name: "평가지표 저장 이력" }).click();
   const history = page.getByRole("dialog", { name: "평가지표 저장 이력" });
   await expect(history.getByRole("list", { name: "저장 시점" })).toContainText("교안 담당 · 지표 1개");
   await expect(history).toContainText("중첩 반복을 설계한다.");
-  await expect(history).toContainText("관련 챕터 · 객체지향: class와 object");
+  await expect(history).not.toContainText("관련 챕터");
 });
 
 test("저장 충돌이면 작성 내용을 유지하고 최신 내용과 비교한 뒤 다시 저장한다", async ({ page }) => {
@@ -84,7 +79,7 @@ test("저장 충돌이면 작성 내용을 유지하고 최신 내용과 비교�
   const row = panel.getByRole("region", { name: "지표 1", exact: true });
   await expect(row.getByLabel("제목")).toHaveValue("처음 지표");
   await row.getByLabel("제목").fill("내가 고친 지표");
-  mock.saveAsOther([{ objectiveKey: "obj-1", title: "다른 사람이 고친 지표", rubric: [{ level: 1, label: "시작" }, { level: 2, label: "도달" }] }]);
+  mock.saveAsOther([{ objectiveKey: "obj-1", title: "다른 사람이 고친 지표", lessonIds: [201], rubric: [{ level: 1, label: "시작" }, { level: 2, label: "도달" }] }]);
 
   await panel.getByRole("button", { name: "평가지표 저장", exact: true }).click();
   const alert = panel.getByRole("alert");
@@ -98,7 +93,7 @@ test("저장 충돌이면 작성 내용을 유지하고 최신 내용과 비교�
   await latest.getByRole("button", { name: "닫기" }).click();
   await alert.getByRole("button", { name: "내 내용으로 저장" }).click();
   await expect(page.getByText("평가지표를 저장했습니다.")).toBeVisible();
-  expect(mock.saves.at(-1)).toMatchObject({ version: 2, items: [{ objectiveKey: "obj-1", title: "내가 고친 지표" }] });
+  expect(mock.saves.at(-1)).toMatchObject({ version: 2, items: [{ objectiveKey: "obj-1", title: "내가 고친 지표", lessonIds: [201] }] });
   await expect(panel.getByRole("alert")).toHaveCount(0);
 });
 
@@ -145,6 +140,17 @@ for (const width of [390, 768, 1280]) test(`평가지표 탭은 ${width}px에서
   const cancel = await panel.getByRole("button", { name: "변경 취소" }).boundingBox();
   expect(save!.height).toBeGreaterThanOrEqual(minimum - 0.5);
   expect(Math.abs(save!.y - cancel!.y)).toBeLessThanOrEqual(1);
+  await expect(row.getByRole("checkbox")).toHaveCount(0);
+  await row.getByLabel("4단계 기준").fill("반복 횟수를 직접 정한다.");
+  await page.keyboard.press("Tab");
+  await expect(panel.getByRole("button", { name: "지표 추가" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(panel.getByRole("button", { name: "변경 취소" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(panel.getByRole("button", { name: "평가지표 저장", exact: true })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("평가지표를 저장했습니다.")).toBeVisible();
+  expect(mock.saves.at(-1)).toMatchObject({ items: [{ lessonIds: [201] }] });
 });
 
 test("충돌 직후 최신 내용 조회가 실패해도 초안을 지우지 않고 다시 불러온 뒤 확인을 받아야 바꾼다", async ({ page }) => {
@@ -177,6 +183,19 @@ test("충돌 직후 최신 내용 조회가 실패해도 초안을 지우지 않
   await alert.getByRole("button", { name: "최신 내용으로 바꾸기" }).click();
   await confirm.getByRole("button", { name: "최신 내용으로 바꾸기" }).click();
   await expect(row.getByLabel("제목")).toHaveValue("다른 사람이 고친 지표");
+});
+
+test("기존 챕터 연결이 거절되면 지표 제목으로 이동해 오류를 알린다", async ({ page }) => {
+  const mock = await installObjectives(page);
+  mock.saveAsOther([{ title: "반복문", lessonIds: [201], rubric: [{ level: 1, label: "시작" }, { level: 2, label: "도달" }] }]);
+  const panel = await openObjectives(page);
+  await page.route(/\/v1\/lesson-collections\/601\/objectives$/, route => route.request().method() === "PUT"
+    ? route.fulfill({ status: 422, json: { status: 422, code: "OBJECTIVE_LESSON_NOT_IN_COLLECTION", fieldErrors: { "items[0].lessonIds": "연결 오류" } } }) : route.fallback());
+  await panel.getByLabel("제목").fill("반복문 활용");
+  await panel.getByRole("button", { name: "평가지표 저장", exact: true }).click();
+  const heading = panel.getByRole("heading", { name: "지표 1", exact: true });
+  await expect(heading).toBeFocused();
+  await expect(heading).toHaveAccessibleDescription("지표에 연결된 챕터가 교안에 없어요. 관리자에게 문의해 주세요.");
 });
 
 test("서버의 단계 기준 오류는 해당 기준 칸에 연결한다", async ({ page }) => {

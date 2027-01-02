@@ -10,13 +10,12 @@
 .rowActions { display: flex; align-items: center; gap: var(--space-1); }
 .remove { color: var(--error); }
 .field { display: block; margin-top: var(--space-2); font-size: var(--text-body-sm); font-weight: 600; }
-.row input:not([type="checkbox"]), .row textarea, .row select { width: 100%; min-width: 0; }
+.row input, .row textarea, .row select { width: 100%; min-width: 0; }
 .row textarea { resize: vertical; }
 .row [aria-invalid="true"] { border-color: var(--error); }
-.hint { margin: var(--space-1) 0 0; color: var(--muted); font-size: var(--text-body-sm); }
 .error { margin: 0; color: var(--error); font-size: var(--text-body-sm); line-height: 1.5; }
-.rubric, .chapters { margin: var(--space-3) 0 0; padding: var(--space-4) 0 0; border: 0; border-top: 1px solid var(--line); min-width: 0; }
-.rubric legend, .chapters legend { float: left; width: 100%; margin-bottom: var(--space-3); padding: 0; font-size: var(--text-body-sm); font-weight: 600; }
+.rubric { margin: var(--space-3) 0 0; padding: var(--space-4) 0 0; border: 0; border-top: 1px solid var(--line); min-width: 0; }
+.rubric legend { float: left; width: 100%; margin-bottom: var(--space-3); padding: 0; font-size: var(--text-body-sm); font-weight: 600; }
 .rubricHead { clear: both; display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-3); }
 .rubricHead label { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-body-sm); white-space: nowrap; }
 .rubricHead select { width: auto; min-width: 104px; }
@@ -29,9 +28,6 @@
 .levelFields label { display: grid; gap: var(--space-1); min-width: 0; }
 .levelColumns { margin: 0 0 var(--space-1) calc(32px + var(--space-3)); color: var(--muted); font-size: var(--text-caption); font-weight: 600; }
 .levelLabel { display: none; color: var(--muted); font-size: var(--text-caption); line-height: 18px; font-weight: 600; }
-.chapters > div { clear: both; display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
-.chapters label { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-min-height); font-size: var(--text-body-sm); cursor: pointer; }
-.chapters input { width: 18px; height: 18px; margin: 0; accent-color: var(--brand-strong); }
 .empty { word-break: keep-all; padding: var(--space-6); border: 1px dashed var(--line-strong); border-radius: var(--radius-panel); color: var(--muted); font-size: var(--text-body-sm); line-height: 1.6; }
 .empty p { margin: 0; }
 .conflict { flex: 1 1 100%; max-height: 50vh; overflow: auto; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--status-warn-ink); border-radius: var(--radius-panel); background: var(--status-warn-bg); color: var(--status-warn-ink); }
