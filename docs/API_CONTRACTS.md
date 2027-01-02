@@ -278,6 +278,11 @@ refresh token은 `sessionStorage`에 즉시 교체해 새로고침을 복원한�
   `enrollmentVersion`, 학생 정보 및 적용일을 반환한다.
   `GET .../enrollment-candidates`는 `content` 페이지와
   학생별 기존 활성 수강의 ID/version, 대상 수업 시간 중복 경고를 반환한다.
+  관리자에게만 동명 퇴원생 목록 `withdrawnMatches`(studentId, name, grade)와 별도 임시 등록 허용 여부
+  `canCreateSeparateTemporary`를 제공한다. 두 필드가 없으면 기존 동작을 유지한다.
+  퇴원생이 있으면 자동 추가를 막고, 허용된 동명이인 등록을 확인한 경우에만
+  `POST .../temporary-students`에 `confirmNewStudent: true`를 포함한다.
+  재등록은 기존 학생 상세에서 처리하며 수강 배정은 별도다.
 - 추가는 `POST .../enrollments`, 이동은 `POST .../enrollment-transfers`, 제외는
   `POST .../enrollment-removals`를 사용하며 여러 명은 각 `/batch` endpoint를 사용한다.
   이동·제외는 선택한 `source.enrollmentId`와 `sourceVersion`을 명시해 임의의 다른 수강을

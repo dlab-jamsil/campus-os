@@ -56,6 +56,8 @@ export type EnrollmentCandidatePage = {
   totalElements: number;
   totalPages: number;
   canCreateTemporary?: boolean;
+  withdrawnMatches?: { studentId: string; name: string; grade: string | null }[];
+  canCreateSeparateTemporary?: boolean;
 };
 
 export type EnrollmentChange = {
@@ -137,6 +139,16 @@ export const parseEnrollmentCandidatePage = (value: unknown): EnrollmentCandidat
       };
     }),
     ...parsePageFields(record, "response"),
+    withdrawnMatches: asArray(record.withdrawnMatches === undefined ? [] : record.withdrawnMatches, "response.withdrawnMatches").map((item, index) => {
+      const path = `response.withdrawnMatches[${index}]`;
+      const row = asRecord(item, path);
+      return {
+        studentId: String(asId(row.studentId, `${path}.studentId`)),
+        name: asString(row.name, `${path}.name`),
+        grade: asNullableString(row.grade ?? null, `${path}.grade`),
+      };
+    }),
+    canCreateSeparateTemporary: record.canCreateSeparateTemporary === undefined ? false : asBoolean(record.canCreateSeparateTemporary, "response.canCreateSeparateTemporary"),
     ...(record.canCreateTemporary === undefined ? {} : { canCreateTemporary: asBoolean(record.canCreateTemporary, "response.canCreateTemporary") }),
   };
 };
@@ -159,7 +171,7 @@ export const getClassRoster = async (requester: AuthenticatedRequester, classId:
 
 export type CandidateSearch = { classId: string; query: string; sessionId?: string; page?: number; size?: number; signal?: AbortSignal };
 export type SessionStudentChange = { classId: string; sessionId: string; studentId: string; included: boolean };
-export type TemporaryStudentInput = { classId: string; sessionId?: string; name: string; idempotencyKey: string };
+export type TemporaryStudentInput = { classId: string; sessionId?: string; name: string; idempotencyKey: string; confirmNewStudent?: boolean };
 
 export async function setSessionStudent(requester: AuthenticatedRequester, input: SessionStudentChange) {
   const path = `/v1/academic/classes/${numericId(input.classId,"수업")}/sessions/${numericId(input.sessionId,"회차")}/students/${numericId(input.studentId,"학생")}`;
@@ -168,7 +180,11 @@ export async function setSessionStudent(requester: AuthenticatedRequester, input
 
 export async function createTemporaryStudent(requester: AuthenticatedRequester, input: TemporaryStudentInput) {
   await requester.request(`/v1/academic/classes/${numericId(input.classId,"수업")}/temporary-students`, {
-    method: "POST", body: { name: input.name, sessionId: input.sessionId ? numericId(input.sessionId,"회차") : null, idempotencyKey: input.idempotencyKey },
+    method: "POST",
+    body: {
+      name: input.name, sessionId: input.sessionId ? numericId(input.sessionId,"회차") : null, idempotencyKey: input.idempotencyKey,
+      ...(input.confirmNewStudent ? { confirmNewStudent: true } : {}),
+    },
   });
 }
 
