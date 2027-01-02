@@ -27,6 +27,7 @@ export type AuthMockOptions = {
   /** 2026-08-27(목) 15:00 반 보강 회차를 시간표 응답에 넣는다. */
   includeMakeupSession?: boolean;
   sameInstructorForSaturdayClasses?: boolean;
+  inactiveCertification?: boolean;
   rejectScheduleOnce?: boolean;
   rejectMeForbidden?: boolean;
   rejectLogin?: boolean;
@@ -113,7 +114,7 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
   const studentMutations: { path: string; body: Record<string, unknown> }[] = [];
   const certificationMutations: { path: string; method: string; body: Record<string, unknown> | null }[] = [];
   let certificationMasters = [
-    { id: 1201, code: "CERT-1", name: "COS 3급", issuer: "YBM", description: "Python 기초 문법과 문제 해결 능력을 확인합니다.", informationUrl: "https://example.com/cos", active: true, version: 0, createdAt: "2026-08-25T01:00:00Z", updatedAt: "2026-08-25T01:00:00Z" },
+    { id: 1201, code: "CERT-1", name: "COS 3급", issuer: "YBM", description: "Python 기초 문법과 문제 해결 능력을 확인합니다.", informationUrl: "https://example.com/cos", active: !options.inactiveCertification, version: 0, createdAt: "2026-08-25T01:00:00Z", updatedAt: "2026-08-25T01:00:00Z" },
     { id: 1202, code: "CERT-2", name: "COS Pro 3급", issuer: "YBM", description: "Python으로 알고리즘 문제를 해결하는 자격증입니다.", informationUrl: null as string | null, active: true, version: 0, createdAt: "2026-08-25T01:00:00Z", updatedAt: "2026-08-25T01:00:00Z" },
   ];
   let studentCertifications = [

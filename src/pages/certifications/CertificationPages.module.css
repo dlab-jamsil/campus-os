@@ -1,11 +1,10 @@
 .page { display: grid; gap: 18px; }
-.intro, .studentHero { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
-.intro { align-items: center; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
-.intro h2, .studentHero h2, .modal h2 { margin: 2px 0 6px; }
+.studentHero { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.studentHero h2, .modal h2 { margin: 2px 0 6px; }
 .studentHero p, .modal p { margin: 0; color: var(--muted); }
 .studentGrid { display: grid; gap: 12px; }
 .managementTable { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--panel); }
-.tableHeader, .managementRow { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 96px minmax(0, 1.2fr) 80px 76px 194px; gap: 12px; align-items: center; }
+.tableHeader, .managementRow { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 96px minmax(0, 1.2fr) 76px 144px; gap: 12px; align-items: center; }
 .tableHeader { min-height: 42px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--soft); color: var(--muted); font-size: 12px; font-weight: 700; }
 .managementRow { min-height: 76px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .managementRow:last-child { border-bottom: 0; }
@@ -52,22 +51,17 @@
 .statusLine svg { color: var(--brand); }
 .statusLine span { justify-self: end; }
 @media (max-width: 1180px) { .tableHeader { display: none; } .managementTable { overflow: visible; border: 0; border-radius: 0; background: transparent; } .tableBody { display: grid; gap: 10px; } .managementRow { grid-template-columns: minmax(0, 1fr) auto; gap: 12px 18px; min-height: 0; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--panel); } .managementRow:last-child { border-bottom: 1px solid var(--line); } .cell, .nameCell { display: grid; gap: 4px; } .descriptionCell { grid-column: 1 / -1; order: 5; } .linkCell { order: 6; } .rowActions { grid-column: 1 / -1; order: 7; } .rowActions > div { justify-content: flex-start; flex-wrap: wrap; } .mobileLabel { display: block; } }
-@media (max-width: 720px) { .intro { align-items: stretch; flex-direction: column; } .form { grid-template-columns: 1fr; } .wide { grid-column: auto; } }
+@media (max-width: 720px) { .form { grid-template-columns: 1fr; } .wide { grid-column: auto; } }
 @media (max-width: 460px) { .managementRow { grid-template-columns: 1fr; } .descriptionCell, .rowActions { grid-column: auto; } .statusLine { grid-template-columns: auto 1fr; } .statusLine span { grid-column: 2; justify-self: start; } }
 
-.filters { display: flex; flex-wrap: wrap; gap: 4px; width: fit-content; padding: 3px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--soft); }
-.filters button { min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--muted); }
-.filters button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 600; }
-.filters button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .cell { overflow-wrap: anywhere; }
 .cell a { min-height: 44px; }
 
 .cell > span { justify-self: start; }
 .recordButton { display: block; min-height: 40px; padding: 0; border: 0; color: var(--ink); background: transparent; text-decoration: underline; text-underline-offset: 3px; font-weight: 700; cursor: pointer; }
 
-.toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap; }
 .recordButton { width: fit-content; text-align: left; }
 @media (max-width: 720px) {
-  .intro { gap: 12px; }
   .toolbar > button:first-child { flex: 1; }
 }
