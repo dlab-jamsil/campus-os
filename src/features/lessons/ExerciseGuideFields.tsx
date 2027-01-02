@@ -15,20 +15,7 @@ export function ExerciseGuideFields({
   const label = code ? "정답 코드" : "퀴즈 해설";
   if (!model.available) return <p>페이지를 먼저 저장하면 {label}을 작성할 수 있습니다.</p>;
   const sharing = model.guide && (
-    <label className={styles.share}>
-      <input
-        type="checkbox"
-        disabled={model.busy}
-        checked={model.guide.afterAttempt}
-        onChange={(event) =>
-          model.setGuide({
-            ...model.guide!,
-            afterAttempt: event.target.checked,
-          })
-        }
-      />{" "}
-      학생 제출 후 공개
-    </label>
+    <p className={styles.share}>학생은 이 페이지의 모든 문제를 제출한 뒤 해설을 볼 수 있어요.</p>
   );
   return (
     <section className={renderCode ? styles.solution : styles.guide} aria-label={label + " 설정"}>

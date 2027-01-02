@@ -5,6 +5,7 @@ import {
   loginAccount,
   logoutAccount,
   refreshAccount,
+  studentSession,
 } from "../../../entities/session/api/auth-api";
 import type { AuthenticatedAccount, SessionTokens } from "../../../entities/session/api/auth-mapper";
 import type { ApiClient, ApiRequestOptions, ApiResponse } from "../../../shared/api/api-client";
@@ -25,6 +26,7 @@ export type SessionLoginResult = {
 
 export class SessionService {
   private accessToken: string | null = null;
+  private sessionId: string | null = null;
   private generation = 0;
   private refreshPromise: { generation: number; promise: Promise<string> } | null = null;
   private revalidatePromise: { generation: number; promise: Promise<AuthenticatedAccount> } | null = null;
@@ -32,7 +34,14 @@ export class SessionService {
   private readonly expirationListeners = new Set<() => void>();
   private readonly accountListeners = new Set<(account: AuthenticatedAccount) => void>();
 
-  constructor(private readonly client: ApiClient, private readonly refreshTokens: RefreshTokenStore) {}
+  constructor(private readonly client: ApiClient, private readonly refreshTokens: RefreshTokenStore, private readonly shared = false) {}
+
+  async browserChanged() {
+    if (!this.shared || this.refreshTokens.read()) return false;
+    const generation = this.generation;
+    const current = await studentSession(this.client, "resume");
+    return generation === this.generation && (current?.sessionId ?? null) !== this.sessionId;
+  }
 
   subscribeToExpiration(listener: () => void) {
     this.expirationListeners.add(listener);
@@ -48,10 +57,19 @@ export class SessionService {
     const generation = this.invalidateSession();
     const tokens = await loginAccount(this.client, credentials);
     if (generation !== this.generation) throw new SessionExpiredError();
-    this.applyTokens(tokens);
     try {
       const account = await getCurrentAccount(this.client, tokens.accessToken);
       if (generation !== this.generation) throw new SessionExpiredError();
+      if (this.shared && account.role === "student" && !tokens.passwordChangeRequired && !account.temporaryPassword) {
+        const started = await studentSession(this.client, "start", { refreshToken: tokens.refreshToken });
+        if (generation !== this.generation || !started) throw new SessionExpiredError();
+        this.sessionId = started.sessionId;
+        await this.refreshAccessToken();
+      } else {
+        if (this.shared) await studentSession(this.client, "logout");
+        if (generation !== this.generation) throw new SessionExpiredError();
+        this.applyTokens(tokens);
+      }
       return { account, passwordChangeRequired: tokens.passwordChangeRequired };
     } catch (error) {
       if (generation === this.generation) this.invalidateSession();
@@ -69,13 +87,10 @@ export class SessionService {
 
   async logout(): Promise<void> {
     const refreshToken = this.refreshTokens.read();
+    if (this.sessionId) await studentSession(this.client, "logout", { sessionId: this.sessionId });
     this.invalidateSession();
-    if (!refreshToken) return;
-    try {
-      await logoutAccount(this.client, refreshToken);
-    } catch {
-      // The browser session is cleared even if the best-effort server revocation is unavailable.
-    }
+    // 탭 전용 토큰은 이미 지웠으므로 서버 응답이 늦어도 다음 로그인을 막지 않는다.
+    if (refreshToken) void logoutAccount(this.client, refreshToken).catch(() => {});
   }
 
   async changePassword(input: ChangePasswordInput): Promise<void> {
@@ -133,11 +148,26 @@ export class SessionService {
   }
 
   private async restoreSession(): Promise<AuthenticatedAccount | null> {
-    if (!this.refreshTokens.read()) return null;
     const generation = this.generation;
-    const accessToken = await this.refreshAccessToken();
+    if (!this.refreshTokens.read()) {
+      if (!this.shared) return null;
+      const current = await studentSession(this.client, "resume");
+      if (generation !== this.generation || !current?.accessToken) return null;
+      this.sessionId = current.sessionId;
+      this.accessToken = current.accessToken;
+    }
+    const accessToken = this.accessToken ?? await this.refreshAccessToken();
     try {
-      return await getCurrentAccount(this.client, accessToken);
+      const account = await getCurrentAccount(this.client, accessToken);
+      if (generation !== this.generation) throw new SessionExpiredError();
+      // A tab opened before rollout must never overwrite a newer browser login.
+      if (this.shared && !this.sessionId && account.role === "student" && !account.temporaryPassword) {
+        const legacy = this.refreshTokens.read();
+        this.invalidateSession();
+        if (legacy) void logoutAccount(this.client, legacy).catch(() => {});
+        return this.restoreSession();
+      }
+      return account;
     } catch (error) {
       if (generation !== this.generation) throw new SessionExpiredError();
       if (isApiError(error) && error.kind === "unauthorized") throw this.expire();
@@ -148,13 +178,18 @@ export class SessionService {
   private refreshAccessToken(): Promise<string> {
     if (this.refreshPromise?.generation === this.generation) return this.refreshPromise.promise;
     const refreshToken = this.refreshTokens.read();
-    if (!refreshToken) return Promise.reject(this.expire());
+    if (!refreshToken && !this.sessionId) return Promise.reject(this.expire());
     const generation = this.generation;
 
-    const promise = refreshAccount(this.client, refreshToken)
+    const promise = (refreshToken ? refreshAccount(this.client, refreshToken)
+      : studentSession(this.client, "resume"))
       .then((tokens) => {
         if (generation !== this.generation) throw new SessionExpiredError();
-        this.applyTokens(tokens);
+        if (!tokens?.accessToken) throw this.expire();
+        if ("sessionId" in tokens) {
+          if (tokens.sessionId !== this.sessionId) throw this.expire();
+          this.accessToken = tokens.accessToken;
+        } else this.applyTokens(tokens);
         return tokens.accessToken;
       })
       .catch((error: unknown) => {
@@ -209,6 +244,7 @@ export class SessionService {
 
   private invalidateSession() {
     this.generation += 1;
+    this.sessionId = null;
     this.accessToken = null;
     this.refreshTokens.clear();
     this.refreshPromise = null;

@@ -1,5 +1,5 @@
 import CodeMirror from "@uiw/react-codemirror";
-import type { Extension } from "@codemirror/state";
+import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import type { LessonCodeLanguage } from "../../entities/models";
 import { lessonCodeLanguages } from "./lesson-code-languages";
@@ -25,9 +25,10 @@ export function LessonCodeEditor({ autoFocus, ariaLabel, fillAvailableSpace = fa
         highlightActiveLine: true,
         highlightActiveLineGutter: true,
         indentOnInput: true,
+        tabSize: 4,
         lineNumbers: true,
       }}
-      extensions={[...(support ? [support] : []), ...extensions, ...(["html", "css", "javascript"].includes(language) ? [EditorView.lineWrapping] : []), EditorView.contentAttributes.of({ "aria-label": label })]}
+      extensions={[EditorState.tabSize.of(4), ...(support ? [support] : []), ...extensions, ...(["html", "css", "javascript"].includes(language) ? [EditorView.lineWrapping] : []), EditorView.contentAttributes.of({ "aria-label": label })]}
       editable={!readOnly}
       readOnly={readOnly}
       height="100%"

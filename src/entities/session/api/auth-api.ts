@@ -30,3 +30,14 @@ export const getCurrentAccount = async (
   });
   return mapAuthenticatedAccount(parseAccountResponseDto(response.data));
 };
+
+export const studentSession = async (client: ApiClient, action: "start" | "resume" | "logout", body: { refreshToken?: string; sessionId?: string } = {}) => {
+  const { data } = await client.request<{ sessionId: string; accessToken?: string } | undefined>(
+    "/v1/student-session/" + action, { method: "POST", body, timeoutMs: AUTH_TIMEOUT_MS, redirect: "error" },
+  );
+  if (data === undefined && action !== "start") return null;
+  if (!data || !/^[a-f0-9]{64}$/.test(data.sessionId) || (action === "resume" && !data.accessToken)) {
+    throw new Error("학생 로그인 정보를 확인할 수 없습니다.");
+  }
+  return data;
+};

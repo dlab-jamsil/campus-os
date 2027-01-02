@@ -1,3 +1,4 @@
+import { objectiveDraft, objectiveHandler } from "../api/fixtures/objectives";
 import { expect, loginAs, test } from "./support/core-flow-fixture";
 import { mockLearningSummary, scaleLearningFixture } from "./support/learning-summary-mock";
 
@@ -98,4 +99,28 @@ test("반 필터는 요약과 검토 큐를 같은 반으로 좁히고 큐 실�
   await page.getByLabel("학생 이름 검색", { exact: true }).fill("학생010");
   await expect(page.getByRole("navigation", { name: "진도표 페이지" })).toContainText("/ 1명");
   expect(tableRequest(requests.summary)?.get("query")).toBe("학생010");
+});
+
+for (const width of [1280, 768, 390]) test(`${width}px 풀이 요약에서 평가지표와 실제 답안을 확인한다`, async ({ page }) => {
+  await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 720 });
+  const { chapters, students } = scaleLearningFixture(2, 1);
+  chapters[0].chapterId = 201;
+  const base = students[1].answers![0];
+  students[1].answers = [
+    { ...base, lessonId: 201 },
+    { ...base, lessonId: 201, id: 9101, unitId: 5000, kind: "short", status: "CORRECT", answer: "range" },
+    { ...base, lessonId: 201, id: 9102, unitId: 5002, kind: "short", status: "INCORRECT", answer: "반복 횟수는 6번" },
+  ];
+  await mockLearningSummary(page, { chapters, students });
+  const handle = objectiveHandler();
+  const url = new URL("http://mock/api/v1/lesson-collections/601/objectives");
+  handle(url, "PUT", JSON.stringify({ items: [{ ...objectiveDraft, lessonIds: [201] }] }));
+  await page.route("**/lesson-collections/601/objectives", route => route.fulfill(handle(url, "GET")));
+  await page.goto("/lessons?collection=601&tab=learning"); await loginAs(page, "관리자");
+  await page.getByRole("region", { name: "학생별 챕터 진도표" }).getByRole("button", { name: "학생002", exact: true }).click();
+  const summary = page.getByRole("region", { name: "풀이 요약" });
+  await expect(summary).toContainText("반복문을 사용한다 — 다시 살펴볼 부분 1건, 검토 대기 1건, 잘한 부분 1건");
+  await page.screenshot({ path: `test-results/summary-${width}.png` });
+  await summary.getByRole("button", { name: /단답형 오답/ }).press("Enter");
+  await expect(page.getByRole("article").filter({ hasText: "반복 횟수는 6번" })).toBeFocused();
 });

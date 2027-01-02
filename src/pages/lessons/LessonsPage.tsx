@@ -227,7 +227,7 @@ export function LessonsPage({ courseLinks, objectives, library, onLoadProgressSu
   }
   if (selectedCollection && classroomView === "activities") return classroom("activities", <ClassroomActivities chapters={chapters} onOpen={openChapterPage} />);
 
-  if (canEditStudio && selectedCollection && searchParams.get("view") === "export") return <LessonMarkdownExport studio={canEditStudio ? studio : null} key={selectedCollection.id} collection={selectedCollection} chapters={chapters} onDownloadAttachment={onDownloadAttachment} onClose={() => setLocation({ collection: selectedCollection.id, manage: true })} />;
+  if (canEditStudio && selectedCollection && searchParams.get("view") === "export") return <LessonMarkdownExport studio={studio} key={selectedCollection.id} collection={selectedCollection} chapters={chapters} onDownloadAttachment={onDownloadAttachment} onClose={() => setLocation({ collection: selectedCollection.id, manage: true })} />;
   if (canEditStudio && selectedCollection && searchParams.get("view") === "import") return <LessonMarkdownImport collectionId={selectedCollection.id} onAddChapter={onAddChapter} onClose={() => setLocation({ collection: selectedCollection.id, manage: true })} />;
 
   const externalEditor = canEditStudio && externalModal && <ExternalLessonModal isPending={isPending}
@@ -277,7 +277,7 @@ export function LessonsPage({ courseLinks, objectives, library, onLoadProgressSu
           {currentUnit && <><span aria-hidden="true">›</span><h1 aria-current="page">{currentUnit.settings && <em>{lessonTypeLabels[currentUnit.settings.lessonType]}</em>}{currentUnit.title}</h1></>}
         </nav>
         <div className={book.actions} ref={setEditorHeader}>
-          {!editing && studio && activeUnitId && <ClassroomGuide key={activeUnitId} api={studio} unit={activeUnitId} editable={canEditStudio}/>}
+          {!editing && !isStudentMode && studio && activeUnitId && <ClassroomGuide key={activeUnitId} api={studio} unit={activeUnitId} editable={canEditStudio}/>}
           {studioTabs.includes(searchParams.get("returnView") as StudioTab) && <button className="ghost-button" type="button" onClick={()=>setLocation({collection:selectedCollection.id,view:searchParams.get("returnView")??"projects",template:searchParams.get("returnTemplate")??undefined,work:searchParams.get("returnWork")??undefined})}>프로젝트로 돌아가기</button>}
         </div>
       </header>
@@ -288,7 +288,7 @@ export function LessonsPage({ courseLinks, objectives, library, onLoadProgressSu
         <div className={book.chapter}>
           {selectedChapter ? <>
             {selectedChapter.kind === "external" ? (isStudentMode ? <StudentExternalLessonView lesson={selectedChapter} onNotify={onNotify} /> : <ExternalLessonDetail lesson={selectedChapter} onBack={() => setLocation({ collection: selectedCollection.id })} onNotify={onNotify} />) : isStudentMode
-              ? <StudentLessonPreview activeUnitId={activeUnitId} key={selectedChapter.id} lesson={selectedChapter} onActiveUnitChange={(unitId, replace) => selectUnit(selectedChapter, unitId, replace)} onCompleteUnit={onCompleteUnit} onLoadProgress={onLoadProgress} onProgressChange={progressOverview.update} onRunCode={onRunCode} onSubmitCode={onSubmitCode} runtimeQuery={runtimeQuery} tutoring={tutoring} />
+              ? <StudentLessonPreview studio={studio} activeUnitId={activeUnitId} key={selectedChapter.id} lesson={selectedChapter} onActiveUnitChange={(unitId, replace) => selectUnit(selectedChapter, unitId, replace)} onCompleteUnit={onCompleteUnit} onLoadProgress={onLoadProgress} onProgressChange={progressOverview.update} onRunCode={onRunCode} onSubmitCode={onSubmitCode} runtimeQuery={runtimeQuery} tutoring={tutoring} />
               : <LessonEditor previousChapter={before && (() => goToChapter(before, before.units?.[before.units.length - 1]?.id))} nextChapter={after && { title: after.title, go: () => goToChapter(after) }} moving={editor.busy} chapterAction={chapterAction?.chapter === selectedChapter.id ? chapterAction : undefined} onChapterActionDone={() => setChapterAction(undefined)} headerHost={editorHeader} editing={editing} canEdit={canEditStudio} saveBeforeLeaving={editor.saveBeforeLeaving}
                 onChangeEditing={next => {
                   setEditingCollection(next ? selectedCollection.id : null);
