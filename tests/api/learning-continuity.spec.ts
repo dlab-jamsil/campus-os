@@ -16,24 +16,34 @@ const collection = mapLessonCollection(parseLessonCollectionDto(collectionDto));
 const response = <T>(data: T): ApiResponse<T> => ({ data, status: 200, requestId: "continuity", headers: new Headers() });
 const progress = (lessonId: string, ids: string[], completed = 0): LessonProgress => ({ lessonId, units: ids.map((unitId, index) => ({ unitId, sequence: index + 1, attemptCount: 0, completedAt: index < completed ? "2027-03-02T01:00:00Z" : null, canProceed: index < completed, completionType: "READING", submissionBlockIds: [], finalResult: null })) });
 
+test("방문 전과 학습 중을 구분하고 마지막으로 본 한 쪽의 완료를 교안 전체 완료로 보지 않는다", () => {
+  const saved = progress("201", ["401", "402", "403", "404"]);
+  const current = () => findLessonContinuation(collection, [lesson], { "201": saved });
+  expect(current()).toMatchObject({ state: "NOT_STARTED", search: "?collection=601&chapter=201&page=401" });
+  saved.units[1].visitedAt = "2027-03-02T01:00:00Z";
+  expect(current()?.state).toBe("IN_PROGRESS");
+  saved.units[1].completedAt = "2027-03-02T01:02:00Z";
+  expect(current()).toMatchObject({ state: "IN_PROGRESS", search: "?collection=601&chapter=201&page=402" });
+});
+
 test("이어서는 완료된 첫 챕터를 건너뛰고 다음 챕터의 첫 미완료 페이지를 연다", async () => {
   const second = { ...lesson, id: "202", title: "두 번째 챕터", units: lesson.units?.map((unit, i) => ({ ...unit, id: String(500 + i) })) };
   const result = findLessonContinuation({ ...collection, lessonIds: ["201", "202"] }, [lesson, second], {
     "201": progress("201", ["401", "402", "403", "404"], 4),
     "202": progress("202", ["500", "501", "502", "503"], 1),
   });
-  expect(result).toMatchObject({ completed: false, search: "?collection=601&chapter=202&page=501" });
+  expect(result).toMatchObject({ state: "IN_PROGRESS", search: "?collection=601&chapter=202&page=501" });
 });
 
 test("미완료 제출 페이지와 진도 조회 실패를 건너뛰지 않는다", async () => {
   const saved = progress("201", ["401", "402", "403", "404"], 1);
   saved.units[1] = { ...saved.units[1], completionType: "SUBMISSION", submissionBlockIds: ["code-1"], finalResult: "INCORRECT" };
-  expect(await findLessonContinuation(collection, [lesson], { "201": saved })).toMatchObject({ search: "?collection=601&chapter=201&page=402", completed: false });
+  expect(await findLessonContinuation(collection, [lesson], { "201": saved })).toMatchObject({ search: "?collection=601&chapter=201&page=402", state: "IN_PROGRESS" });
   expect(() => findLessonContinuation(collection, [lesson], {})).toThrow("학습 진도");
 });
 
 test("학습을 모두 마치면 마지막 페이지를 다시 볼 수 있고 로드맵은 요구하지 않는다", async () => {
-  expect(await findLessonContinuation(collection, [lesson], { "201": progress("201", ["401", "402", "403", "404"], 4) })).toMatchObject({ completed: true, search: "?collection=601&chapter=201&page=404" });
+  expect(await findLessonContinuation(collection, [lesson], { "201": progress("201", ["401", "402", "403", "404"], 4) })).toMatchObject({ state: "DONE", search: "?collection=601&chapter=201&page=404" });
 });
 
 test("강사 날짜는 서버 학기와 실제 평일 수업에서 오늘 다음 날짜를 선택한다", () => {
