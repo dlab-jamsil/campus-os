@@ -11,12 +11,12 @@ export async function studentSession(request, env, upstream) {
   const url = new URL(request.url);
   const action = url.pathname.split("/").pop();
   const origin = request.headers.get("Origin");
-  const studio = origin === env.STUDIO_ORIGIN && ["studio", "logout"].includes(action);
+  const studio = origin === env.STUDIO_ORIGIN && ["studio", "logout", "progress"].includes(action);
   const headers = new Headers({ "Cache-Control": "no-store", Vary: "Origin" });
   const reply = (status, data) => data ? Response.json(data, { status, headers }) : new Response(null, { status, headers });
   if (url.origin !== env.CAMPUS_ORIGIN || url.protocol !== "https:" || !origin ||
       request.headers.get("Sec-Fetch-Site") === "cross-site" ||
-      !(studio && origin.startsWith("https://") || origin === url.origin && action !== "studio")) return reply(403);
+      !(studio && origin.startsWith("https://") || origin === url.origin && !["studio", "progress"].includes(action))) return reply(403);
   if (studio) {
     headers.set("Access-Control-Allow-Origin", origin);
     headers.set("Access-Control-Allow-Credentials", "true");
@@ -48,6 +48,7 @@ export async function studentSession(request, env, upstream) {
     headers.set("Set-Cookie", cookie + "=" + browserToken + attributes);
     return reply(200, { sessionId: await digest("session:" + browserToken) });
   }
+  if (action === "progress" && (!sessionId || body.sessionId !== sessionId)) return reply(401);
   if (!sessionId) return reply(204);
   const result = await post("resume", current);
   if (result.status === 401) return reply(204);
@@ -60,6 +61,19 @@ export async function studentSession(request, env, upstream) {
   if (!access.ok) return reply(access.status === 401 ? 204 : 502);
   const policy = await access.json();
   if (!policy.allowed || policy.origin !== origin) return reply(204);
+  if (action === "progress") {
+    const save = Object.hasOwn(body, "snapshot");
+    if (save && (!Number.isSafeInteger(body.revision) || body.revision < 0 || !body.snapshot)) return reply(400);
+    const payload = save ? JSON.stringify({ revision: body.revision, snapshot: body.snapshot }) : undefined;
+    if (payload && new TextEncoder().encode(payload).length > 1050000) return reply(413);
+    const progress = await upstream("/integrations/ai-studio/progress", {
+      method: save ? "PUT" : "GET", headers: { ...opts.headers, "Content-Type": "application/json" }, body: payload,
+    });
+    if (!progress.ok) return reply([400, 401, 403, 409, 413].includes(progress.status) ? progress.status : 502);
+    const { revision, snapshot } = await progress.json();
+    if (!Number.isSafeInteger(revision) || revision < 0) return reply(502);
+    return reply(200, { revision, snapshot });
+  }
   const account = await upstream("/accounts/me", opts);
   if (!account.ok) return reply(account.status === 401 ? 204 : 502);
   const { campusId, id, studentId, displayName, role } = await account.json();
