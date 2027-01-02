@@ -1,3 +1,4 @@
+import { getEnrollmentHistory, type HistoryLoader } from "../../entities/operation/api/enrollment-history";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { confirmOperationLog, getMentionableAccounts, getOperationLogs, writeOperationLog, type OperationFilters, type OperationRequester, type WriteOperationInput } from "../../entities/operation/api/operation-log-repository";
 import type { MentionableAccount, OperationCategory, OperationLog, OperationType } from "../../entities/operation/api/operation-log-mapper";
@@ -12,6 +13,10 @@ const initialFilters: OperationFilters = { from: today(), to: today(), page: 0, 
 const emptyPage = { items: [] as OperationLog[], pagination: { page: 0, size: 20, totalElements: 0, totalPages: 0 } };
 
 export function useOperationState(onNotify: (message: string) => void, requester: OperationRequester | null) {
+  const loadEnrollmentHistory = useCallback<HistoryLoader>((...args) => {
+    if (!requester) throw new Error("로그인이 필요합니다.");
+    return getEnrollmentHistory(requester, ...args);
+  }, [requester]);
   const studentCandidates = useOperationStudentCandidates(requester);
   const retryStudentCandidates = studentCandidates.retry;
   const [pageResult, setPageResult] = useState(emptyPage);
@@ -82,7 +87,7 @@ export function useOperationState(onNotify: (message: string) => void, requester
       retry: retryStudentCandidates,
       search: studentCandidates.setQuery,
     },
-    history,
+    history, loadEnrollmentHistory,
     commands: { add, confirm, edit },
   };
 }

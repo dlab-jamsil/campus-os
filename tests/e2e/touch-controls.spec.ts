@@ -14,6 +14,16 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 720]]) {
     await page.setViewportSize({ width, height });
     await page.goto(url);
     await loginAs(page, role);
+    if (screen === "operations" && width <= 1000) {
+      await expect(page.getByLabel(label)).toBeHidden();
+      await expect(page.getByLabel("미확인만")).toBeVisible();
+      await page.getByRole("button", { name: "기록 쓰기" }).click();
+      await page.getByLabel("공유할 내용").fill("임시 기록");
+      await page.getByRole("button", { name: "작성 접기" }).click();
+      await page.getByRole("button", { name: "이어서 쓰기" }).click();
+      await expect(page.getByLabel("공유할 내용")).toHaveValue("임시 기록");
+      await page.getByRole("button", { name: /필터 열기/ }).click();
+    }
     if (screen === "exam") {
       await page.getByRole("button", { name: /Python 기초 진단/ }).click();
       await page.getByRole("dialog").getByRole("button", { name: "응시 시작", exact: true }).click();

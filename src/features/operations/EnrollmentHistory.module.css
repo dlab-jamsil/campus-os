@@ -1,0 +1,22 @@
+.panel { min-width: 0; font-size: 14px; }
+.panel summary { cursor: pointer; min-height: 44px; }
+.search { border-bottom: 1px solid var(--line); }
+.search summary { width: fit-content; padding: 12px 0; font-weight: 600; }
+.search form { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; padding-bottom: 16px; }
+.search label { display: grid; gap: 6px; min-width: 0; flex: 1 1 160px; }
+.search :is(input,select) { min-width: 0; width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 8px; min-height: 40px; background: white; color: inherit; }
+.row { border-bottom: 1px solid var(--line); }
+.row summary { display: grid; grid-template-columns: 100px 80px minmax(0,1fr) 72px; align-items: center; gap: 12px; min-height: 52px; }
+.row summary::-webkit-details-marker { display: none; }
+.row summary:hover, .row[open] { background: #f7f8fa; }
+.row summary span:first-of-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row time, .row dt, .panel p { color: var(--muted); font-variant-numeric: tabular-nums; }
+.more, .less { text-align: right; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.row[open] .more, .row:not([open]) .less { display: none; }
+.row dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin: 0; padding: 8px 12px 20px; }
+.row dd { margin: 0; overflow-wrap: anywhere; }
+@media(max-width: 600px) {
+  .panel { font-size: 12px; }
+  .row summary { grid-template-columns: 72px 57px minmax(0,1fr) 59px; gap: 5px; }
+  .row time, .more, .less { font-size: 11px; }
+}
