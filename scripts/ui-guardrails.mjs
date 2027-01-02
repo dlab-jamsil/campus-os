@@ -1,3 +1,4 @@
+import { studentSelectLines } from "./student-select-check.mjs";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,7 +18,12 @@ const tokenPath = fileURLToPath(new URL("../src/styles/tokens.css", import.meta.
 const css = cssFiles.filter((file) => file !== tokenPath).map((file) => readFileSync(file, "utf8")).join("\n");
 const tokens = readFileSync(new URL("../src/styles/tokens.css", import.meta.url), "utf8");
 const allCss = cssFiles.map((file) => readFileSync(file, "utf8")).join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
-const tsx = listTsxFiles(sourcePath).map((file) => readFileSync(file, "utf8")).join("\n");
+const studentSelects = [];
+const tsx = listTsxFiles(sourcePath).map((file) => {
+  const text = readFileSync(file, "utf8");
+  for (const line of studentSelectLines(file, text)) studentSelects.push(file.slice(sourcePath.length) + ":" + line);
+  return text;
+}).join("\n");
 
 const count = (pattern, text = css) => [...text.matchAll(pattern)].length;
 const shadowCount = [...css.matchAll(/box-shadow\s*:\s*([^;}\n]+)/g)]
@@ -60,6 +66,7 @@ for (const token of missingVariables) {
   violations.push({ label: `undefined --${token} usage`, value: 1, max: 0 });
 }
 
+for (const file of studentSelects) violations.push({ label: file + " 학생은 StudentSearchSelect 또는 검색 가능한 명단으로 선택하세요", value: 1, max: 0 });
 if (violations.length > 0) {
   console.error("UI guardrail check failed:\n");
   for (const item of violations) {

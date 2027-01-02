@@ -133,7 +133,7 @@ export function AuthenticatedPage({ activePage, attendanceRoute, canEditCurricul
     isLoading: data.operations.query.isLoading, isPending: data.operations.commands.add.isPending || data.operations.commands.confirm.isPending,
     mentionables: data.operations.query.data.mentionables, onAddOperationLog: data.operations.commands.add.execute,
     onConfirmOperationLog: data.operations.commands.confirm.execute, onRetry: data.operations.query.retry,
-    onRetryStudents: data.operations.studentCandidates.retry, onSearchStudents: data.operations.studentCandidates.search,
+    filterStudents: data.operations.filterStudents, onRetryStudents: data.operations.studentCandidates.retry, onSearchStudents: data.operations.studentCandidates.search,
     onUpdateFilters: data.operations.query.updateFilters, pagination: data.operations.query.data.pagination,
     rows: operationRows, students: data.operations.query.data.students, studentError: data.operations.studentCandidates.error,
     studentsLoading: data.operations.studentCandidates.isLoading,

@@ -48,7 +48,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     await capture(page, "history", viewport.width);
 
     const studentFilter = page.getByRole("combobox", { name: "기록 학생 불러온 기록 중" });
-    await studentFilter.selectOption("4");
+    await studentFilter.fill("샘플학생01"); await studentFilter.press("Enter");
     await expect(page.getByText("불러온 기록 중 이 학생의 발송 결과가 없습니다. 이전 기록 더 보기로 더 찾아볼 수 있어요.")).toBeVisible();
     await expect(page.getByText("최근 20건을 불러왔어요 · 전체 45건")).toBeVisible();
     if (viewport.width === 390) await capture(page, "student-empty", viewport.width);
@@ -64,7 +64,8 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     await expect(page.getByText("접수·대기 내역 5건")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
-    await studentFilter.selectOption("");
+    await studentFilter.click();
+    await page.getByRole("option", { name: "전체 학생" }).click();
     await page.getByRole("button", { name: "12월 수업 일정 변경 안내", exact: true }).click();
     await expect(page.getByLabel("발송 선택")).toHaveValue("1997");
     await expect(page.getByText("예약된 발송입니다. 발송이 시작되면 수신자 결과가 표시됩니다.")).toBeVisible();

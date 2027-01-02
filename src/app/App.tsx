@@ -114,14 +114,16 @@ export function App() {
   const resetDirectory = data.studentDirectory.query.setKeyword;
   const resetAccounts = data.studentAccounts.query.setKeyword;
   const resetCandidates = data.operations.studentCandidates.search;
+  const resetFilterSearch = data.operations.filterStudents.setQuery;
   const resetOperations = data.operations.query.updateFilters;
   const menuKey = activePage === "accounts" ? location.pathname : activePage;
   useEffect(() => () => {
     resetDirectory("");
     resetAccounts("");
     resetCandidates("");
+    resetFilterSearch("");
     resetOperations({ keyword: undefined, studentId: undefined });
-  }, [menuKey, resetDirectory, resetAccounts, resetCandidates, resetOperations]);
+  }, [menuKey, resetDirectory, resetAccounts, resetCandidates, resetFilterSearch, resetOperations]);
   const commandErrorsByPage: Partial<Record<PageId, Array<Error | null>>> = {
     accounts: Object.values(data.studentAccounts.commands).map((command) => command.error),
     // 결석 예정 등록·취소 실패는 행 상세에서 입력과 함께 안내하므로 전역 안내에서 빼 같은 문구가 겹치지 않게 한다.
