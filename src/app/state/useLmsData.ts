@@ -7,6 +7,7 @@ import { useStudentAssessmentSummary } from "./useStudentAssessmentSummary";
 import { useReportNoticeState } from "./useReportNoticeState";
 import { usePortalReportState } from "./usePortalReportState";
 import { useReportReviewState } from "./useReportReviewState";
+import { usePracticeSummary, type PracticeScope } from "./usePracticeSummary";
 import { useCourseLessonLinks } from "./useCourseLessonLinks";
 import { useObjectives, type ObjectiveAccess } from "./useObjectives";
 import { useClassGoalPlanState, type ClassGoalPlanAccess } from "./useClassGoalPlanState";
@@ -76,6 +77,7 @@ export function useLmsData(
     dashboard: { includeAnnouncements: boolean; pageRequester: AuthenticatedRequester | null; notificationRequester: AuthenticatedRequester | null; scopeKey: string | null };
     isStudentDirectoryPage: boolean;
     directoryRequester: AuthenticatedRequester | null;
+    practiceScope: PracticeScope | null;
     studentSummaryRequester: AuthenticatedRequester | null;
     /** 학생 화면에서 결석 예정을 읽는다. 출결 변경 권한이 있을 때만 전달한다. */
     plannedAbsenceRequester?: AuthenticatedRequester | null;
@@ -159,6 +161,7 @@ export function useLmsData(
     studentOperation.plannedAbsences.retry();
   });
   const data = {
+    practiceSummary: usePracticeSummary(access.practiceScope, studentDirectory.query.data.selectedId),
     studentAssessment: useStudentAssessmentSummary(access.studentSummaryRequester, studentDirectory.query.data.selectedId),
     studentOperation,
     returnAlerts,

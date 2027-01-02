@@ -812,6 +812,10 @@ null, 미래의 알 수 없는 값은 UNKNOWN으로 처리한다. null/UNKNOWN�
 
 GET /v1/students에서 grade는 전체일 때 생략하고 초등, 중등, 고등 또는 대1~대4 중 한 값을 보낸다. 1~2월에도 저장된 현재 학년으로 학교급을 구분하고 표에는 예비 학년을 표시한다. 백엔드 #574 반영 후 사용한다.
 
+## Python 연습 요약 (#316)
+
+학생 본인과 같은 캠퍼스의 관리자·직원, 학생 기록 권한을 가진 담당 강사가 `GET /v1/students/{studentId}/practice-summary?from=YYYY-MM-DD&through=YYYY-MM-DD`로 조회한다. 한국 날짜로 어제까지 7일간의 solvedCount, attemptCount, passCount, activeMs와 최신 learningScore, maxScore, policyVersion을 받는다. 점수 정보는 세 필드가 모두 null일 수 있다. 403과 404는 숨긴다.
+
 ## 교안 실습과 해설
 
 학생의 페이지 진도에서 `guideAvailable`이 true일 때만 해설 버튼을 표시한다.

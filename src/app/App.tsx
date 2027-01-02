@@ -42,6 +42,8 @@ export function App() {
   const accountPermissions = useMemo(() => session ? getAccountPermissions(session) : emptyAccountPermissions, [session]);
   const requirements = useMemo(() => getDataRequirements(activePage, role, accountPermissions), [accountPermissions, activePage, role]);
   const authenticated = sessionPhase === "authenticated" && session ? session : null;
+  const profileParams = activePage === "students" ? new URLSearchParams(location.search) : null;
+  const profileId = profileParams?.get("view") === "profile" && (profileParams.get("tab") ?? "overview") === "overview" ? profileParams.get("student") : null;
   const scheduleSession = authenticated && requirements.schedule && canRequestSchedule(authenticated) ? { requester: service, role: authenticated.role, canEdit: accountPermissions.scheduleEdit } : null;
   const attendanceRequester = authenticated && requirements.attendance && authenticated.role !== "student" && accountPermissions.attendanceManage ? service : null;
   const directoryRequester = authenticated && requirements.directory && canRequestStudentDirectory(authenticated) ? service : null;
@@ -86,6 +88,10 @@ export function App() {
     },
     directoryRequester,
     isStudentDirectoryPage: activePage === "students",
+    practiceScope: import.meta.env.VITE_PYTHON_PRACTICE_SUMMARY === "true" && authenticated && role === authenticated.role &&
+      ((activePage === "dashboard" && authenticated.role === "student" && authenticated.studentId) ||
+        (profileId && directoryRequester && (role === "admin" || role === "staff" || (role === "teacher" && accountPermissions.studentRecords))))
+      ? { requester: service, scopeKey: `${authenticated.id}:${authenticated.campusId}:${role}`, ownId: authenticated.role === "student" ? authenticated.studentId ?? null : null, profileId } : null,
     studentSummaryRequester: activePage === "students" ? directoryRequester : null,
     plannedAbsenceRequester: activePage === "students" && directoryRequester && accountPermissions.attendanceManage ? directoryRequester : null,
     returnAlertRequester: authenticated && activePage === "dashboard" && canRequestStudentDirectory(authenticated) ? service : null,

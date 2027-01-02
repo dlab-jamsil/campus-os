@@ -23,6 +23,7 @@ export default defineConfig({
         { name: "코딩 실습", host: "code.example.test", icon: "/mark.svg" },
         { name: "문제 풀이", host: "quiz.example.test" },
       ]),
+      VITE_PYTHON_PRACTICE_SUMMARY: "true",
     },
     command: `npm run ${process.env.PLAYWRIGHT_PREVIEW ? "preview" : "dev"} -- --port ${port} --strictPort`,
     reuseExistingServer: !process.env.CI && !process.env.PLAYWRIGHT_PORT,
