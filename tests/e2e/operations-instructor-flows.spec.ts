@@ -62,6 +62,7 @@ test("태블릿 학생 목록은 우선 열을 줄여 가로로 잘리지 않는
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto("/students");
   await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   const table = page.getByRole("table", { name: "학생 목록" });
   await expect(table).toBeVisible();
   const box = await table.boundingBox();

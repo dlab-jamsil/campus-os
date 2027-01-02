@@ -2,6 +2,7 @@ import { expect, loginAs, test } from "./support/core-flow-fixture";
 
 test("학생 상세는 조회로 열리고 편집 중 뒤로가기를 확인한다", async ({ page }) => {
   await page.goto("/students"); await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   await expect(page).toHaveURL(/student=4/);
   await expect(page.getByLabel("이름", { exact: true })).toHaveCount(0);

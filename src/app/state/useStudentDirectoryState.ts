@@ -46,6 +46,7 @@ export function useStudentDirectoryState(onNotify: (message: string) => void, re
   const [operationsError, setOperationsError] = useState<Error | null>(null);
   const [messageHistory, setMessageHistory] = useState<FeedbackDeliveryHistory[]>([]);
   const [contactHistory, setContactHistory] = useState<FeedbackContact[]>([]);
+  const [sheetRevision, setSheetRevision] = useState(0);
   const [spreadsheetItems, setSpreadsheetItems] = useState<StudentDirectoryItem[]>([]);
   const [spreadsheetLoading, setSpreadsheetLoading] = useState(false);
   const [spreadsheetError, setSpreadsheetError] = useState<Error | null>(null);
@@ -85,7 +86,7 @@ export function useStudentDirectoryState(onNotify: (message: string) => void, re
     } finally {
       if (!controller.signal.aborted) setSpreadsheetLoading(false);
     }
-  }, [requester, retryKey]);
+  }, [requester, retryKey, sheetRevision]);
 
   useEffect(() => {
     if (!requester) {
@@ -114,7 +115,12 @@ export function useStudentDirectoryState(onNotify: (message: string) => void, re
         if (!controller.signal.aborted) setIsLoading(false);
       }
     };
-    refreshRef.current = () => { labels.current = null; return load(); };
+    refreshRef.current = () => {
+      labels.current = null;
+      // Only refresh all pages if the spreadsheet is open.
+      setSheetRevision(value => value + 1);
+      return load();
+    };
     void load();
     return () => controller.abort();
   }, [grade, keyword, page, requester, retryKey, status]);

@@ -81,6 +81,7 @@ for (const viewport of [{ width: 768, height: 1024 }, { width: 1280, height: 720
         await expect(page.getByRole("alert")).toHaveCount(0);
 
         if (entry.path === "/students") {
+          await page.getByRole("button", { name: "목록", exact: true }).click();
           const enrolled = page.getByRole("row").filter({ hasText: "Python C1" }).first();
           await expect(enrolled).toContainText("학기 정보 확인 필요");
           await expect(enrolled).not.toContainText("수강 없음");

@@ -28,6 +28,7 @@ test("출결 페이지를 이동해도 학생이 바뀌면 첫 페이지로 돌�
   await expect(records).toContainText("2026-11-01");
   await page.getByRole("button", { name: "학생 목록", exact: true }).click();
   await page.getByRole("button", { name: "학생 목록", exact: true }).click();
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   await openStudentProfile(page);
   await page.getByRole("tab", { name: "출결", exact: true }).click();
@@ -48,6 +49,7 @@ test("프로필 탭은 URL에 유지되고 출결·수업노트와 관리자 링
   } }));
   await page.goto("/students");
   await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   await openStudentProfile(page);
   await expect(page.getByLabel("보호자 링크")).toContainText("사용 가능");
@@ -87,6 +89,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     await page.setViewportSize(viewport);
     await page.goto("/students");
     await loginAs(page, "관리자");
+    await page.getByRole("button", { name: "목록", exact: true }).click();
     await page.getByRole("row", { name: /샘플학생01/ }).click();
     await page.getByRole("link", { name: "프로필", exact: true }).click();
     const tabs = page.getByRole("tablist", { name: "학생 프로필 탭" });
@@ -123,6 +126,7 @@ test("목록 선택은 읽기 패널을 열고 프로필에서 뒤로 가면 선
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/students");
   await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   const panel = page.getByRole("complementary", { name: "학생 읽기 패널" });
   await expect(panel).toBeVisible();

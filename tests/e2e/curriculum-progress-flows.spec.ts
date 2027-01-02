@@ -47,6 +47,7 @@ test("학생 학습 탭과 프로필에서 로드맵 없이 학생 배치로 이
   await page.unroute("**/api/v1/**"); const mock = await installAuthMock(page, { includeSecondCurriculumProgram: true, progressGetDelayMs: 250, studentCurrentStageId: 191 });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/students"); await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   await page.getByRole("tab", { name: "학습", exact: true }).click();
   await expect(page.getByRole("link", { name: "수강 현황에서 위치 바꾸기" })).toHaveAttribute("href", "/curriculum?view=placements&student=4");

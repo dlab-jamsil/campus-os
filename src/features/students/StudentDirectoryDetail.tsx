@@ -32,7 +32,7 @@ type Props = {
   guardianConsent?: GuardianConsentControl; focusGuardianId?: string | null;
 };
 
-export function StudentDirectoryDetail({ editControl, lifecycleActions, prominentAccount, canManageStatus, lifecyclePanel, student, canManage, accountPanel, certificationPanel, contestPanel, externalAccountPanel, error, feedbackPanel, operationPanel, progressPanel, isLoading, profilePending, guardiansPending, onBack, onRetry, onSaveProfile, onSaveGuardians, guardianConsent, focusGuardianId }: Props) {
+export function StudentDirectoryDetail({ editControl, lifecycleActions, canManageStatus, lifecyclePanel, student, canManage, accountPanel, certificationPanel, contestPanel, externalAccountPanel, error, feedbackPanel, operationPanel, progressPanel, isLoading, profilePending, guardiansPending, onBack, onRetry, onSaveProfile, onSaveGuardians, guardianConsent, focusGuardianId }: Props) {
   const [params] = useSearchParams();
   const profileParams = new URLSearchParams(params);
   profileParams.set("view", "profile");
@@ -78,12 +78,12 @@ export function StudentDirectoryDetail({ editControl, lifecycleActions, prominen
     <AsyncStateNotice error={error} isLoading={isLoading} isPending={profilePending || guardiansPending} onRetry={onRetry} />
     {student && <>
       {!canManage && <p className={styles.readOnly}>담당 학생의 연락처는 마스킹되며 기본정보는 읽기만 가능합니다.</p>}
-      {!editing && prominentAccount && accountPanel}
       {!editing && canManage && (student.status === "temporary" || (canManageStatus && student.status === "waiting")) && <StudentRegistrationStatusAction student={student} pending={profilePending} onSave={onSaveProfile} />}
       {!editing && <section className={styles.primaryGuardian} aria-label="대표 보호자 정보">
         <div className={styles.guardianHeading}><div><small>대표 연락처</small><strong>{primaryGuardian ? guardianRole(primaryGuardian) : "대표 보호자를 등록해 주세요"}</strong></div></div>
         {primaryGuardian && <div className={styles.guardianContacts}><span><Phone aria-hidden="true" size={15} /> {primaryGuardian.phone}</span>{primaryGuardian.contactMemo && <p>{primaryGuardian.contactMemo}</p>}</div>}
       </section>}
+      {!editing && accountPanel}
       {!editing && <PageTabs id="student-detail" value={tab} options={detailTabs} controls="student-detail-panel" className={styles.tabs} ariaLabel="학생 상세 영역" onChange={next => confirmDiscard(() => setTab(next))} />}
       {editing ? <StudentEditPanel student={student} control={editControl} onClose={stopEditing} onSaveProfile={onSaveProfile} onSaveGuardians={onSaveGuardians} /> : <div className={styles.tabPanel} id="student-detail-panel" role="tabpanel" aria-labelledby={`student-detail-${tab}-tab`}>
         {tab === "records" && <>      <StudentEnrollments student={student}/>
@@ -99,7 +99,6 @@ export function StudentDirectoryDetail({ editControl, lifecycleActions, prominen
         </article>}
       </div>}
     </>}
-    {!editing && !prominentAccount && student && accountPanel}
     {!editing && student && <footer className={styles.deleteRow}>
       <PermanentDeleteButton input={{ target: "student", id: student.id }} name={student.name} impact="학생과 보호자 연결을 삭제합니다. 다른 학생의 보호자 정보는 유지됩니다. 출결·수강·상담·발송·작품 등 이력이 하나라도 있으면 삭제할 수 없습니다." onDeleted={onBack} />
     </footer>}

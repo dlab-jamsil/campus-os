@@ -8,6 +8,7 @@ for (const view of ["detail", "profile"] as const) test(`한 편집 패널에서
   await page.unroute("**/api/v1/**");
   const mock = await installAuthMock(page);
   await page.goto("/students"); await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   await page.getByLabel("학생 검색").fill("샘플");
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   if (view === "profile") await openStudentProfile(page);

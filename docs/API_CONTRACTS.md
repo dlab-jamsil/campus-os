@@ -805,3 +805,7 @@ null, 미래의 알 수 없는 값은 UNKNOWN으로 처리한다. null/UNKNOWN�
 ### 관리자 수강 변경 이력
 
 관리자만 POST `/v1/academic/enrollment-history/search`에 빈 객체 또는 date, student, className, action, cursor를 보낸다. 날짜는 캠퍼스 기준 변경일이다. 최신순 최대 30개 items와 다음 요청의 nextCursor를 받는다. 필터를 바꾸면 처음부터 조회한다. 이름과 명단 상태는 조회 시점 기준이며 회차 이력은 기록 도입 이후부터 제공한다.
+
+### 학생 관리 학년 필터 (#272)
+
+GET /v1/students에서 grade는 전체일 때 생략하고 초등, 중등, 고등 또는 대1~대4 중 한 값을 보낸다. 1~2월에도 저장된 현재 학년으로 학교급을 구분하고 표에는 예비 학년을 표시한다. 백엔드 #574 반영 후 사용한다.

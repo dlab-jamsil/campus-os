@@ -47,7 +47,9 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     expect(writes[0].body.idempotencyKey).toBeTruthy();
     expect(writes[0].body).toMatchObject({ guardianRelationId: 31 });
     expect(Number.isFinite(Date.parse(String(writes[0].body.expiresAt)))).toBe(true);
+    await expect(dialog.getByRole("button", { name: "닫기", exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
     await page.getByRole("button", { name: "보호자 링크 관리" }).click();
     await expect(dialog.getByLabel("발급한 링크")).toHaveCount(0);
     await expect(dialog.getByRole("status").filter({ hasText: "발송 대기 · 발송이 끝날 때까지 재발급할 수 없습니다." })).toBeVisible();
@@ -70,6 +72,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     await expect(dialog).toContainText("학생의 기록은 삭제되지 않습니다"); expect(writes).toHaveLength(1);
     await dialog.getByRole("button", { name: "폐기", exact: true }).click();
     await expect(dialog.getByRole("status").filter({ hasText: "폐기했습니다" })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "닫기", exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
     await expect(page.getByText("폐기", { exact: true })).toBeVisible();

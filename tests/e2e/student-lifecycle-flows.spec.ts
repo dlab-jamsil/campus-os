@@ -7,7 +7,8 @@ test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date("20
 test("목록 필터와 상태 변경을 분리하고 미래 휴원과 예약 취소를 저장한다", async ({ page }) => {
   const mock = await installLifecycleMock(page);
   await page.goto("/students"); await loginAs(page, "관리자");
-  await page.getByLabel("학년 필터").selectOption("초5");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
+  await page.getByLabel("학년 필터").selectOption("초등");
   await page.getByLabel("학생 상태 필터").selectOption("ACTIVE");
   expect(mock.requests).toHaveLength(0);
   await page.getByRole("row", { name: /샘플학생01/ }).click();
@@ -113,6 +114,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
   expect(Math.abs(grade!.y - status!.y)).toBeLessThan(2);
   expect(grade!.height).toBe(status!.height);
   expect(search!.height).toBeGreaterThanOrEqual(40);
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   await page.getByRole("row", { name: /샘플학생01/ }).focus(); await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "샘플학생01", exact: true })).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -246,6 +248,7 @@ test("기본정보 저장은 편집 중 서버가 변경한 재원 상태를 보
 test("휴대폰의 등록·편집 입력은 터치 크기를 유지하고 글자 확대에서도 넘치지 않는다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/students"); await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   await page.getByRole("button", { name: "학생 등록", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "학생 등록" });
   for (const field of await dialog.locator("input, select").all()) expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -263,6 +266,7 @@ for (const width of [1280, 768, 390]) {
   test(`검색 중 입력창과 필터 위치 유지 · ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 720 : 844 });
     await installLifecycleMock(page); await page.goto("/students"); await loginAs(page, "관리자");
+    await page.getByRole("button", { name: "목록", exact: true }).click();
     await expect(page.getByRole("row", { name: /샘플학생01/ }).first()).toBeVisible();
     await checkStableSearch(page, "학생 검색", "학년 필터", "/students");
   });

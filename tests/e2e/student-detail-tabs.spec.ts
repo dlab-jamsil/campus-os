@@ -61,6 +61,7 @@ for (const width of widths) {
     await page.setViewportSize({ width, height: heightFor(width) });
     await page.goto("/students");
     await loginAs(page, "관리자");
+    await page.getByRole("button", { name: "목록", exact: true }).click();
     await page.getByRole("row", { name: /샘플학생01/ }).first().click();
     expectReadableTabRow(await measure(page, "학생 상세 영역"), detailLabels, width);
     await openStudentProfile(page);
@@ -152,6 +153,7 @@ test("학생 상세·프로필 탭은 방향키·Home·End로 이동하고 패�
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/students");
   await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   await page.getByRole("row", { name: /샘플학생01/ }).first().click();
   const detail = page.getByRole("tablist", { name: "학생 상세 영역" });
   const first = detail.getByRole("tab", { name: "수업·기록", exact: true });

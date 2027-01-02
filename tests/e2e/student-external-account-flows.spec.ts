@@ -5,6 +5,7 @@ test("관리자는 학생 상세에서 외부 계정을 검색하고 추가·수
   const mock = await installAuthMock(page);
   await page.goto("/students");
   await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   await page.getByRole("tab", { name: "학습", exact: true }).click();
 
@@ -58,6 +59,7 @@ test("비밀값 존재 여부만 표시하고 원문을 노출하지 않는다",
   await installAuthMock(page, { externalAccountHasSecret: true });
   await page.goto("/students");
   await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   await page.getByRole("tab", { name: "학습", exact: true }).click();
 
@@ -89,6 +91,7 @@ test("외부 계정의 빈 상태와 서버 오류에서 다음 행동을 안내
   await installAuthMock(page, { emptyExternalAccounts: true });
   await page.goto("/students");
   await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   await page.getByRole("row", { name: /샘플학생01/ }).click();
   await page.getByRole("tab", { name: "학습", exact: true }).click();
   await expect(page.getByText("등록된 외부 학습 계정이 없습니다.")).toBeVisible();
@@ -108,6 +111,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     await page.setViewportSize(viewport);
     await page.goto("/students");
     await loginAs(page, "관리자");
+    await page.getByRole("button", { name: "목록", exact: true }).click();
     await page.getByRole("row", { name: /샘플학생01/ }).click();
     await page.getByRole("tab", { name: "학습", exact: true }).click();
 

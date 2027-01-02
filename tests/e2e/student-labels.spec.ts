@@ -14,6 +14,7 @@ for (const width of [390, 768, 1280]) {
     Object.assign(roster[1], { name: roster[0].name, grade: roster[0].grade });
     await page.goto("/students");
     await loginAs(page, "관리자");
+    await page.getByRole("button", { name: "목록", exact: true }).click();
     const search = page.getByLabel("학생 검색");
     await expect(search).toBeEditable();
     await expect(page.getByRole("row").filter({ hasText: "예시학생003" })).toBeVisible();
@@ -86,6 +87,7 @@ test("구별용 전체 명단만 실패하면 학생 목록은 유지하고 다�
   });
   await page.goto("/students");
   await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "목록", exact: true }).click();
   const row = page.getByRole("row").filter({ hasText: roster[0].name });
   await expect(row).toBeVisible();
   await expect(row).not.toContainText(/학생\s+#/);
