@@ -108,6 +108,7 @@ app → pages → features → entities → shared
 | `VITE_BRAND_KAKAO_URL` | 보호자 화면 카카오 채널 | 카카오 버튼 숨김 |
 | `VITE_BRAND_ADDRESS` | 주소 | 줄 숨김 |
 | `VITE_BRAND_PUBLIC_ORIGIN` | 공개 주소 | 사용 안 함 |
+| `VITE_PYTHON_PRACTICE_ORIGIN` | 학생 외부 교안의 Python 연습 바로 로그인. 연습 서비스의 캠퍼스 로그인 배포와 학생 계정 연결 준비가 끝난 뒤에만 API와 동일한 HTTPS origin을 마지막 슬래시 없이 지정한다. 비우고 다시 빌드하면 원래 링크로 복구한다. | 비활성 |
 | `VITE_BRAND_LEARNING_SITES` | 등록된 HTTPS 외부 교안의 호스트별 아이콘 경로. 기존 고정 링크는 전환 전에 교안 → 외부 교안 등록에서 주소와 공개 범위를 저장한다. 설정만으로는 노출되지 않는다. | /favicon.ico |
 | `VITE_BRAND_ASSET_BASE_URL` | 학원 그림의 기준 주소 | 그림 없이 표시 |
 

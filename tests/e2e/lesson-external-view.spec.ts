@@ -123,3 +123,44 @@ test("관리자는 독립 교안 상세에서도 수정하고 삭제한 뒤 목�
   await expect(page).toHaveURL(/\/lessons$/);
   await expect(page.getByRole("link", { name: /Python 실습실/ })).toHaveCount(0);
 });
+
+const origin = "https://practice.example.test";
+async function installPractice(page: Page, allowed = true) {
+  await page.route("**/api/v1/integrations/python-practice", route => route.fulfill({ json: {
+    origin, enabled: true, allowed, reasonCode: allowed ? null : "INTEGRATION_CAMPUS_NOT_ALLOWED",
+  } }));
+  await page.route("**/api/v1/lessons?*", route => route.fulfill({ json: {
+    content: [{ ...externalLesson, id: 909, externalUrl: origin + "/problems/7?lang=py#editor" }],
+    page: 0, size: 100, totalElements: 1, totalPages: 1,
+  } }));
+  await page.route(origin + "/**", route => route.fulfill({ body: "practice" }));
+}
+for (const width of [390, 768, 1280]) test(`학생은 ${width}px에서 Python 연습으로 같은 탭에서 이동한다`, async ({ page }, testInfo) => {
+  await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
+  await installPractice(page);
+  await page.goto("/lessons");
+  await loginAs(page, "샘플학생01");
+  const open = page.getByRole("link", { name: /캠퍼스 계정으로 이동/ });
+  await expect(open).toHaveAttribute("target", "_self");
+  await expect(open).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: testInfo.outputPath(`practice-${width}.png`) });
+  await open.press("Enter");
+  await expect(page).toHaveURL(origin + "/sso/campus/start?return=%2Fproblems%2F7%3Flang%3Dpy%23editor");
+});
+
+test("연동을 허용하지 않은 캠퍼스 학생에게는 외부 교안 상세에서 사유만 표시한다", async ({ page }) => {
+  await installPractice(page, false);
+  await page.goto("/lessons?external=909");
+  await loginAs(page, "샘플학생01");
+  await expect(page.getByText("이 캠퍼스는 아직 Python 연습과 연결되지 않았어요.")).toBeVisible();
+  await expect(page.getByRole("article", { name: "Python 실습실" }).getByRole("link")).toHaveCount(0);
+});
+
+test("관리자는 연동된 연습 사이트도 등록된 주소로 새 탭에서 연다", async ({ page }) => {
+  await installPractice(page);
+  await page.goto("/lessons");
+  await loginAs(page, "관리자");
+  const link = page.getByRole("link", { name: /Python 실습실/ });
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("href", origin + "/problems/7?lang=py#editor");
+});
