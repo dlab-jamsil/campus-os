@@ -39,7 +39,7 @@ export function StudentDirectoryDetail({ editControl, lifecycleActions, canManag
   profileParams.delete("tab");
   const heading = useRef<HTMLHeadingElement>(null);
   const focused = useRef(false);
-  const [tab, setTab] = useState<DetailTab>(focusGuardianId ? "contacts" : "records");
+  const [tab, setTab] = useState<DetailTab>(focusGuardianId ? "contacts" : params.get("tab") === "learning" ? "learning" : "records");
   const [editing, setEditing] = useState<"profile" | "guardians" | null>(null);
   const { confirmDiscard } = useDiscardConfirmation();
   const scrollPosition = useRef(0);

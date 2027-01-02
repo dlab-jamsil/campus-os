@@ -48,6 +48,7 @@ export function getDataRequirements(
   page: PageId,
   role: UserRole,
   permissions: TeacherPermissions,
+  learningDetail = false,
 ): DataRequirements {
   const required = emptyRequirements();
   required.dashboard = page === "dashboard" || (role === "student" && page === "progress");
@@ -84,7 +85,7 @@ export function getDataRequirements(
     schedule: true,
   });
   if (page === "counseling") Object.assign(required, { counseling: true, curriculum: true, schedule: true });
-  if (page === "lessons") Object.assign(required, { lessons: true, curriculum: true, schedule: role !== "student" });
+  if (page === "lessons" && !learningDetail) Object.assign(required, { lessons: true, curriculum: true, schedule: role !== "student" });
   if (page === "curriculum" || page === "progress") required.curriculum = true;
   if (page === "curriculum" && (role === "admin" || (role === "teacher" && permissions.studentRecords))) required.directory = true;
   if (page === "certifications") Object.assign(required, { certifications: true, curriculum: role === "admin" || role === "staff" });

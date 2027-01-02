@@ -1,5 +1,6 @@
 import { collectionOwner, type LessonObjectiveAccess } from "./lesson-objective-draft";
 import type { ObjectiveItem } from "../../entities/objective/model/objective";
+import { useLocation } from "react-router-dom";
 import { RefreshCw } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
@@ -23,9 +24,11 @@ type Load<T> = { data: T | null; loading: boolean; error: string };
 
 export function LessonLearningOverview({ objectives, lessons, collectionId, classes, onOpenPage, emptyState }: { objectives?: LessonObjectiveAccess; lessons: Lesson[]; collectionId: string; classes: { id: string; name: string }[]; emptyState?: ReactNode; onOpenPage: (lessonId: string, unitId: string, studentId: string) => void }) {
   const { access } = useContext(LessonLearningContext);
+  const { state } = useLocation();
+  const previous = state?.progress?.collectionId === collectionId ? state.progress : null;
   const sheet = useSheetLayout();
-  const [classId, setClassId] = useState(""); const [queryInput, setQueryInput] = useState(""); const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<LearningSort>("RISK"); const [page, setPage] = useState(0); const [queuePage, setQueuePage] = useState(0);
+  const [classId, setClassId] = useState<string>(previous?.classId ?? ""); const [queryInput, setQueryInput] = useState<string>(previous?.query ?? ""); const [query, setQuery] = useState<string>(previous?.query ?? "");
+  const [sort, setSort] = useState<LearningSort>(previous?.sort ?? "RISK"); const [page, setPage] = useState<number>(previous?.page ?? 0); const [queuePage, setQueuePage] = useState(0);
   const [revision, setRevision] = useState(0); const [queueRetry, setQueueRetry] = useState(0);
   const [summary, setSummary] = useState<Load<LessonLearningSummary>>({ data: null, loading: true, error: "" });
   const [queue, setQueue] = useState<Load<LessonListPage<LessonReviewQueueItem>>>({ data: null, loading: true, error: "" });
@@ -64,6 +67,12 @@ export function LessonLearningOverview({ objectives, lessons, collectionId, clas
     return () => controller.abort();
   }, [access, collectionId, classId, queuePage, revision, queueRetry]);
 
+  const restored = useRef(false);
+  useEffect(() => {
+    if (!previous || restored.current || !summary.data) return;
+    restored.current = true;
+    tableRef.current?.querySelector<HTMLAnchorElement>(`a[href^="/students/${CSS.escape(previous.studentId)}/learning"]`)?.focus();
+  }, [previous, summary.data]);
   const open = (next: LearningPanelTarget, trigger: HTMLElement) => { returnFocus.current = trigger; setTarget(next); };
   const openStudent = (student: LearningStudentRow, trigger: HTMLElement) => {
     if (target?.studentId === student.studentId && !target.answerId) { close(); return; }
@@ -101,7 +110,7 @@ export function LessonLearningOverview({ objectives, lessons, collectionId, clas
         <LearningAttentionList students={data.attentionStudents.content} total={data.attentionStudents.totalElements} onOpen={openStudent} />
       </div>
       <div className={styles.board} ref={tableRef} data-open={Boolean(target && !sheet) || undefined}>
-        <LearningProgressTable students={data.students} chapters={data.chapters} sort={sort} onSort={value => { setSort(value); setPage(0); }} onPage={setPage} selectedId={target?.studentId ?? ""} onSelect={openStudent} loading={summary.loading} />
+        <LearningProgressTable origin={{ collectionId, classId, query }} students={data.students} chapters={data.chapters} sort={sort} onSort={value => { setSort(value); setPage(0); }} onPage={setPage} selectedId={target?.studentId ?? ""} onSelect={openStudent} loading={summary.loading} />
         {target && <LearningStudentPanel items={items} key={target.studentId} collectionId={collectionId} target={target} chapters={data.chapters} lessons={lessons} revision={revision} sheet={sheet} onClose={close} onOpenPage={onOpenPage} onReviewed={() => setRevision(value => value + 1)} />}
       </div>
     </>}

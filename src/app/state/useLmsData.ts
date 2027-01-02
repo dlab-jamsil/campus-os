@@ -1,5 +1,6 @@
 import { useOpsAssistant } from "./useOpsAssistant";
-import { useCallback } from "react";
+import { studentLearningAccess } from "../../entities/lesson/api/student-learning-repository";
+import { useCallback, useMemo } from "react";
 import { useCurriculumQuery } from "./useCurriculumQuery";
 import { getPublishedCourseMap } from "../../entities/curriculum/api/curriculum-repository";
 import { useMessageNotifications } from "./useMessageNotifications";
@@ -76,6 +77,7 @@ export function useLmsData(
     dashboard: { includeAnnouncements: boolean; pageRequester: AuthenticatedRequester | null; notificationRequester: AuthenticatedRequester | null; scopeKey: string | null };
     isStudentDirectoryPage: boolean;
     directoryRequester: AuthenticatedRequester | null;
+    learningRequester: AuthenticatedRequester | null;
     studentSummaryRequester: AuthenticatedRequester | null;
     /** 학생 화면에서 결석 예정을 읽는다. 출결 변경 권한이 있을 때만 전달한다. */
     plannedAbsenceRequester?: AuthenticatedRequester | null;
@@ -160,6 +162,7 @@ export function useLmsData(
   });
   const data = {
     studentAssessment: useStudentAssessmentSummary(access.studentSummaryRequester, studentDirectory.query.data.selectedId),
+    studentLearning: useMemo(() => access.learningRequester && studentLearningAccess(access.learningRequester), [access.learningRequester]),
     studentOperation,
     returnAlerts,
     portfolio: usePortfolioState(access.portfolio ?? null),

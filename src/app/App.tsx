@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Bell, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import type { PageId, UserRole } from "../entities/models";
-import { getAttendanceRoute, getAvailablePages, getPageFromPath, pagePaths, pageTitles, roleConfig } from "./navigation";
+import { learningStudent, getAttendanceRoute, getAvailablePages, getPageFromPath, pagePaths, pageTitles, roleConfig } from "./navigation";
 import { canRequestFeedback, canRequestOperationLogs, canRequestSchedule, canRequestStudentDirectory, emptyAccountPermissions, getAccountPermissions } from "../entities/session/accounts";
 import { SessionRestoreGate } from "../features/auth/SessionRestoreGate";
 import { useSession } from "../features/auth/useSession";
@@ -37,10 +37,11 @@ export function App() {
   const [notificationOpen, setNotificationOpen] = useState(false);
   const { notify, toast: notice, dismiss } = useToastNotice(session ? `${session.campusId}:${session.id}` : "");
   const role = previewRole ?? session?.role ?? "admin";
+  const learningId = learningStudent(location.pathname);
   const requestedPage = getPageFromPath(location.pathname);
   const activePage = requestedPage ?? roleConfig[role].defaultPage;
   const accountPermissions = useMemo(() => session ? getAccountPermissions(session) : emptyAccountPermissions, [session]);
-  const requirements = useMemo(() => getDataRequirements(activePage, role, accountPermissions), [accountPermissions, activePage, role]);
+  const requirements = useMemo(() => getDataRequirements(activePage, role, accountPermissions, Boolean(learningId)), [accountPermissions, activePage, role, learningId]);
   const authenticated = sessionPhase === "authenticated" && session ? session : null;
   const scheduleSession = authenticated && requirements.schedule && canRequestSchedule(authenticated) ? { requester: service, role: authenticated.role, canEdit: accountPermissions.scheduleEdit } : null;
   const attendanceRequester = authenticated && requirements.attendance && authenticated.role !== "student" && accountPermissions.attendanceManage ? service : null;
@@ -86,6 +87,7 @@ export function App() {
     },
     directoryRequester,
     isStudentDirectoryPage: activePage === "students",
+    learningRequester: learningId && authenticated && authenticated.role !== "student" && role !== "student" && accountPermissions.materialsEdit ? service : null,
     studentSummaryRequester: activePage === "students" ? directoryRequester : null,
     plannedAbsenceRequester: activePage === "students" && directoryRequester && accountPermissions.attendanceManage ? directoryRequester : null,
     returnAlertRequester: authenticated && activePage === "dashboard" && canRequestStudentDirectory(authenticated) ? service : null,
@@ -164,7 +166,7 @@ export function App() {
       ? "강사 홈"
     : role === "teacher" && activePage === "schedule"
       ? "내 시간표"
-      : pageTitles[activePage];
+      : learningId ? "학생 학습 현황" : pageTitles[activePage];
   const availablePages = useMemo(
     () => getAvailablePages(role, activeTeacherPermissions),
     [activeTeacherPermissions, role],
