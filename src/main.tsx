@@ -42,7 +42,7 @@ function RootRoutes() {
   const publicCurriculum = legacyCurriculum || /^\/public\/campuses\/[^/]+\/curriculum\/?$/.test(location.pathname);
   if (legacyCurriculum) return <LegacyCurriculumEntryPage />;
   if (isKioskModeActive() && location.pathname !== "/kiosk" && !publicCurriculum && !/^\/parent(?:\/|$)/.test(location.pathname)) return <Navigate replace to="/kiosk" />;
-  return <CommandFeedbackContext.Provider value={feedback}><React.Suspense fallback={<LoadingSkeleton variant="page" label="화면을 불러오는 중" />}><Routes><Route element={<><ParentApp service={parentService} /><PageLoadSuccess /></>} path="/parent/*" /><Route element={<><PublicCurriculumApp /><PageLoadSuccess /></>} path="/public/campuses/:campusId/curriculum" /><Route element={<><KioskApp /><PageLoadSuccess /></>} path="/kiosk" /><Route element={<><PythonPracticeConnectApp /><PageLoadSuccess /></>} path="/connect/python-practice" /><Route element={<App />} path="*" /></Routes></React.Suspense></CommandFeedbackContext.Provider>;
+  return <CommandFeedbackContext.Provider value={feedback}><React.Suspense fallback={<LoadingSkeleton variant="page" label="화면을 불러오는 중" />}><Routes><Route element={<><ParentApp service={parentService} /><PageLoadSuccess /></>} path="/parent/*" /><Route element={<><PublicCurriculumApp /><PageLoadSuccess /></>} path="/public/campuses/:campusId/curriculum" /><Route element={<><KioskApp /><PageLoadSuccess /></>} path="/kiosk" /><Route element={<><PythonPracticeConnectApp studio /><PageLoadSuccess /></>} path="/connect/ai-studio" /><Route element={<><PythonPracticeConnectApp /><PageLoadSuccess /></>} path="/connect/python-practice" /><Route element={<App />} path="*" /></Routes></React.Suspense></CommandFeedbackContext.Provider>;
 }
 
 applyBrandTheme();

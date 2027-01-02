@@ -5,7 +5,7 @@ import type { PythonPracticeAuthorization, PythonPracticeAuthorizationRequest, P
 
 export type PythonPracticeRequester = Pick<ApiClient, "request">;
 
-const basePath = "/v1/integrations/python-practice";
+const basePath = (client: PythonPracticeAuthorizationRequest["clientId"]) => client === "ai-studio" ? "/v1/integrations/ai-studio" : "/v1/integrations/python-practice";
 
 const optionalString = (value: unknown, path: string) => value === undefined ? null : asNullableString(value, path);
 
@@ -27,14 +27,14 @@ export const parsePythonPracticeAuthorizationDto = (value: unknown): PythonPract
   };
 };
 
-export const getPythonPracticeIntegration = async (requester: PythonPracticeRequester, signal?: AbortSignal) => {
-  const response = await requester.request(basePath, { signal, cache: "no-store" });
+export const getPythonPracticeIntegration = async (requester: PythonPracticeRequester, signal?: AbortSignal, client: PythonPracticeAuthorizationRequest["clientId"] = "python-practice") => {
+  const response = await requester.request(basePath(client), { signal, cache: "no-store" });
   return parsePythonPracticeIntegrationDto(response.data);
 };
 
 /** 일회용 인가 코드를 발급받는다. 같은 요청을 다시 보내면 새 코드가 발급되므로 호출한 화면이 중복 요청을 막는다. */
 export const createPythonPracticeAuthorization = async (requester: PythonPracticeRequester, request: PythonPracticeAuthorizationRequest, signal?: AbortSignal) => {
-  const response = await requester.request(`${basePath}/authorizations`, {
+  const response = await requester.request(`${basePath(request.clientId)}/authorizations`, {
     method: "POST",
     cache: "no-store",
     body: {

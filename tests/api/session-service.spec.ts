@@ -408,3 +408,47 @@ test("직원은 capability 없이 운영기록·교안·자격증·대회·문�
     scheduleEdit: true,
   })).toEqual(["dashboard", "schedule", "attendance", "operations", "lessons", "curriculum", "certifications", "contests", "messages"]);
 });
+
+test("공유 학생 세션은 토큰을 저장하지 않고 계정 변경 시 이전 요청을 재시도하지 않는다", async () => {
+  const memory = createMemoryStore();
+  let sessionId = "a".repeat(64);
+  let writes = 0;
+  const client = createApiClient({
+    baseUrl: "/api",
+    fetch: async input => {
+      const path = String(input);
+      if (path.endsWith("/login")) return jsonResponse(tokenResponse("login", "refresh"));
+      if (path.endsWith("/me")) return jsonResponse({ ...accountResponse, role: "STUDENT", studentId: 3 });
+      if (path.endsWith("/start")) return jsonResponse({ sessionId });
+      if (path.endsWith("/resume")) return jsonResponse({ sessionId, accessToken: "student" });
+      writes++;
+      return jsonResponse({}, 401);
+    },
+  });
+  const service = new SessionService(client, memory.store, true);
+  await service.login({ loginId: "young", password: "demo" });
+  expect(memory.value()).toBeNull();
+  expect((await new SessionService(client, memory.store, true).restore())?.id).toBe("2");
+  sessionId = "b".repeat(64);
+  expect(await service.browserChanged()).toBe(true);
+  await expect(service.request("/write", { method: "POST" })).rejects.toThrow(SessionExpiredError);
+  expect(writes).toBe(1);
+});
+
+test("이전 탭의 학생 토큰으로 공유 계정을 덮어쓰지 않는다", async () => {
+  const memory = createMemoryStore("old");
+  const calls: string[] = [];
+  const client = createApiClient({
+    baseUrl: "/api",
+    fetch: async input => {
+      const action = String(input).split("/").pop()!;
+      calls.push(action);
+      if (action === "refresh") return jsonResponse(tokenResponse("legacy", "rotated"));
+      if (action === "me") return jsonResponse({ ...accountResponse, role: "STUDENT", studentId: 3 });
+      return new Response(null, { status: 204 });
+    },
+  });
+  expect(await new SessionService(client, memory.store, true).restore()).toBeNull();
+  expect(memory.value()).toBeNull();
+  expect(calls).toEqual(["refresh", "me", "logout", "resume"]);
+});

@@ -3,7 +3,7 @@ export const PYTHON_PRACTICE_CLIENT_ID = "python-practice";
 
 /** PP가 연결 화면 쿼리로 넘긴 인가 요청. state와 codeChallenge는 화면·로그·오류 정보에 남기지 않는다. */
 export type PythonPracticeAuthorizationRequest = {
-  clientId: typeof PYTHON_PRACTICE_CLIENT_ID;
+  clientId: typeof PYTHON_PRACTICE_CLIENT_ID | "ai-studio";
   state: string;
   codeChallenge: string;
   codeChallengeMethod: "S256";
