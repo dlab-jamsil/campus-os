@@ -10,6 +10,8 @@
 
 - 강사가 교안 페이지마다 문제를 보여 줄 시점과 예제 실행·수정 허용 여부를 정할 수 있다. ([#263](https://github.com/dlab-jamsil/campus-os/issues/263))
 
+- 고3은 연초에 예비 대1로 표시하고 학생 등록과 학년 필터에서 대1~대4를 선택할 수 있다. ([#297](https://github.com/dlab-jamsil/campus-os/issues/297))
+
 - 관리자가 운영기록에서 수강 변경을 최신순으로 읽고 각 기록의 상세 내용과 조회 시점의 명단 상태를 확인할 수 있다. ([#278](https://github.com/dlab-jamsil/campus-os/issues/278))
 
 - 처음 보는 긴 교안은 본문 끝에서 문제를 펼치고 복습할 때는 바로 보여 준다. ([#262](https://github.com/dlab-jamsil/campus-os/issues/262))
@@ -31,6 +33,8 @@
 - 새 상담에 코딩 경험과 체험 수업 일시를 기록하고, 최초 문의 때 추천한 수업을 유지한 채 상담 후 추천 수업과 적합도를 수정할 수 있다. ([#184](https://github.com/dlab-jamsil/campus-os/issues/184))
 
 - 운영 도우미 권한이 사라지면 이전 대화와 확인 카드를 화면에서 지운다. 설정에 용도를 안내하고, 전송과 등록을 재시도할 때 같은 요청으로 처리하는지 검사한다. ([#249](https://github.com/dlab-jamsil/campus-os/issues/249))
+
+- 학생 전체 정보에서 수업 시간과 외부 계정을 확인하고 결제 연락처를 등록·수정한다. ([#269](https://github.com/dlab-jamsil/campus-os/issues/269))
 
 - 시간표 카드에서 학생을 제외할 때 학생 이름과 수업을 확인하고 오늘만 제외할지 정규 수강을 종료할지 선택한 범위로 확정한다. ([#257](https://github.com/dlab-jamsil/campus-os/issues/257))
 

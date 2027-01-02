@@ -60,7 +60,7 @@ export function StudentEditPanel({ student, control, onClose, onSaveProfile, onS
     {confirming ? <div className={styles.review}>
       <p>{student.name} 학생의 다음 항목을 변경합니다.</p>
       <ul>{changes.map(label => <li key={label}>{label}</li>)}</ul>
-      {profileChanged && <dl>{([ ["이름", "name"], ["학교", "schoolName"], ["학년", "grade"], ["생년월일", "birthDate"], ["학생 연락처", "phone"], ["이메일", "email"], ["주소", "address"], ["내부 메모", "memo"] ] as const).filter(([, key]) => profile[key] !== baseline.profile[key]).map(([label, key]) => <div key={key}><dt>{label}</dt><dd>{baseline.profile[key] || "미등록"} → {profile[key] || "미등록"}</dd></div>)}</dl>}
+      {profileChanged && <dl>{([ ["이름", "name"], ["학교", "schoolName"], ["학년", "grade"], ["생년월일", "birthDate"], ["학생 연락처", "phone"], ["결제 연락처", "paymentPhone"], ["이메일", "email"], ["주소", "address"], ["내부 메모", "memo"] ] as const).filter(([, key]) => profile[key] !== baseline.profile[key]).map(([label, key]) => <div key={key}><dt>{label}</dt><dd>{baseline.profile[key] || "미등록"} → {profile[key] || "미등록"}</dd></div>)}</dl>}
       {guardiansChanged && <p>보호자: {guardians.map(g => `${guardianRole(g)} ${g.phone}${g.primary ? " (대표)" : ""}`).join(", ")}. 이 학생의 보호자 관계와 연락 정보를 갱신합니다.</p>}
       {classId && <p>{control.classes.find(c => c.id === classId)?.name}에 {effectiveDate}부터 수강 등록합니다. 기존 수강은 유지됩니다.</p>}
       <p>항목별로 순서대로 저장합니다. 중간에 실패하면 앞서 저장된 항목은 유지됩니다. 재원 상태와 등록 확정은 별도 작업입니다.</p>
@@ -69,7 +69,7 @@ export function StudentEditPanel({ student, control, onClose, onSaveProfile, onS
       <fieldset disabled={pending}><legend>기본정보</legend><div className={styles.grid}>
         <label>이름<input value={profile.name} onChange={e => setProfile({ ...profile, name: e.target.value })} /></label>
         <label>생년월일<input type="date" value={profile.birthDate ?? ""} onChange={e => setProfile({ ...profile, birthDate: e.target.value as StudentProfileInput["birthDate"] || null })} /></label>
-        {([ ["학교", "schoolName"], ["학년", "grade"], ["학생 연락처", "phone"], ["이메일", "email"], ["주소", "address"] ] as const).map(([label, key]) => <label key={key}>{label}<input value={profile[key] ?? ""} onChange={e => setProfile({ ...profile, [key]: e.target.value || null })} /></label>)}
+        {([ ["학교", "schoolName"], ["학년", "grade"], ["학생 연락처", "phone"], ["결제 연락처", "paymentPhone"], ["이메일", "email"], ["주소", "address"] ] as const).map(([label, key]) => <label key={key}>{label}<input value={profile[key] ?? ""} onChange={e => setProfile({ ...profile, [key]: e.target.value || (key === "paymentPhone" ? "" : null) })} /></label>)}
         <label className={styles.wide}>내부 메모<textarea rows={3} value={profile.memo ?? ""} onChange={e => setProfile({ ...profile, memo: e.target.value || null })} /></label>
       </div></fieldset>
       <fieldset disabled={pending}><legend>보호자 관계</legend>

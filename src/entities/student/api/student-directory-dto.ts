@@ -31,6 +31,7 @@ export type FeedbackStatusDto = (typeof feedbackStatusDtoValues)[number];
 export type GuardianRelationshipDto = (typeof guardianRelationshipDtoValues)[number];
 
 export type StudentEnrollmentDto = {
+  classTimes: string[];
   enrollmentId: number;
   enrollmentStatus: EnrollmentStatusDto;
   classId: number;
@@ -53,6 +54,13 @@ export type StudentDirectoryItemDto = {
   name: string;
   grade: string | null;
   status: StudentStatusDto;
+  paymentPhone: string | null;
+  scratchId: string | null;
+  githubUrl: string | null;
+  phone: string | null;
+  email: string | null;
+  schoolName: string | null;
+  memo: string | null;
   primaryGuardianRelationId: number | null;
   primaryGuardianId: number | null;
   primaryGuardianName: string | null;
@@ -87,6 +95,7 @@ export type StudentGuardianDto = {
 export type StudentDetailDto = {
   studentId: number;
   name: string;
+  paymentPhone: string | null;
   birthDate: IsoDate | null;
   schoolName: string | null;
   grade: string | null;
@@ -126,6 +135,7 @@ const nullableIsoDate = (value: unknown, path: string): IsoDate | null => {
 const enrollment = (value: unknown, path: string): StudentEnrollmentDto => {
   const record = asRecord(value, path);
   return {
+    classTimes: asArray(record.classTimes ?? [], path + ".classTimes").map(value => asString(value, path + ".classTimes[]")),
     enrollmentId: asId(record.enrollmentId, `${path}.enrollmentId`),
     enrollmentStatus: asEnum(record.enrollmentStatus, enrollmentStatusDtoValues, `${path}.enrollmentStatus`),
     classId: asId(record.classId, `${path}.classId`),
@@ -154,6 +164,13 @@ const directoryItem = (value: unknown, path: string): StudentDirectoryItemDto =>
     name: asString(record.name, `${path}.name`),
     grade: asNullableString(record.grade, `${path}.grade`),
     status: parseStudentStatus(record, path),
+    paymentPhone: asNullableString(record.paymentPhone ?? null, path + ".paymentPhone"),
+    scratchId: asNullableString(record.scratchId ?? null, path + ".scratchId"),
+    githubUrl: asNullableString(record.githubUrl ?? null, path + ".githubUrl"),
+    phone: asNullableString(record.phone ?? null, path + ".phone"),
+    email: asNullableString(record.email ?? null, path + ".email"),
+    schoolName: asNullableString(record.schoolName ?? null, path + ".schoolName"),
+    memo: asNullableString(record.memo ?? null, path + ".memo"),
     primaryGuardianRelationId: asNullableId(record.primaryGuardianRelationId, `${path}.primaryGuardianRelationId`),
     primaryGuardianId: asNullableId(record.primaryGuardianId, `${path}.primaryGuardianId`),
     primaryGuardianName: asNullableString(record.primaryGuardianName, `${path}.primaryGuardianName`),
@@ -181,6 +198,7 @@ export const parseStudentDetailDto = (value: unknown): StudentDetailDto => {
   return {
     studentId: asId(record.studentId, "response.studentId"),
     name: asString(record.name, "response.name"),
+    paymentPhone: asNullableString(record.paymentPhone ?? null, "response.paymentPhone"),
     birthDate: nullableIsoDate(record.birthDate, "response.birthDate"),
     schoolName: asNullableString(record.schoolName, "response.schoolName"),
     grade: asNullableString(record.grade, "response.grade"),

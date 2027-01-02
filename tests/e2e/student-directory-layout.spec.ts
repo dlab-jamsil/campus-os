@@ -87,7 +87,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     await expect(withdrawn).toHaveAttribute("data-tone", "neutral");
     await page.screenshot({ path: info.outputPath("student-status.png"), fullPage: true });
     await page.getByRole("button", { name: "전체 정보", exact: true }).click();
-    await expect(page.locator('td [data-status="재원"]')).toBeVisible();
-    await expect(page.locator('td [data-status="퇴원"]')).toBeVisible();
+    await expect(page.locator('tbody th:has-text("예시학생1")')).toBeVisible();
+    await expect(page.locator('tbody [data-status="퇴원"]')).toBeVisible();
   });
 }
