@@ -68,6 +68,11 @@ export function SearchableSelect({ ariaLabel, autoFocus = false, disabled = fals
     else if (item.bottom > bounds.bottom) list.scrollTop += item.bottom - bounds.bottom;
   }, [activeOption?.value]);
 
+  const displaysSelection = !remote || !!remote.onDismiss;
+  useEffect(() => {
+    if (!open && displaysSelection && document.activeElement === input.current) input.current?.select();
+  }, [open, displaysSelection, selected?.label]);
+
   const openList = () => {
     if (disabled) return;
     if (!remote) setLocalQuery("");
@@ -122,11 +127,11 @@ export function SearchableSelect({ ariaLabel, autoFocus = false, disabled = fals
       disabled={disabled}
       onChange={(event) => { setQuery(event.target.value); setActive(0); if (!open) setOpen(true); }}
       onClick={() => { if (!open) openList(); }}
-      onFocus={(event) => { if (!open && !remote) event.currentTarget.select(); }}
+      onFocus={(event) => { if (!open && displaysSelection) event.currentTarget.select(); }}
       onKeyDown={onKeyDown}
       placeholder={!open && !remote && selected ? selected.label : placeholder}
       role="combobox"
-      value={open || (remote && !remote.onDismiss) ? query : selected?.label ?? ""}
+      value={open || !displaysSelection ? query : selected?.label ?? ""}
     />
     <ChevronDown aria-hidden="true" className={styles.chevron} size={16} /></div>
     {open && <div className={styles.list} ref={popup}>
