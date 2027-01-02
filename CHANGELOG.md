@@ -8,6 +8,8 @@
 
 - 강사가 교안 페이지마다 문제를 보여 줄 시점과 예제 실행·수정 허용 여부를 정할 수 있다. ([#263](https://github.com/dlab-jamsil/campus-os/issues/263))
 
+- 고3은 연초에 예비 대1로 표시하고 학생 등록과 학년 필터에서 대1~대4를 선택할 수 있다. ([#297](https://github.com/dlab-jamsil/campus-os/issues/297))
+
 - 관리자가 운영기록에서 수강 변경을 최신순으로 읽고 각 기록의 상세 내용과 조회 시점의 명단 상태를 확인할 수 있다. ([#278](https://github.com/dlab-jamsil/campus-os/issues/278))
 
 - 처음 보는 긴 교안은 본문 끝에서 문제를 펼치고 복습할 때는 바로 보여 준다. ([#262](https://github.com/dlab-jamsil/campus-os/issues/262))

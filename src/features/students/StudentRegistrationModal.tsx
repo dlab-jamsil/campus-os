@@ -1,3 +1,4 @@
+import { gradeOptions } from "../../entities/student/school-year";
 import { useUnsavedChanges } from "../../shared/ui/useUnsavedChanges";
 import { useMemo, useState, type FormEvent } from "react";
 import type { GuardianRelationshipDto } from "../../entities/student/api/student-directory-dto";
@@ -13,7 +14,6 @@ type ClassOption = { id: string; name: string; courseId: string; courseName: str
 type StageOption = { id: string; courseId: string; label: string };
 type GuardianDraft = { phone: string; contactMemo: string; relationship: GuardianRelationshipDto };
 
-const gradeOptions = ["초1", "초2", "초3", "초4", "초5", "초6", "중1", "중2", "중3", "고1", "고2", "고3"];
 const relationships: { value: GuardianRelationshipDto; label: string }[] = [
   { value: "MOTHER", label: "모" }, { value: "FATHER", label: "부" }, { value: "GRANDMOTHER", label: "조모" },
   { value: "GRANDFATHER", label: "조부" }, { value: "SIBLING", label: "형제자매" }, { value: "OTHER", label: "기타" },
