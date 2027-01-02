@@ -1,3 +1,4 @@
+import { schoolGrade } from "../../entities/student/school-year";
 import { studentNumber } from "../../entities/student/student-label";
 import { guardianRole } from "../../entities/guardian/guardian-display";
 import { StudentEnrollments } from "./StudentEnrollments";
@@ -68,7 +69,7 @@ export function StudentDirectoryDetail({ editControl, lifecycleActions, prominen
             <h2 ref={heading} tabIndex={-1}>{student.name}</h2>
             {!editing && <Link className={`ghost-button ${styles.profileLink}`} to={`?${profileParams}`}>프로필<ChevronRight aria-hidden="true" size={15} /></Link>}
           </div>
-          <span>{student.grade ?? "학년 미등록"} · {studentNumber(student.id)} · {student.statusLabel}</span>
+          <span>{schoolGrade(student.grade ?? "학년 미등록", student.status)} · {studentNumber(student.id)} · {student.statusLabel}</span>
         </div>
         {canManage && !editing && <IconButton label="편집" onClick={() => startEditing("profile")}><Pencil aria-hidden="true" size={17} /></IconButton>}
         {!editing && lifecycleActions}
@@ -94,7 +95,7 @@ export function StudentDirectoryDetail({ editControl, lifecycleActions, prominen
           </article>{feedbackPanel}{operationPanel}
         </>}
         {tab === "info" && <article className={styles.panel}><div className="section-heading"><h3>학생 기본정보</h3>{canManage && <IconButton label="기본정보 수정" onClick={() => startEditing("profile")}><Pencil aria-hidden="true" size={17} /></IconButton>}</div>
-          <dl className={styles.readGrid}>{[["이름", student.name], ["상태", student.statusLabel], ["학교", student.schoolName], ["학년", student.grade], ["생년월일", student.birthDate], ["학생 연락처", student.phone], ["이메일", student.email], ["주소", student.address], ["내부 메모", student.memo]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "—"}</dd></div>)}</dl>
+          <dl className={styles.readGrid}>{[["이름", student.name], ["상태", student.statusLabel], ["학교", student.schoolName], ["학년", schoolGrade(student.grade ?? "", student.status)], ["생년월일", student.birthDate], ["학생 연락처", student.phone], ["이메일", student.email], ["주소", student.address], ["내부 메모", student.memo]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "—"}</dd></div>)}</dl>
         </article>}
       </div>}
     </>}

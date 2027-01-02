@@ -163,6 +163,7 @@ test("상세·단계 안내를 미리 보고 공개 대회만 연결한다", asy
 });
 
 test("배치 표는 단계 시작·진단 기록을 보여 주고 미배치 학생을 행에서 바로 배치한다", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-03T03:00:00Z"));
   await page.unroute("**/api/v1/**"); await installAuthMock(page, { includeSecondStudent: true });
   const position = (node: string | null, stage: number | null, next: string | null) => ({ currentNodeId: node, currentStageIndex: stage, nextNodeId: next, completedNodeIds: ["intro"] });
   const mock = await installCurriculumBoardMock(page, { placementsByStudent: {
