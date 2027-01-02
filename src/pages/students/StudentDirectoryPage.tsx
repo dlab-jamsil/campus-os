@@ -124,7 +124,7 @@ export function StudentDirectoryPage({ feedbackReports, assessment, stageNames, 
   const registrationSelection = useRef(false);
   useEffect(() => { if (registrationSelection.current && selectedId) { registrationSelection.current = false; const next = new URLSearchParams(searchParams); next.set("student", selectedId); setSearchParams(next, { replace: true }); } }, [selectedId, searchParams, setSearchParams]);
   const [registeredId, setRegisteredId] = useState<string | null>(null);
-  const [grid, setGrid] = useState<"create" | "edit" | null>(null);
+  const [grid, setGrid] = useState<"create" | StudentDirectoryItem[] | null>(null);
   const [registrationOpen, setRegistrationOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "spreadsheet">("list");
   const registrationClasses = useMemo(() => [...new Map([...registrationSessions].sort((a, b) => a.date.localeCompare(b.date)).map((session) => [session.classId, { lastSessionDate: session.date, id: session.classId, name: session.className, courseId: session.courseId, courseName: session.courseName }])).values()], [registrationSessions]);
@@ -155,11 +155,9 @@ export function StudentDirectoryPage({ feedbackReports, assessment, stageNames, 
     </article>
     <div className={styles.workspace}><article className={`section-panel ${styles.panel}`}>
       <AsyncStateNotice error={query.error} isLoading={query.isInitialLoading} isPending={false} onRetry={query.retry} />
-      {canManage && viewMode === "spreadsheet" && !!query.spreadsheet.data.items.length && !query.isLoading && !query.spreadsheet.isLoading && !query.spreadsheet.error &&
-        <button className="ghost-button" type="button" onClick={() => setGrid("edit")}>수정하기</button>}
       <p className={styles.resultsSummary} role="status">{query.isLoading ? "검색 중" : `${totalElements}명`}{operationSummary.list.data?.scope === "ASSIGNED" && " · 담당 학생 기준"}</p>
       {operationSummary.list.error && <OperationFailure error={operationSummary.list.error} onRetry={operationSummary.list.retry} />}
-      {!query.isLoading && items.length === 0 ? <div className="empty-state">권한 범위와 조건에 맞는 학생이 없습니다.</div> : viewMode === "spreadsheet" ? <StudentSpreadsheetView error={query.spreadsheet.error} isLoading={query.spreadsheet.isLoading} onRetry={() => query.spreadsheet.load(filters)} onSelect={selectStudent} rows={query.spreadsheet.data.items} /> : <div className={styles.table} role="table" aria-label="학생 목록">
+      {!query.isLoading && items.length === 0 ? <div className="empty-state">권한 범위와 조건에 맞는 학생이 없습니다.</div> : viewMode === "spreadsheet" ? <StudentSpreadsheetView onEdit={canManage && !query.isLoading ? setGrid : undefined} error={query.spreadsheet.error} isLoading={query.spreadsheet.isLoading} onRetry={() => query.spreadsheet.load(filters)} onSelect={selectStudent} rows={query.spreadsheet.data.items} /> : <div className={styles.table} role="table" aria-label="학생 목록">
         <div className={styles.head} role="row"><span>학생</span><span>보호자</span><span>수강 과정</span><span>단계</span><span>상태</span><span>최근 4주 출결{operationSummary.list.data?.items[0] && <small>{operationSummary.list.data.items[0].attendanceSummary.from} ~ {operationSummary.list.data.items[0].attendanceSummary.to}</small>}</span><span>미작성 피드백</span></div>
         {items.map((student) => {
           const { data, error, isLoading } = operationSummary.list;
@@ -180,7 +178,7 @@ export function StudentDirectoryPage({ feedbackReports, assessment, stageNames, 
       {viewMode === "list" && <Pagination className={styles.pagination} label="학생 목록 페이지" onPageChange={query.setPage} page={page} totalPages={totalPages} />}
     </article>
     {selectedPanel && <aside className={styles.detail} aria-label="학생 읽기 패널">{selectedPanel}</aside>}</div>
-    {grid && canManage && <StudentGrid students={grid === "edit" ? query.spreadsheet.data.items : undefined}
+    {grid && canManage && <StudentGrid students={grid === "create" ? undefined : grid}
       classes={registrationClasses} stages={registrationStages} seatHolds={lifecycle.canManage ? lifecycle.seatHolds : undefined}
       send={commands.grid.execute} onClose={refresh => {
         setGrid(null);

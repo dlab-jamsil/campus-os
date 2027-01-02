@@ -49,3 +49,26 @@ for (const width of [390, 768, 1280]) test(width + "px 학생 표의 선택 범�
   await expect(first).toHaveText("학생명");
   await expect(rows.first()).toContainText("샘플학생01");
 });
+
+test("정렬 후 학생 편집의 첫 행도 화면과 같은 학생이어야 한다", async ({ page }) => {
+  await page.unroute("**/api/v1/**");
+  await installAuthMock(page, { includeSecondStudent: true });
+  await page.goto("/students");
+  await loginAs(page, "관리자");
+  await page.getByRole("button", { name: "전체 정보", exact: true }).click();
+  const table = page.getByRole("table", { name: "학생 정보 엑셀 모드" });
+  const name = table.getByRole("button", { name: "학생명" });
+  await name.click();
+  await name.click();
+  const checkFirst = async (student: string) => {
+    await expect(table.getByRole("rowheader").first()).toContainText(student);
+    await page.getByRole("button", { name: "수정하기", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "학생 정보 수정" });
+    await expect(dialog.getByLabel("1행 학생명")).toHaveValue(student);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  };
+  await checkFirst("이서윤");
+  await table.getByRole("button", { name: /행 이동/ }).first().press("Alt+ArrowDown");
+  await checkFirst("샘플학생01");
+});
