@@ -1,3 +1,4 @@
+import { schoolGrade } from "../../entities/student/school-year";
 import type { StudentLabeler } from "../../entities/student/student-label";
 import { List, Table2, UserPlus } from "lucide-react";
 import { StudentAssessmentSummary, type StudentAssessmentQuery } from "../../features/students/StudentAssessmentSummary";
@@ -144,7 +145,7 @@ export function StudentDirectoryPage({ feedbackReports, assessment, stageNames, 
       </div>
       <div className={styles.toolbar}>
         <label><span>검색</span><input aria-label="학생 검색" onChange={(event) => query.setKeyword(event.target.value)} placeholder="학생명, 보호자, 과정 검색" value={filters.keyword} /></label>
-        <div className={styles.filters}><label><span>학년</span><select aria-label="학년 필터" onChange={(event) => query.setGrade(event.target.value)} value={filters.grade}><option value="">전체 학년</option>{["초1", "초2", "초3", "초4", "초5", "초6", "중1", "중2", "중3", "고1", "고2", "고3"].map((grade) => <option key={grade}>{grade}</option>)}</select></label>
+        <div className={styles.filters}><label><span>학년</span><select aria-label="학년 필터" onChange={(event) => query.setGrade(event.target.value)} value={filters.grade}><option value="">전체 학년</option>{["초1", "초2", "초3", "초4", "초5", "초6", "중1", "중2", "중3", "고1", "고2", "고3"].map((grade) => <option key={grade} value={grade}>{grade === schoolGrade(grade, "active") ? grade : `${grade} (${schoolGrade(grade, "active")})`}</option>)}</select></label>
         <label><span>상태</span><select aria-label="학생 상태 필터" onChange={(event) => query.setStatus((event.target.value || undefined) as StudentStatusDto | undefined)} value={filters.status ?? ""}><option value="">전체 상태</option><option value="TEMPORARY">임시 원생</option><option value="ACTIVE">재원</option><option value="WAITING">대기</option><option value="PAUSED">휴원</option><option value="WITHDRAWN">퇴원</option></select></label></div>
       </div>
     </article>
@@ -161,7 +162,7 @@ export function StudentDirectoryPage({ feedbackReports, assessment, stageNames, 
           const summaryState = unavailable ?? (student.enrollments.length ? "학기 정보 확인 필요" : "해당 학기 수강 없음");
           const fallback = unavailable ?? <span role="img" aria-label="기록 없음">—</span>;
           return <button className={styles.row} aria-selected={selectedId === student.id} key={student.id} onClick={() => selectStudent(student.id)} role="row" type="button">
-          <strong>{student.name}<small>{labelStudent(student).detail}</small></strong>
+          <strong>{student.name}<small>{labelStudent(student, schoolGrade(student.grade, student.status)).detail}</small></strong>
           <span>{student.primaryGuardian ? <>{student.primaryGuardian.relationshipLabel ?? "보호자"}<span className={styles.phone}>{student.primaryGuardian.phone}</span></> : "보호자 미연결"}</span>
           <span>{student.enrollments.map((item) => item.courseName).join(", ") || (summary ? "과정 확인 필요" : "—")}<small className={styles.instructors}>{summary ? summary.instructorIds.map(id => instructors.find(item => item.id === id)?.displayName ?? items.flatMap(item => item.enrollments).find(item => item.instructor?.id === id)?.instructor?.name ?? "강사 이름 확인 필요").join(", ") || "담당 강사 미배정" : summaryState}</small></span>
           <span>{student.progresses.map((item) => item.stage?.name ?? "진단 전").join(", ") || "단계 미등록"}</span>
