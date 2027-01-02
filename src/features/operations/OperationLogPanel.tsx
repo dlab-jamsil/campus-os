@@ -18,10 +18,16 @@ import styles from "./OperationLogPanel.module.css";
 
 import type { OperationRecordActions } from "./OperationRecordBody";
 
+export type FilterStudents = {
+  data: OperationStudentCandidate[]; query: string; setQuery: (query: string) => void;
+  isLoading: boolean; error: Error | null; retry: () => void;
+};
+
 type Props = OperationRecordActions & {
   onDraftChange?: (hasDraft: boolean) => void;
   currentAccountId: string; error: Error | null; filters: OperationFilters; isLoading: boolean; isPending: boolean;
   mentionables: MentionableAccount[]; onAddOperationLog: (input: WriteOperationInput) => Promise<OperationLog>;
+  filterStudents: FilterStudents;
   onConfirmOperationLog: (log: OperationLog) => Promise<void>; onRetry: () => void; onRetryStudents: () => void; onSearchStudents: (query: string) => void; onUpdateFilters: (filters: Partial<OperationFilters>) => void;
   pagination: { page: number; totalElements: number; totalPages: number }; query?: string; rows: OperationLog[]; studentError: Error | null; students: OperationStudentCandidate[]; studentsLoading: boolean; todayOnly?: boolean; confirmInHandoffs?: boolean;
 };
@@ -39,9 +45,12 @@ const occurredAtForDate = (date: string) => `${date}T${getKoreaDateTimeParts().t
 
 const awaitsConfirmation = (row: OperationLog) => row.mentions.some((account) => !account.confirmedAt);
 
-export function OperationLogPanel({ onDraftChange, currentAccountId, error, filters, isLoading, isPending, mentionables, onAddOperationLog, onConfirmOperationLog, onRetry, onRetryStudents, onSearchStudents, onUpdateFilters, pagination, query = "", rows, studentError, students, studentsLoading, todayOnly = false, confirmInHandoffs = false, onEditOperationLog, onLoadOperationHistory, isAdmin }: Props) {
+export function OperationLogPanel({ filterStudents, onDraftChange, currentAccountId, error, filters, isLoading, isPending, mentionables, onAddOperationLog, onConfirmOperationLog, onRetry, onRetryStudents, onSearchStudents, onUpdateFilters, pagination, query = "", rows, studentError, students, studentsLoading, todayOnly = false, confirmInHandoffs = false, onEditOperationLog, onLoadOperationHistory, isAdmin }: Props) {
   const feedback = useCommandFeedback();
   const currentDate = getKoreaDateTimeParts().date;
+  const [chosen, setChosen] = useState<OperationStudentCandidate>();
+  const choices = chosen && chosen.id === filters.studentId && !filterStudents.query && !filterStudents.data.some(item => item.id === chosen.id)
+    ? [chosen, ...filterStudents.data] : filterStudents.data;
   const [filtersOpen, setFiltersOpen] = useState(false);
   const selectedDate = filters.from ?? currentDate;
   const [recordType, setRecordType] = useState<OperationType>("class-note");
@@ -101,7 +110,14 @@ export function OperationLogPanel({ onDraftChange, currentAccountId, error, filt
               </button>
             ))}
             <select aria-label="운영기록 유형 필터" onChange={(event) => onUpdateFilters({ type: (event.target.value || undefined) as OperationType | undefined })} value={filters.type ?? ""}><option value="">전체 유형</option>{records.map((item) => <option key={item.type} value={item.type}>{item.label}</option>)}</select>
-            <StudentSearchSelect ariaLabel="운영기록 학생 필터" students={students} value={filters.studentId ?? ""} clearLabel="전체 학생" onChange={studentId => onUpdateFilters({ studentId: studentId || undefined })} />
+            <StudentSearchSelect ariaLabel="운영기록 학생 필터" students={choices} value={filters.studentId ?? ""}
+              clearLabel={filterStudents.query.trim() ? undefined : "전체 학생"}
+              remote={{ query: filterStudents.query, onQueryChange: filterStudents.setQuery, onDismiss: () => filterStudents.setQuery(""),
+                status: filterStudents.isLoading ? "loading" : filterStudents.error ? "error" : "ready", onRetry: filterStudents.retry }}
+              onChange={studentId => {
+                setChosen(choices.find(item => item.id === studentId));
+                onUpdateFilters({ studentId: studentId || undefined });
+              }} />
           </div>
           <label className={layout.quick}>
               <input checked={filters.unconfirmedOnly ?? false} onChange={(event) => onUpdateFilters({ unconfirmedOnly: event.target.checked })} type="checkbox" />

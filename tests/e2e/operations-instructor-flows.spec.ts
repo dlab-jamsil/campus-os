@@ -4,7 +4,7 @@ test("운영기록은 서버 campus scope와 멘션 account ID로 작성한다",
   await page.unroute("**/api/v1/**"); const mock = await installAuthMock(page);
   await page.goto("/operations"); await loginAs(page, "관리자");
   await page.getByLabel("공유 내용 카테고리").getByRole("button", { name: "보호자 연락" }).click(); await expect(page.getByLabel("공유 내용 세부 유형")).toHaveValue("guardian-contact"); await page.getByLabel("공유할 내용").fill("학생 선택 필요"); await expect(page.getByText("이 유형은 관련 학생을 선택해야 합니다.")).toBeVisible(); await expect(page.getByRole("button", { name: "공유 내용 저장" })).toBeDisabled();
-  await page.getByLabel("운영기록 유형 필터").selectOption("instructor-handoff"); await page.getByRole("combobox", { name: "운영기록 학생 필터" }).fill("샘플학생01"); await page.getByRole("combobox", { name: "운영기록 학생 필터" }).press("Enter");
+  await page.getByLabel("운영기록 유형 필터").selectOption("instructor-handoff"); await page.getByRole("combobox", { name: "운영기록 학생 필터" }).fill("샘플학생01"); await expect(page.getByRole("option", { name: /샘플학생01/ })).toBeVisible(); await page.getByRole("combobox", { name: "운영기록 학생 필터" }).press("Enter");
   await page.getByLabel("운영기록 필터").getByRole("button", { name: "강사 전달", exact: true }).click();
   await expect(page.getByLabel("운영기록 필터").getByRole("button", { name: "강사 전달", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => mock.getOperationPaths().some((path) => new URL(path).searchParams.get("type") === "INSTRUCTOR_HANDOFF" && new URL(path).searchParams.get("studentId") === "4")).toBe(true);
@@ -186,4 +186,21 @@ test("강사 목록 재조회가 실패해도 PUT 응답 권한을 유지하고 
     ["STUDENT_RECORDS", "STUDENT_ACCOUNT_CREATE"],
     ["STUDENT_RECORDS", "STUDENT_ACCOUNT_CREATE", "MATERIALS_EDIT"],
   ]);
+});
+
+test("운영기록 필터에서 첫 20명 밖의 학생을 찾고 다른 검색을 취소해도 선택을 유지한다", async ({ page }) => {
+  await page.unroute("**/api/v1/**");
+  await installAuthMock(page, { manyOperationStudents: true });
+  await page.goto("/operations"); await loginAs(page, "관리자");
+  const field = page.getByRole("combobox", { name: "운영기록 학생 필터" });
+  await field.fill("검색학생75");
+  await expect(page.getByRole("option", { name: /검색학생75/ })).toBeVisible();
+  await field.press("Enter");
+  await expect(field).toHaveValue(/검색학생75/);
+  await field.fill("검색학생02");
+  await field.press("Escape");
+  await expect(field).toHaveValue(/검색학생75/);
+  await field.click();
+  await page.getByRole("option", { name: "전체 학생" }).click();
+  await expect(field).toHaveValue("전체 학생");
 });
