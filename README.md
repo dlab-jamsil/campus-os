@@ -258,3 +258,15 @@ Python 실시간 입력·Tkinter/turtle 실행 화면과 전용 러너 연결은
 ## 공통 UI 스타일
 
 캠퍼스와 Python 학습 서비스는 [공통 인터페이스 스타일](docs/SHARED_INTERFACE.md)의 글자·여백·컨트롤 규격을 공유하며 색상과 업무 화면 구조는 각각 유지합니다.
+
+## AI Studio 학생 로그인
+
+캠퍼스와 Studio가 같은 상위 도메인의 HTTPS 주소를 사용할 때 학생 세션을 공유할 수 있습니다.
+캠퍼스 Pages Functions에 `CAMPUS_ORIGIN`과 `STUDIO_ORIGIN`을 경로나 끝 슬래시 없이 설정합니다.
+기존 API 프록시를 유지하고, 백엔드의 Studio 연결 설정 및 `STUDENT_SSO_ENABLED`를 먼저 적용합니다.
+두 사이트를 `VITE_STUDENT_SSO=true`로 빌드하고 캠퍼스 빌드에 VITE_CAMPUS_ORIGIN을 CAMPUS_ORIGIN과 동일하게 지정합니다. 캠퍼스는 기본 API 경로 `/api`를 사용합니다.
+기본값은 꺼짐입니다. 연결을 중단할 때는 양쪽 빌드에서 먼저 끕니다.
+
+캠퍼스에서만 HttpOnly 쿠키를 보관합니다. Studio에는 허용된 학생의 표시 이름과 계정 및 세션 구분값만 전달됩니다.
+공유 세션은 최대 2시간이며 한쪽에서 로그아웃하면 다른 탭도 다시 활성화될 때 또는 다음 30초 주기에 확인합니다.
+교직원과 임시 비밀번호 계정은 자동 연결하지 않습니다.

@@ -243,3 +243,27 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 
     else expect(secondary.y).toBeGreaterThanOrEqual(primary.y + primary.height);
   });
 }
+
+for (const width of [1280, 390]) {
+  test(`AI Studio는 학생이 계정을 확인한 뒤에만 연결한다 (${width})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
+    await installPythonPracticeConnectMock(page);
+    const state = sampleState.slice(0, 43);
+    const origin = "https://studio.example.org";
+    let issued = 0;
+    await page.route("**/integrations/ai-studio", route => route.fulfill({ json: { enabled: true, allowed: true, origin } }));
+    await page.route("**/integrations/ai-studio/authorizations", route => {
+      issued++;
+      expect(route.request().postDataJSON()).toEqual({ clientId: "ai-studio", state, codeChallenge: sampleChallenge, codeChallengeMethod: "S256", returnPath: "/" });
+      return route.fulfill({ status: 201, json: { redirectUrl: origin + "/campus/callback?code=" + "x".repeat(43) + "&state=" + state, expiresInSeconds: 60 } });
+    });
+    await page.route(origin + "/**", route => route.fulfill({ body: "connected" }));
+    await page.goto(connectUrl({ client_id: "ai-studio", state, return: "/" }).replace("/connect/python-practice", "/connect/ai-studio"));
+    await login(page, "샘플학생01");
+    await expect(page.getByRole("heading", { name: "샘플학생01 님" })).toBeVisible();
+    expect(issued).toBe(0);
+    await page.getByRole("button", { name: "AI Studio 시작하기" }).click();
+    await page.waitForURL(origin + "/campus/callback?**");
+    expect(issued).toBe(1);
+  });
+}

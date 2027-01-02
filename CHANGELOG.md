@@ -3,6 +3,7 @@
 ## 미출시
 
 - 진도표에서 학생의 풀이 결과와 평가지표에 연결된 챕터 기록을 확인하고 답안이나 코드로 바로 이동할 수 있다. ([#306](https://github.com/dlab-jamsil/campus-os/issues/306))
+- 캠퍼스와 AI Studio에서 학생 로그인과 로그아웃을 공유할 수 있다. ([#299](https://github.com/dlab-jamsil/campus-os/issues/299))
 
 - 학생 관리에서 여러 명을 표에 입력해 등록하거나 수정하고, 저장되지 않은 행만 다시 제출할 수 있다. ([#271](https://github.com/dlab-jamsil/campus-os/issues/271))
 - 운영기록, 수업 메모, 진단 테스트 배정과 문자 기록·미리보기에서 학생을 이름으로 검색한다. ([#292](https://github.com/dlab-jamsil/campus-os/issues/292))
