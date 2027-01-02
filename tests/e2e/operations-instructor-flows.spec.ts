@@ -209,7 +209,7 @@ test("운영기록 필터에서 첫 20명 밖의 학생을 찾고 다른 검색�
   await page.getByRole("link", { name: "운영기록" }).first().click();
   await expect(field).toHaveValue("전체 학생");
   await field.click();
-  await page.getByRole("option", { name: /검색학생01/ }).click();
+  await page.getByRole("option", { name: /샘플학생01/ }).click();
   await field.click();
   await page.getByRole("option", { name: "전체 학생" }).click();
   await expect(field).toHaveValue("전체 학생");
