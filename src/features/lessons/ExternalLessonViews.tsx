@@ -1,3 +1,4 @@
+import { practiceLink, type PracticeLaunch } from "../../entities/integration/practice-launch";
 import { useState } from "react";
 import { ArrowLeft, ExternalLink, Eye, Globe, Pencil } from "lucide-react";
 import type { Lesson } from "../../entities/models";
@@ -9,8 +10,9 @@ const siteHost = (href?: string) => {
   try { return href ? new URL(href).host : ""; } catch { return href ?? ""; }
 };
 
-/** 학생이 외부 교안을 열기 전에 보는 화면. 이동은 항상 새 탭에서 하고 LMS 화면은 남겨 둔다. */
-export function StudentExternalLessonView({ lesson, onNotify }: { lesson: Lesson; onNotify: (message: string) => void }) {
+/** 학생이 외부 교안을 열기 전에 보는 화면. */
+export function StudentExternalLessonView({ lesson, onNotify, practiceLaunch }: { practiceLaunch?: PracticeLaunch; lesson: Lesson; onNotify: (message: string) => void }) {
+  const link = practiceLink(lesson.href, practiceLaunch);
   const host = siteHost(lesson.href);
   return (
     <article className={styles.student} aria-labelledby={`external-${lesson.id}-title`}>
@@ -18,7 +20,9 @@ export function StudentExternalLessonView({ lesson, onNotify }: { lesson: Lesson
       <h2 id={`external-${lesson.id}-title`}>{lesson.title}</h2>
       {lesson.summary && <p className={styles.summary}>{lesson.summary}</p>}
       <dl className={styles.site}><dt>학습 사이트</dt><dd>{host || "주소가 등록되지 않았습니다."}</dd></dl>
-      {lesson.href
+      {link?.message ? <p role="status">{link.message}</p>
+        : link?.href ? <a className={`primary-button ${styles.open}`} href={link.href} target="_self" rel="noreferrer">캠퍼스 계정으로 이동</a>
+        : lesson.href
         ? <a className={`primary-button ${styles.open}`} href={lesson.href} rel="noopener noreferrer" target="_blank" onClick={() => onNotify("새 탭에서 학습 사이트를 열었습니다")}>
             <ExternalLink aria-hidden="true" size={17} /> 새 탭에서 열기<span className="sr-only"> (새 탭)</span>
           </a>

@@ -3,6 +3,7 @@ import { ClassroomStudio } from "../../features/lessons/studio/LazyClassroomStud
 import { BookOpenText, ChevronLeft, Plus } from "lucide-react";
 import { CourseLessonManager } from "../../features/lessons/CourseLessonManager";
 import { LessonLibraryContent } from "./LessonLibraryContent";
+import { lessonsInCollection, standaloneSites } from "./lesson-groups";
 import { LearningSites, matchingSites } from "./LearningSites";
 import { LessonLibraryIndex } from "./LessonLibraryIndex";
 import type { LessonLibraryAccess } from "../../entities/lesson/library-summary";
@@ -64,6 +65,7 @@ type LessonsPageProps = PageProps & {
   isPending: boolean;
   lessonRows: Lesson[];
   loadState: LessonLibraryLoadState;
+  practiceLaunch?: import("../../entities/integration/practice-launch").PracticeLaunch;
   mode?: "staff" | "student";
   onAddChapter: (input: { lesson: Lesson; collectionId: string }) => Promise<Lesson>;
   onRunCode: (input: LessonCodeRunInput) => Promise<LessonCodeRunResult>;
@@ -85,10 +87,6 @@ type LessonsPageProps = PageProps & {
   onUploadAttachment: (input: { file: File; onProgress?: (percent: number) => void; signal?: AbortSignal }) => Promise<LessonAttachmentUpload>;
 };
 
-const lessonsInCollection = (collection: LessonCollection, rows: Lesson[]) => collection.lessonIds
-  .map((id) => rows.find((lesson) => lesson.id === id))
-  .filter((lesson): lesson is Lesson => Boolean(lesson));
-
 const narrowReader = () => window.matchMedia("(max-width: 900px)").matches;
 const subscribeReaderWidth = (notify: () => void) => {
   const media = window.matchMedia("(max-width: 900px)");
@@ -96,7 +94,7 @@ const subscribeReaderWidth = (notify: () => void) => {
   return () => media.removeEventListener("change", notify);
 };
 
-export function LessonsPage({ courseLinks, objectives, library, onLoadProgressSummary, onLoadMyLearning, onMovePage, studioFor, canEditStudio: studioPermission, onLoadSavedLesson, draftStore, onSaveDraft, onDownloadAttachment, onDeleteExternal, onDeleteChapter, onDeleteCollection, collections, isPending, lessonRows, loadState, mode = "staff", onAddChapter, onCompleteUnit, onExitStudentLesson, onLoadProgress, onRunCode, onSetPublication, onSaveCollection, onSaveLesson, onSubmitCode, onUploadAttachment, onNotify, query, runtimeQuery, tutoring }: LessonsPageProps) {
+export function LessonsPage({ practiceLaunch, courseLinks, objectives, library, onLoadProgressSummary, onLoadMyLearning, onMovePage, studioFor, canEditStudio: studioPermission, onLoadSavedLesson, draftStore, onSaveDraft, onDownloadAttachment, onDeleteExternal, onDeleteChapter, onDeleteCollection, collections, isPending, lessonRows, loadState, mode = "staff", onAddChapter, onCompleteUnit, onExitStudentLesson, onLoadProgress, onRunCode, onSetPublication, onSaveCollection, onSaveLesson, onSubmitCode, onUploadAttachment, onNotify, query, runtimeQuery, tutoring }: LessonsPageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const { tab, setTab } = useCollectionTab(!!objectives);
   const location = useLocation();
@@ -122,7 +120,7 @@ export function LessonsPage({ courseLinks, objectives, library, onLoadProgressSu
   useEffect(() => { if (useDrawer) setTocOpen(false); }, [useDrawer]);
   const visibleLessons = isStudentMode ? lessonRows.filter((lesson) => lesson.visibility === "학생 공개") : lessonRows;
   const visibleIds = useMemo(() => new Set(visibleLessons.map((lesson) => lesson.id)), [visibleLessons]);
-  const standaloneExternal = useMemo(() => { const inCollections = new Set(collections.flatMap((collection) => collection.lessonIds)); return visibleLessons.filter((lesson) => lesson.kind === "external" && !inCollections.has(lesson.id)); }, [collections, visibleLessons]);
+  const standaloneExternal = useMemo(() => standaloneSites(collections, visibleLessons), [collections, visibleLessons]);
   const visibleCollections = isStudentMode ? collections.filter((collection) => collection.published !== false && collection.lessonIds.some((id) => visibleIds.has(id))) : collections;
   const legacyCollection = legacyLessonId ? visibleCollections.find((collection) => collection.lessonIds.includes(legacyLessonId)) : undefined;
   const selectedCollection = visibleCollections.find((collection) => collection.id === collectionId) ?? legacyCollection ?? null;
@@ -248,7 +246,7 @@ export function LessonsPage({ courseLinks, objectives, library, onLoadProgressSu
     return <section className="single-page-detail">
       {externalEditor}
       {isStudentMode && <IconButton plain label="교안 목록" onClick={() => setLocation({}, true)}><ChevronLeft aria-hidden="true" size={18} /></IconButton>}
-      {isStudentMode ? <StudentExternalLessonView lesson={selectedExternal} onNotify={onNotify} /> : <ExternalLessonDetail lesson={selectedExternal} onEdit={canEditStudio && standaloneExternal.includes(selectedExternal) ? () => setExternalModal(selectedExternal) : undefined} onBack={() => setLocation({}, true)} onNotify={onNotify} />}
+      {isStudentMode ? <StudentExternalLessonView lesson={selectedExternal} practiceLaunch={practiceLaunch} onNotify={onNotify} /> : <ExternalLessonDetail lesson={selectedExternal} onEdit={canEditStudio && standaloneExternal.includes(selectedExternal) ? () => setExternalModal(selectedExternal) : undefined} onBack={() => setLocation({}, true)} onNotify={onNotify} />}
     </section>;
   }
 
@@ -287,7 +285,7 @@ export function LessonsPage({ courseLinks, objectives, library, onLoadProgressSu
         <div className={book.studyArea}>
         <div className={book.chapter}>
           {selectedChapter ? <>
-            {selectedChapter.kind === "external" ? (isStudentMode ? <StudentExternalLessonView lesson={selectedChapter} onNotify={onNotify} /> : <ExternalLessonDetail lesson={selectedChapter} onBack={() => setLocation({ collection: selectedCollection.id })} onNotify={onNotify} />) : isStudentMode
+            {selectedChapter.kind === "external" ? (isStudentMode ? <StudentExternalLessonView lesson={selectedChapter} practiceLaunch={practiceLaunch} onNotify={onNotify} /> : <ExternalLessonDetail lesson={selectedChapter} onBack={() => setLocation({ collection: selectedCollection.id })} onNotify={onNotify} />) : isStudentMode
               ? <StudentLessonPreview studio={studio} activeUnitId={activeUnitId} key={selectedChapter.id} lesson={selectedChapter} onActiveUnitChange={(unitId, replace) => selectUnit(selectedChapter, unitId, replace)} onCompleteUnit={onCompleteUnit} onLoadProgress={onLoadProgress} onProgressChange={progressOverview.update} onRunCode={onRunCode} onSubmitCode={onSubmitCode} runtimeQuery={runtimeQuery} tutoring={tutoring} />
               : <LessonEditor previousChapter={before && (() => goToChapter(before, before.units?.[before.units.length - 1]?.id))} nextChapter={after && { title: after.title, go: () => goToChapter(after) }} moving={editor.busy} chapterAction={chapterAction?.chapter === selectedChapter.id ? chapterAction : undefined} onChapterActionDone={() => setChapterAction(undefined)} headerHost={editorHeader} editing={editing} canEdit={canEditStudio} saveBeforeLeaving={editor.saveBeforeLeaving}
                 onChangeEditing={next => {
@@ -323,7 +321,7 @@ export function LessonsPage({ courseLinks, objectives, library, onLoadProgressSu
     <AsyncStateNotice error={loadState.error} isLoading={loadState.isLoading} isPending={false} onRetry={loadState.retry} />
     {!isStudentMode && library
       ? <LessonLibraryIndex access={library.access} courses={courseLinks?.courses ?? []} showMineFilter={library.showMineFilter} initialQuery={query} onOpen={setLocation} revision={collections} tracks={library.tracks} />
-      : <LessonLibraryContent sites={<LearningSites staff={false} lessons={standaloneExternal} query={query} />} hasSites={matchingSites(standaloneExternal, query).length > 0} collections={collections} visibleCollections={visibleCollections} visibleLessons={visibleLessons} query={query} loadState={loadState} onLoadMyLearning={onLoadMyLearning} setLocation={setLocation} />}
+      : <LessonLibraryContent sites={<LearningSites staff={false} practiceLaunch={practiceLaunch} lessons={standaloneExternal} query={query} />} hasSites={matchingSites(standaloneExternal, query).length > 0} collections={collections} visibleCollections={visibleCollections} visibleLessons={visibleLessons} query={query} loadState={loadState} onLoadMyLearning={onLoadMyLearning} setLocation={setLocation} />}
     {canEditStudio && chooseProgress && <Modal title="학습 현황을 볼 교안 선택" onClose={() => setChooseProgress(false)}>
       <div className={styles.progressChoices}>{collections.map(item => <button className="ghost-button" type="button" key={item.id} onClick={() => {
         setChooseProgress(false);
