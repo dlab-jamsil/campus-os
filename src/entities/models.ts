@@ -297,6 +297,7 @@ export type LessonUnitProgress = {
   visitedAt?: string | null;
   submissionBlockIds: string[];
   correctSubmissionBlockIds?: string[];
+  guideAvailable?: boolean;
   latestCorrectSubmissionBlockIds?: string[];
   readyQuestionBlockIds?: string[];
 };

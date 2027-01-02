@@ -52,7 +52,8 @@ for (const width of [390, 768, 1280]) test(`${width}px 강의 홈에서 목차�
     }
   }
   await expect(rail.locator("[aria-current=page]")).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole("button", { name: "실습 완료" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "실습 완료" })).toHaveCount(0);
+  await expect(page.getByText(/자동 채점이 없는 실습/)).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath(`practice-${width}.png`) });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

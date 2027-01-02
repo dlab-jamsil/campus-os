@@ -76,16 +76,7 @@ export function ClassroomGuide({
                       onChange={(e) => setGuide({ ...guide, instructorNote: e.target.value })}
                     />
                   </label>
-                  <label>
-                    <span>
-                      <input
-                        type="checkbox"
-                        checked={guide.afterAttempt}
-                        onChange={(e) => setGuide({ ...guide, afterAttempt: e.target.checked })}
-                      />{" "}
-                      문제를 제출한 학생에게 해설 열기
-                    </span>
-                  </label>
+                  <p>학생은 이 페이지의 모든 문제를 제출한 뒤 해설을 볼 수 있어요.</p>
                   <button
                     className="primary-button"
                     disabled={busy}
