@@ -115,14 +115,19 @@ export function LessonObjectives({ access, collectionId, chapters, onDirtyChange
     requestAnimationFrame(() => document.getElementById(`objective-${next.id}-title`)?.focus());
   };
 
-  const submit = async (version = set?.version ?? null) => {
-    if (!set || saving) return;
+  const submit = async (base = set) => {
+    if (!base || saving) return;
     const local = validateDrafts(drafts);
     setFormMessage("");
     if (local.size) { setErrors(local); focusFirstError(); return; }
     setSaving(true); setErrors(new Map());
     try {
-      apply(await saveSet(owner, toInput(version, drafts)));
+      // 충돌 후 내 내용으로 저장할 때도 편집할 수 없는 챕터 연결은 최신본을 따른다.
+      const links = new Map(base.items.map(item => [item.objectiveKey, item.lessonIds]));
+      const items = drafts.map(draft => draft.objectiveKey
+        ? { ...draft, lessonIds: links.get(draft.objectiveKey) ?? draft.lessonIds }
+        : draft);
+      apply(await saveSet(owner, toInput(base.version, items)));
       onNotify("평가지표를 저장했습니다.");
       requestAnimationFrame(() => summary.current?.focus());
     } catch (cause) {
@@ -158,7 +163,7 @@ export function LessonObjectives({ access, collectionId, chapters, onDirtyChange
     if (!dirty || sameDrafts(drafts, toDrafts(latest.items))) { apply(latest); return; }
     generation.current += 1;
     setSet(latest); setSaved(toDrafts(latest.items)); setConflict(null);
-    void submit(latest.version);
+    void submit(latest);
   };
   const useLatest = async () => {
     const latest = conflict?.latest;
@@ -204,7 +209,7 @@ export function LessonObjectives({ access, collectionId, chapters, onDirtyChange
         <p>{set.items.length ? "저장하면 모든 평가지표가 삭제돼요." : "아직 평가지표가 없어요. 지표를 추가해 목표와 채점 단계를 적어 주세요."}</p>
       </div> : <ol className={styles.rows} aria-label="평가지표 목록">
         {drafts.map((draft, index) => <li key={draft.id}>
-          <LessonObjectiveRow draft={draft} index={index} count={drafts.length} chapters={chapters} errors={errors} disabled={saving}
+          <LessonObjectiveRow draft={draft} index={index} count={drafts.length} errors={errors} disabled={saving}
             onChange={next => update(index, next)} onMove={offset => move(index, offset)} onRemove={() => void remove(index)} />
         </li>)}
       </ol>}

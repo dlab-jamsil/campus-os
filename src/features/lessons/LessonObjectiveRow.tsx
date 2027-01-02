@@ -8,7 +8,6 @@ type Props = {
   draft: ObjectiveDraft;
   index: number;
   count: number;
-  chapters: { id: string; title: string }[];
   errors: Map<string, string>;
   disabled: boolean;
   onChange: (next: ObjectiveDraft) => void;
@@ -18,7 +17,7 @@ type Props = {
 
 const levelOptions = Array.from({ length: objectiveLimits.maxLevels - objectiveLimits.minLevels + 1 }, (_, i) => i + objectiveLimits.minLevels);
 
-export function LessonObjectiveRow({ draft, index, count, chapters, errors, disabled, onChange, onMove, onRemove }: Props) {
+export function LessonObjectiveRow({ draft, index, count, errors, disabled, onChange, onMove, onRemove }: Props) {
   const base = `items[${index}]`;
   const id = (path: string) => `objective-${draft.id}-${path.replace(/[^a-z0-9]+/gi, "-")}`;
   // 오류가 있는 입력칸에 aria-invalid와 안내 문장을 연결합니다.
@@ -38,8 +37,6 @@ export function LessonObjectiveRow({ draft, index, count, chapters, errors, disa
   };
   const setRubric = (level: number, field: "label" | "descriptor", value: string) =>
     onChange({ ...draft, rubric: draft.rubric.map((row, i) => i === level ? { ...row, [field]: value, edited: true } : row) });
-  const toggleChapter = (chapterId: string, checked: boolean) =>
-    onChange({ ...draft, lessonIds: checked ? chapters.map(item => item.id).filter(value => value === chapterId || draft.lessonIds.includes(value)) : draft.lessonIds.filter(value => value !== chapterId) });
 
   return <section className={styles.row} aria-labelledby={id("heading")}>
     <div className={styles.rowHead}>
@@ -89,14 +86,5 @@ export function LessonObjectiveRow({ draft, index, count, chapters, errors, disa
         })}
       </ol>
     </fieldset>
-    {chapters.length > 0 && <fieldset className={styles.chapters} disabled={disabled} {...invalid(`${base}.lessonIds`)}>
-      <legend>관련 챕터</legend>
-      <div>{chapters.map(chapter => <label key={chapter.id}>
-        <input type="checkbox" checked={draft.lessonIds.includes(chapter.id)} disabled={!draft.lessonIds.includes(chapter.id) && draft.lessonIds.length >= objectiveLimits.lessons} onChange={event => toggleChapter(chapter.id, event.target.checked)} />
-        <span>{chapter.title}</span>
-      </label>)}</div>
-      {draft.lessonIds.length >= objectiveLimits.lessons && <p className={styles.hint}>관련 챕터는 지표마다 {objectiveLimits.lessons}개까지 고를 수 있어요.</p>}
-      {message(`${base}.lessonIds`)}
-    </fieldset>}
   </section>;
 }
