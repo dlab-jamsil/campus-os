@@ -18,7 +18,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
       await page.getByRole("button", { name: "왼쪽 메뉴 접기" }).press("Enter");
       await page.getByRole("button", { name: "왼쪽 메뉴 펼치기" }).press("Enter");
     }
-    await expect(grade.getByRole("option")).toHaveText(["전체", "초등", "중등", "고등"]);
+    expect(await grade.getByRole("option").evaluateAll(options => options.map(option => option.getAttribute("value")))).toEqual(["", "초등", "중등", "고등", "대1", "대2", "대3", "대4"]);
     await expect(page.getByRole("row", { name: /샘플학생01/ })).toBeVisible();
 
     const actionsBox = (await group.boundingBox())!;

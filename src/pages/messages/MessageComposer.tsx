@@ -28,6 +28,7 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
   const feedback = useActionFeedback();
   const missingId = useId();
   const [previewOpen, setPreviewOpen] = useState(false);
+  const recipients = useRef<HTMLElement>(null);
   const submitting = useRef(false);
   const [title, setTitle] = useState(""); const [targetType, setTargetType] = useState<MessageTargetType>("STUDENT");
   const [content, setContent] = useState(""); const [scheduledAt, setScheduledAt] = useState("");
@@ -167,7 +168,7 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
   };
 
  return <div className={styles.workspace} onFocusCapture={rememberField}>{feedback.notice}
-      <article className={`section-panel ${styles.recipients}`} aria-label="발송 대상">
+      <article className={`section-panel ${styles.recipients}`} ref={recipients} tabIndex={-1} aria-label="발송 대상">
         <div className={styles.sectionHeading}><h3>대상 선택</h3>{selectedCount !== null && <span>{selectedCount}명 선택</span>}</div>
         <label className={styles.wideField}><span>대상 조건</span><select disabled={isPending} onChange={(event) => { setTargetType(event.target.value as MessageTargetType); setPreviewOpen(false); }} value={targetType}>{composeTargets.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         {isStudentTarget ? <fieldset className={styles.recipientScope} disabled={isPending}><legend>받는 사람</legend>{(["primary", "all"] as const).map(scope => <label key={scope}><input checked={guardianScope === scope} name="guardianScope" onChange={() => { setGuardianScope(scope); setPreviewOpen(false); }} type="radio" />{recipientScopeLabels[scope]}</label>)}<small>{guardianScope === "primary" ? "학생마다 대표 보호자 한 명에게 보냅니다." : "학생마다 등록된 보호자 모두에게 보냅니다."}{guardianScope === "all" && !personalized && " 같은 번호는 한 번만 보냅니다."}</small>{personalized && <small>같은 번호가 여러 학생의 보호자로 등록돼 있으면 학생마다 따로 보냅니다.</small>}</fieldset>
@@ -180,6 +181,13 @@ export function MessageComposer({ templates, students, onLoadGuardians, students
       </article>
       <article className={`section-panel ${styles.composer}`}>
       <div className={styles.sectionHeading}><h3>문자 작성</h3></div>
+      {isStudentTarget && studentIds.length > 0 && <div className={styles.sectionHeading}>
+        <span>선택한 학생 {studentIds.length}명, {guardianScope === "primary" ? "대표 보호자" : "등록된 보호자 모두"}</span>
+        <button type="button" className="secondary-button" disabled={isPending} onClick={() => {
+          recipients.current?.focus({ preventScroll: true });
+          recipients.current?.scrollIntoView({ block: "start" });
+        }}>대상 변경</button>
+      </div>}
       <fieldset disabled={isPending} className={styles.composeFields} onChange={() => setPreviewOpen(false)}>
       <div className={styles.formGrid}>
         <label><span>템플릿</span>

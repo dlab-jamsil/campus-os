@@ -65,16 +65,19 @@ export function MessageTargetPicker({ studentLabel, students, isLoading, error, 
   if (students.length === 0) return <p className={styles.hint}>보낼 수 있는 재원생이 없습니다.</p>;
 
   return <div className={styles.picker}>
+      <input aria-label="이름 검색" className={styles.search} disabled={disabled || selectedOnly} onChange={event => setSearch(event.target.value)} placeholder="이름 검색" type="search" value={selectedOnly ? "" : search} />
+    <details className={styles.conditions}>
+      <summary>반·학년·담당 선생님 조건{withConditions && " (적용 중)"}</summary>
     <ConditionGroup disabled={disabled} legend="반" onToggle={id => toggleCondition("classIds", id)} options={options.classes} selected={conditions.classIds} />
     <ConditionGroup disabled={disabled} legend="학년" onToggle={id => toggleCondition("grades", id)} options={options.grades.map(grade => ({ id: grade, label: grade }))} selected={conditions.grades} />
     <ConditionGroup disabled={disabled} legend="담당 선생님" onToggle={id => toggleCondition("instructorIds", id)} options={options.instructors} selected={conditions.instructorIds} />
+    </details>
     <div className={styles.matchBar}>
       <p aria-live="polite" role="status">{withConditions ? <>조건에 맞는 학생 <strong>{matched.length}명</strong>{excludedCount > 0 && ` · ${excludedCount}명 제외`}</> : "반·학년·담당 선생님을 고르면 조건에 맞는 학생이 모두 선택됩니다. 한 명씩 고를 수도 있습니다."}</p>
       {withConditions && <button className={`ghost-button ${styles.textButton}`} disabled={disabled} onClick={() => { onConditionsChange({ classIds: [], grades: [], instructorIds: [] }); onSelectionChange(setMatchAll(true)); }} type="button">조건 지우기</button>}
     </div>
     <div className={styles.listTools}>
       <label className={styles.selectAll}><input checked={withConditions && matched.length > 0 && selectedIds.size === matched.length} disabled={disabled || !withConditions || matched.length === 0} onChange={() => onSelectionChange(setMatchAll(!(allMode && excludedCount === 0)))} ref={selectAll} type="checkbox" />조건에 맞는 학생 모두 선택</label>
-      <input aria-label="이름 검색" className={styles.search} disabled={disabled || selectedOnly} onChange={event => setSearch(event.target.value)} placeholder="이름 검색" type="search" value={selectedOnly ? "" : search} />
     </div>
     {(selectedOnly || deferredSearch || selectedIds.size > 0) && <div className={styles.selectionReview}>
       <span role="status">{!selectedOnly && deferredSearch && `검색 결과 ${visible.length}명 · `}선택한 학생 총 {selectedIds.size}명</span>
