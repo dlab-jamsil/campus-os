@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, ApiResponse } from "../../../shared/api/api-client";
 import { asArray, asEnum, asId, asIsoInstant, asNonNegativeInteger, asNullableIsoInstant, asRecord, asString } from "../../../shared/api/wire-contract";
-import type { LessonTutoringEvent, LessonTutoringSession, LessonTutoringTicket } from "../../models";
+import type { LessonTutoringStudent, LessonTutoringEvent, LessonTutoringSession, LessonTutoringTicket } from "../../models";
 
 export type LessonTutoringRequester = { request<T>(path: string, options?: ApiRequestOptions): Promise<ApiResponse<T>> };
 
@@ -63,6 +63,19 @@ export const parseLessonTutoringSocketMessage = (value: unknown) => {
     return { type, code: asString(item.code, "message.code"), message: asString(item.message, "message.message") } as const;
   }
   return parseLessonTutoringEvent(item, "message");
+};
+
+export const listLessonTutoringStudents = async (requester: LessonTutoringRequester, lessonId: string, signal: AbortSignal): Promise<LessonTutoringStudent[]> => {
+  const response = await requester.request(`/v1/lesson-tutoring/lessons/${encodeURIComponent(lessonId)}/students`, { signal });
+  return asArray(response.data, "response").map((value, index) => {
+    const path = `response[${index}]`;
+    const item = asRecord(value, path);
+    return {
+      id: String(asId(item.studentId, `${path}.studentId`)),
+      name: asString(item.name, `${path}.name`),
+      grade: item.grade == null ? "" : asString(item.grade, `${path}.grade`),
+    };
+  });
 };
 
 export const issueLessonTutoringTicket = async (requester: LessonTutoringRequester, sessionId: string): Promise<LessonTutoringTicket> => {

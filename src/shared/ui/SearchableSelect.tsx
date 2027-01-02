@@ -57,6 +57,16 @@ export function SearchableSelect({ ariaLabel, autoFocus = false, disabled = fals
     if (open && listPlacement === "inline") popup.current?.scrollIntoView?.({ block: "nearest" });
   }, [open, listPlacement, status, filtered.length]);
 
+  useEffect(() => {
+    const list = popup.current;
+    const option = list?.querySelector<HTMLElement>('[data-active="true"]');
+    if (!list || !option) return;
+    const bounds = list.getBoundingClientRect();
+    const item = option.getBoundingClientRect();
+    if (item.top < bounds.top) list.scrollTop -= bounds.top - item.top;
+    else if (item.bottom > bounds.bottom) list.scrollTop += item.bottom - bounds.bottom;
+  }, [activeOption?.value]);
+
   const openList = () => {
     if (disabled) return;
     if (!remote) setLocalQuery("");
@@ -66,6 +76,7 @@ export function SearchableSelect({ ariaLabel, autoFocus = false, disabled = fals
   const close = () => { setOpen(false); if (!remote) setLocalQuery(""); };
   const choose = (option: SearchableOption) => { onChange(option.value); close(); input.current?.focus(); };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       if (!open) return openList();
@@ -110,8 +121,9 @@ export function SearchableSelect({ ariaLabel, autoFocus = false, disabled = fals
       disabled={disabled}
       onChange={(event) => { setQuery(event.target.value); setActive(0); if (!open) setOpen(true); }}
       onClick={() => { if (!open) openList(); }}
+      onFocus={(event) => { if (!open && !remote) event.currentTarget.select(); }}
       onKeyDown={onKeyDown}
-      placeholder={!remote && selected ? selected.label : placeholder}
+      placeholder={!open && !remote && selected ? selected.label : placeholder}
       role="combobox"
       value={open || remote ? query : selected?.label ?? ""}
     />

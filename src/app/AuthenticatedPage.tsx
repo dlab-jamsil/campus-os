@@ -117,27 +117,16 @@ export function AuthenticatedPage({ activePage, attendanceRoute, canEditCurricul
       .filter((item) => item.status !== "cancelled")
       .map((item) => ({ id: item.id, classId: item.classId, startsAt: item.startsAt, endsAt: item.endsAt, date: item.date, time: `${item.startsAt.slice(0, 5)} ~ ${item.endsAt.slice(0, 5)}`, course: item.courseName, roster: item.roster, room: item.room || "미지정" }));
   }, [isActualTeacher, isTeacherFixturePreview, mineSessions, session.id, sessions]);
-  const tutoringStudents = useMemo(() => {
-    const students = new Map<string, { id: string; name: string; grade: string; courseIds: Set<string> }>();
-    mineSessions
-      .filter((item) => item.instructor?.id === session.id && item.status !== "cancelled")
-      .forEach((item) => item.roster.forEach((student) => {
-        const current = students.get(student.id) ?? { ...student, courseIds: new Set<string>() };
-        current.courseIds.add(item.courseId);
-        students.set(student.id, current);
-      }));
-    return [...students.values()].map((student) => ({ ...student, courseIds: [...student.courseIds] }));
-  }, [mineSessions, session.id]);
   const tutoring = useMemo<LessonTutoringAccess | undefined>(() => {
     if (session.role !== "teacher" && session.role !== "student") return undefined;
     return {
       actor: { accountId: session.id, displayName: session.displayName, role: session.role },
-      students: session.role === "teacher" ? tutoringStudents : [],
+      loadStudents: data.lessons.loadTutoringStudents,
       openWorkspace: data.lessons.commands.openWorkspace.execute,
       events: (sessionId, afterRevision) => data.lessons.commands.loadCodeEvents.execute({ sessionId, afterRevision }),
       issueTicket: data.lessons.commands.issueTutoringTicket.execute,
     };
-  }, [data.lessons.commands.openWorkspace.execute, data.lessons.commands.loadCodeEvents.execute, data.lessons.commands.issueTutoringTicket.execute, session.displayName, session.id, session.role, tutoringStudents]);
+  }, [data.lessons.commands.openWorkspace.execute, data.lessons.commands.loadCodeEvents.execute, data.lessons.commands.issueTutoringTicket.execute, session.displayName, session.id, session.role, data.lessons.loadTutoringStudents]);
   const operationPanelProps = {
     isAdmin: session.role === "admin", onEditOperationLog: data.operations.commands.edit.execute, onLoadOperationHistory: data.operations.history,
     currentAccountId: session.id, error: data.operations.query.error, filters: data.operations.query.data.filters,

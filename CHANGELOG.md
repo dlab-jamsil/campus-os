@@ -8,6 +8,8 @@
 
 - 처음 보는 긴 교안은 본문 끝에서 문제를 펼치고 복습할 때는 바로 보여 준다. ([#262](https://github.com/dlab-jamsil/campus-os/issues/262))
 
+- 교안에서 학생 이름이나 학년을 검색하고 같은 학년의 동명이인은 학생 번호로 구분해 코드를 열 수 있다. ([#293](https://github.com/dlab-jamsil/campus-os/issues/293))
+
 - 교안 본문에서 예제 코드를 수정하고 실행 결과를 바로 확인할 수 있다. ([#261](https://github.com/dlab-jamsil/campus-os/issues/261))
 
 - 학생 관리에서 재원생을 먼저 보여 주고 목록과 전체 정보에서 재원과 퇴원을 다른 색으로 표시한다. ([#256](https://github.com/dlab-jamsil/campus-os/issues/256))
