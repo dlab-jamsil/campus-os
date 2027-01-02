@@ -22,7 +22,7 @@ test("학생은 로드맵이 없어도 저장된 다음 페이지부터 학습�
     }] });
   });
   await page.goto("/dashboard"); await loginAs(page, "샘플학생01");
-  await expect(page.getByRole("heading", { name: "오늘 이어서 볼 교안", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "내 교안", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "이어서 학습", exact: true })).toBeEnabled();
   expect(summaryRequests).toBe(1);
   expect(chapterRequests).toEqual([]);
@@ -56,9 +56,10 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
   test(`학생 학습 진입은 ${viewport.width}px에서 버튼과 제목을 함께 보여준다`, async ({ page }, info) => {
     await page.setViewportSize(viewport);
     await page.goto("/dashboard"); await loginAs(page, "샘플학생01");
-    const title = page.getByRole("heading", { name: "오늘 이어서 볼 교안", exact: true });
-    const action = page.getByRole("button", { name: "이어서 학습", exact: true });
+    const title = page.getByRole("heading", { name: "내 교안", exact: true });
+    const action = page.getByRole("button", { name: "학습 시작", exact: true });
     await expect(action).toBeVisible();
+    await expect(page.getByRole("button", { name: "이어서 학습" })).toHaveCount(0);
     const notices = page.getByRole("article", { name: "출결·보강 일정" });
     await expect(notices.getByText(/보강 예정/)).toBeVisible();
     const neutral = await notices.getByText(/보강 예정/).evaluate(node => getComputedStyle(node).color);
@@ -68,6 +69,8 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 768, height: 1024
     expect(titleBox!.y).toBeLessThan(actionBox!.y);
     expect(actionBox!.y + actionBox!.height).toBeLessThanOrEqual(viewport.height);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await action.click();
+    await expect(page).toHaveURL(/collection=601&chapter=201&page=401/);
   });
 }
 
@@ -101,4 +104,33 @@ test("학생 홈에서 보강 예정·완료 결석은 중립색, 미등록 결�
     await page.setViewportSize(viewport);
     await page.screenshot({ path: info.outputPath(`makeup-${viewport.width}.png`), fullPage: true });
   }
+});
+
+test("교안 목록은 시작 전 교안을 다음 교안으로 추천받아도 이어서 학습으로 표시하지 않는다", async ({ page }) => {
+  await page.route("**/api/v1/lessons/my-learning", route => route.fulfill({ json: {
+    continue: { collectionId: 601, collectionTitle: "파이썬 기초 학습 순서", lessonId: 201, chapterTitle: "기초",
+      unitId: 401, unitSequence: 1, unitTitle: "첫 페이지", completedUnitCount: 0, totalUnitCount: 4 },
+    collections: [{ collectionId: 601, title: "파이썬 기초 학습 순서", state: "NOT_STARTED", completedUnitCount: 0,
+      totalUnitCount: 4, completedChapterCount: 0, totalChapterCount: 1, lastLearnedAt: null }],
+  } }));
+  await page.goto("/lessons");
+  await loginAs(page, "샘플학생01");
+  const group = page.getByRole("region", { name: "시작 전" });
+  await expect(group.getByRole("button", { name: /파이썬 기초 학습 순서/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "이어서 학습" })).toHaveCount(0);
+});
+
+test("학생 홈에서 모든 페이지를 마친 교안은 다시 보기로 표시한다", async ({ page }) => {
+  await page.route("**/api/v1/lessons/progress-summary", route => route.fulfill({ json: [{
+    lessonId: 201, units: [401, 402, 403, 404].map(unitId => ({
+      unitId, completedAt: "2026-09-12T01:00:00Z", visitedAt: null, completedBySubmission: false,
+      graded: true, score: null, answerStatuses: [], finalResult: "READ",
+    })),
+  }] }));
+  await page.goto("/dashboard");
+  await loginAs(page, "샘플학생01");
+  const panel = page.getByRole("region", { name: "내 교안" });
+  await expect(panel.getByText("모든 페이지 학습 완료")).toBeVisible();
+  await panel.getByRole("button", { name: "다시 보기" }).click();
+  await expect(page).toHaveURL(/collection=601&chapter=201&page=404/);
 });

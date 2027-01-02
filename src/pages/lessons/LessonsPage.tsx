@@ -253,7 +253,7 @@ export function LessonsPage({ courseLinks, objectives, library, onLoadProgressSu
   }
 
   if (selectedCollection) {
-    if (isStudentMode && !chapterId && !legacyLessonId && chapters.some((chapter) => (chapter.units?.length ?? 0) > 0)) return <section className="section-panel" aria-live="polite"><h2>{selectedCollection.title}</h2><p>{progressOverview.error || "이어서 학습할 위치를 확인하고 있습니다."}</p>{progressOverview.error && <button className="ghost-button" onClick={progressOverview.retry} type="button">진도 다시 불러오기</button>}</section>;
+    if (isStudentMode && !chapterId && !legacyLessonId && chapters.some((chapter) => (chapter.units?.length ?? 0) > 0)) return <section className="section-panel" aria-live="polite"><h2>{selectedCollection.title}</h2><p>{progressOverview.error || "학습 진도를 확인하고 있습니다."}</p>{progressOverview.error && <button className="ghost-button" onClick={progressOverview.retry} type="button">진도 다시 불러오기</button>}</section>;
     const selectedUnits = selectedChapter?.units ?? [];
     const activeUnitId = isStudentMode ? (selectedUnits.some((unit) => unit.id === pageId) ? pageId : null) : pageId ?? selectedUnits[0]?.id ?? null;
     const selectUnit = (chapter: Lesson, unitId: string, replace = false) => setLocation({ collection: selectedCollection.id, chapter: chapter.id, page: unitId }, replace);
