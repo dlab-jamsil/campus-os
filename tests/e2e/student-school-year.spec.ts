@@ -1,0 +1,30 @@
+import { expect, loginAs, test } from "./support/core-flow-fixture";
+import { reviewCapture } from "./support/review-capture";
+import { schoolGrade } from "../../src/entities/student/school-year";
+
+test("한국 시간 기준 연초와 개학 경계에서만 예비 학년을 표시한다", () => {
+  const start = new Date("2026-12-31T15:00:00Z");
+  expect(schoolGrade("초5", "active", new Date(+start - 1))).toBe("초5");
+  expect(schoolGrade("초6", "paused", start)).toBe("예비 중1");
+  expect(schoolGrade("중3", "active", new Date("2027-02-28T14:59:59Z"))).toBe("예비 고1");
+  expect(schoolGrade("고1", "active", new Date("2027-02-28T15:00:00Z"))).toBe("고1");
+  expect(schoolGrade("초5", "withdrawn", start)).toBe("초5");
+  for (const grade of ["고3", "20살", "5", ""]) expect(schoolGrade(grade, "active", start)).toBe(grade);
+});
+
+for (const width of [390, 768, 1280]) {
+  test(`${width}px 예비 학년을 표시해도 현재 학년으로 조회한다`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
+    await page.clock.setFixedTime(new Date("2027-01-02T03:00:00Z"));
+    await page.goto("/students");
+    await loginAs(page, "관리자");
+    const row = page.getByRole("row", { name: /샘플학생01/ }).first();
+    await expect(row).toContainText("예비 초6");
+    const filter = page.getByRole("combobox", { name: "학년 필터" });
+    await filter.selectOption("초5");
+    await expect(filter).toHaveValue("초5");
+    await expect(row).toContainText("예비 초6");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await page.screenshot({ path: reviewCapture(`282/students-${width}.png`), animations: "disabled" });
+  });
+}
