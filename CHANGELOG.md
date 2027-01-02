@@ -2,6 +2,7 @@
 
 ## 미출시
 
+- 로그인 실패로 계정이 잠기거나 이미 잠긴 계정으로 로그인하면 잠금 상태와 해제 방법을 안내한다. ([#310](https://github.com/dlab-jamsil/campus-os/issues/310))
 - 교안 예제에서 코드 편집과 실시간 입력을 지원하고 들여쓰기를 네 칸으로 맞췄습니다. 학생은 모든 문제를 제출한 뒤 해설을 볼 수 있고 실습을 읽기 완료로 처리할 수 없습니다. ([#305](https://github.com/dlab-jamsil/campus-os/issues/305))
 - 진도표에서 학생의 풀이 결과와 평가지표에 연결된 챕터 기록을 확인하고 답안이나 코드로 바로 이동할 수 있다. ([#306](https://github.com/dlab-jamsil/campus-os/issues/306))
 - 캠퍼스와 AI Studio에서 학생 로그인과 로그아웃을 공유할 수 있다. ([#299](https://github.com/dlab-jamsil/campus-os/issues/299))

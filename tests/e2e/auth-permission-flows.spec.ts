@@ -25,6 +25,23 @@ test("잘못된 로그인은 세션 만료와 다른 안내를 표시한다", as
   await expect(page.getByRole("heading", { name: "로그인" })).toBeVisible();
 });
 
+test("잠긴 계정은 로그인 화면에서 잠금 해제 방법을 안내한다", async ({ page }) => {
+  await page.route("**/v1/auth/login", (route) => route.fulfill({
+    status: 401, json: { code: "ACCOUNT_LOCKED", message: "untrusted error" },
+  }));
+  await page.goto("/");
+  await page.getByLabel("아이디", { exact: true }).fill("young");
+  await page.getByLabel("비밀번호", { exact: true }).fill("test-password");
+  await page.getByRole("button", { name: "로그인", exact: true }).click();
+
+  await expect(page.getByRole("alert")).toHaveText("계정이 잠겼습니다. 학원에 잠금 해제를 요청해 주세요.");
+  await expect(page.getByRole("heading", { name: "로그인" })).toBeVisible();
+  for (const width of [390, 768, 1280]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
+    await expect(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test("저장된 refresh가 만료되면 원래 화면 대신 세션 만료 안내를 표시한다", async ({ page }) => {
   await page.unroute("**/api/v1/**");
   await installAuthMock(page, { rejectRefresh: true });

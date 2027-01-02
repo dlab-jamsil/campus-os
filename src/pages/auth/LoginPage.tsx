@@ -43,7 +43,9 @@ export function LoginPage({ description = "등록된 계정으로 접속하세�
       else window.localStorage.removeItem(SAVED_LOGIN_ID_KEY);
     } catch (error) {
       if (isApiError(error) && error.kind === "unauthorized") {
-        setLoginError("아이디 또는 비밀번호를 확인해 주세요.");
+        const { details } = error;
+        const locked = typeof details === "object" && details !== null && "code" in details && details.code === "ACCOUNT_LOCKED";
+        setLoginError(locked ? "계정이 잠겼습니다. 학원에 잠금 해제를 요청해 주세요." : "아이디 또는 비밀번호를 확인해 주세요.");
       } else if (isApiError(error) && error.kind === "forbidden") {
         setLoginError("계정 권한을 확인할 수 없습니다. 캠퍼스 관리자에게 문의해 주세요.");
       } else if (isApiError(error) && error.kind === "timeout") {
