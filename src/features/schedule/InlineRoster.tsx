@@ -1,6 +1,7 @@
 import { EnrollmentConflict, enrollmentConflict, transferPrompt } from "./EnrollmentConflict";
 import { StudentLink } from "../../entities/StudyLinks";
 import { ChevronLeft, ChevronRight, Users, Plus, X } from "lucide-react";
+import { isApiError } from "../../shared/api/api-error";
 import { useConfirmation } from "../../shared/ui/useConfirmation";
 import { IconButton } from "../../shared/ui/IconButton";
 import { useEffect, useId, useRef, useState } from "react";
@@ -158,7 +159,14 @@ function RosterEditor({ classId, className, sessionId, roster, commands, onClose
       setIndex(-1);
       setRevision((n) => n + 1);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "학생 명단을 저장하지 못했습니다.");
+      if (!targetSession && conflict?.source && isApiError(cause) && cause.status === 409) {
+        setIndex(-1);
+        setEnterKey("");
+        setRevision((n) => n + 1);
+        setError("수강 정보가 변경되었습니다. 최신 명단에서 이동할 반을 다시 확인해 주세요.");
+      } else {
+        setError(cause instanceof Error ? cause.message : "학생 명단을 저장하지 못했습니다.");
+      }
     } finally {
       busy.current = false;
       setPending(false);

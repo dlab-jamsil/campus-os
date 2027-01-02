@@ -71,3 +71,43 @@ test("학생 배정에서 구버전과 여러 수업 충돌은 차단", async ({
   await expect(drawer.getByText(/최신 명단을 다시/)).toBeVisible();
   await expect(drawer.getByRole("button", { name: /학생샘플/ })).toBeEnabled();
 });
+
+test("오늘 명단에서 정규 이동 충돌 후 새 수강을 다시 확인한다", async ({ page }) => {
+  const writes: unknown[] = [];
+  const updated = { ...source, enrollmentId: 902, enrollmentVersion: 4, className: "변경된 토요반" };
+  await page.route("**/academic/classes/46007/enrollment-candidates?**", route => {
+    if (!writes.length) return route.fallback();
+    const items = [{ ...content[0], activeEnrollments: [updated] }];
+    return route.fulfill({ json: { content: items, page: 0, size: 12, totalElements: 1, totalPages: 1 } });
+  });
+  await page.route("**/academic/classes/46007/enrollment-transfers", route => {
+    writes.push(route.request().postDataJSON().source);
+    return writes.length === 1
+      ? route.fulfill({ status: 409, json: { message: "명단 변경" } })
+      : route.fulfill({ json: { items: [{ source: {}, target: {} }] } });
+  });
+  await page.goto("/schedule");
+  await loginAs(page, "관리자");
+  await page.getByRole("tab", { name: "오늘 수업" }).click();
+  const card = page.getByRole("group", { name: "토요 파이썬 수업", exact: true });
+  await card.getByRole("button", { name: "학생 명단 편집" }).click();
+  await card.getByRole("button", { name: "정규 수강", exact: true }).click();
+  await card.getByRole("button", { name: "학생 추가" }).click();
+  const input = card.getByRole("combobox");
+  await input.fill("학생샘");
+  const candidate = card.getByRole("option", { name: /학생샘플/ });
+  await expect(candidate).toContainText("토요 기초반");
+  await input.press("ArrowDown");
+  await input.press("Enter");
+  const confirm = page.getByRole("button", { name: "정규 수강 이동" });
+  await confirm.click();
+  await expect(candidate).toContainText("변경된 토요반");
+  await expect(input).toHaveValue("학생샘");
+  await expect(candidate).toHaveAttribute("aria-selected", "false");
+  await expect(confirm).toHaveCount(0);
+  await candidate.click();
+  await expect(page.getByRole("dialog")).toContainText("변경된 토요반");
+  expect(writes).toEqual([{ enrollmentId: 901, sourceVersion: 3 }]);
+  await confirm.click();
+  await expect.poll(() => writes).toEqual([{ enrollmentId: 901, sourceVersion: 3 }, { enrollmentId: 902, sourceVersion: 4 }]);
+});
