@@ -54,7 +54,7 @@ export function ExecutableCodeBlock({ autoFocus, fillAvailableSpace = false, blo
     busy.current = true; const currentRevision = revision.current;
     setIsRunning(true); setError(""); setResult(null);
     try { const request = { lessonId, unitId, blockId, language, code, input }; const next = interactive ? await session.start({ ...request, gui, screen: screenSize.split(",").map(Number) as [number, number] }) : await onRun(request); if (revision.current === currentRevision) setResult(next); }
-    catch (cause) { setResult(null); setError(cause instanceof Error ? cause.message : "코드를 실행하지 못했습니다."); }
+    catch (cause) { if (revision.current !== currentRevision) return; setResult(null); setError(cause instanceof Error ? cause.message : "코드를 실행하지 못했습니다."); }
     finally { busy.current = false; setIsRunning(false); }
   };
   const reset = () => { sharedReset.current?.(initialCode); revision.current += 1; setCode(initialCode); setPreviewCode(initialCode); setResult(null); setError(""); setSubmission(null); setSubmissionId(""); };
@@ -68,7 +68,7 @@ export function ExecutableCodeBlock({ autoFocus, fillAvailableSpace = false, blo
       if (revision.current === currentRevision) { setSubmission(next); setSubmissionId(""); }
       onSubmitted?.(next);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "답안을 제출하지 못했습니다.");
+      if (revision.current === currentRevision) setError(cause instanceof Error ? cause.message : "답안을 제출하지 못했습니다.");
     } finally {
       busy.current = false; setIsSubmitting(false);
     }
@@ -97,8 +97,13 @@ export function ExecutableCodeBlock({ autoFocus, fillAvailableSpace = false, blo
       : runtime && !runtime.available ? runtimeFailureMessage(runtime.failureCode)
         : previewable ? "스크립트와 외부 통신이 차단된 미리보기입니다."
           : !runtime && language !== "text" ? "이 언어의 실행 환경 정보가 없습니다." : "실행 결과가 여기에 표시됩니다.";
-  const editor = <LessonTutoringBar access={language === "python" ? tutoring : undefined} blockId={blockId} code={code} initialCode={initialCode} onCodeLoaded={(value) => { revision.current += 1; setCode(value); setResult(null); setSubmission(null); }} onReadyChange={setCodeReady} onResetBinding={(reset) => { sharedReset.current = reset; }} courseId={courseId} lessonId={lessonId} unitId={unitId}>
-      {(collaboration, readOnly) => <LessonCodeEditor autoFocus={autoFocus} fillAvailableSpace={fillAvailableSpace || interactive} readOnly={readOnly || isRunning} key={collaboration?.id ?? "individual"} extensions={collaboration ? [collaboration.extension] : []} language={language} onChange={(value) => { revision.current += 1; setCode(value); setResult(null); setSubmission(null); setSubmissionId(""); }} value={collaboration?.value ?? code} />}
+  const loadWorkspace = (value: string) => {
+    revision.current += 1;
+    setCode(value); setResult(null); setSubmission(null); setSubmissionId(""); setError("");
+    if (tutoring?.actor.role === "teacher") { session.clear(); setInput(""); }
+  };
+  const editor = <LessonTutoringBar access={language === "python" ? tutoring : undefined} blockId={blockId} code={code} initialCode={initialCode} onCodeLoaded={loadWorkspace} onReadyChange={setCodeReady} onResetBinding={(reset) => { sharedReset.current = reset; }} courseId={courseId} lessonId={lessonId} unitId={unitId}>
+      {(collaboration, readOnly, preview) => <LessonCodeEditor autoFocus={autoFocus} fillAvailableSpace={fillAvailableSpace || interactive} readOnly={readOnly || isRunning} key={collaboration?.id ?? (readOnly ? "preview" : "individual")} extensions={collaboration ? [collaboration.extension] : []} language={language} onChange={(value) => { revision.current += 1; setCode(value); setResult(null); setSubmission(null); setSubmissionId(""); }} value={collaboration?.value ?? preview ?? code} />}
     </LessonTutoringBar>;
   const actions = <div className={styles.runnerActions}>
       {previewable && <label className={styles.autoPreview}>

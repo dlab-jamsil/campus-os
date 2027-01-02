@@ -2,6 +2,8 @@
 
 ## 미출시
 
+- 강사는 교안에서 실시간 연결을 기다리는 동안 학생이 저장한 코드를 읽을 수 있다. ([#294](https://github.com/dlab-jamsil/campus-os/issues/294))
+
 - 1~2월 학생 관리에서 재원·휴원 학생의 다음 학년을 예비로 표시하고 편집은 현재 학년으로 유지한다. ([#282](https://github.com/dlab-jamsil/campus-os/issues/282))
 
 - 강사가 교안 페이지마다 문제를 보여 줄 시점과 예제 실행·수정 허용 여부를 정할 수 있다. ([#263](https://github.com/dlab-jamsil/campus-os/issues/263))
