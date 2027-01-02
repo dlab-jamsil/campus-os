@@ -18,6 +18,8 @@
 
 - 교안 본문에서 예제 코드를 수정하고 실행 결과를 바로 확인할 수 있다. ([#261](https://github.com/dlab-jamsil/campus-os/issues/261))
 
+- 문자 발송 대상을 이름으로 먼저 찾고 반, 학년, 담당 선생님 조건을 펼쳐 선택할 수 있다. ([#280](https://github.com/dlab-jamsil/campus-os/issues/280))
+
 - 학생 관리에서 재원생을 먼저 보여 주고 목록과 전체 정보에서 재원과 퇴원을 다른 색으로 표시한다. ([#256](https://github.com/dlab-jamsil/campus-os/issues/256))
 
 - 학기 피드백에서 반을 선택한 뒤에만 일괄 초안을 만들 수 있고 상태 필터를 한 줄에서 탐색할 수 있다. ([#281](https://github.com/dlab-jamsil/campus-os/issues/281))
