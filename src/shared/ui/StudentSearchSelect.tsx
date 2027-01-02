@@ -1,7 +1,7 @@
 import { useMemo, type ComponentProps } from "react";
 import { SearchableSelect, type SearchableOption } from "./SearchableSelect";
 
-export type StudentSearchItem = { id: string; name: string; grade?: string | null; description?: string };
+export type StudentSearchItem = { id: string; name: string; grade?: string | null; studentNumber?: string; description?: string };
 type Props = Omit<ComponentProps<typeof SearchableSelect>, "options"> & {
   students: readonly StudentSearchItem[];
   /** 전체 보기 또는 선택 해제. 선택하면 빈 문자열을 돌려준다. */
@@ -16,9 +16,9 @@ export function studentSearchOptions(students: readonly StudentSearchItem[]): Se
     if (seen.has(label)) duplicates.add(label);
     seen.add(label);
   }
-  return students.map(({ id, description }, index) => ({
+  return students.map(({ id, studentNumber, description }, index) => ({
     value: id,
-    label: duplicates.has(labels[index]) ? `${labels[index]} (학생 번호 ${id})` : labels[index],
+    label: duplicates.has(labels[index]) ? `${labels[index]} (학생 번호 ${studentNumber ?? id})` : labels[index],
     description,
   }));
 }
