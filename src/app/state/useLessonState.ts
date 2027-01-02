@@ -16,7 +16,7 @@ import type { CourseDefinition, Lesson, LessonCodeRunInput, LessonCodeSubmission
 import {
   addLessonCollectionChapter, completeLessonUnit, getLessonCollections, getLessonProgress, getLessons, runLessonCode, setLessonPublication, saveLessonCollection, saveLessonRecord, submitLessonCode, uploadLessonAttachment, type LessonRequester,
 } from "../../entities/lesson/api/lesson-material-repository";
-import { openLessonCodeWorkspace, listLessonCodeEvents, issueLessonTutoringTicket } from "../../entities/lesson/api/lesson-tutoring-repository";
+import { listLessonTutoringStudents, openLessonCodeWorkspace, listLessonCodeEvents, issueLessonTutoringTicket } from "../../entities/lesson/api/lesson-tutoring-repository";
 import { downloadLessonAttachment, loadLessonMedia } from "../../entities/lesson/api/lesson-media-repository";
 import { isApiError } from "../../shared/api/api-error";
 import { moveLessonPage, type MoveLessonPage, deleteExternalLesson, deleteLessonChapter, deleteLessonCollection, type DeleteLessonChapterInput, type DeleteLessonCollectionInput } from "../../entities/lesson/api/lesson-management-repository";
@@ -273,6 +273,11 @@ export function useLessonState(access: LessonAccess, courses: CourseDefinition[]
     return listLessonCodeEvents(requester, sessionId, afterRevision);
   });
 
+  const loadTutoringStudents = useCallback((lessonId: string, signal: AbortSignal) => {
+    if (!requester) return Promise.reject(new Error("로그인이 필요합니다."));
+    return listLessonTutoringStudents(requester, lessonId, signal);
+  }, [requester]);
+
   const loadMedia = useCallback((uploadId: string, signal: AbortSignal) => {
     if (!requester) return Promise.reject(new Error("자료를 보려면 로그인해 주세요."));
     return loadLessonMedia(requester, uploadId, signal);
@@ -307,5 +312,5 @@ export function useLessonState(access: LessonAccess, courses: CourseDefinition[]
   }, [requester]);
   const myLearning = useCallback<LoadMyLearning>(signal => { if (!requester) throw new Error("로그인이 필요합니다."); return getMyLearning(requester, signal); }, [requester]);
   const studioFor = useCallback((id: string) => requester ? classroomStudio(requester, id) : null, [requester]);
-  return { loadProgressSummary, studioFor, canEditStudio: canEdit, draftStore, loadSavedLesson, answerDrafts, updateAnswerDraft, learning, library, myLearning, loadMedia, downloadAttachment, query: { data: { lessonRows, collections }, isLoading, error, retry }, commands: { issueCodeSession, movePage, saveDraft, deleteExternal, deleteChapter, deleteCollection, saveLesson, saveCollection, setPublication, addChapter, uploadAttachment, executeCode, loadProgress, submitCode, completeUnit, openWorkspace, loadCodeEvents, issueTutoringTicket } };
+  return { loadTutoringStudents, loadProgressSummary, studioFor, canEditStudio: canEdit, draftStore, loadSavedLesson, answerDrafts, updateAnswerDraft, learning, library, myLearning, loadMedia, downloadAttachment, query: { data: { lessonRows, collections }, isLoading, error, retry }, commands: { issueCodeSession, movePage, saveDraft, deleteExternal, deleteChapter, deleteCollection, saveLesson, saveCollection, setPublication, addChapter, uploadAttachment, executeCode, loadProgress, submitCode, completeUnit, openWorkspace, loadCodeEvents, issueTutoringTicket } };
 }

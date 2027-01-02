@@ -1,6 +1,6 @@
 import type { SendStudentChange } from "../../entities/student/api/student-grid-repository";
 import { StudentGrid } from "../../features/students/StudentGrid";
-import { schoolGrade } from "../../entities/student/school-year";
+import { gradeOptions, schoolGrade } from "../../entities/student/school-year";
 import type { StudentLabeler } from "../../entities/student/student-label";
 import { List, Table2, UserPlus } from "lucide-react";
 import { StudentAssessmentSummary, type StudentAssessmentQuery } from "../../features/students/StudentAssessmentSummary";
@@ -149,7 +149,7 @@ export function StudentDirectoryPage({ feedbackReports, assessment, stageNames, 
       </div>
       <div className={styles.toolbar}>
         <label><span>검색</span><input aria-label="학생 검색" onChange={(event) => query.setKeyword(event.target.value)} placeholder="학생명, 보호자, 과정 검색" value={filters.keyword} /></label>
-        <div className={styles.filters}><label><span>학년</span><select aria-label="학년 필터" onChange={(event) => query.setGrade(event.target.value)} value={filters.grade}><option value="">전체 학년</option>{["초1", "초2", "초3", "초4", "초5", "초6", "중1", "중2", "중3", "고1", "고2", "고3"].map((grade) => <option key={grade} value={grade}>{grade === schoolGrade(grade, "active") ? grade : `${grade} (${schoolGrade(grade, "active")})`}</option>)}</select></label>
+        <div className={styles.filters}><label><span>학년</span><select aria-label="학년 필터" onChange={(event) => query.setGrade(event.target.value)} value={filters.grade}><option value="">전체 학년</option>{gradeOptions.map((grade) => <option key={grade} value={grade}>{grade === schoolGrade(grade, "active") ? grade : `${grade} (${schoolGrade(grade, "active")})`}</option>)}</select></label>
         <label><span>상태</span><select aria-label="학생 상태 필터" onChange={(event) => query.setStatus((event.target.value || undefined) as StudentStatusDto | undefined)} value={filters.status ?? ""}><option value="">전체 상태</option><option value="TEMPORARY">임시 원생</option><option value="ACTIVE">재원</option><option value="WAITING">대기</option><option value="PAUSED">휴원</option><option value="WITHDRAWN">퇴원</option></select></label></div>
       </div>
     </article>

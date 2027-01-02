@@ -41,6 +41,7 @@ const awaitsConfirmation = (row: OperationLog) => row.mentions.some((account) =>
 export function OperationLogPanel({ onDraftChange, currentAccountId, error, filters, isLoading, isPending, mentionables, onAddOperationLog, onConfirmOperationLog, onRetry, onRetryStudents, onSearchStudents, onUpdateFilters, pagination, query = "", rows, studentError, students, studentsLoading, todayOnly = false, confirmInHandoffs = false, onEditOperationLog, onLoadOperationHistory, isAdmin }: Props) {
   const feedback = useCommandFeedback();
   const currentDate = getKoreaDateTimeParts().date;
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const selectedDate = filters.from ?? currentDate;
   const [recordType, setRecordType] = useState<OperationType>("class-note");
   const [recordCategory, setRecordCategory] = useState<OperationCategory>("class");
@@ -79,7 +80,12 @@ export function OperationLogPanel({ onDraftChange, currentAccountId, error, filt
       <PanelHeading title={todayOnly ? "오늘 공유된 내용" : "오늘은 어떤 일이 있었나요?"} />
       <AsyncStateNotice className={styles.notice} error={error} isLoading={isLoading} isPending={isPending} onRetry={onRetry} />
       <div className={todayOnly ? undefined : layout.layout}>
-      {!todayOnly && <aside className={layout.filters}><h3>찾기</h3>
+      {!todayOnly && <aside className={layout.filters} data-open={filtersOpen}>
+          <button type="button" className={layout.toggle} aria-expanded={filtersOpen} onClick={() => setFiltersOpen(open => !open)}>
+            {filtersOpen ? "필터 접기" : "필터 열기"} · {selectedDate === currentDate ? "오늘" : selectedDate}
+            {Boolean(filters.category || filters.studentId || filters.type || filters.unconfirmedOnly) && " (조건 적용 중)"}
+          </button>
+          <h3>찾기</h3>
           {(filters.category || filters.studentId || filters.type || filters.unconfirmedOnly || selectedDate !== currentDate) &&
             <IconButton label="필터 초기화" type="button" onClick={() => onUpdateFilters({ from: currentDate, to: currentDate, category: undefined, studentId: undefined, type: undefined, unconfirmedOnly: false, page: 0 })}><RotateCcw aria-hidden="true" size={17} /></IconButton>}
           <div className={styles.dateBar}>
@@ -95,15 +101,18 @@ export function OperationLogPanel({ onDraftChange, currentAccountId, error, filt
             ))}
             <select aria-label="운영기록 유형 필터" onChange={(event) => onUpdateFilters({ type: (event.target.value || undefined) as OperationType | undefined })} value={filters.type ?? ""}><option value="">전체 유형</option>{records.map((item) => <option key={item.type} value={item.type}>{item.label}</option>)}</select>
             <select aria-label="운영기록 학생 필터" onChange={(event) => onUpdateFilters({ studentId: event.target.value || undefined })} value={filters.studentId ?? ""}><option value="">전체 학생</option>{students.map((student) => <option key={student.id} value={student.id}>{student.name} · {student.grade}</option>)}</select>
-            <label>
+          </div>
+          <label className={layout.quick}>
               <input checked={filters.unconfirmedOnly ?? false} onChange={(event) => onUpdateFilters({ unconfirmedOnly: event.target.checked })} type="checkbox" />
               미확인만
             </label>
-          </div>
       </aside>}
       <div className={todayOnly ? undefined : layout.main}>
       {todayOnly && !isLoading && !error && <OperationRows currentAccountId={currentAccountId} onConfirm={confirmInHandoffs ? undefined : onConfirmOperationLog} rows={visibleRows} />}
-      <fieldset disabled={isPending} className={styles.composer}>
+      {!todayOnly && <button className={layout.toggle} type="button" disabled={isPending} aria-expanded={composing} onClick={() => setComposing(open => !open)}>
+        {composing ? "작성 접기" : hasDraft ? "이어서 쓰기" : "기록 쓰기"}
+      </button>}
+      <fieldset data-collapsed={!todayOnly && !composing} disabled={isPending} className={styles.composer}>
         {expanded && <>
         <div className={styles.composerCategories} aria-label="공유 내용 카테고리">
           {composerCategories.map((item) => <button

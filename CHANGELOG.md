@@ -2,19 +2,35 @@
 
 ## 미출시
 
+- 학생 관리에서 여러 명을 표에 입력해 등록하거나 수정하고, 저장되지 않은 행만 다시 제출할 수 있다. ([#271](https://github.com/dlab-jamsil/campus-os/issues/271))
+
+- 강사는 교안에서 실시간 연결을 기다리는 동안 학생이 저장한 코드를 읽을 수 있다. ([#294](https://github.com/dlab-jamsil/campus-os/issues/294))
+
 - 1~2월 학생 관리에서 재원·휴원 학생의 다음 학년을 예비로 표시하고 편집은 현재 학년으로 유지한다. ([#282](https://github.com/dlab-jamsil/campus-os/issues/282))
 
-- 학생 관리에서 여러 명을 표에 입력해 등록하거나 수정하고, 저장되지 않은 행만 다시 제출할 수 있다. ([#271](https://github.com/dlab-jamsil/campus-os/issues/271))
+- 관리자가 시간표에서 퇴원생과 같은 이름을 입력하면 기존 학생의 재등록과 동명이인 임시 등록을 구분해 선택할 수 있다. ([#267](https://github.com/dlab-jamsil/campus-os/issues/267))
 
 - 강사가 교안 페이지마다 문제를 보여 줄 시점과 예제 실행·수정 허용 여부를 정할 수 있다. ([#263](https://github.com/dlab-jamsil/campus-os/issues/263))
 
+- 고3은 연초에 예비 대1로 표시하고 학생 등록과 학년 필터에서 대1~대4를 선택할 수 있다. ([#297](https://github.com/dlab-jamsil/campus-os/issues/297))
+
+- 관리자가 운영기록에서 수강 변경을 최신순으로 읽고 각 기록의 상세 내용과 조회 시점의 명단 상태를 확인할 수 있다. ([#278](https://github.com/dlab-jamsil/campus-os/issues/278))
+
 - 처음 보는 긴 교안은 본문 끝에서 문제를 펼치고 복습할 때는 바로 보여 준다. ([#262](https://github.com/dlab-jamsil/campus-os/issues/262))
+
+- 교안에서 학생 이름이나 학년을 검색하고 같은 학년의 동명이인은 학생 번호로 구분해 코드를 열 수 있다. ([#293](https://github.com/dlab-jamsil/campus-os/issues/293))
+
+- 작은 화면에서 운영기록 검색 조건을 필요할 때 펼칠 수 있다. ([#279](https://github.com/dlab-jamsil/campus-os/issues/279))
 
 - 학생 전체 정보 표에서 행과 열을 옮기고 선택한 칸만 복사할 수 있다. ([#270](https://github.com/dlab-jamsil/campus-os/issues/270))
 
 - 교안 본문에서 예제 코드를 수정하고 실행 결과를 바로 확인할 수 있다. ([#261](https://github.com/dlab-jamsil/campus-os/issues/261))
 
+- 문자 발송 대상을 이름으로 먼저 찾고 반, 학년, 담당 선생님 조건을 펼쳐 선택할 수 있다. ([#280](https://github.com/dlab-jamsil/campus-os/issues/280))
+
 - 학생 관리에서 재원생을 먼저 보여 주고 목록과 전체 정보에서 재원과 퇴원을 다른 색으로 표시한다. ([#256](https://github.com/dlab-jamsil/campus-os/issues/256))
+
+- 학기 피드백에서 반을 선택한 뒤에만 일괄 초안을 만들 수 있고 상태 필터를 한 줄에서 탐색할 수 있다. ([#281](https://github.com/dlab-jamsil/campus-os/issues/281))
 
 - 상담 목록에서 진행 중인 문의를 먼저 보고 체험 안내와 상담 후 연락을 문자·전화별로 기록한다. 문의일과 체험일, 두 연락의 최근 날짜와 방법을 목록에서 확인할 수 있다. ([#185](https://github.com/dlab-jamsil/campus-os/issues/185))
 

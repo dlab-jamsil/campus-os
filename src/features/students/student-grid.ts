@@ -4,7 +4,7 @@ import type { StudentDirectoryItem } from "../../entities/student/api/student-di
 import type { StudentOnboardingInput } from "../../entities/student/api/student-directory-repository";
 import { getKoreaDateTimeParts } from "../../shared/lib/korea-date";
 
-export const grades = ["초1", "초2", "초3", "초4", "초5", "초6", "중1", "중2", "중3", "고1", "고2", "고3"];
+export { gradeOptions as grades } from "../../entities/student/school-year";
 export const blank = () => ({
   name: "", schoolName: "", grade: "", phone: "", email: "", memo: "", paymentPhone: "", guardian: "",
   classId: "", firstClassDate: getKoreaDateTimeParts().date, initialStageId: "", birthDate: "",

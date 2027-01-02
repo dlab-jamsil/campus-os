@@ -63,7 +63,7 @@ function RosterEditor({ classId, className, sessionId, roster, commands, onClose
   const [result, setResult] = useState<EnrollmentCandidatePage | null>(null);
   const [resultKey, setResultKey] = useState("");
   const [page, setPage] = useState(0);
-  const searchKey = JSON.stringify([targetSession, name, revision, page]);
+  const searchKey = JSON.stringify([classId, targetSession, name, revision, page]);
   const [index, setIndex] = useState(-1);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -105,14 +105,15 @@ function RosterEditor({ classId, className, sessionId, roster, commands, onClose
   const regularStudents = regular?.items.map((s) => ({ id: s.studentId, name: s.studentName, grade: s.grade, temporary: s.temporary }));
   const members = targetSession ? roster : regularStudents ?? [];
   const candidates = ready?.items ?? [];
-  const canCreate = Boolean(name && ready?.canCreateTemporary);
+  const withdrawn = name ? ready?.withdrawnMatches ?? [] : [];
+  const canCreate = Boolean(name && !withdrawn.length && ready?.canCreateTemporary);
   const optionCount = candidates.length + Number(canCreate);
   const exact = candidates.filter((s) => s.name.trim().toLocaleLowerCase() === name.toLocaleLowerCase());
   const ambiguous = exact.length > 1;
-  const suggested = canCreate ? candidates.length : exact.length === 1 ? candidates.indexOf(exact[0]) : -1;
+  const suggested = withdrawn.length ? -1 : canCreate ? candidates.length : exact.length === 1 ? candidates.indexOf(exact[0]) : -1;
   const activeIndex = index >= 0 && index < optionCount ? index : suggested;
 
-  const write = async (kind: "add" | "remove" | "temporary", studentId?: string) => {
+  const write = async (kind: "add" | "remove" | "temporary" | "separate", studentId?: string) => {
     if (busy.current) return;
     const effectiveDate = getKoreaDateTimeParts().date;
     const source = regular?.items.find((s) => s.studentId === studentId);
@@ -123,8 +124,8 @@ function RosterEditor({ classId, className, sessionId, roster, commands, onClose
     setPending(true);
     setError("");
     try {
-      if (kind === "temporary") {
-        await commands.addTemporary.execute({ classId, sessionId: targetSession, name, idempotencyKey });
+      if (kind === "temporary" || kind === "separate") {
+        await commands.addTemporary.execute({ classId, sessionId: targetSession, name, idempotencyKey, confirmNewStudent: kind === "separate" });
       } else if (studentId && targetSession) {
         await commands.changeSessionStudent.execute({ classId, sessionId: targetSession, studentId, included: kind === "add" });
       } else if (studentId && kind === "add") {
@@ -145,6 +146,16 @@ function RosterEditor({ classId, className, sessionId, roster, commands, onClose
       setPending(false);
       requestAnimationFrame(() => (input.current ?? addButton.current)?.focus({ preventScroll: true }));
     }
+  };
+  const requestSeparate = async () => {
+    if (busy.current || !withdrawn.length || !ready?.canCreateSeparateTemporary) return;
+    const approved = await confirm({
+      title: "동명이인을 임시 원생으로 추가할까요?",
+      description: `‘${name}’ 학생을 ‘${className}’ ${targetSession ? "오늘 수업에만" : "정규 수강생으로"} 추가합니다. 퇴원생의 기존 기록은 이어지지 않습니다.`,
+      confirmLabel: "임시 원생 추가",
+      destructive: false,
+    });
+    if (approved) await write("separate");
   };
   const requestRemoval = async (id: string) => {
     const student = members.find((member) => member.id === id);
@@ -214,12 +225,19 @@ function RosterEditor({ classId, className, sessionId, roster, commands, onClose
         aria-selected={activeIndex === candidates.length} disabled={pending} onClick={() => choose(candidates.length)}>
         <strong>‘{name}’ 임시 원생으로 추가</strong><span>{targetSession ? "오늘만" : "정규 수강"} · {activeIndex === candidates.length ? "Enter로 추가" : "선택하여 추가"}</span></button>}
     </div>
+    {withdrawn.length > 0 && <div className={styles.withdrawn}>
+      <strong role="status">같은 이름의 퇴원생이 있습니다.</strong>
+      {withdrawn.map((student) => <StudentLink key={student.studentId} id={student.studentId}
+        name={`${student.name} (${student.grade || "학년 미등록"}) 학생 정보에서 재등록`} />)}
+      {ready?.canCreateSeparateTemporary && <button className="ghost-button" type="button" disabled={pending}
+        onClick={() => void requestSeparate()}>다른 학생으로 임시 등록</button>}
+    </div>}
     {ready && ready.totalPages > 1 && <div className={styles.pagination}>
       <IconButton label="이전" type="button" disabled={pending || page === 0} onClick={() => { setPage(page - 1); setIndex(-1); }}><ChevronLeft aria-hidden="true" size={18} /></IconButton>
       <span>{page + 1} / {ready.totalPages}</span>
       <IconButton label="다음" type="button" disabled={pending || page + 1 >= ready.totalPages} onClick={() => { setPage(page + 1); setIndex(-1); }}><ChevronRight aria-hidden="true" size={18} /></IconButton>
     </div>}
-    {!error && <span role="status" className={styles.message}>{pending ? "저장 중…" : !ready ? "검색 중…" : !optionCount ? "추가할 원생이 없습니다." : ambiguous && activeIndex < 0 ? "동명이인입니다. 학년과 반을 확인해 선택하세요." : ""}</span>}
+    {!error && <span role="status" className={styles.message}>{pending ? "저장 중…" : !ready ? "검색 중…" : withdrawn.length ? "" : !optionCount ? "추가할 원생이 없습니다." : ambiguous && activeIndex < 0 ? "동명이인입니다. 학년과 반을 확인해 선택하세요." : ""}</span>}
     </>}
     {error && <div className={styles.message} role="alert">{error} <button type="button" onClick={() => { setError(""); setRevision((n) => n + 1); }}>다시 조회</button></div>}
   </div>;

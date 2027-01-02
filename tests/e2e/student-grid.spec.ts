@@ -10,7 +10,8 @@ test("여러 명 등록은 저장된 행과 결과가 불명확한 행을 다시
   const sent: string[] = [];
   await page.route("**/api/v1/students", route => {
     if (route.request().method() !== "POST") return route.fallback();
-    const { name } = route.request().postDataJSON();
+    const { name, grade } = route.request().postDataJSON();
+    expect(grade).toBe(name === "등록학생1" ? "대4" : "초5");
     sent.push(name);
     if (sent.length === 2) return route.fulfill({ status: 400, json: {} });
     if (sent.length === 3) return route.fulfill({ status: 503, json: {} });
@@ -22,7 +23,7 @@ test("여러 명 등록은 저장된 행과 결과가 불명확한 행을 다시
   await dialog.getByRole("button", { name: "행 추가" }).click();
   for (const i of [1, 2, 3]) {
     await dialog.getByLabel(`${i}행 학생명`).fill(`등록학생${i}`);
-    await dialog.getByLabel(`${i}행 학년`).selectOption("초5");
+    await dialog.getByLabel(`${i}행 학년`).selectOption(i === 1 ? "대4" : "초5");
     await dialog.getByLabel(`${i}행 대표 보호자 연락처`).fill(`010-0000-333${i}`);
     await dialog.getByLabel(`${i}행 최초 반`).selectOption("46007");
   }

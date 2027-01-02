@@ -241,6 +241,7 @@ refresh token은 `sessionStorage`에 즉시 교체해 새로고침을 복원한�
 - 문서·자르기·준비 상태 계약은 [백엔드 PR #296](https://github.com/dlab-jamsil/dlab-jamsil-campus_backend/pull/296)에 의존한다.
   프론트의 페이지 자동 저장 기반은 [PR #323](https://github.com/dlab-jamsil/dlab-jamsil-campus/pull/323)이다.
   백엔드 런타임을 먼저 반영해야 하며 로컬 계약·브라우저 검증은 운영 배포를 뜻하지 않는다.
+- 강사만 `GET /v1/lesson-tutoring/lessons/{lessonId}/students`로 교안별 담당 학생 목록 `[{studentId, name, grade}]`을 조회한다. 학년은 비어 있을 수 있다. 시간표 조회 기간에 의존하지 않는다.
 - 실시간 튜터링은 `GET/POST /v1/lesson-tutoring/sessions`, 세션별 `tickets`, `end` 계약을 사용한다.
   강사는 현재 담당 수강생만 선택할 수 있고 학생은 본인 세션만 참가한다. 관리자는 세션을 조회·종료할 수
   있어도 코드 연결에는 참여하지 않는다.
@@ -277,6 +278,11 @@ refresh token은 `sessionStorage`에 즉시 교체해 새로고침을 복원한�
   `enrollmentVersion`, 학생 정보 및 적용일을 반환한다.
   `GET .../enrollment-candidates`는 `content` 페이지와
   학생별 기존 활성 수강의 ID/version, 대상 수업 시간 중복 경고를 반환한다.
+  관리자에게만 동명 퇴원생 목록 `withdrawnMatches`(studentId, name, grade)와 별도 임시 등록 허용 여부
+  `canCreateSeparateTemporary`를 제공한다. 두 필드가 없으면 기존 동작을 유지한다.
+  퇴원생이 있으면 자동 추가를 막고, 허용된 동명이인 등록을 확인한 경우에만
+  `POST .../temporary-students`에 `confirmNewStudent: true`를 포함한다.
+  재등록은 기존 학생 상세에서 처리하며 수강 배정은 별도다.
 - 추가는 `POST .../enrollments`, 이동은 `POST .../enrollment-transfers`, 제외는
   `POST .../enrollment-removals`를 사용하며 여러 명은 각 `/batch` endpoint를 사용한다.
   이동·제외는 선택한 `source.enrollmentId`와 `sourceVersion`을 명시해 임의의 다른 수강을
@@ -795,3 +801,7 @@ null, 미래의 알 수 없는 값은 UNKNOWN으로 처리한다. null/UNKNOWN�
 
 ### 학생 표와 결제 연락처 (#269)
 기존 권한·캠퍼스 범위에서 GET /v1/students의 items에 schoolName, phone, email, memo, paymentPhone, scratchId, githubUrl(각 nullable 문자열), activeEnrollments[].classTimes(요일과 시각 문자열 배열)를 받는다. 상세 조회에서도 paymentPhone을 받고 POST /v1/students 및 PUT /v1/students/{id}에 선택 문자열로 보낸다. 생략하면 유지하고 빈 문자열로 지운다. 서버의 권한별 마스킹을 그대로 표시한다. 비밀번호는 다루지 않는다. 백엔드 #573 배포 후 사용한다.
+
+### 관리자 수강 변경 이력
+
+관리자만 POST `/v1/academic/enrollment-history/search`에 빈 객체 또는 date, student, className, action, cursor를 보낸다. 날짜는 캠퍼스 기준 변경일이다. 최신순 최대 30개 items와 다음 요청의 nextCursor를 받는다. 필터를 바꾸면 처음부터 조회한다. 이름과 명단 상태는 조회 시점 기준이며 회차 이력은 기록 도입 이후부터 제공한다.
