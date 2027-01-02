@@ -645,6 +645,7 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
       return route.fulfill({ status: 204 });
     }
     if (path.endsWith("/lesson-collections/601") && request.method() === "GET") return route.fulfill({ json: lessonCollection });
+    if (/\/lessons\/\d+\/units\/\d+\/activity$/.test(path) && request.method() === "PUT") return route.fulfill({ status: 204 });
     if (/\/lessons\/\d+\/units\/\d+\/visit$/.test(path)) return route.fulfill({ status: 200 });
     if (path.endsWith("/lesson-collections/601/class-assignments") && request.method() === "GET") {
       return route.fulfill({ json: { collectionId: 601, courseId: 71, version: lessonCollection.version, classIds: collectionClassIds, partialClassIds: partialCollectionClassIds } });

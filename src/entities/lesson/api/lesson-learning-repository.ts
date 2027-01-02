@@ -1,6 +1,7 @@
 import { rethrowLessonError } from "./lesson-errors";
 import { asArray, asEnum, asId, asIsoInstant, asNonNegativeInteger, asNullableIsoInstant, asNullableString, asRecord, asString } from "../../../shared/api/wire-contract";
-import type { LessonAnswer, LessonAnswerInput, LessonLearningOverview, LessonReviewInput } from "../learning";
+import { isApiError } from "../../../shared/api/api-error";
+import type { LessonActivity, LessonAnswer, LessonAnswerInput, LessonLearningOverview, LessonReviewInput } from "../learning";
 import type { LessonRequester } from "./lesson-material-repository";
 
 const id = (value: string) => asId(Number(value), "id");
@@ -10,6 +11,19 @@ export const parseLessonAnswer = (raw: unknown): LessonAnswer => {
 };
 export async function submitLessonAnswer(requester: LessonRequester, input: LessonAnswerInput) {
   return parseLessonAnswer((await requester.request(`/v1/lessons/${id(input.lessonId)}/units/${id(input.unitId)}/answers`, { method: "POST", body: { submissionId: input.submissionId, blockId: input.blockId, answer: input.answer } }).catch(rethrowLessonError)).data);
+}
+export async function recordLessonActivity(requester: LessonRequester, input: LessonActivity) {
+  const { lessonId, unitId, eventId, activeSeconds, explanationBlockId } = input;
+  const body = explanationBlockId ? { eventId, activeSeconds, explanationBlockId } : { eventId, activeSeconds };
+  const send = () => requester.request(`/v1/lessons/${id(lessonId)}/units/${id(unitId)}/activity`, {
+    method: "PUT", body, keepalive: true,
+  });
+  try {
+    await send();
+  } catch (cause) {
+    if (!isApiError(cause) || !["timeout", "network", "server"].includes(cause.kind)) throw cause;
+    await send();
+  }
 }
 export async function visitLessonPage(requester: LessonRequester, input: { lessonId: string; unitId: string }) {
   await requester.request(`/v1/lessons/${id(input.lessonId)}/units/${id(input.unitId)}/visit`, { method: "PUT" });

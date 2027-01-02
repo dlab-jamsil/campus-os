@@ -1,5 +1,6 @@
 import type { StudioApi } from "../../entities/lesson/classroom-studio";
 import { isLessonPracticeCode } from "../../entities/lesson/code-purpose";
+import { useLessonActivity } from "./useLessonActivity";
 import { ClassroomGuide } from "./ClassroomGuide";
 import { isLessonExercise } from "../../entities/lesson/exercises";
 import { visibleLessonBlocks } from "../../entities/lesson/page-settings";
@@ -81,6 +82,7 @@ export function StudentLessonPreview({ studio, activeUnitId, lesson, onActiveUni
   const blocks = activeUnit ? getLessonReadingBlocks({ ...activeUnit, blocks: visibleLessonBlocks(activeUnit) }) : [];
   const hasActivity = blocks.some(block => block.type === "practice" || isLessonExercise(block));
   const activeProgress = activeUnit ? progress?.units.find((unit) => unit.unitId === activeUnit.id) : undefined;
+  const activity = useLessonActivity(learning.isStudent ? learning.access?.activity : undefined, lesson.id, activeProgress?.unitId);
   const applySubmission = (result: LessonCodeSubmissionResult, blockId: string) => { setProgress((current) => {
     if (!current) return current;
     const finalResult: LessonUnitProgress["finalResult"] = result.executionSuccess ? (result.correct ? "CORRECT" : "INCORRECT") : "EXECUTION_ERROR";
@@ -116,7 +118,7 @@ export function StudentLessonPreview({ studio, activeUnitId, lesson, onActiveUni
 
   return (
     <LessonLearningContext.Provider value={{ ...learning, answers: activeProgress?.answers, onAnswered: () => loadProgress(true) }}>
-    <article className={styles.lessonPreview}>
+    <article ref={activity.root} className={styles.lessonPreview}>
       {visitError && <p role="status">{visitError}</p>}
       {units.length === 0 && <p role="status">아직 등록된 페이지가 없습니다.</p>}
       <section aria-label="페이지 학습" className={styles.learningFlow}>
@@ -125,7 +127,7 @@ export function StudentLessonPreview({ studio, activeUnitId, lesson, onActiveUni
         {activeUnit && (!onLoadProgress || activeProgress) && <StudentLessonUnit blocks={blocks} courseId={lesson.courseId} index={activeUnitIndex} lessonId={lesson.id} onRunCode={onRunCode} onSubmitCode={onSubmitCode} onSubmitted={onLoadProgress ? applySubmission : undefined} progress={activeProgress} runtimeQuery={runtimeQuery} total={units.length} tutoring={tutoring} unit={activeUnit}/>}
         {activeProgress && (
           <div aria-label="학습 상태" className={styles.statusBar}>
-            {activeProgress.guideAvailable && studio && activeUnit.id && <ClassroomGuide key={activeUnit.id} api={studio} unit={activeUnit.id} editable={false} />}
+            {activeProgress.guideAvailable && studio && activeUnit.id && <ClassroomGuide key={activeUnit.id} api={studio} unit={activeUnit.id} editable={false} onRead={activity.readGuide} />}
             {!activeProgress.completedAt && activeProgress.completionType === "READING" && (blocks.some(isLessonPracticeCode)
               ? <span>자동 채점이 없는 실습입니다. 작성한 코드를 선생님께 보여 주세요.</span>
               : <CompletionAction key={activeUnit.id} hasActivity={hasActivity} exercise={blocks.some(isLessonExercise)} hintKey={learning.readingHintKey} saving={isCompleting} onComplete={continueLearning} />)}
