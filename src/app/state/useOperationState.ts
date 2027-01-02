@@ -18,6 +18,9 @@ export function useOperationState(onNotify: (message: string) => void, requester
     return getEnrollmentHistory(requester, ...args);
   }, [requester]);
   const studentCandidates = useOperationStudentCandidates(requester);
+  const filterSearch = useOperationStudentCandidates(requester, !studentCandidates.query);
+  const filterStudents = filterSearch.query || studentCandidates.query ? filterSearch
+    : { ...studentCandidates, setQuery: filterSearch.setQuery };
   const retryStudentCandidates = studentCandidates.retry;
   const [pageResult, setPageResult] = useState(emptyPage);
   const [mentionables, setMentionables] = useState<MentionableAccount[]>([]);
@@ -81,6 +84,7 @@ export function useOperationState(onNotify: (message: string) => void, requester
       retry,
       updateFilters,
     },
+    filterStudents,
     studentCandidates: {
       error: studentCandidates.error,
       isLoading: studentCandidates.isLoading,

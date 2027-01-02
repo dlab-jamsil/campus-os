@@ -14,6 +14,7 @@ export const matchesSearch = (option: SearchableOption, query: string) => {
 
 /** 서버 검색 모드. 검색어는 호출한 쪽이 소유하고 options를 다시 거르지 않으며, 불러오는 중·실패 상태를 목록 안에 보여 줍니다. */
 export type SearchableRemote = {
+  onDismiss?: () => void;
   query: string;
   onQueryChange: (query: string) => void;
   status: "ready" | "loading" | "error";
@@ -67,13 +68,18 @@ export function SearchableSelect({ ariaLabel, autoFocus = false, disabled = fals
     else if (item.bottom > bounds.bottom) list.scrollTop += item.bottom - bounds.bottom;
   }, [activeOption?.value]);
 
+  const displaysSelection = !remote || !!remote.onDismiss;
+  useEffect(() => {
+    if (!open && displaysSelection && document.activeElement === input.current) input.current?.select();
+  }, [open, displaysSelection, selected?.label]);
+
   const openList = () => {
     if (disabled) return;
     if (!remote) setLocalQuery("");
     setOpen(true);
     setActive(Math.max(0, options.findIndex((option) => option.value === value)));
   };
-  const close = () => { setOpen(false); if (!remote) setLocalQuery(""); };
+  const close = () => { setOpen(false); if (!remote) setLocalQuery(""); else remote.onDismiss?.(); };
   const choose = (option: SearchableOption) => { onChange(option.value); close(); input.current?.focus(); };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return;
@@ -121,11 +127,11 @@ export function SearchableSelect({ ariaLabel, autoFocus = false, disabled = fals
       disabled={disabled}
       onChange={(event) => { setQuery(event.target.value); setActive(0); if (!open) setOpen(true); }}
       onClick={() => { if (!open) openList(); }}
-      onFocus={(event) => { if (!open && !remote) event.currentTarget.select(); }}
+      onFocus={(event) => { if (!open && displaysSelection) event.currentTarget.select(); }}
       onKeyDown={onKeyDown}
       placeholder={!open && !remote && selected ? selected.label : placeholder}
       role="combobox"
-      value={open || remote ? query : selected?.label ?? ""}
+      value={open || !displaysSelection ? query : selected?.label ?? ""}
     />
     <ChevronDown aria-hidden="true" className={styles.chevron} size={16} /></div>
     {open && <div className={styles.list} ref={popup}>

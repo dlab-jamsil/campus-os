@@ -63,7 +63,7 @@ test("기록과 선택 메모·데스크 전달을 한 번 저장하고 서버 �
   const dialog = page.getByRole("dialog", { name: "Python C1 수업 기록" });
   await dialog.getByLabel("오늘 진도", { exact: true }).fill("단계 2, 배포하기");
   await dialog.getByRole("textbox", { name: "수업 기록", exact: true }).fill("페이지를 배포했습니다.");
-  await dialog.getByLabel("메모할 학생").selectOption("46018");
+  await dialog.getByRole("combobox", { name: "메모할 학생" }).fill("이서윤"); await dialog.getByRole("combobox", { name: "메모할 학생" }).press("Enter");
   await dialog.getByLabel("이서윤 메모", { exact: true }).fill("다음 시간 오류 해결 이어서");
   await dialog.getByLabel("데스크에 전달", { exact: true }).check();
   await dialog.getByLabel("데스크 전달 내용").fill("다음 주 노트북 지참 안내 부탁드립니다.");

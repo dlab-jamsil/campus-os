@@ -11,7 +11,7 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview --host 127.0.0.1",
-    "ui:check": "node scripts/ui-guardrails.mjs",
+    "ui:check": "node --test scripts/student-select-check.test.mjs && node scripts/ui-guardrails.mjs",
     "flow:check": "node scripts/flow-guardrails.mjs",
     "arch:check": "node scripts/architecture-guardrails.mjs",
     "deploy:check": "node scripts/deployment-guardrails.mjs",

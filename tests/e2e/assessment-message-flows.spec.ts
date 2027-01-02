@@ -170,7 +170,7 @@ test("관리자는 게시된 진단 테스트를 특정 학생과 응시 기간�
 
   await page.getByRole("button", { name: /Python 기초 진단/ }).click();
   await page.getByRole("button", { name: "학생 배정", exact: true }).click();
-  await page.getByLabel("응시 학생").selectOption("4");
+  await page.getByRole("combobox", { name: "응시 학생" }).fill("샘플학생01"); await page.getByRole("combobox", { name: "응시 학생" }).press("Enter");
   await page.getByRole("button", { name: "학생에게 배정", exact: true }).click();
 
   await expect(page.getByText("Python 기초 진단 테스트를 배정했습니다.")).toBeVisible();
