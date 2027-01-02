@@ -1,6 +1,6 @@
 import { Copy, Pencil } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { StudioApi, UnitGuide } from "../../entities/lesson/classroom-studio";
 import { DraftModal } from "../../shared/ui/DraftModal";
 import { HighlightedLessonCode } from "./HighlightedLessonCode";
@@ -10,10 +10,12 @@ export function ClassroomGuide({
   api,
   unit,
   editable,
+  onRead,
 }: {
   api: StudioApi;
   unit: string;
   editable: boolean;
+  onRead?: () => void;
 }) {
   const [open, setOpen] = useState(false),
     [editing, setEditing] = useState(false),
@@ -22,6 +24,9 @@ export function ClassroomGuide({
   const [guide, setGuide] = useState<UnitGuide>(),
     [error, setError] = useState(""),
     [status, setStatus] = useState("");
+  useEffect(() => {
+    if (open && !busy && !editing && (guide?.explanation?.trim() || guide?.sampleCode?.trim())) onRead?.();
+  }, [open, busy, editing, guide, onRead]);
   const load = async () => {
     setOpen(true);
     setEditing(false);

@@ -2,6 +2,7 @@
 
 ## 미출시
 
+- 학생이 교안에서 직접 조작한 뒤의 활동 시간과 해설 열람을 기록합니다. 다른 창을 보거나 입력을 멈춘 채 30초가 지나면 시간을 더하지 않습니다. ([#322](https://github.com/dlab-jamsil/campus-os/issues/322))
 - 로그인 실패로 계정이 잠기거나 이미 잠긴 계정으로 로그인하면 잠금 상태와 해제 방법을 안내한다. ([#310](https://github.com/dlab-jamsil/campus-os/issues/310))
 - 교안 예제에서 코드 편집과 실시간 입력을 지원하고 들여쓰기를 네 칸으로 맞췄습니다. 학생은 모든 문제를 제출한 뒤 해설을 볼 수 있고 실습을 읽기 완료로 처리할 수 없습니다. ([#305](https://github.com/dlab-jamsil/campus-os/issues/305))
 - 학생 홈에서 처음 보는 교안은 ‘학습 시작’으로 표시하고 진행 중인 교안만 이어서 학습할 수 있다. ([#303](https://github.com/dlab-jamsil/campus-os/issues/303))
