@@ -1,3 +1,5 @@
+import { LearningEvidence } from "./LearningEvidence";
+import type { ObjectiveItem } from "../../entities/objective/model/objective";
 import { useContext, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { Lesson } from "../../entities/models";
 import type { LessonLearningPage, LessonLearningOverview } from "../../entities/lesson/learning";
@@ -28,17 +30,18 @@ function bundles(chapters: LearningChapterSummary[], pages: LessonLearningPage[]
 }
 const tone = { "완료": "done", "진행 중": "progress", "미시작": "neutral" } as const;
 
-export function LearningStudentPanel({ collectionId, target, chapters, lessons, revision, sheet, onClose, onOpenPage, onReviewed }: {
-  collectionId: string; target: LearningPanelTarget; chapters: LearningChapterSummary[]; lessons: Lesson[]; revision: number; sheet: boolean;
+export function LearningStudentPanel({ items, collectionId, target, chapters, lessons, revision, sheet, onClose, onOpenPage, onReviewed }: {
+  items: ObjectiveItem[] | null; collectionId: string; target: LearningPanelTarget; chapters: LearningChapterSummary[]; lessons: Lesson[]; revision: number; sheet: boolean;
   onClose: () => void; onOpenPage: (lessonId: string, unitId: string, studentId: string) => void; onReviewed: () => void;
 }) {
   const { access } = useContext(LessonLearningContext);
   const panel = useRef<HTMLElement>(null); const heading = useRef<HTMLHeadingElement>(null);
   const [detail, setDetail] = useState<{ studentId: string; data: LessonLearningOverview } | null>(null); const [error, setError] = useState(""); const [retry, setRetry] = useState(0);
   const [open, setOpen] = useState<Set<string>>(() => new Set(target.chapterId ? [target.chapterId] : []));
+  const [selected, select] = useState<string>();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   useUnsavedChanges(Object.keys(drafts).length > 0);
-  useEffect(() => { setOpen(new Set(target.chapterId ? [target.chapterId] : [])); setDrafts({}); heading.current?.focus({ preventScroll: true }); panel.current?.scrollIntoView({ block: "nearest" }); }, [target.studentId, target.chapterId, target.answerId]);
+  useEffect(() => { select(undefined); setOpen(new Set(target.chapterId ? [target.chapterId] : [])); setDrafts({}); heading.current?.focus({ preventScroll: true }); panel.current?.scrollIntoView({ block: "nearest" }); }, [target.studentId, target.chapterId, target.answerId]);
   useEffect(() => {
     const controller = new AbortController(); setError("");
     if (!access) { setError("학습 현황 서버에 연결하지 못했습니다."); return; }
@@ -81,6 +84,13 @@ export function LearningStudentPanel({ collectionId, target, chapters, lessons, 
         : !loaded ? <p className={styles.message} role="status">학생 학습 기록을 불러오고 있습니다.</p>
         : <>
           {stop && <div className={styles.stop} data-stalled={Boolean(target.stalledAt) || undefined}><span>{stop.label}</span><button type="button" className={styles.link} onClick={() => onOpenPage(stop.chapterId, stop.unitId, target.studentId)}>그 페이지 보기</button></div>}
+          <LearningEvidence items={items} pages={pages} onSelect={(page, id) => {
+            const { lessonId, unitId } = page.progress;
+            if (!id) return onOpenPage(lessonId, unitId, target.studentId);
+            setOpen(current => new Set(current).add(lessonId));
+            select(id);
+            requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>(`[data-answer-id="${CSS.escape(id)}"]`)?.focus());
+          }} />
           <section aria-label="챕터 진도"><h4 className={styles.subhead}>챕터 진도</h4>
             {pages.length === 0 ? <p className={styles.message}>학습 대상 페이지가 없습니다.</p> : <ul className={styles.bundles}>{bundles(chapters, pages).map(bundle => <li key={bundle.from}>
               <span className={styles.badge} data-tone={tone[bundle.state]}>{bundle.state}</span>
@@ -95,7 +105,7 @@ export function LearningStudentPanel({ collectionId, target, chapters, lessons, 
                 <button type="button" className={styles.disclosure} aria-expanded={expanded} onClick={() => toggle(chapter.chapterId)}><span>{chapterNumber(index + 1)} {chapter.title}</span><small>답안 {answers.length}개{pending ? ` · 검토 대기 ${pending}` : ""}</small></button>
                 {expanded && rows.map(page => <div className={styles.page} key={page.progress.unitId}>
                   <div className={styles.pageHead}><strong>{page.progress.pageTitle}</strong><button type="button" className={styles.link} onClick={() => onOpenPage(page.progress.lessonId, page.progress.unitId, target.studentId)}>페이지·코드 열기</button></div>
-                  {page.answers.map(answer => <LearningAnswerReview key={`${answer.id}:${answer.version}`} focused={answer.id === target.answerId} answer={answer}
+                  {page.answers.map(answer => <LearningAnswerReview key={`${answer.id}:${answer.version}`} focused={answer.id === (selected ?? target.answerId)} answer={answer}
                     prompt={lessons.find(lesson => lesson.id === page.progress.lessonId)?.units?.find(unit => unit.id === page.progress.unitId)?.blocks.find(block => block.id === answer.blockId)}
                     feedback={drafts[answer.id] ?? answer.feedback} onFeedback={value => setDrafts(current => ({ ...current, [answer.id]: value }))}
                     onReview={async (approved, feedback) => {

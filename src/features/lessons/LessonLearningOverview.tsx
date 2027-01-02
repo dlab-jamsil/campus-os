@@ -1,3 +1,5 @@
+import { collectionOwner, type LessonObjectiveAccess } from "./lesson-objective-draft";
+import type { ObjectiveItem } from "../../entities/objective/model/objective";
 import { RefreshCw } from "lucide-react";
 import { IconButton } from "../../shared/ui/IconButton";
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
@@ -19,7 +21,7 @@ const useSheetLayout = () => {
 };
 type Load<T> = { data: T | null; loading: boolean; error: string };
 
-export function LessonLearningOverview({ lessons, collectionId, classes, onOpenPage, emptyState }: { lessons: Lesson[]; collectionId: string; classes: { id: string; name: string }[]; emptyState?: ReactNode; onOpenPage: (lessonId: string, unitId: string, studentId: string) => void }) {
+export function LessonLearningOverview({ objectives, lessons, collectionId, classes, onOpenPage, emptyState }: { objectives?: LessonObjectiveAccess; lessons: Lesson[]; collectionId: string; classes: { id: string; name: string }[]; emptyState?: ReactNode; onOpenPage: (lessonId: string, unitId: string, studentId: string) => void }) {
   const { access } = useContext(LessonLearningContext);
   const sheet = useSheetLayout();
   const [classId, setClassId] = useState(""); const [queryInput, setQueryInput] = useState(""); const [query, setQuery] = useState("");
@@ -28,6 +30,18 @@ export function LessonLearningOverview({ lessons, collectionId, classes, onOpenP
   const [summary, setSummary] = useState<Load<LessonLearningSummary>>({ data: null, loading: true, error: "" });
   const [queue, setQueue] = useState<Load<LessonListPage<LessonReviewQueueItem>>>({ data: null, loading: true, error: "" });
   const [target, setTarget] = useState<LearningPanelTarget | null>(null);
+  const [items, setItems] = useState<ObjectiveItem[] | null>([]);
+  const load = objectives?.load;
+  const active = Boolean(target);
+  useEffect(() => {
+    setItems([]);
+    if (!active || !load) return;
+    const controller = new AbortController();
+    void load(collectionOwner(collectionId), controller.signal).then(result => {
+      if (!controller.signal.aborted) setItems(result.items);
+    }).catch(() => { if (!controller.signal.aborted) setItems(null); });
+    return () => controller.abort();
+  }, [collectionId, active, load, objectives?.scopeKey]);
   const returnFocus = useRef<HTMLElement | null>(null); const tableRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const next = queryInput.trim(); if (next === query) return;
@@ -88,7 +102,7 @@ export function LessonLearningOverview({ lessons, collectionId, classes, onOpenP
       </div>
       <div className={styles.board} ref={tableRef} data-open={Boolean(target && !sheet) || undefined}>
         <LearningProgressTable students={data.students} chapters={data.chapters} sort={sort} onSort={value => { setSort(value); setPage(0); }} onPage={setPage} selectedId={target?.studentId ?? ""} onSelect={openStudent} loading={summary.loading} />
-        {target && <LearningStudentPanel key={target.studentId} collectionId={collectionId} target={target} chapters={data.chapters} lessons={lessons} revision={revision} sheet={sheet} onClose={close} onOpenPage={onOpenPage} onReviewed={() => setRevision(value => value + 1)} />}
+        {target && <LearningStudentPanel items={items} key={target.studentId} collectionId={collectionId} target={target} chapters={data.chapters} lessons={lessons} revision={revision} sheet={sheet} onClose={close} onOpenPage={onOpenPage} onReviewed={() => setRevision(value => value + 1)} />}
       </div>
     </>}
   </section>;
