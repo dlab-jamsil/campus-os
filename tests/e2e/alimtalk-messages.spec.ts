@@ -68,10 +68,10 @@ for (const { width, height } of [{ width: 1280, height: 720 }, { width: 390, hei
     await confirm.click();
 
     const preview = page.getByRole("region", { name: "발송 전 확인" });
-    const previewStudent = preview.getByLabel("미리 볼 학생");
-    await previewStudent.selectOption("4");
+    const previewStudent = preview.getByRole("combobox", { name: "미리 볼 학생" });
+    await previewStudent.fill("샘플학생01"); await previewStudent.press("Enter");
     await expect(preview).toContainText("샘플학생01 학생의 수업 안내입니다. 학습 내용 반복문, 다음 목표 중첩 반복문");
-    await previewStudent.selectOption("5");
+    await previewStudent.fill("이서윤"); await previewStudent.press("Enter");
     await expect(preview).toContainText("이서윤 학생의 수업 안내입니다. 학습 내용 함수, 다음 목표 반환값");
     await expect(preview).toContainText("이서윤 학생 12월 14일: 함수 / 반환값");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

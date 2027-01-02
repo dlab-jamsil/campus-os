@@ -1,3 +1,4 @@
+import { StudentSearchSelect } from "../../shared/ui/StudentSearchSelect";
 import { useEffect, useRef, useState } from "react";
 import type { ClassLog, ClassLogNoteLink, CreateClassLog, SessionAttendance, SessionContext, TeacherSession } from "../../entities/class-log/models";
 import type { ClassStudentNote } from "../../entities/schedule/api/class-student-note-repository";
@@ -143,7 +144,7 @@ export function ClassEndModal({ session, accountId, scopeKey, canReadAttendance,
                 <section className={styles.notes} aria-label="학생별 메모">
                   <h3>학생별 메모 <span>(선택)</span></h3>
                   {!canReadAttendance || attendanceError ? <p>수강 정보를 확인할 수 없어 학생 메모를 추가할 수 없습니다. 수업 기록은 저장할 수 있습니다.</p> : <>
-                    <label>메모할 학생<select value={selectedStudent} onChange={event => setSelectedStudent(event.target.value)}><option value="">학생 선택</option>{rows.filter(row => row.enrollmentId).map(row => <option key={row.enrollmentId} value={row.enrollmentId}>{row.student}</option>)}</select></label>
+                    <label>메모할 학생<StudentSearchSelect ariaLabel="메모할 학생" listPlacement="inline" students={rows.flatMap(row => row.enrollmentId ? [{ id: row.enrollmentId, name: row.student, studentNumber: row.studentId }] : [])} clearLabel="선택 해제" value={selectedStudent} onChange={setSelectedStudent} /></label>
                     {selectedStudent && <label>{rows.find(row => row.enrollmentId === selectedStudent)?.student} 메모<textarea maxLength={2000} rows={3} value={notes[selectedStudent] ?? ""} onChange={event => setNotes(current => ({ ...current, [selectedStudent]: event.target.value }))} /></label>}
                     {Object.entries(notes).filter(([, text]) => text.trim()).map(([id, text]) => <div className={styles.note} key={id}><strong>{rows.find(row => row.enrollmentId === id)?.student}</strong><p>{text}</p><button className="ghost-button" onClick={() => { setNotes(current => { const next = { ...current }; delete next[id]; return next; }); }} type="button">메모 제외</button></div>)}
                   </>}

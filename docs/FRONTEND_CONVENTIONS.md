@@ -49,7 +49,17 @@ src/
 
 ## 5. 컴포넌트 원칙
 
-- 학생 한 명을 선택하는 화면은 `StudentRecordPicker`를 우선 재사용한다. 이름을 입력하면 `SearchableSelect`로 후보를 보여 주고 선택한 학생은 변경할 수 있게 한다. 별도 검색 버튼이나 결과 선택 단계를 추가하지 않는다.
+새 UI를 만들기 전에 [공용 UI](../src/shared/ui)와 해당 기능의 사용 예를 검색한다. 먼저 기존 컴포넌트를 쓰고 필요한 동작이 빠졌다면 공용 동작과 화면별 데이터 처리를 구분해 확장한다. 별도 구현이 필요할 때는 PR에 기존 컴포넌트로 처리하기 어려운 동작을 적는다.
+
+| 사용자 작업 | 먼저 확인할 컴포넌트 | 선택 기준 |
+| --- | --- | --- |
+| 검색어로 목록 좁히기 | [SearchField](../src/shared/ui/SearchField.tsx) | 검색어 지우기와 입력 초점 복귀를 공유한다. |
+| 대회·자격증 기록에 한 명 지정 | [StudentRecordPicker](../src/features/student-records/StudentRecordPicker.tsx) | 서버 검색 후 선택한 학생을 고정하고 변경 버튼을 제공한다. |
+| 담당 명단에서 한 명 선택, 학생 필터 | [StudentSearchSelect](../src/shared/ui/StudentSearchSelect.tsx) | 동명이인 표시와 전체 해제를 공유한다. 단순 드롭다운은 쓰지 않는다. |
+| 수업이나 긴 목록에서 하나 선택 | [SearchableSelect](../src/shared/ui/SearchableSelect.tsx) | 학생 검색도 이 입력의 한글 조합, 초점, 키보드 이동, 재시도를 공유한다. |
+| 여러 학생 포함·제외 | [MessageTargetPicker](../src/pages/messages/MessageTargetPicker.tsx) 등 해당 기능의 명단 | 검색과 선택을 분리한다. 여러 명을 연속 배정하거나 본문에 학생을 언급할 때는 해당 편집 동작을 유지한다. |
+| 짧은 고정 선택지, 일반 입력 | [FormControls](../src/shared/ui/FormControls.tsx), SegmentedControl | 학생 상태처럼 값이 한정된 조건에 사용한다. |
+| 화면 전환, 목록 이동, 상태 표시 | PageTabs, Pagination, StatusBadge, AsyncStateNotice | 기존 키보드 조작과 읽기 순서, 오류 복구 방식을 확인한다. |
 
 - 같은 형태가 2회 이상 반복되면 컴포넌트로 분리한다.
 - MVP 프로토타입 단계에서는 과한 추상화를 피한다.
