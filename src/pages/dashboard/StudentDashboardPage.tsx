@@ -14,7 +14,7 @@ const makeupLabel: Record<string, string> = { REQUESTED: "보강 일정 확인 �
 
 type BoardQuery<T> = { data: T | null; error: Error | null; isLoading: boolean; retry: () => void };
 
-export function StudentDashboardPage({ curriculumBoard, curriculumPlacement, portfolioPanel, announcementPanel, dashboardError, dashboard, onNavigate, lessons, collections, lessonsLoading, lessonsError, onRetryLessons, onLoadProgressSummary }: { curriculumBoard: BoardQuery<CurriculumBoard>; curriculumPlacement: BoardQuery<CurriculumPlacementState>; portfolioPanel?: ReactNode; lessons: Lesson[]; collections: LessonCollection[]; lessonsLoading: boolean; lessonsError: Error | null; onRetryLessons: () => void; onLoadProgressSummary: LoadProgressSummary; announcementPanel: ReactNode; dashboardError: ReactNode; dashboard: StudentDashboard | null; onNavigate: Navigate }) {
+export function StudentDashboardPage({ curriculumBoard, curriculumPlacement, practicePanel, portfolioPanel, announcementPanel, dashboardError, dashboard, onNavigate, lessons, collections, lessonsLoading, lessonsError, onRetryLessons, onLoadProgressSummary }: { curriculumBoard: BoardQuery<CurriculumBoard>; curriculumPlacement: BoardQuery<CurriculumPlacementState>; practicePanel?: ReactNode; portfolioPanel?: ReactNode; lessons: Lesson[]; collections: LessonCollection[]; lessonsLoading: boolean; lessonsError: Error | null; onRetryLessons: () => void; onLoadProgressSummary: LoadProgressSummary; announcementPanel: ReactNode; dashboardError: ReactNode; dashboard: StudentDashboard | null; onNavigate: Navigate }) {
   const assigned = new Set(collections.flatMap(collection => collection.lessonIds));
   const progress = useLessonProgressOverview(lessons.filter(lesson => assigned.has(lesson.id)), Boolean(dashboard) && !lessonsLoading && !lessonsError, onLoadProgressSummary);
   if (!dashboard) return <section className={styles.home}>{dashboardError ?? <div role="status">내 학습 정보를 불러오는 중입니다.</div>}{announcementPanel}</section>;
@@ -34,6 +34,7 @@ export function StudentDashboardPage({ curriculumBoard, curriculumPlacement, por
         <article className={`section-panel ${styles.summary}`}><strong>{dashboard.pendingAssessmentCount > 0 ? `미응시 평가 ${dashboard.pendingAssessmentCount}개` : "현재 응시할 평가가 없어요"}</strong>{dashboard.pendingAssessmentCount > 0 && <button className="ghost-button" onClick={() => onNavigate("testing")} type="button">진단 테스트 열기</button>}</article>
       </aside>
     </section>
+    {practicePanel}
     {portfolioPanel}
     {announcementPanel}
   </section>;

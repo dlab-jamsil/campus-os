@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
+  readonly VITE_PYTHON_PRACTICE_SUMMARY?: string;
   readonly VITE_PUBLIC_CURRICULUM_CAMPUS_ID?: string;
   readonly VITE_API_BASE_URL?: string;
   readonly VITE_BRAND_LEARNING_SITES?: string;

@@ -1,0 +1,6 @@
+.panel { display: grid; gap: 16px; }
+.panel header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+.panel h2 { margin: 0; font-size: 18px; }
+.panel span, .panel dt, .panel p { margin: 0; color: var(--muted); font-size: 14px; }
+.panel dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr)); margin: 0; gap: 16px; }
+.panel dd { margin: 4px 0 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
