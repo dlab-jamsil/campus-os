@@ -68,6 +68,7 @@ export type AuthMockOptions = {
   lastLessonPageSubmissionPending?: boolean;
   javascriptRuntimeUnavailable?: boolean;
   manyOperationStudents?: boolean;
+  tutoringStudents?: { studentId: number; name: string; grade: string | null }[];
   scheduleRoster?: { studentId: number; studentName: string; grade: string }[];
   scheduleUpdateConflictOnce?: boolean;
   countMessageFailures?: boolean;
@@ -684,6 +685,12 @@ export async function installAuthMock(page: import("@playwright/test").Page, opt
         version: lessonCollection.version + 1,
       };
       return route.fulfill({ json: lessonCollection });
+    }
+    if (/\/lesson-tutoring\/lessons\/\d+\/students$/.test(path) && request.method() === "GET") {
+      return route.fulfill({ json: options.tutoringStudents ?? [
+        { studentId: 4, name: "샘플학생01", grade: "초5" },
+        ...(options.includeSecondStudent ? [{ studentId: 5, name: "이서윤", grade: "초5" }] : []),
+      ] });
     }
     if (path.endsWith("/lesson-tutoring/sessions") && request.method() === "GET") {
       return route.fulfill({ json: [] });

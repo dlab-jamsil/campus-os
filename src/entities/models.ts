@@ -357,12 +357,11 @@ export type LessonTutoringStudent = {
   id: string;
   name: string;
   grade: string;
-  courseIds: string[];
 };
 
 export type LessonTutoringAccess = {
   actor: { accountId: string; displayName: string; role: "teacher" | "student" };
-  students: LessonTutoringStudent[];
+  loadStudents: (lessonId: string, signal: AbortSignal) => Promise<LessonTutoringStudent[]>;
   openWorkspace: (input: { studentId?: string; lessonId: string; unitId: string; blockId: string; initialState: string }) => Promise<LessonTutoringSession>;
   events: (sessionId: string, afterRevision: number) => Promise<LessonTutoringEvent[]>;
   issueTicket: (sessionId: string) => Promise<LessonTutoringTicket>;
